@@ -14,6 +14,75 @@
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
+  /* ---------- cofre: os dados saem do aparelho trancados com uma chave que só a pessoa tem ---------- */
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64u = (buf) => { const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const unb64u = (t) => { let s = String(t).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const isEnv = (o) => !!o && typeof o === 'object' && o.$c === 1 && typeof o.iv === 'string' && typeof o.ct === 'string';
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const hexHash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const KDF_SALT = te.encode('gestor-cofre-v1');
+  const V = { meta: undefined, dk: null, push: null, ui: null };
+  let vaultReadyResolve;
+  const vaultReady = new Promise((r) => (vaultReadyResolve = r));
+  const vaultOn = () => !!(V.meta && V.meta.v === 1);
+  const dkKey = () => 'dk:' + String(token || '').slice(-10);
+  function idb() { return new Promise((res, rej) => { const r = indexedDB.open('gestor-cofre', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  async function idbGet(k) { try { const db = await idb(); return await new Promise((res) => { const q = db.transaction('k').objectStore('k').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } }
+  async function idbSet(k, v) { const db = await idb(); await new Promise((res, rej) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  async function idbDel(k) { try { const db = await idb(); await new Promise((res) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').delete(k); t.oncomplete = res; t.onerror = res; }); } catch { /* ok */ } }
+  async function kekFrom(secret, info) {
+    const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: KDF_SALT, info: te.encode(info) }, base, { name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+  }
+  async function wrapDk(dk, kek) { const iv = rnd(12); return { iv: b64u(iv), w: b64u(await crypto.subtle.wrapKey('raw', dk, kek, { name: 'AES-GCM', iv })) }; }
+  const unwrapDk = (wr, kek) => crypto.subtle.unwrapKey('raw', unb64u(wr.w), kek, { name: 'AES-GCM', iv: unb64u(wr.iv) }, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  async function encObj(obj, aad, key) { const iv = rnd(12); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad) }, key || V.dk, te.encode(JSON.stringify(obj ?? null))); return { $c: 1, iv: b64u(iv), ct: b64u(ct) }; }
+  async function decObj(env, aad, key) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(env.iv), additionalData: te.encode(aad) }, key || V.dk, unb64u(env.ct)); return JSON.parse(td.decode(pt)); }
+  const strip = (d) => { const o = { ...(d || {}) }; delete o.id; return o; };
+  async function openData(j, key) {
+    const cols = j.cols || {};
+    const enc = isEnv(j.state) || Object.values(cols).some((a) => (a || []).some(isEnv));
+    if (!enc) return { state: j.state == null ? null : j.state, cols };
+    let k = key || V.dk;
+    if (!k) k = V.dk = await idbGet(dkKey());
+    if (!k) return null;
+    try {
+      const state = j.state == null ? null : isEnv(j.state) ? await decObj(j.state, '/state', k) : j.state;
+      const out = {};
+      for (const [col, arr] of Object.entries(cols)) {
+        out[col] = await Promise.all((arr || []).map(async (d) => { if (!isEnv(d)) return d; const o = await decObj(d, col + '/' + d.id, k); return { ...(o && typeof o === 'object' ? o : {}), id: d.id }; }));
+      }
+      return { state, cols: out };
+    } catch { if (!key) V.dk = null; return null; }
+  }
+  // código de recuperação: 20 bytes em base32 (sem letras que confundem), em grupos de 4
+  const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function rcMake() { const b = rnd(20); let bits = 0, val = 0, s = ''; for (const x of b) { val = (val << 8) | x; bits += 8; while (bits >= 5) { bits -= 5; s += B32[(val >>> bits) & 31]; } val &= (1 << bits) - 1; } return { bytes: b, text: s.match(/.{4}/g).join('-') }; }
+  function rcParse(t) { const c = String(t || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (c.length !== 32) return null; let bits = 0, val = 0; const out = []; for (const ch of c) { const i = B32.indexOf(ch); if (i < 0) return null; val = (val << 5) | i; bits += 5; if (bits >= 8) { bits -= 8; out.push((val >>> bits) & 255); } val &= (1 << bits) - 1; } return new Uint8Array(out); }
+  // passkey: a chave nasce e mora no aparelho (Face ID); o app só recebe 32 bytes derivados dela
+  const pkOk = () => !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.crypto && crypto.subtle);
+  const prfOut = (cred) => { const x = (cred.getClientExtensionResults && cred.getClientExtensionResults()) || {}; return { enabled: x.prf && x.prf.enabled, out: x.prf && x.prf.results && x.prf.results.first ? new Uint8Array(x.prf.results.first) : null }; };
+  async function pkCreate(salt) {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: rnd(32), rp: { name: 'Gestor' },
+      user: { id: rnd(16), name: 'Cofre do Gestor', displayName: 'Cofre do Gestor' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+      timeout: 120000, attestation: 'none', extensions: { prf: { eval: { first: salt } } } } });
+    const r = prfOut(cred);
+    if (r.enabled === false) throw Object.assign(new Error('prf'), { code: 'prf' });
+    return { id: new Uint8Array(cred.rawId), out: r.out };
+  }
+  async function pkGet(salt, ids) {
+    const a = await navigator.credentials.get({ publicKey: { challenge: rnd(32), userVerification: 'required', timeout: 120000,
+      allowCredentials: ids.map((id) => ({ type: 'public-key', id })), extensions: { prf: { eval: { first: salt } } } } });
+    const r = prfOut(a);
+    if (!r.out) throw Object.assign(new Error('prf'), { code: 'prf' });
+    return { id: new Uint8Array(a.rawId), out: r.out };
+  }
+
   let token = ls.get(TK), role = null, authed = false, justJoined = false;
   let authResolve;
   const authP = new Promise((r) => (authResolve = r));
@@ -52,9 +121,12 @@
     return j || {};
   }
   function lostAuth() {
-    token = null;
+    const k = dkKey();
+    token = null; V.dk = null;
     ls.del(TK); ls.del(CK);
-    setTimeout(() => location.reload(), 50);
+    let gone = false;
+    const go = () => { if (!gone) { gone = true; location.reload(); } };
+    idbDel(k).then(go, go); setTimeout(go, 1500);
   }
 
   /* ---------- dados: mesma cara do banco de dados do Claude ---------- */
@@ -62,22 +134,32 @@
   const subs = new Set();
   let pending = 0, refreshing = false, again = false, wseq = 0;
 
-  function loadCache() {
+  async function loadCache() {
     if (!token) return;
     try {
       const c = JSON.parse(ls.get(CK) || 'null');
       if (!c || c.k !== token.slice(-10)) return;
-      store.rev = c.rev; store.state = c.state; store.cols = c.cols || {}; store.cached = true;
+      let o = c;
+      if (c.enc) {
+        if (!V.dk) V.dk = await idbGet(dkKey());
+        if (!V.dk) return;
+        o = await decObj(c.enc, 'cache');
+      }
+      store.rev = c.rev; store.state = o.state; store.cols = o.cols || {}; store.cached = true;
     } catch { /* cache estragado */ }
   }
   let saveT = 0;
   function saveCache() {
     clearTimeout(saveT);
-    saveT = setTimeout(() => {
+    saveT = setTimeout(async () => {
       if (!token) return;
       const cols = { ...store.cols };
       if (cols.chat && cols.chat.length > 120) cols.chat = [...cols.chat].sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-120);
-      if (!ls.set(CK, JSON.stringify({ k: token.slice(-10), rev: store.rev, state: store.state, cols, at: Date.now() }))) ls.del(CK);
+      let rec;
+      if (V.dk) { try { rec = { k: token.slice(-10), rev: store.rev, enc: await encObj({ state: store.state, cols }, 'cache'), at: Date.now() }; } catch { return; } }
+      else if (vaultOn()) { ls.del(CK); return; }
+      else rec = { k: token.slice(-10), rev: store.rev, state: store.state, cols, at: Date.now() };
+      if (!ls.set(CK, JSON.stringify(rec))) ls.del(CK);
     }, 400);
   }
   const meta = (fromCache) => ({ fromCache: !!fromCache, hasPendingWrites: pending > 0 });
@@ -114,8 +196,12 @@
       const j = await api('data' + (store.rev != null && !force ? '?rev=' + store.rev : ''));
       if (wseq !== seq || pending) { again = true; return; }
       if (!j.same) {
-        store.rev = j.rev; store.state = j.state == null ? null : j.state; store.cols = j.cols || {};
+        const o = await openData(j);
+        if (wseq !== seq || pending) { again = true; return; }
+        if (!o) { showLocked(); return; }
+        store.rev = j.rev; store.state = o.state; store.cols = o.cols || {};
         store.fresh = true; saveCache(); emitAll(false);
+        if (vaultOn()) syncPushCfg();
       } else if (!store.fresh) { store.fresh = true; emitAll(false); }
     } catch (e) {
       if (!store.fresh && !store.cached && e.code === 'offline') { store.cached = true; store.state = store.state ?? null; emitAll(true); }
@@ -126,17 +212,27 @@
   }
 
   let chain = Promise.resolve();
-  function write(apply, path, method, body) {
+  function write(apply, path, method, body, ref) {
     apply();
     pending++; wseq++;
     saveCache();
     emitAll(!store.fresh);
     const run = chain.then(async () => {
       try {
-        const r = await api(path, { method, body });
+        await vaultReady;
+        let m = method, b = body;
+        if (ref && method !== 'DELETE' && vaultOn()) {
+          if (!V.dk) throw new ApiError('locked', 'O cofre está trancado neste aparelho.', 409);
+          const plain = ref.col ? strip(colArr(ref.col).find((d) => d.id === ref.id)) : (store.state || {});
+          b = { data: await encObj(plain, ref.col ? ref.col + '/' + ref.id : '/state') };
+          m = 'PUT';
+        }
+        const r = await api(path, { method: m, body: b });
         store.rev = r && store.rev != null && r.rev === store.rev + 1 ? r.rev : null;
+        if (ref && !ref.col && vaultOn()) syncPushCfg();
       } catch (e) {
         store.rev = null;
+        if (e.code === 'locked') setTimeout(() => refresh(true), 200);
         if (e.code === 'too_big') e.code = 'quota_exceeded';
         throw e;
       } finally {
@@ -155,8 +251,8 @@
     const path = 'doc/' + encodeURIComponent(col) + '/' + encodeURIComponent(id);
     return {
       id,
-      set: (data) => write(() => { const a = colArr(col), i = a.findIndex((d) => d.id === id), d = { ...clone(data || {}), id }; if (i >= 0) a[i] = d; else a.push(d); }, path, 'PUT', { data: clone(data || {}) }),
-      update: (patch) => write(() => { const a = colArr(col), i = a.findIndex((d) => d.id === id); if (i >= 0) a[i] = { ...a[i], ...clone(patch || {}), id }; else a.push({ ...clone(patch || {}), id }); }, path, 'PATCH', { patch: clone(patch || {}) }),
+      set: (data) => write(() => { const a = colArr(col), i = a.findIndex((d) => d.id === id), d = { ...clone(data || {}), id }; if (i >= 0) a[i] = d; else a.push(d); }, path, 'PUT', { data: clone(data || {}) }, { col, id }),
+      update: (patch) => write(() => { const a = colArr(col), i = a.findIndex((d) => d.id === id); if (i >= 0) a[i] = { ...a[i], ...clone(patch || {}), id }; else a.push({ ...clone(patch || {}), id }); }, path, 'PATCH', { patch: clone(patch || {}) }, { col, id }),
       delete: () => write(() => { store.cols[col] = colArr(col).filter((d) => d.id !== id); }, path, 'DELETE'),
       get: async () => { const d = colArr(col).find((x) => x.id === id); return { id, exists: !!d, data: () => (d ? (({ id: _, ...o }) => clone(o))(d) : undefined), metadata: meta(!store.fresh) }; },
       onSnapshot: (next, err) => subscribe({ kind: 'col', col, next: (q) => { const d = q.docs.find((x) => x.id === id); next({ id, exists: !!d, data: () => (d ? d.data() : undefined), metadata: q.metadata }); }, err }),
@@ -176,8 +272,8 @@
   }
   const stateRef = {
     id: 'state',
-    set: (data) => write(() => { store.state = clone(data || {}); }, 'state', 'PUT', { data: clone(data || {}) }),
-    update: (patch) => write(() => { store.state = { ...(store.state || {}), ...clone(patch || {}) }; }, 'state', 'PATCH', { patch: clone(patch || {}) }),
+    set: (data) => write(() => { store.state = clone(data || {}); }, 'state', 'PUT', { data: clone(data || {}) }, { col: null }),
+    update: (patch) => write(() => { store.state = { ...(store.state || {}), ...clone(patch || {}) }; }, 'state', 'PATCH', { patch: clone(patch || {}) }, { col: null }),
     get: async () => snapFor({ kind: 'doc' }, !store.fresh),
     onSnapshot: (next, err) => subscribe({ kind: 'doc', next, err }),
     collection: colRef,
@@ -216,6 +312,8 @@
       api, refresh: () => refresh(true), role: () => role, token: () => token,
       isIOS, isStandalone, justJoined: () => justJoined,
       logout: () => lostAuth(),
+      vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
+      exportData, importData,
     },
   };
 
@@ -240,11 +338,17 @@
 .gw-err{min-height:20px;margin:12px 4px 0;color:#ff8a80;font-size:15px;text-align:center}
 .gw-fine{margin:22px 8px 0;text-align:center;color:rgba(235,235,245,.45);font-size:13px;line-height:1.4}
 .gw-sh{display:inline-block;width:18px;height:18px;vertical-align:-3px}`;
+  const VCSS = `
+.gw-lk{display:block;width:64px;height:64px;margin:0 auto 22px;color:#9dffb0;filter:drop-shadow(0 0 18px rgba(125,255,106,.35))}
+.gw-code{margin:6px 0 4px;padding:18px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font:600 19px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;text-align:center;word-spacing:.2em;user-select:all;-webkit-user-select:all}
+.gw-sec{background:rgba(255,255,255,.12);color:#fff}
+.gw-ov:focus{outline:none}`;
 
-  let ov = null;
+  let ov = null, cssOn = false;
+  function ensureCss() { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = CSS + VCSS; document.head.appendChild(st); }
   function showAuth() {
     if (ov) return;
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    ensureCss();
     ov = document.createElement('div');
     ov.className = 'gw-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Entrar no Gestor');
     const inv = ls.get(IK) || '';
@@ -294,7 +398,248 @@
   function done(r) {
     if (ov) { ov.style.transition = 'opacity .35s'; ov.style.opacity = '0'; const o = ov; setTimeout(() => o.remove(), 380); ov = null; }
     becomeAuthed(r);
-    refresh(true);
+    loadVault().then(() => refresh(true));
+  }
+
+  /* ---------- cofre: aviso do banco, ligar, destrancar, desligar ---------- */
+  async function loadVault() {
+    try { V.meta = (await api('vault', { noLogout: true })).vault || null; } catch { /* sem internet: fica como estava */ }
+    if (vaultOn() && !V.dk) V.dk = await idbGet(dkKey());
+    if (V.meta === null && V.dk) { V.dk = null; idbDel(dkKey()); saveCache(); }
+    vaultReadyResolve();
+  }
+  // o servidor só recebe o mínimo pro aviso do banco: tom, tetos e as palavras do "gasto em cuidado" embaralhadas
+  async function syncPushCfg() {
+    if (!vaultOn() || !V.dk) return;
+    const st = store.state || {};
+    const words = norm(st.cuidado && st.cuidado.busca).split(/[^A-Z0-9]+/).filter((w) => w.length >= 2).slice(0, 8);
+    const cuidH = await Promise.all(words.map((w) => hexHash(V.meta.salt + ':' + w)));
+    const budgets = {};
+    for (const [k, v] of Object.entries(st.budgets || {})) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v)) budgets[k] = +v;
+    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH };
+    const s = JSON.stringify(cfg);
+    if (s === V.push) return;
+    V.push = s;
+    try { await api('pushcfg', { method: 'PUT', body: { cfg } }); } catch { V.push = null; }
+  }
+  async function idle() { for (let i = 0; i < 120 && (pending || refreshing); i++) await new Promise((r) => setTimeout(r, 150)); await chain; }
+  const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => ((a[x] = v[x]), a), {}) : v));
+  const byId = (cols) => { const o = {}; for (const [c, a] of Object.entries(cols || {})) if ((a || []).length) o[c] = [...a].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)); return o; };
+  const sameData = (a, b) => canon({ s: a.state ?? null, c: byId(a.cols) }) === canon({ s: b.state ?? null, c: byId(b.cols) });
+  const anyEnc = (j) => isEnv(j.state) || Object.values(j.cols || {}).some((a) => (a || []).some(isEnv));
+  function setStore(j, o) { store.rev = j.rev; store.state = o.state; store.cols = o.cols || {}; store.fresh = true; saveCache(); emitAll(false); }
+
+  async function vaultKeys(salt, cred, out) {
+    const dk0 = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    const rc = rcMake();
+    const wpk = await wrapDk(dk0, await kekFrom(out, 'kek-pk'));
+    const wrc = await wrapDk(dk0, await kekFrom(rc.bytes, 'kek-rc'));
+    const raw = new Uint8Array(await crypto.subtle.exportKey('raw', dk0));
+    const dk = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    raw.fill(0); out.fill(0); rc.bytes.fill(0);
+    return { dk, rc: rc.text, vault: { v: 1, salt: b64u(salt), wraps: [{ t: 'pk', cred: b64u(cred), ...wpk }, { t: 'rc', ...wrc }] } };
+  }
+  async function vaultActivate(k) {
+    for (let tent = 0; ; tent++) {
+      await idle();
+      const j = await api('data');
+      if (anyEnc(j)) throw new ApiError('exists', 'O cofre já está ligado.', 409);
+      const plain = { state: j.state == null ? null : j.state, cols: j.cols || {} };
+      const b = { vault: k.vault, cols: {} };
+      if (plain.state != null) b.state = await encObj(plain.state, '/state', k.dk);
+      for (const [col, arr] of Object.entries(plain.cols)) b.cols[col] = await Promise.all(arr.map(async (d) => ({ ...(await encObj(strip(d), col + '/' + d.id, k.dk)), id: d.id })));
+      try { await api('vault/on', { body: b }); } catch (e) { if (e.code === 'changed' && tent < 2) continue; throw e; }
+      // confere: o que voltou do servidor abre com a chave nova e é igual ao que saiu; se não, desfaz
+      const j2 = await api('data');
+      const o2 = await openData(j2, k.dk);
+      if (!o2 || !sameData(o2, plain)) {
+        await api('vault/off', { body: { state: plain.state, cols: plain.cols } }).catch(() => null);
+        throw new ApiError('verify', 'Deu um problema na conferência e eu desfiz tudo.', 0);
+      }
+      V.meta = (await api('vault')).vault; V.dk = k.dk; V.push = null;
+      await idbSet(dkKey(), k.dk);
+      setStore(j2, o2); syncPushCfg();
+      return true;
+    }
+  }
+  async function vaultUnlock(kind, input) {
+    const v = V.meta || (V.meta = (await api('vault')).vault || null);
+    if (!v) { await refresh(true); return true; }
+    let dk = null;
+    if (kind === 'pk') {
+      const pks = v.wraps.filter((w) => w.t === 'pk');
+      const r = await pkGet(unb64u(v.salt), pks.map((w) => unb64u(w.cred)));
+      const kek = await kekFrom(r.out, 'kek-pk'); r.out.fill(0);
+      const id = b64u(r.id);
+      for (const w of [...pks.filter((x) => x.cred === id), ...pks.filter((x) => x.cred !== id)]) { try { dk = await unwrapDk(w, kek); break; } catch { /* outra chave */ } }
+    } else {
+      const bytes = rcParse(input);
+      if (!bytes) throw new ApiError('rc_format', 'Esse código está incompleto. São 32 letras e números.', 0);
+      const kek = await kekFrom(bytes, 'kek-rc'); bytes.fill(0);
+      for (const w of v.wraps.filter((x) => x.t === 'rc')) { try { dk = await unwrapDk(w, kek); break; } catch { /* não é esse */ } }
+    }
+    if (!dk) throw new ApiError('wrong', 'Essa chave não abre o cofre.', 0);
+    const j = await api('data');
+    const o = await openData(j, dk);
+    if (!o) throw new ApiError('wrong', 'Essa chave não abre o cofre.', 0);
+    V.dk = dk; await idbSet(dkKey(), dk);
+    setStore(j, o); V.push = null; syncPushCfg();
+    return true;
+  }
+  async function vaultDeactivate() {
+    for (let tent = 0; ; tent++) {
+      await idle();
+      const j = await api('data');
+      const o = await openData(j);
+      if (!o) throw new ApiError('locked', 'Destranque o cofre primeiro.', 409);
+      try { await api('vault/off', { body: { state: o.state, cols: o.cols } }); } catch (e) { if (e.code === 'changed' && tent < 2) continue; throw e; }
+      const k = dkKey();
+      V.meta = null; V.dk = null; V.push = null;
+      await idbDel(k);
+      const j2 = await api('data');
+      setStore(j2, { state: j2.state == null ? null : j2.state, cols: j2.cols || {} });
+      return true;
+    }
+  }
+  // cópia dos dados: sai aberta pra pessoa; ao trazer uma cópia, tranca antes de mandar
+  async function exportData() {
+    const j = await api('export');
+    if (!anyEnc(j)) return j;
+    const o = await openData(j);
+    if (!o) throw new ApiError('locked', 'Destranque o cofre primeiro.', 409);
+    return { ...j, state: o.state, cols: o.cols };
+  }
+  async function importData(j) {
+    await vaultReady;
+    if (!vaultOn()) return api('import', { body: j });
+    if (!V.dk) throw new ApiError('locked', 'Destranque o cofre primeiro.', 409);
+    await idle();
+    const b = { version: j.version, assets: j.assets, cols: {} };
+    if (j.state && typeof j.state === 'object') b.state = await encObj({ ...(store.state || {}), ...j.state }, '/state');
+    for (const [col, arr] of Object.entries(j.cols || {})) {
+      if (!Array.isArray(arr)) continue;
+      b.cols[col] = await Promise.all(arr.filter((d) => d && d.id).map(async (d) => ({ ...(await encObj(strip(d), col + '/' + String(d.id))), id: String(d.id) })));
+    }
+    const r = await api('import', { body: b });
+    await refresh(true);
+    return r;
+  }
+
+  /* telas do cofre */
+  const LOCK = '<svg class="gw-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>';
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function vaultOv(html, label) {
+    ensureCss();
+    if (!V.ui) {
+      V.ui = document.createElement('div'); V.ui.className = 'gw-ov';
+      V.ui.setAttribute('role', 'dialog'); V.ui.setAttribute('aria-modal', 'true');
+      document.body.appendChild(V.ui);
+    }
+    V.ui.setAttribute('aria-label', label || 'Cofre');
+    V.ui.innerHTML = `<div class="gw-box">${html}</div>`;
+    V.ui.setAttribute('tabindex', '-1');
+    setTimeout(() => { try { if (V.ui) V.ui.focus({ preventScroll: true }); } catch { /* ok */ } }, 50);
+    return (id) => V.ui.querySelector('#' + id);
+  }
+  function vaultClose() { if (!V.ui) return; const o = V.ui; V.ui = null; V.locked = false; o.style.transition = 'opacity .3s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 320); }
+  const pkErr = (e) => (e && e.code === 'prf' ? 'Esse aparelho ainda não consegue usar o cofre. No iPhone, precisa do iOS 18 ou mais novo.'
+    : e && e.name === 'NotAllowedError' ? 'Cancelado. Quando quiser, é só tentar de novo.'
+    : e && e.name === 'InvalidStateError' ? 'Esse aparelho já tem uma chave do cofre. Tenta de novo.'
+    : e && e.code === 'offline' ? 'Sem internet agora. Tenta de novo.'
+    : (e && e.message) || 'Não deu certo agora. Tenta de novo.');
+  const OUTSIDE = '<div class="gw-card"><b>Fica de fora, por enquanto</b><p>A conexão com o banco, porque o servidor precisa dela pra te avisar das movimentações, e as fotos dos sonhos.</p></div>';
+
+  function openVault() {
+    if (vaultOn() && !V.dk) { showLocked(); return; }
+    if (vaultOn()) {
+      const since = V.meta.at ? new Date(V.meta.at).toLocaleDateString('pt-BR') : '';
+      const $ = vaultOv(`${LOCK}<h1>Cofre ligado</h1><p class="gw-sub">${since ? 'Desde ' + esc(since) + '. ' : ''}Seus dados saem deste aparelho trancados. No servidor, só ficam embaralhados.</p>${OUTSIDE}
+<button class="gw-btn" id="vgClose">Fechar</button><button class="gw-link" id="vgOff">Desligar o cofre</button><p class="gw-err" id="vgErr" role="alert"></p>`);
+      $('vgClose').onclick = vaultClose;
+      $('vgOff').onclick = async (e) => {
+        const b = e.currentTarget;
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo: seus dados voltam a ficar abertos no servidor'; return; }
+        b.disabled = true; b.textContent = 'Desligando…';
+        try { await vaultDeactivate(); vaultDone('Cofre desligado', 'Seus dados voltaram a ficar abertos no servidor. Dá pra ligar de novo quando quiser.'); }
+        catch (x) { $('vgErr').textContent = pkErr(x); b.disabled = false; b.dataset.sure = ''; b.textContent = 'Desligar o cofre'; }
+      };
+      return;
+    }
+    const ok = pkOk();
+    const $ = vaultOv(`${LOCK}<h1>Cofre</h1><p class="gw-sub">Tranque seus dados com a chave do seu aparelho.</p>
+<div class="gw-card"><b>Como funciona</b><ol><li>O iPhone cria uma chave que só abre com o seu Face ID. Ela fica nos seus aparelhos (Chaves do iCloud), nunca aqui.</li><li>Dívidas, agenda, sonhos, anotações, conversas e configurações saem do aparelho trancados com ela.</li><li>No servidor fica tudo embaralhado. Quem cuida do app não consegue ler.</li></ol></div>${OUTSIDE}
+<button class="gw-btn" id="vgOn"${ok ? '' : ' disabled'}>Ligar o cofre</button><button class="gw-link" id="vgX">Agora não</button>
+<p class="gw-err" id="vgErr" role="alert">${ok ? '' : 'Esse navegador não tem chave de acesso (passkey). No iPhone, precisa do iOS 18 ou mais novo.'}</p>`);
+    $('vgX').onclick = vaultClose;
+    $('vgOn').onclick = async (e) => {
+      const b = e.currentTarget, salt = rnd(32);
+      b.disabled = true; b.textContent = 'Criando a chave…'; $('vgErr').textContent = '';
+      let pk;
+      try { pk = await pkCreate(salt); }
+      catch (x) { $('vgErr').textContent = pkErr(x); b.disabled = false; b.textContent = 'Ligar o cofre'; return; }
+      if (pk.out) { vaultCode(await vaultKeys(salt, pk.id, pk.out)); return; }
+      // alguns aparelhos só entregam o cadeado num segundo toque
+      const $2 = vaultOv(`${LOCK}<h1>Falta um toque</h1><p class="gw-sub">A chave foi criada. Agora confirme com o Face ID pra fazer o cadeado.</p>
+<button class="gw-btn" id="vgConf">Confirmar com Face ID</button><button class="gw-link" id="vgX2">Cancelar</button><p class="gw-err" id="vgErr2" role="alert"></p>`);
+      $2('vgX2').onclick = vaultClose;
+      $2('vgConf').onclick = async (ev) => {
+        const b2 = ev.currentTarget; b2.disabled = true; $2('vgErr2').textContent = '';
+        try { const r = await pkGet(salt, [pk.id]); vaultCode(await vaultKeys(salt, pk.id, r.out)); }
+        catch (x) { $2('vgErr2').textContent = pkErr(x); b2.disabled = false; }
+      };
+    };
+  }
+  function vaultCode(k) {
+    const $ = vaultOv(`${LOCK}<h1>Código de recuperação</h1><p class="gw-sub">Se você perder o aparelho, é com ele que você abre o cofre. Guarde fora do app: num gerenciador de senhas ou num papel.</p>
+<div class="gw-code" id="vgCode">${esc(k.rc)}</div>
+<button class="gw-btn" id="vgCopy">Copiar o código</button><button class="gw-btn gw-sec" id="vgSaved" disabled>Já guardei, pode trancar</button>
+<p class="gw-err" id="vgErr" role="alert"></p><p class="gw-fine">Sem o aparelho e sem esse código, ninguém consegue abrir seus dados. Nem a gente.</p>`, 'Código de recuperação');
+    const saved = $('vgSaved');
+    setTimeout(() => { if (saved) saved.disabled = false; }, 6000);
+    $('vgCopy').onclick = async (e) => {
+      const btn = e.currentTarget;
+      let ok = false;
+      try { await navigator.clipboard.writeText(k.rc); ok = true; } catch { /* sem permissão */ }
+      btn.textContent = ok ? 'Copiado' : 'Copie à mão, segurando o código';
+      saved.disabled = false;
+    };
+    saved.onclick = async () => {
+      saved.disabled = true; $('vgCopy').disabled = true;
+      vaultOv(`${LOCK}<h1>Trancando…</h1><p class="gw-sub">Não feche o app. Leva só uns segundos.</p>`, 'Trancando');
+      try { await vaultActivate(k); vaultDone('Cofre ligado', 'Seus dados agora saem do aparelho trancados. Neste aparelho ele abre sozinho; num aparelho novo, use o Face ID ou o código.'); }
+      catch (x) {
+        const $e = vaultOv(`${LOCK}<h1>Não trancou</h1><p class="gw-sub">${esc(pkErr(x))} Seus dados continuam como estavam.</p><button class="gw-btn" id="vgAgain">Tentar de novo</button><button class="gw-link" id="vgX3">Fechar</button>`);
+        $e('vgAgain').onclick = () => vaultCode(k);
+        $e('vgX3').onclick = vaultClose;
+      }
+    };
+  }
+  function vaultDone(t, msg) {
+    const $ = vaultOv(`${LOCK}<h1>${esc(t)}</h1><p class="gw-sub">${esc(msg)}</p><button class="gw-btn" id="vgEnd">Fechar</button>`);
+    $('vgEnd').onclick = vaultClose;
+  }
+  async function showLocked() {
+    if (V.locked) return;
+    V.locked = true;
+    if (V.meta === undefined) { try { V.meta = (await api('vault', { noLogout: true })).vault || null; } catch { /* segue */ } }
+    const $ = vaultOv(`${LOCK}<h1>Seus dados estão no cofre</h1><p class="gw-sub">Pra abrir neste aparelho, use a sua chave (Face ID) ou o código de recuperação.</p>
+<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com Face ID</button>
+<button class="gw-link" id="vlRc">Usar o código de recuperação</button>
+<form id="vlForm" hidden><label for="vlCode">Código de recuperação<textarea class="gw-in" id="vlCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…"></textarea></label><button class="gw-btn" id="vlRcB">Abrir</button></form>
+<p class="gw-err" id="vlErr" role="alert"></p><button class="gw-link" id="vlOut">Sair da conta</button>`, 'Destrancar');
+    const err = (t) => { $('vlErr').textContent = t || ''; };
+    const ok = () => vaultClose();
+    $('vlPk').onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true; err('');
+      try { await vaultUnlock('pk'); ok(); } catch (x) { err(pkErr(x)); b.disabled = false; }
+    };
+    $('vlRc').onclick = () => { const f = $('vlForm'); f.hidden = !f.hidden; if (!f.hidden) $('vlCode').focus(); };
+    $('vlForm').onsubmit = async (e) => {
+      e.preventDefault(); err('');
+      const b = $('vlRcB'); b.disabled = true;
+      try { await vaultUnlock('rc', $('vlCode').value); ok(); } catch (x) { err(pkErr(x)); b.disabled = false; }
+    };
+    $('vlOut').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo pra sair'; return; } lostAuth(); };
   }
 
   function registerSW() {
@@ -309,9 +654,10 @@
       if (c) { ls.set(IK, c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
     } catch { /* ok */ }
     if (!token) { showAuth(); return; }
-    loadCache();
+    await loadCache();
     becomeAuthed(null);
     try { const me = await api('me', { noLogout: true }); role = me.role; } catch (e) { if (e.status === 401) { lostAuth(); return; } }
+    await loadVault();
     refresh();
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 30000);

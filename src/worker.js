@@ -1,9 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi } from './pluggy.js';
-import { buildPushes } from './alerts.js';
+import { buildPushes, norm } from './alerts.js';
 
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
+// cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
+const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
+const B64U = /^[A-Za-z0-9_-]*$/;
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -101,24 +104,113 @@ export class UserDO extends DurableObject {
     }
     return { rev, state, cols };
   }
-  setState(data) { this.writeDoc('', 'state', data || {}); return { rev: this.bump() }; }
-  updateState(patch) { const cur = this.readDoc('', 'state') || {}; this.writeDoc('', 'state', { ...cur, ...(patch || {}) }); return { rev: this.bump() }; }
+  // com o cofre ligado, só entra documento embrulhado; o servidor não junta pedaços que não consegue ler
+  locked(data) { return !!this.meta('vault') && !isEnv(data); }
+  setState(data) {
+    if (this.locked(data)) return { error: 'locked' };
+    this.writeDoc('', 'state', data || {}); return { rev: this.bump() };
+  }
+  updateState(patch) {
+    const cur = this.readDoc('', 'state') || {};
+    if (this.meta('vault') || isEnv(cur)) return { error: 'locked' };
+    this.writeDoc('', 'state', { ...cur, ...(patch || {}) }); return { rev: this.bump() };
+  }
   checkCol(col, id) { if (!COLS.has(col) || !DOCID.test(id)) throw new Error('bad_path'); }
   put(col, id, data) {
     this.checkCol(col, id);
     const d = { ...(data || {}) }; delete d.id;
+    if (this.locked(d)) return { error: 'locked' };
     this.writeDoc(col, id, d);
     if (col === 'alerts') this.prune('alerts', 300);
     if (col === 'chat') this.prune('chat', 400);
     return { rev: this.bump() };
   }
-  update(col, id, patch) { this.checkCol(col, id); const cur = this.readDoc(col, id) || {}; const d = { ...cur, ...(patch || {}) }; delete d.id; this.writeDoc(col, id, d); return { rev: this.bump() }; }
+  update(col, id, patch) {
+    this.checkCol(col, id);
+    const cur = this.readDoc(col, id) || {};
+    if (this.meta('vault') || isEnv(cur)) return { error: 'locked' };
+    const d = { ...cur, ...(patch || {}) }; delete d.id; this.writeDoc(col, id, d); return { rev: this.bump() };
+  }
   del(col, id) { this.checkCol(col, id); this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', col, id); return { rev: this.bump() }; }
+  // guarda os mais novos pela ordem de chegada (funciona com documento embrulhado também)
   prune(col, keep) {
-    const rows = this.sql.exec('SELECT id, data FROM docs WHERE col=?', col).toArray();
-    if (rows.length <= keep) return;
-    rows.sort((a, b) => (JSON.parse(b.data).at || 0) - (JSON.parse(a.data).at || 0));
-    for (const r of rows.slice(keep)) this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', col, r.id);
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM docs WHERE col=?', col).one().n;
+    if (n <= keep) return;
+    this.sql.exec('DELETE FROM docs WHERE col=? AND rowid IN (SELECT rowid FROM docs WHERE col=? ORDER BY rowid ASC LIMIT ?)', col, col, n - keep);
+  }
+
+  /* cofre: troca todos os documentos de uma vez, pelos embrulhados (ligar) ou pelos abertos (desligar) */
+  vaultGet() { const v = this.meta('vault'); return v ? JSON.parse(v) : null; }
+  docKeys() {
+    return this.sql.exec('SELECT col, id FROM docs').toArray()
+      .filter((r) => (r.col === '' && r.id === 'state') || COLS.has(r.col))
+      .map((r) => r.col + '/' + r.id).sort();
+  }
+  checkSet(b, wantEnv) {
+    if (!b || typeof b !== 'object') return 'bad';
+    const keys = [], items = [];
+    if (b.state != null) {
+      if (wantEnv ? !isEnv(b.state) : isEnv(b.state) || typeof b.state !== 'object' || Array.isArray(b.state)) return 'bad';
+      keys.push('/state'); items.push(['', 'state', b.state]);
+    }
+    for (const [col, arr] of Object.entries(b.cols || {})) {
+      if (!COLS.has(col) || !Array.isArray(arr)) return 'bad';
+      for (const d of arr) {
+        const id = String((d && d.id) || '');
+        if (!DOCID.test(id)) return 'bad';
+        const x = { ...d }; delete x.id;
+        if (wantEnv ? !isEnv(x) : isEnv(x)) return 'bad';
+        keys.push(col + '/' + id); items.push([col, id, x]);
+      }
+    }
+    keys.sort();
+    const now = this.docKeys();
+    if (keys.length !== now.length || keys.some((k, i) => k !== now[i])) return 'changed';
+    return items;
+  }
+  vaultOk(v) {
+    if (!v || typeof v !== 'object' || v.v !== 1 || typeof v.salt !== 'string' || !B64U.test(v.salt) || v.salt.length < 40 || v.salt.length > 64) return false;
+    if (!Array.isArray(v.wraps) || !v.wraps.length || v.wraps.length > 10) return false;
+    for (const w of v.wraps) {
+      if (!w || (w.t !== 'pk' && w.t !== 'rc') || typeof w.iv !== 'string' || typeof w.w !== 'string' || !B64U.test(w.iv + w.w) || w.iv.length > 32 || w.w.length > 200) return false;
+      if (w.t === 'pk' && (typeof w.cred !== 'string' || !B64U.test(w.cred) || !w.cred.length || w.cred.length > 1400)) return false;
+    }
+    return JSON.stringify(v).length < 20000 && v.wraps.some((w) => w.t === 'pk');
+  }
+  vaultOn(b) {
+    if (this.meta('vault')) return { error: 'exists' };
+    if (!this.vaultOk(b && b.vault)) return { error: 'bad' };
+    const items = this.checkSet(b, true);
+    if (typeof items === 'string') return { error: items };
+    const v = { v: 1, at: Date.now(), salt: b.vault.salt, wraps: b.vault.wraps.map((w) => (w.t === 'pk' ? { t: 'pk', cred: w.cred, iv: w.iv, w: w.w } : { t: 'rc', iv: w.iv, w: w.w })) };
+    this.ctx.storage.transactionSync(() => {
+      for (const [col, id, d] of items) this.writeDoc(col, id, d);
+      this.setMeta('vault', JSON.stringify(v));
+    });
+    return { ok: true, rev: this.bump() };
+  }
+  vaultOff(b) {
+    if (!this.meta('vault')) return { error: 'off' };
+    const items = this.checkSet(b, false);
+    if (typeof items === 'string') return { error: items };
+    this.ctx.storage.transactionSync(() => {
+      for (const [col, id, d] of items) this.writeDoc(col, id, d);
+      this.delMeta('vault'); this.delMeta('pushcfg');
+    });
+    return { ok: true, rev: this.bump() };
+  }
+  // o mínimo que o aviso do banco precisa quando o resto está trancado: tom, tetos e as palavras do "gasto em cuidado" embaralhadas
+  setPushCfg(c) {
+    if (!this.meta('vault')) return { error: 'off' };
+    if (!c || typeof c !== 'object') return { error: 'bad' };
+    const out = {};
+    if (['lata', 'firme', 'calmo', 'pistola'].includes(c.tom)) out.tom = c.tom;
+    const bud = {};
+    for (const [k, v] of Object.entries(c.budgets || {}).slice(0, 12)) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v) && +v >= 0 && +v <= 1e7) bud[k] = +v;
+    out.budgets = bud;
+    if (Array.isArray(c.cuidH) && c.cuidH.length && c.cuidH.length <= 8 && c.cuidH.every((h) => /^[0-9a-f]{64}$/.test(h))) out.cuidH = c.cuidH;
+    this.setMeta('pushcfg', JSON.stringify(out));
+    return { ok: true };
   }
   exportAll() {
     const a = this.getAll();
@@ -127,10 +219,15 @@ export class UserDO extends DurableObject {
   }
   importAll(b) {
     let n = 0;
-    if (b && b.state && typeof b.state === 'object') { const cur = this.readDoc('', 'state') || {}; this.writeDoc('', 'state', { ...cur, ...b.state }); n++; }
+    const lock = !!this.meta('vault');
+    if (b && b.state && typeof b.state === 'object') {
+      if (lock) { if (!isEnv(b.state)) return { error: 'locked' }; this.writeDoc('', 'state', b.state); }
+      else { const cur = this.readDoc('', 'state') || {}; this.writeDoc('', 'state', { ...cur, ...b.state }); }
+      n++;
+    }
     for (const [col, arr] of Object.entries((b && b.cols) || {})) {
       if (!COLS.has(col) || !Array.isArray(arr)) continue;
-      for (const d of arr) { if (!d || !DOCID.test(String(d.id || ''))) continue; const x = { ...d }; delete x.id; this.writeDoc(col, String(d.id), x); n++; }
+      for (const d of arr) { if (!d || !DOCID.test(String(d.id || ''))) continue; const x = { ...d }; delete x.id; if (lock && !isEnv(x)) continue; this.writeDoc(col, String(d.id), x); n++; }
     }
     for (const f of (b && Array.isArray(b.assets) ? b.assets : []).slice(0, 200)) {
       if (!f || !UUIDISH.test(String(f.id || '')) || !IMG.test(String(f.type || '')) || typeof f.b64 !== 'string' || f.b64.length > 2.6e6) continue;
@@ -235,7 +332,22 @@ export class UserDO extends DurableObject {
     this.sql.exec('DELETE FROM seen WHERE at<?', Date.now() - 60 * 864e5);
     if (first) { this.setMeta('seeded', '1'); return { seeded: recent.length }; }
     if (!news.length) return { news: 0 };
-    const st = this.readDoc('', 'state') || {};
+    let st = this.readDoc('', 'state') || {};
+    if (isEnv(st)) {
+      // trancado: usa só o tom e os tetos; o "gasto em cuidado" é achado comparando palavras embaralhadas
+      const pc = JSON.parse(this.meta('pushcfg') || 'null') || {};
+      st = { perfil: { tom: pc.tom }, budgets: pc.budgets || {} };
+      const v = this.vaultGet();
+      if (pc.cuidH && pc.cuidH.length && v) {
+        const memo = new Map();
+        const h = async (w) => { if (!memo.has(w)) memo.set(w, await sha256(v.salt + ':' + w)); return memo.get(w); };
+        for (const t of tx) {
+          const ws = norm(t.description).split(/[^A-Z0-9]+/).filter((w) => w.length >= 2);
+          const hs = new Set(await Promise.all(ws.map(h)));
+          t._cuid = pc.cuidH.every((x) => hs.has(x));
+        }
+      }
+    }
     news.sort((a, b) => String(a.transacted_at).localeCompare(String(b.transacted_at)));
     let msgs = buildPushes(news, tx, st, ym).map((m) => ({ ...m, url: '/#inicio' }));
     if (msgs.length > 3) msgs = [{ title: `${msgs.length} movimentações novas`, body: msgs.slice(0, 2).map((m) => m.title).join(' · ') + ' e mais. Abre o app pra ver.', tag: 'resumo', url: '/#inicio' }];
@@ -291,19 +403,26 @@ async function api(req, env, url) {
     case 'data': if (m === 'GET') return json(await U.getAll(url.searchParams.get('rev'))); break;
     case 'state': {
       const b = await readBody(req);
-      if (m === 'PUT') return json(await U.setState(b.data));
-      if (m === 'PATCH') return json(await U.updateState(b.patch));
+      if (m === 'PUT') return done(await U.setState(b.data));
+      if (m === 'PATCH') return done(await U.updateState(b.patch));
       break;
     }
     case 'doc': {
       const col = p[1], id = p[2] && decodeURIComponent(p[2]);
       if (!col || !id) break;
       if (!COLS.has(col) || !DOCID.test(id)) return fail('bad_path', 'Caminho inválido.');
-      if (m === 'PUT') { const b = await readBody(req); return json(await U.put(col, id, b.data)); }
-      if (m === 'PATCH') { const b = await readBody(req); return json(await U.update(col, id, b.patch)); }
+      if (m === 'PUT') { const b = await readBody(req); return done(await U.put(col, id, b.data)); }
+      if (m === 'PATCH') { const b = await readBody(req); return done(await U.update(col, id, b.patch)); }
       if (m === 'DELETE') return json(await U.del(col, id));
       break;
     }
+    case 'vault': {
+      if (!p[1] && m === 'GET') return json({ vault: await U.vaultGet() });
+      if (p[1] === 'on' && m === 'POST') return done(await U.vaultOn(await readBody(req, 8e6)));
+      if (p[1] === 'off' && m === 'POST') return done(await U.vaultOff(await readBody(req, 8e6)));
+      break;
+    }
+    case 'pushcfg': if (m === 'PUT') { const b = await readBody(req); return done(await U.setPushCfg(b.cfg)); } break;
     case 'bank': {
       if (p[1] === 'config') {
         if (m === 'GET') return json(await U.bankInfo());
@@ -341,9 +460,21 @@ async function api(req, env, url) {
       break;
     }
     case 'export': if (m === 'GET') return json(await U.exportAll(), 200, { 'content-disposition': 'attachment; filename="gestor-backup.json"' }); break;
-    case 'import': if (m === 'POST') return json(await U.importAll(await readBody(req, 8e6))); break;
+    case 'import': if (m === 'POST') return done(await U.importAll(await readBody(req, 8e6))); break;
   }
   return fail('not_found', 'Rota não existe.', 404);
+}
+
+const VAULT_ERR = {
+  locked: 'Seus dados estão no cofre: atualize o app pra continuar.',
+  exists: 'O cofre já está ligado.',
+  off: 'O cofre não está ligado.',
+  changed: 'Seus dados mudaram no meio do caminho. Tenta de novo.',
+  bad: 'Pedido inválido.',
+};
+function done(r) {
+  if (r && r.error && VAULT_ERR[r.error]) return fail(r.error, VAULT_ERR[r.error], r.error === 'bad' ? 400 : 409);
+  return json(r);
 }
 
 // Vídeo dos monstros em pedaços: o Safari só toca vídeo se o servidor responder "Range" com 206.

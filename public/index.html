@@ -2217,11 +2217,12 @@ Object.assign(MIC,{bank:'<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 10.5v7M9
  push:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M20.6 7.2a5.5 5.5 0 0 0-2.3-3.6M3.4 7.2a5.5 5.5 0 0 1 2.3-3.6"/>',
  heart:'<path d="M12 19.5s-7.5-4.5-7.5-10A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.3c0 5.5-7.5 10-7.5 10z"/>',
  key:'<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5l8.5-8.5M16.2 7.3l2.6 2.6M13.8 9.7l2 2"/>',
+ lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
  box:'<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 20h15"/>',
  chat:'<path d="M4.5 5.5h15v10h-8.8l-6.2 4.2z"/>'});
 function webMenuRows(){if(!GW)return '';const r=(id,k,l)=>`<button class="mrow" id="${id}">${micon(k)}<span class="ml">${l}</span>${CHEV}</button>`;
  return `<div class="mgrp">${r('mwBank','bank','Banco')}${r('mwPush','push','Notificações')}${r('mwCuid','heart','Gasto em cuidado')}</div>
- <div class="mgrp">${GW.role()==='owner'?r('mwInv','gift','Convidar alguém'):''}${r('mwKey','key','Chave de acesso')}${r('mwData','box','Cópia dos seus dados')}${S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?r('mwChat','chat','Conversar com o gestor no Claude'):''}</div>`}
+ <div class="mgrp">${GW.role()==='owner'?r('mwInv','gift','Convidar alguém'):''}${GW.role()==='owner'&&GW.vault?r('mwVault','lock','Cofre'):''}${r('mwKey','key','Chave de acesso')}${r('mwData','box','Cópia dos seus dados')}${S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?r('mwChat','chat','Conversar com o gestor no Claude'):''}</div>`}
 const wTop=(x)=>`<div class="shbar"><span></span><button class="cap glass" data-close>${x||'Fechar'}</button></div>`;
 
 /* banco */
@@ -2302,6 +2303,7 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
  if(t.id==='mwCuid'){webCuidSheet();return}
  if(t.id==='mwInv'){webInviteSheet();return}
  if(t.id==='mwKey'){webKeySheet();return}
+ if(t.id==='mwVault'){closeSheet();GW.vault.open();return}
  if(t.id==='mwData'){webDataSheet();return}
  if(t.id==='mwChat'){const u=S.settings&&S.settings.gestorUrl;if(u&&/^https:\/\/claude\.ai\//.test(u))window.open(u,'_blank','noopener');return}
  if(t.id==='wbRef'){closeSheet();S.bank={status:'idle'};loadBank();toast('Atualizando os dados do banco…');return}
@@ -2317,7 +2319,7 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
  if(t.id==='wkShow'){const b=$('#wkBox');if(b){b.textContent=GW.token()||'';b.classList.add('on')}t.remove();return}
  if(t.id==='wkCopy'){toast(await wCopy(GW.token()||'')?'Chave copiada. Guarde num lugar seguro.':'Não deu pra copiar');return}
  if(t.id==='wkOut'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo. Sem a chave, você não entra de novo.';return}GW.logout();return}
- if(t.id==='wdExp'){t.disabled=true;try{const j=await GW.api('export');await webShareFile('gestor-copia-'+TODAY+'.json',JSON.stringify(j,null,1))}catch{toast('Não deu pra baixar agora')}t.disabled=false;return}
+ if(t.id==='wdExp'){t.disabled=true;try{const j=await (GW.exportData?GW.exportData():GW.api('export'));await webShareFile('gestor-copia-'+TODAY+'.json',JSON.stringify(j,null,1))}catch{toast('Não deu pra baixar agora')}t.disabled=false;return}
  if(t.id==='wdImpB'){const i=$('#wdImp');if(i)i.click();return}
  if(t.id==='wcOff'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra parar';return}await saveSettings({cuidado:null});if(S.cap==='cuid')S.cap='comida';closeSheet();toast('Parei de acompanhar');renderAll();return}
 });
@@ -2332,7 +2334,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!GW||!['wbForm'
 });
 document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia do Gestor');return}
-  const r=await GW.api('import',{body:j});await GW.refresh();closeSheet();toast('Pronto: '+r.imported+' itens trazidos');if(S.bank.status!=='ok'){S.bank={status:'idle'};loadBank()}}
+  const r=await (GW.importData?GW.importData(j):GW.api('import',{body:j}));await GW.refresh();closeSheet();toast('Pronto: '+r.imported+' itens trazidos');if(S.bank.status!=='ok'){S.bank={status:'idle'};loadBank()}}
  catch{toast('Não deu pra trazer essa cópia')}});
 if(GW)claude.whenAuthed(()=>{setTimeout(webPushSync,4000);if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
@@ -2622,6 +2624,11 @@ html.t3on,html.t3on body{overflow:hidden}
 .t3-x{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1)!important}
 @media (prefers-reduced-motion:reduce){.t3-rays,.t3-orb,.t3-flash.go{animation:none}}
 `;document.head.appendChild(st)}
+
+/* "Seus dados são seus" conta a verdade sobre o cofre */
+if(GW&&typeof trustSheet==='function'){const _ts=trustSheet;trustSheet=function(){_ts();try{const v=GW.vault&&GW.vault.status(),ps=document.querySelectorAll('#sheet .dsub'),p=ps[ps.length-1];if(!p||!v)return;
+ if(v.on)p.textContent='Seus dados estão no cofre: saem do aparelho trancados com a chave dos seus aparelhos (Face ID), e no servidor da Cloudflare só ficam embaralhados. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
+ else if(GW.role()==='owner')p.textContent='Nesta versão de teste, os dados ficam num servidor da Cloudflare, separados por pessoa. O cofre, que tranca tudo com a chave do seu aparelho, já está em Menu › Cofre pra você testar.'}catch(x){console.warn('cofre na tela de privacidade',x)}}}
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }

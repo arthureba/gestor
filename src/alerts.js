@@ -1,6 +1,6 @@
 // Avisos por push quando entra movimentação nova no banco.
 // Versão enxuta da lógica do app: o aviso completo, com conselho, continua aparecendo dentro do app.
-const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+export const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 const thou = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const brl0 = (v) => (v < 0 ? '-' : '') + 'R$ ' + thou(v);
 const val = (t) => Math.abs(Number(t.local_currency_amount ?? t.amount) || 0);
@@ -10,6 +10,7 @@ const LAB = { comida: 'comida', transporte: 'transporte' };
 
 export function kindOf(t, st) {
   if (t.type !== 'OUTFLOW') return null;
+  if (t._cuid === true) return 'cuid'; // achado pelas palavras embaralhadas (cofre ligado)
   const d = norm(t.description);
   const b = norm(st?.cuidado?.busca || '').trim();
   if (b && d.includes(b)) return 'cuid';
