@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi } from './pluggy.js';
 import { buildPushes, norm } from './alerts.js';
+import { transcribe, parseDebts } from './ai.js';
 
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
@@ -85,6 +86,15 @@ export class UserDO extends DurableObject {
   meta(k) { const r = this.sql.exec('SELECT v FROM meta WHERE k=?', k).toArray(); return r.length ? r[0].v : null; }
   setMeta(k, v) { this.sql.exec('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v); }
   delMeta(k) { this.sql.exec('DELETE FROM meta WHERE k=?', k); }
+  // limite de uso da IA por pessoa e por dia
+  aiTick(kind, max) {
+    const day = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), k = 'ai:' + kind;
+    let c = {}; try { c = JSON.parse(this.meta(k) || '{}'); } catch {}
+    const n = c.day === day ? c.n : 0;
+    if (n >= max) return false;
+    this.setMeta(k, JSON.stringify({ day, n: n + 1 }));
+    return true;
+  }
   rev() { return +(this.meta('rev') || 0); }
   bump() { const r = this.rev() + 1; this.setMeta('rev', String(r)); return r; }
   readDoc(col, id) { const r = this.sql.exec('SELECT data FROM docs WHERE col=? AND id=?', col, id).toArray(); return r.length ? JSON.parse(r[0].data) : null; }
@@ -457,6 +467,26 @@ async function api(req, env, url) {
       if (p[1] === 'sub' && m === 'POST') { const b = await readBody(req); const r = await U.addSub(b.subscription); return r.error ? fail(r.error.code, r.error.message) : json(r); }
       if (p[1] === 'test' && m === 'POST') return json(await U.pushTest());
       if (p[1] === 'checkin' && m === 'POST') return json(await U.checkin());
+      break;
+    }
+    case 'ai': {
+      if (m !== 'POST') break;
+      if (p[1] === 'transcribe') {
+        if (!(await U.aiTick('voz', 30))) return fail('limit', 'Chegou no limite de áudios de hoje. Escreve aqui que eu entendo.', 429);
+        const type = (req.headers.get('content-type') || '').split(';')[0];
+        if (!/^audio\/(wav|x-wav|wave|mp4|m4a|mpeg|webm|ogg)$/.test(type)) return fail('type', 'Formato de áudio não suportado.');
+        const buf = await req.arrayBuffer();
+        if (buf.byteLength < 1000) return fail('short', 'Áudio curto demais.');
+        if (buf.byteLength > 6e6) return fail('big', 'Áudio grande demais. Fala até um minuto e meio.');
+        try { return json({ text: await transcribe(env, buf) }); } catch { return fail('ai', 'Não consegui ouvir agora. Escreve que eu entendo.', 503); }
+      }
+      if (p[1] === 'dividas') {
+        if (!(await U.aiTick('texto', 40))) return fail('limit', 'Chegou no limite de hoje. Amanhã eu organizo de novo.', 429);
+        const b = await readBody(req, 2e4);
+        const text = String(b.text || '').trim();
+        if (text.length < 3) return fail('empty', 'Escreve um pouco sobre suas dívidas.');
+        try { return json({ dividas: await parseDebts(env, text) }); } catch { return fail('ai', 'Não consegui organizar agora. Tenta de novo em instantes.', 503); }
+      }
       break;
     }
     case 'export': if (m === 'GET') return json(await U.exportAll(), 200, { 'content-disposition': 'attachment; filename="gestor-backup.json"' }); break;

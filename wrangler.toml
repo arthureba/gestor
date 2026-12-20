@@ -7,6 +7,9 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/monstros/*"]
 
+[ai]
+binding = "AI"
+
 [[durable_objects.bindings]]
 name = "USER"
 class_name = "UserDO"

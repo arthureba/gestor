@@ -3,3 +3,4 @@ node_modules/
 research/
 .dev.vars
 *.log
+wrangler.test.toml
