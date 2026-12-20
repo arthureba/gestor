@@ -152,7 +152,7 @@ function mNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]
 function mGuess(d){const n=mNorm(d&&d.name);
  if(/consignado/.test(n))return 'consignado';
  if(/emprestimo|credito pessoal/.test(n))return 'pessoal';
- if(/cartao|fatura|rotativo/.test(n))return 'cartao';
+ if(/cartao|fatura|rotativo|nu ?bank|itau|bradesco|santander|\bc6\b|picpay|mercado pago|\bneon\b/.test(n))return 'cartao';
  if(/cheque|limite da conta/.test(n))return 'cheque';
  if(/financiamento|carro|moto|apartamento|imovel/.test(n))return 'financiamento';
  if(/carne|crediario|loja|parcelado/.test(n))return 'carne';
@@ -191,6 +191,12 @@ function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#ar
  if(!box){box=document.createElement('section');box.id='arena';box.className='arena';box.setAttribute('aria-label','Arena das dívidas');anchor.parentNode.insertBefore(box,anchor)}
  if(!S.loaded.debts){box.hidden=true;return}
  const {list,dorm}=mAlvos();
+ if(!list.length&&!(S.debts||[]).length){box.hidden=false;if(ARN.k==='demo')return;ARN.k='demo';mUnwatch(box);
+  box.innerHTML=`<div class="arn-top"><span class="arn-k">Exemplo</span></div>
+  <button class="arn-stage" id="arnDemo" aria-label="Bocão de exemplo. Toque pra cadastrar uma dívida">${mStage({familia:'cartao',name:''},{fo:3,fu:4})}</button>
+  <div class="arn-info"><b class="arn-boss">Bocão</b><div class="arn-sub"><span>o chefe do cartão de crédito</span></div>
+  <p class="arn-calm">Cada dívida que você cadastra vira um monstro aqui. Dívida de cartão vira o Bocão.</p><button class="bigbtn yel" id="arnNova">Cadastrar dívida</button></div>`;
+  mWatch(box);return}
  if(!list.length){mUnwatch(box);ARN.k='';box.hidden=!dorm;box.innerHTML=dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'}. Tá em dia, deixa quieto.</p>`:'';return}
  box.hidden=false;if(!list.some(x=>x[0]===ARN.tab))ARN.tab=list[0][0];
  const d=list.find(x=>x[0]===ARN.tab)[2],f=mFam(d),fo=mForma(d),fu=mFuria(d),j=mJuros(d),r=remOf(d),t=+d.total||0,hp=t?Math.max(0,Math.min(100,r/t*100)):100;
@@ -232,7 +238,7 @@ function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))re
  const nm=$('#dfName'),sel=$('#dfFam');if(nm)nm.addEventListener('input',()=>{if(sel.dataset.auto==='1')sel.value=nm.value.trim()?mGuess({name:nm.value}):''});sel.addEventListener('change',()=>{sel.dataset.auto=''})}
 document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const s=$('#dfFam'),j=$('#dfJur');if(!s)return;const jv=j&&j.value.trim()?num(j.value):null;
  WEBX.debtExtra={familia:s.value||null,juros:jv!=null&&Number.isFinite(jv)&&jv>=0&&jv<=100?Math.round(jv*100)/100:null}},true);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-arena]');if(!t)return;ARN.tab=t.dataset.arena;ARN.k='';renderArena()});
+document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){debtEdit(null);return}const t=e.target.closest('[data-arena]');if(!t)return;ARN.tab=t.dataset.arena;ARN.k='';renderArena()});
 {const _put=put;put=async function(col,id,data){if(col==='debts'&&WEBX.debtExtra){data={...data,...WEBX.debtExtra};WEBX.debtExtra=null}return _put(col,id,data)};
  const _rd=renderDebts;renderDebts=function(){_rd();try{renderArena()}catch(x){console.warn('arena',x)}};
  const _dv=debtView;debtView=function(id){_dv(id);try{mSheet(id)}catch(x){console.warn('arena',x)}};
@@ -268,6 +274,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-arena]');i
 .arn-fu{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
 .arn-fu svg{width:15px;height:15px;flex:none}
 .arn-calm{margin:10px 2px 0;color:var(--l2);font-size:14px}
+.arena .bigbtn{margin-top:14px}
 .dmg{position:absolute;left:50%;top:20%;z-index:3;transform:translateX(-50%);font-size:32px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;text-shadow:0 2px 16px rgba(255,60,60,.95),0 0 2px #000;pointer-events:none;animation:mDmg 1.6s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes mDmg{0%{opacity:0;transform:translate(-50%,14px) scale(.6)}14%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
 .dv-arena{margin:-2px -6px 0}
@@ -280,3 +287,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-arena]');i
 .mhint{margin:-4px 6px 14px!important}
 @media (prefers-reduced-motion:reduce){.mon.hit,.dmg,.dv-win{animation:none}}
 `;document.head.appendChild(st)}
+/* troféu de teste (só a dona vê): pra ver a conquista aparecendo ao abrir o app. Sai numa próxima versão. */
+if(GW)claude.whenAuthed(()=>{let n=0;const vez=()=>{try{const r=GW.role();if(!r){if(++n<40)setTimeout(vez,500);return}  // o papel chega logo depois de entrar
+ if(r==='owner'&&!CQD.some(d=>d.id==='teste_arena')){CQD.push({id:'teste_arena',f:'dividas',n:'Primeiro chefe na arena',u:'n',m:()=>({v:1,n:1}),L:[{v:1,t:'o',n:'Primeiro chefe na arena',d:'Troféu de teste, só pra você ver como fica. Sai numa próxima versão.'}]});renderConq()}}catch(x){console.warn('troféu de teste',x)}};vez()});
