@@ -12,7 +12,8 @@
   };
   const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const isNative = () => /GestorApp\//.test(navigator.userAgent);
+  const isStandalone = () => isNative() || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
   /* ---------- cofre: os dados saem do aparelho trancados com uma chave que só a pessoa tem ---------- */
   const te = new TextEncoder(), td = new TextDecoder();
@@ -310,7 +311,7 @@
     whenAuthed,
     web: {
       api, refresh: () => refresh(true), role: () => role, token: () => token,
-      isIOS, isStandalone, justJoined: () => justJoined,
+      isIOS, isStandalone, isNative, justJoined: () => justJoined,
       logout: () => lostAuth(),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
       exportData, importData,
