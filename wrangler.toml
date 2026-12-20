@@ -1,0 +1,27 @@
+name = "gestor"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[durable_objects.bindings]]
+name = "USER"
+class_name = "UserDO"
+
+[[durable_objects.bindings]]
+name = "REG"
+class_name = "Registry"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UserDO", "Registry"]
+
+# de 2 em 2 horas, das 8h36 às 20h36 de São Paulo (UTC-3)
+[triggers]
+crons = ["36 11-23/2 * * *"]
+
+[observability]
+enabled = true

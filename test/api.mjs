@@ -1,0 +1,143 @@
+// Teste de ponta a ponta do servidor rodando local (wrangler dev) contra a Pluggy de mentira.
+import crypto from 'node:crypto';
+const B = 'http://127.0.0.1:8787', M = 'http://127.0.0.1:8790';
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? '  ok  ' : '  FAIL') + ' ' + msg); if (!c) fails++; };
+async function call(path, { tok, method, body, raw, ctype, cookie } = {}) {
+  const h = {};
+  if (tok) h.authorization = 'Bearer ' + tok;
+  if (cookie) h.cookie = cookie;
+  if (body !== undefined && !raw) h['content-type'] = 'application/json';
+  if (raw) h['content-type'] = ctype;
+  const r = await fetch(B + path, { method: method || (body !== undefined || raw ? 'POST' : 'GET'), headers: h, body: raw || (body !== undefined ? JSON.stringify(body) : undefined) });
+  let j = null; const t = await r.text(); try { j = JSON.parse(t); } catch { j = t; }
+  return { s: r.status, j, h: r.headers };
+}
+const b64u = (b) => Buffer.from(b).toString('base64url');
+
+// decifra a notificação como o celular faria (RFC 8291 / 8188)
+async function decrypt(bodyB64, sub) {
+  const buf = Buffer.from(bodyB64, 'base64');
+  const salt = buf.subarray(0, 16), idlen = buf[20], asPub = buf.subarray(21, 21 + idlen), ct = buf.subarray(21 + idlen);
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.setPrivateKey(sub.priv);
+  const secret = ecdh.computeSecret(asPub);
+  const keyInfo = Buffer.concat([Buffer.from('WebPush: info\0'), sub.pub, asPub]);
+  const ikm = Buffer.from(crypto.hkdfSync('sha256', secret, sub.auth, keyInfo, 32));
+  const cek = Buffer.from(crypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
+  const nonce = Buffer.from(crypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
+  const d = crypto.createDecipheriv('aes-128-gcm', cek, nonce);
+  d.setAuthTag(ct.subarray(ct.length - 16));
+  const pt = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
+  let end = pt.length - 1; while (end > 0 && pt[end] === 0) end--;
+  return JSON.parse(pt.subarray(0, end).toString());
+}
+
+console.log('— páginas');
+let r = await fetch(B + '/'); let html = await r.text();
+ok(r.status === 200 && html.includes('/shim.js') && !/belvo/i.test(html), 'app abre, com a ponte e sem resto do banco antigo');
+ok((r.headers.get('content-security-policy') || '').includes("connect-src 'self'"), 'proteção de conteúdo ativa');
+for (const f of ['/shim.js', '/sw.js', '/manifest.webmanifest', '/icon-180.png']) { const x = await fetch(B + f); ok(x.status === 200, 'arquivo ' + f); }
+
+console.log('— entrada e convites');
+r = await call('/api/data'); ok(r.s === 401, 'sem chave não entra');
+r = await call('/api/register', { body: {} }); const A = r.j.token; ok(r.s === 200 && r.j.role === 'owner' && A, 'primeira pessoa vira dona');
+ok((r.h.get('set-cookie') || '').includes('HttpOnly'), 'cookie das fotos é HttpOnly');
+r = await call('/api/register', { body: {} }); ok(r.s === 403, 'segunda pessoa sem convite é barrada');
+r = await call('/api/invite', { tok: A, method: 'POST' }); const code = r.j.code; ok(/^[A-Z2-9]{6}$/.test(code || ''), 'convite criado: ' + code);
+r = await call('/api/register', { body: { invite: code.toLowerCase() } }); const Bt = r.j.token; ok(r.s === 200 && r.j.role === 'user', 'amiga entra com o convite');
+r = await call('/api/register', { body: { invite: code } }); ok(r.s === 403, 'convite não vale duas vezes');
+r = await call('/api/invite', { tok: Bt, method: 'POST' }); ok(r.s === 403, 'amiga não cria convite');
+r = await call('/api/login', { body: { token: A } }); ok(r.s === 200 && r.j.role === 'owner', 'entrar com a chave');
+r = await call('/api/login', { body: { token: A.slice(0, -2) + 'xx' } }); ok(r.s === 401, 'chave errada não entra');
+
+console.log('— dados separados');
+r = await call('/api/state', { tok: A, method: 'PUT', body: { data: { cuidado: { nome: 'Fulano', busca: 'FULANO', desc: 'Pix pro Fulano' }, budgets: { comida: 1200, transporte: 800, cuid: 1000 }, perfil: { tom: 'pistola' } } } });
+ok(r.s === 200 && r.j.rev === 1, 'guarda as configurações (rev 1)');
+r = await call('/api/doc/debts/divida0001', { tok: A, method: 'PUT', body: { data: { name: 'Cartão', total: 900, paid: 100 } } }); ok(r.j.rev === 2, 'guarda dívida');
+r = await call('/api/doc/debts/divida0001', { tok: A, method: 'PATCH', body: { patch: { paid: 300 } } }); ok(r.j.rev === 3, 'atualiza dívida');
+r = await call('/api/data', { tok: A }); ok(r.j.state?.cuidado?.busca === 'FULANO' && r.j.cols?.debts?.[0]?.paid === 300 && r.j.cols.debts[0].name === 'Cartão', 'lê de volta');
+r = await call('/api/data?rev=3', { tok: A }); ok(r.j.same === true, 'sem mudança, resposta curta');
+r = await call('/api/data', { tok: Bt }); ok(r.j.state === null && !r.j.cols?.debts, 'amiga não vê nada da dona');
+r = await call('/api/doc/debts/divida0001', { tok: Bt, method: 'DELETE' }); r = await call('/api/data', { tok: A }); ok(r.j.cols?.debts?.length === 1, 'amiga não apaga dado da dona');
+r = await call('/api/doc/hack/divida0001', { tok: A, method: 'PUT', body: { data: {} } }); ok(r.s === 400, 'coleção estranha é recusada');
+r = await call('/api/doc/debts/a%2F..', { tok: A, method: 'PUT', body: { data: {} } }); ok(r.s === 400, 'id estranho é recusado');
+r = await call('/api/doc/debts/das', { tok: A, method: 'PUT', body: { data: { name: 'curto' } } }); ok(r.s === 200, 'id curto vale');
+r = await call('/api/doc/debts/das', { tok: A, method: 'DELETE' });
+
+console.log('— banco (Pluggy de mentira)');
+r = await call('/api/bank', { tok: A, body: { tool: 'list_connections', input: {} } }); ok(r.s === 200 && r.j.payload.items.length === 0, 'sem banco: lista vazia');
+r = await call('/api/bank/config', { tok: A, body: { clientId: 'client-abc-123', clientSecret: 'bad-secret-123', itemId: 'item-123' } }); ok(r.s === 400 && r.j.error.code === 'needs_reauth', 'segredo errado é recusado: ' + r.j.error?.message);
+r = await call('/api/bank/config', { tok: A, body: { clientId: 'client-abc-123', clientSecret: 'segredo-bom-123', itemId: 'item-999' } }); ok(r.s === 400 && r.j.error.code === 'not_found', 'item errado é recusado');
+r = await call('/api/bank/config', { tok: A, body: { clientId: 'client-abc-123', clientSecret: 'segredo-bom-123', itemId: 'item-123' } }); ok(r.s === 200 && r.j.institution === 'Nubank', 'conecta: ' + JSON.stringify(r.j));
+r = await call('/api/bank/config', { tok: A }); ok(r.j.connected && !JSON.stringify(r.j).includes('segredo'), 'o segredo nunca volta pro app');
+r = await call('/api/bank/config', { tok: Bt }); ok(r.j.connected === false, 'banco da dona não aparece pra amiga');
+const T = async (tool, input) => (await call('/api/bank', { tok: A, body: { tool, input } })).j.payload;
+let p = await T('list_connections', {}); ok(p.items[0].institution.display_name === 'Nubank' && p.items[0].status === 'valid', 'conexão válida');
+p = await T('open_finance_list_accounts', {}); const ch = p.items.find((a) => a.category === 'CHECKING_ACCOUNT'), cc = p.items.find((a) => a.category === 'CREDIT_CARD');
+ok(ch.balance.current === 1234.56 && cc.balance.current === 2100 && cc.credit_data.credit_limit === 5000, 'saldo, cartão usado e limite');
+const sp = new Date(Date.now() - 3 * 3600e3), today = sp.toISOString().slice(0, 10), from = new Date(sp - 40 * 864e5).toISOString().slice(0, 10);
+p = await T('open_finance_list_transactions', { start_date: from, end_date: today });
+const byId = Object.fromEntries(p.items.map((t) => [t.transaction_id, t]));
+ok(p.items.length === 6, 'todas as movimentações, passando de página: ' + p.items.length);
+ok(byId['t-ifood-01'].type === 'OUTFLOW' && byId['t-ifood-01'].category === 'Food & Groceries' && byId['t-ifood-01'].account_type === 'CREDIT', 'compra no cartão vira saída de comida');
+ok(byId['t-sal-0001'].type === 'INFLOW' && byId['t-sal-0001'].description.includes('EMPRESA X'), 'salário vira entrada com o nome de quem pagou');
+ok(byId['t-pix-cuid'].description.includes('FULANO'), 'pix leva o nome de quem recebeu');
+ok(/FATURA/i.test(byId['t-fat-0001'].description) && /Aplica/i.test(byId['t-rdb-0001'].description), 'fatura e aplicação reconhecidas');
+p = await T('open_finance_list_bills', {}); ok(p.items[0].total_amount === 1850.4 && p.items[0].minimum_amount === 280, 'fatura');
+p = await T('open_finance_list_investments', {}); ok(p.items[0].balance.gross_value === 3200, 'caixinhas');
+r = await call('/api/bank', { tok: A, body: { tool: 'apagar_tudo', input: {} } }); ok(r.s === 409 && r.j.error.code === 'unknown_tool', 'ferramenta desconhecida é recusada');
+
+console.log('— fotos');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+r = await call('/api/assets', { tok: A, raw: png, ctype: 'image/png' }); const pid = r.j.id; ok(r.s === 200 && pid, 'foto guardada');
+r = await call('/api/assets', { tok: A, raw: Buffer.from('<svg/>'), ctype: 'image/svg+xml' }); ok(r.s === 400, 'svg é recusado');
+let x = await fetch(B + '/api/a/' + pid, { headers: { cookie: 'gt=' + encodeURIComponent(A) } }); ok(x.status === 200 && x.headers.get('content-type') === 'image/png', 'foto abre com o cookie da dona');
+x = await fetch(B + '/api/a/' + pid); ok(x.status === 401, 'sem cookie não abre');
+x = await fetch(B + '/api/a/' + pid, { headers: { cookie: 'gt=' + encodeURIComponent(Bt) } }); ok(x.status === 404, 'amiga não abre foto da dona');
+
+console.log('— notificações');
+r = await call('/api/push/key'); const key = r.j.key; ok(Buffer.from(key, 'base64url').length === 65, 'chave pública do servidor');
+const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
+const sub = { pub: ecdh.getPublicKey(), priv: ecdh.getPrivateKey(), auth: crypto.randomBytes(16) };
+const subscription = { endpoint: M.replace('http:', 'https:') + '/push/aparelho1', keys: { p256dh: b64u(sub.pub), auth: b64u(sub.auth) } };
+r = await call('/api/push/sub', { tok: A, body: { subscription: { endpoint: 'http://evil.example/x', keys: subscription.keys } } }); ok(r.s === 400, 'endereço estranho de push é recusado');
+r = await call('/api/push/sub', { tok: A, body: { subscription } }); ok(r.j.ok, 'aparelho inscrito');
+await fetch(M + '/_pushes');
+r = await call('/api/push/test', { tok: A, method: 'POST' }); ok(r.j.sent === 1, 'teste enviado');
+let ps = await (await fetch(M + '/_pushes')).json();
+ok(ps.length === 1 && ps[0].headers['content-encoding'] === 'aes128gcm' && /^vapid t=/.test(ps[0].headers.authorization || ''), 'chegou cifrada e assinada');
+let msg = await decrypt(ps[0].body, sub); ok(msg.title === 'Notificações ligadas', 'decifra: ' + msg.title);
+r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.seeded >= 1, 'primeira olhada só marca o que já existe: ' + JSON.stringify(r.j));
+ps = await (await fetch(M + '/_pushes')).json(); ok(ps.length === 0, 'sem enxurrada de avisos antigos');
+const now = new Date().toISOString();
+await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-new-ifood', accountId: 'acc-cc', type: 'DEBIT', amount: 62, description: 'IFD*PIZZARIA', date: now, category: 'Food delivery' }) });
+await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-new-cuid1', accountId: 'acc-bank', type: 'DEBIT', amount: 120, description: 'Transferência enviada', paymentData: { receiver: { name: 'Fulano de Tal' } }, date: now, category: 'Transfers' }) });
+await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-new-sal01', accountId: 'acc-bank', type: 'CREDIT', amount: 800, description: 'Pix recebido', paymentData: { payer: { name: 'CLIENTE Y' } }, date: now, category: 'Transfers' }) });
+r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news === 3 && r.j.sent === 3, 'três novidades, três avisos: ' + JSON.stringify(r.j));
+ps = await (await fetch(M + '/_pushes')).json();
+const msgs = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
+for (const m of msgs) console.log('       ↳', m.title, '·', m.body);
+ok(msgs.some((m) => m.title === 'Um gasto que você está cuidando' && !/fulano/i.test(m.title + m.body)), 'gasto em cuidado chega sem nome');
+ok(msgs.some((m) => /Caiu R\$ 800/.test(m.title)), 'entrada avisada');
+ok(msgs.some((m) => /R\$ 62/.test(m.title) && /teto/i.test(m.body + m.title) === false || /comida/.test(m.body)), 'comida com o total do mês');
+r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news === 0, 'não repete aviso');
+r = await call('/api/push/checkin', { tok: Bt, method: 'POST' }); ok(r.j.skip, 'amiga sem banco: nada acontece');
+
+console.log('— rotina de 2 em 2 horas');
+await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-new-uber2', accountId: 'acc-cc', type: 'DEBIT', amount: 31, description: 'UBER *TRIP', date: new Date().toISOString(), category: 'Taxi and ride-hailing' }) });
+x = await fetch(B + '/__scheduled?cron=' + encodeURIComponent('36 11-23/2 * * *')); ok(x.status === 200, 'rotina disparada');
+await new Promise((res) => setTimeout(res, 2500));
+ps = await (await fetch(M + '/_pushes')).json(); const m2 = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
+ok(m2.length === 1 && /R\$ 31/.test(m2[0].title), 'a rotina avisou do uber: ' + (m2[0] && m2[0].title));
+
+console.log('— cópia');
+r = await call('/api/export', { tok: A }); ok(r.j.version === 1 && r.j.state.cuidado && r.j.cols.debts.length === 1, 'baixa a cópia');
+const copia = r.j;
+ok(Array.isArray(copia.assets) && copia.assets.length === 1 && copia.assets[0].b64.length > 50, 'a cópia leva as fotos');
+r = await call('/api/import', { tok: Bt, body: copia }); ok(r.j.imported >= 3, 'amiga traz uma cópia pro espaço dela');
+x = await fetch(B + '/api/a/' + copia.assets[0].id, { headers: { cookie: 'gt=' + encodeURIComponent(Bt) } }); ok(x.status === 200 && Buffer.from(await x.arrayBuffer()).equals(png), 'foto veio junto, igualzinha');
+r = await call('/api/data', { tok: Bt }); ok(r.j.cols.debts.length === 1, 'cópia chegou no espaço da amiga');
+r = await call('/api/data', { tok: A }); ok(r.j.cols.debts.length === 1, 'espaço da dona igual');
+
+console.log(fails ? `\n${fails} FALHA(S)` : '\ntudo certo');
+process.exit(fails ? 1 : 0);

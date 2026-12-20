@@ -1,0 +1,26 @@
+# Gestor
+
+App de dinheiro que funciona como site instalado na Tela de Início do iPhone, com notificação.
+
+- **Servidor:** um Worker da Cloudflare (`src/worker.js`) com Durable Objects. Cada pessoa tem o próprio espaço de dados; ninguém lê o de ninguém pelo app.
+- **Banco:** só leitura, pela Pluggy (Meu Pluggy › Acesso à API). Os códigos ficam no espaço de cada pessoa e nunca voltam pro app.
+- **Notificações:** Web Push (iPhone 16.4+ com o app instalado). A rotina olha o banco de 2 em 2 horas, das 8h36 às 20h36 de São Paulo.
+- **Entrada:** a primeira pessoa vira dona; as outras entram com convite de uso único. Cada aparelho guarda uma chave de acesso.
+
+## Publicar
+
+Na Cloudflare: Workers & Pages › Create › Import a repository › escolha este repositório › nome do projeto **gestor** › Deploy.
+Cada push no `main` publica de novo.
+
+## Testar no computador
+
+```
+npm install
+./test/run.sh                 # sobe a Pluggy de mentira e o servidor local
+node test/api.mjs             # teste de ponta a ponta
+python3 test/ui.py            # passa pelo app num navegador de celular
+```
+
+## Atualizar o app
+
+`public/index.html` é gerado a partir do app original, sem nenhum dado pessoal: banco trocado pela Pluggy, conversa escondida e as telas novas do site (`web/patch.js`) ligadas.
