@@ -2335,6 +2335,156 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
   const r=await GW.api('import',{body:j});await GW.refresh();closeSheet();toast('Pronto: '+r.imported+' itens trazidos');if(S.bank.status!=='ok'){S.bank={status:'idle'};loadBank()}}
  catch{toast('Não deu pra trazer essa cópia')}});
 if(GW)claude.whenAuthed(()=>{setTimeout(webPushSync,4000);if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
+/* ---------- arena: cada dívida vira um monstro ---------- */
+const MFAM=[
+ ['cartao','Cartão de crédito','Bocão',15.19],
+ ['cheque','Cheque especial','Sorrateiro',7.42],
+ ['pessoal','Empréstimo pessoal','Touro',6.54],
+ ['carne','Carnê ou crediário','Sereia',6.54],
+ ['consignado','Consignado','Acorrentado',2.1],
+ ['financiamento','Financiamento de casa ou carro','Gigante',1.96],
+ ['contas','Conta atrasada','Barulhento',1],
+ ['impostos','Imposto','Olho',1.2],
+ ['pessoa','Dívida com alguém','Duas Cabeças',0],
+ ['outra','Outra','Vira-lata',null]];
+const MFORMA=['Bichinho','Submonstro','Monstro','Monstrão','Bicho de sete cabeças'];
+const MFURIA=[['Dormindo','#8fa6ff'],['Calmo','#79e0a6'],['Bravo','#ffd166'],['Furioso','#ff8a3d'],['Em chamas','#ff4b3e']];
+const MARTE={cartao:'/monstros/bocao/'};
+const MSALMIN=1621; // salário mínimo de 2026: base de quem não disse a renda
+const MHEVC=(()=>{const u=navigator.userAgent;return /iP(hone|ad|od)/.test(u)||(/Safari\//.test(u)&&!/Chrome|Chromium|Edg|OPR|Firefox|Android/.test(u))})();
+const MFLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.4c.5 3 3.4 4.8 4.7 7.5 1.7 3.5-.4 8.9-5 9.5-4.6.5-7.6-3.1-6.8-7 .4-2 1.7-3.2 2.6-4.7.3 1.4.9 2.5 2 3-.4-3.3.8-6.1 2.5-8.3z"/></svg>';
+function mNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function mGuess(d){const n=mNorm(d&&d.name);
+ if(/consignado/.test(n))return 'consignado';
+ if(/emprestimo|credito pessoal/.test(n))return 'pessoal';
+ if(/cartao|fatura|rotativo/.test(n))return 'cartao';
+ if(/cheque|limite da conta/.test(n))return 'cheque';
+ if(/financiamento|carro|moto|apartamento|imovel/.test(n))return 'financiamento';
+ if(/carne|crediario|loja|parcelado/.test(n))return 'carne';
+ if(/imposto|iptu|ipva|receita|\bir\b|inss|simples/.test(n))return 'impostos';
+ if(/luz|energia|agua|internet|aluguel|condominio|gas|telefone|celular|conta/.test(n))return 'contas';
+ if(/^[a-z]+( [a-z]+)?$/.test(n)&&n.length<=18)return 'pessoa';
+ return 'outra'}
+function mFam(d){const k=d.familia||mGuess(d);return MFAM.find(f=>f[0]===k)||MFAM[MFAM.length-1]}
+function mRenda(){const r=+(((sett()||{}).perfil||{}).renda)||0;return r>0?r:MSALMIN}
+function mForma(d){const q=remOf(d)/mRenda();return q<=7/30?0:q<=1?1:q<=3?2:q<=6?3:4}
+function mJuros(d){if(d.juros!=null&&d.juros!==''&&Number.isFinite(+d.juros))return +d.juros;return mFam(d)[3]}
+function mLate(d){const x=dueOf(d);return !!(x&&x.on<TODAY)}
+function mFuria(d){const j=mJuros(d);let l=j==null?2:j<=0?0:j<=3?1:j<=5?2:j<=10?3:4;if(mLate(d))l=Math.min(4,l+1);return l}
+function mSleep(d){return mFam(d)[0]==='financiamento'&&!mLate(d)}
+function mPct(j){return (Math.round(j*10)/10).toLocaleString('pt-BR')+'%'}
+function mAlvos(){const open=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf(d)>0),vivos=open.filter(d=>!mSleep(d));
+ if(!vivos.length)return {list:[],dorm:open.length};
+ const sc=d=>(mFuria(d)+1)*(mForma(d)+1),pp=d=>{const t=+d.total||0;return t?Math.min(1,(+d.paid||0)/t):0};
+ const per=[...vivos].sort((a,b)=>sc(b)-sc(a)||remOf(b)-remOf(a))[0],rest=vivos.filter(d=>d!==per);
+ const quase=rest.length?[...rest].sort((a,b)=>pp(b)-pp(a)||remOf(a)-remOf(b))[0]:null;
+ const list=[['perigo','Mais perigoso',per]];if(quase)list.push(['perto','Mais perto de cair',quase]);
+ return {list,dorm:open.length-vivos.length}}
+function mClip(base,n){return base+n+(MHEVC?'.mov':'.webm')}
+const MBLOB=new Map();
+function mPre(base,n){const u=mClip(base,n);if(!MBLOB.has(u))MBLOB.set(u,fetch(u).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null));return MBLOB.get(u)}
+function mStage(d,o){o=o||{};const f=mFam(d),fo=o.fo??mForma(d),fu=o.fu??mFuria(d),base=MARTE[f[0]],sc=[.56,.68,.8,.9,1][fo];
+ const inner=base?`<span class="mon" data-base="${base}" style="--sc:${sc}"><video class="idle" muted playsinline loop${RMQ.matches?'':' autoplay'} preload="auto" disablepictureinpicture disableremoteplayback poster="${base}parado.webp" src="${mClip(base,'parado')}"></video></span>`
+  :`<span class="mon nada" style="--sc:${sc}"><i></i><small>${esc(f[2])} ainda em produção</small></span>`;
+ return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span>${inner}<span class="arn-badge">${MFORMA[fo]}</span>`}
+const ARN={k:'',tab:'perigo',io:null};
+function mWatch(box){if(!('IntersectionObserver' in window))return;
+ if(!ARN.io)ARN.io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting&&!RMQ.matches&&!v.closest('.mon.caiu'))v.play().catch(()=>{});else v.pause()}},{threshold:.15});
+ box.querySelectorAll('video.idle').forEach(v=>ARN.io.observe(v))}
+function mUnwatch(box){if(ARN.io)box.querySelectorAll('video').forEach(v=>ARN.io.unobserve(v))}
+function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#arena');
+ if(!box){box=document.createElement('section');box.id='arena';box.className='arena';box.setAttribute('aria-label','Arena das dívidas');anchor.parentNode.insertBefore(box,anchor)}
+ if(!S.loaded.debts){box.hidden=true;return}
+ const {list,dorm}=mAlvos();
+ if(!list.length){mUnwatch(box);ARN.k='';box.hidden=!dorm;box.innerHTML=dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'}. Tá em dia, deixa quieto.</p>`:'';return}
+ box.hidden=false;if(!list.some(x=>x[0]===ARN.tab))ARN.tab=list[0][0];
+ const d=list.find(x=>x[0]===ARN.tab)[2],f=mFam(d),fo=mForma(d),fu=mFuria(d),j=mJuros(d),r=remOf(d),t=+d.total||0,hp=t?Math.max(0,Math.min(100,r/t*100)):100;
+ const k=[ARN.tab,d.id,f[0],fo,fu,list.map(x=>x[2].id).join(),dorm].join('|');
+ if(k===ARN.k){const i=box.querySelector('.arn-hp i');if(i)i.style.width=hp.toFixed(1)+'%';const v=box.querySelector('.arn-v');if(v)v.textContent=brl0(r)+' de vida';return}
+ ARN.k=k;mUnwatch(box);
+ box.innerHTML=`<div class="arn-top">${list.length>1?`<div class="chips arn-tabs" role="tablist">${list.map(([kk,l])=>`<button class="chip${kk===ARN.tab?' on':''}" data-arena="${kk}" role="tab" aria-selected="${kk===ARN.tab}">${l}</button>`).join('')}</div>`:`<span class="arn-k">${list[0][1]}</span>`}</div>
+ <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(f[2]+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
+ <div class="arn-info"><b class="arn-boss">${esc(f[2])}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
+ <div class="arn-hp" style="--fc:${MFURIA[fu][1]}"><i style="width:${hp.toFixed(1)}%"></i></div>
+ <div class="arn-row"><span class="arn-v">${esc(brl0(r))} de vida</span><span class="arn-fu" style="color:${MFURIA[fu][1]}">${MFLAME}${MFURIA[fu][0]}</span></div>
+ ${dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'} fora da arena. Tá em dia.</p>`:''}</div>`;
+ mWatch(box)}
+function mDano(host,v){if(!host||!(v>0))return;const s=document.createElement('span');s.className='dmg';s.textContent='−'+brl0(v);host.appendChild(s);setTimeout(()=>s.remove(),1700)}
+async function mEvento(mon,nome,v,fim){if(!mon)return;const base=mon.dataset.base,idle=mon.querySelector('video.idle');
+ mDano(mon.parentNode,v);mon.classList.remove('hit');void mon.offsetWidth;mon.classList.add('hit');
+ const acabou=()=>{if(nome==='derrotado'){mon.classList.add('caiu');fim&&setTimeout(fim,900)}};
+ if(!base||!idle||RMQ.matches){acabou();return}
+ const pre=await Promise.race([mPre(base,nome),new Promise(r=>setTimeout(()=>r(null),1200))]);
+ const ev=document.createElement('video');ev.className='ev';ev.muted=true;ev.playsInline=true;ev.setAttribute('playsinline','');ev.preload='auto';ev.src=pre||mClip(base,nome);mon.appendChild(ev);
+ const volta=()=>{ev.remove();idle.style.opacity=1;idle.play().catch(()=>{})};
+ ev.addEventListener('playing',()=>{ev.style.opacity=1;idle.style.opacity=0;idle.pause();idle.currentTime=0},{once:true});
+ ev.addEventListener('ended',()=>{if(nome==='derrotado'){acabou();return}volta()},{once:true});
+ ev.addEventListener('error',()=>{volta();acabou()},{once:true});
+ ev.play().catch(()=>{volta();acabou()})}
+function mSheet(id){const d=S.debts.find(x=>x.id===id),body=$('#sheetBody');if(!d||!body)return;const mg=body.querySelector('.mg');if(!mg)return;
+ const ev=WEBX.bossEv&&WEBX.bossEv.id===id&&Date.now()-WEBX.bossEv.at<9000?WEBX.bossEv:null;if(ev)WEBX.bossEv=null;
+ if(d.status==='quitada'&&!ev)return;
+ const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),w=document.createElement('div');w.className='dv-arena';
+ w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu})}</div><p class="dv-mon"><b>${esc(f[2])}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>`;
+ mg.replaceWith(w);
+ {const b=MARTE[f[0]];if(b&&d.status!=='quitada'){mPre(b,'apanhando');mPre(b,'critico');mPre(b,'derrotado')}}
+ if(ev)setTimeout(()=>mEvento(w.querySelector('.mon'),ev.ev,ev.v,()=>{const st=w.querySelector('.arn-stage');if(st){const b=document.createElement('span');b.className='dv-win';b.textContent='Derrotado!';st.appendChild(b)}}),160)}
+function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))return;const d=S.debts.find(x=>x.id===id)||{},cur=d.familia||(id?mGuess(d):'');
+ const g=document.createElement('div');g.className='grp';
+ g.innerHTML=`<label class="cell"><span>Tipo</span><select id="dfFam" data-auto="${d.familia?'':'1'}"><option value="">Escolher</option>${MFAM.map(f=>`<option value="${f[0]}"${f[0]===cur?' selected':''}>${esc(f[1])}</option>`).join('')}</select></label><label class="cell"><span>Juros ao mês</span><input id="dfJur" inputmode="decimal" placeholder="não sei" value="${d.juros!=null&&d.juros!==''?esc(String(d.juros).replace('.',',')):''}"></label>`;
+ const first=fm.querySelector('.grp');if(first)first.after(g);else fm.appendChild(g);
+ const p=document.createElement('p');p.className='dsub mhint';p.textContent='O tipo escolhe o monstro. Os juros deixam ele mais bravo. Se não souber, uso a média do Banco Central pra esse tipo.';g.after(p);
+ const nm=$('#dfName'),sel=$('#dfFam');if(nm)nm.addEventListener('input',()=>{if(sel.dataset.auto==='1')sel.value=nm.value.trim()?mGuess({name:nm.value}):''});sel.addEventListener('change',()=>{sel.dataset.auto=''})}
+document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const s=$('#dfFam'),j=$('#dfJur');if(!s)return;const jv=j&&j.value.trim()?num(j.value):null;
+ WEBX.debtExtra={familia:s.value||null,juros:jv!=null&&Number.isFinite(jv)&&jv>=0&&jv<=100?Math.round(jv*100)/100:null}},true);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-arena]');if(!t)return;ARN.tab=t.dataset.arena;ARN.k='';renderArena()});
+{const _put=put;put=async function(col,id,data){if(col==='debts'&&WEBX.debtExtra){data={...data,...WEBX.debtExtra};WEBX.debtExtra=null}return _put(col,id,data)};
+ const _rd=renderDebts;renderDebts=function(){_rd();try{renderArena()}catch(x){console.warn('arena',x)}};
+ const _dv=debtView;debtView=function(id){_dv(id);try{mSheet(id)}catch(x){console.warn('arena',x)}};
+ const _de=debtEdit;debtEdit=function(id){_de(id);try{mForm(id)}catch(x){console.warn('arena',x)}};
+ const _pd=payDebt;payDebt=async function(id,v){const d=S.debts.find(x=>x.id===id),r0=d?remOf(d):0,fo=d?mForma(d):0,fu=d?mFuria(d):0,ok=await _pd(id,v);
+  if(ok&&d)WEBX.bossEv={id,ev:v>=r0-0.005?'derrotado':v>=r0*0.2?'critico':'apanhando',v,fo,fu,at:Date.now()};return ok}}
+{const st=document.createElement('style');st.textContent=`
+.arena{position:relative;margin:22px 0 6px;padding:14px 14px 16px;border-radius:30px;background:radial-gradient(130% 80% at 50% 108%,rgba(255,255,255,.09),rgba(255,255,255,0) 62%),rgba(255,255,255,.045);box-shadow:inset 0 1px 1px rgba(255,255,255,.16)}
+.arn-top{display:flex;align-items:center;min-height:34px;margin:0 2px}
+.arena .arn-tabs{margin:0;flex-wrap:nowrap;overflow:visible}
+.arn-k{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--l2)}
+.arn-stage{position:relative;display:block;width:100%;height:clamp(270px,80vw,390px);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:visible}
+.arn-glow{position:absolute;left:50%;bottom:3%;width:80%;height:60%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--fc),transparent 72%);opacity:.3;filter:blur(24px);pointer-events:none}
+.mon{position:absolute;inset:0;display:block;transform-origin:50% 92%;transform:scale(var(--sc,1));pointer-events:none}
+.mon video{position:absolute;left:50%;bottom:0;height:118%;width:auto;aspect-ratio:3/4;transform:translateX(-50%);object-fit:contain;background:transparent}
+.mon video.ev{opacity:0}
+.mon.hit{animation:mHit .6s cubic-bezier(.2,.9,.3,1)}
+@keyframes mHit{0%{filter:none}12%{filter:brightness(1.9) saturate(1.7)}45%{filter:brightness(1.12)}100%{filter:none}}
+.mon.caiu{animation:mCai 1.6s .15s ease-in forwards}
+@keyframes mCai{to{opacity:0;transform:scale(calc(var(--sc,1)*.93)) translateY(5%);filter:grayscale(1) brightness(.45)}}
+.mon.nada i{position:absolute;left:50%;bottom:7%;width:44%;aspect-ratio:3/4;transform:translateX(-50%);border-radius:48% 48% 38% 38%;background:radial-gradient(60% 50% at 50% 38%,rgba(255,255,255,.16),rgba(255,255,255,.02));filter:blur(3px)}
+.mon.nada small{position:absolute;left:0;right:0;bottom:0;text-align:center;color:var(--l3);font-size:13px}
+.arn-badge{position:absolute;top:6px;right:2px;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--l1);background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.arn-info{padding:6px 4px 0}
+.arn-boss{display:block;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.015em}
+.arn-sub{display:flex;flex-wrap:wrap;gap:0 6px;margin-top:3px;color:var(--l2);font-size:15px}
+.arn-sub span+span:before{content:'·';margin-right:6px}
+.arn-sub .late{color:#ff8a80}
+.arn-hp{height:9px;margin:10px 0 9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.arn-hp i{display:block;height:100%;border-radius:9px;background:var(--fc);background:linear-gradient(90deg,color-mix(in srgb,var(--fc) 60%,#fff),var(--fc));box-shadow:0 0 14px var(--fc);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.arn-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+.arn-v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.arn-fu{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
+.arn-fu svg{width:15px;height:15px;flex:none}
+.arn-calm{margin:10px 2px 0;color:var(--l2);font-size:14px}
+.dmg{position:absolute;left:50%;top:20%;z-index:3;transform:translateX(-50%);font-size:32px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;text-shadow:0 2px 16px rgba(255,60,60,.95),0 0 2px #000;pointer-events:none;animation:mDmg 1.6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes mDmg{0%{opacity:0;transform:translate(-50%,14px) scale(.6)}14%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
+.dv-arena{margin:-2px -6px 0}
+.dv-arena .arn-stage{height:300px;cursor:default}
+.dv-mon{margin:2px 2px 0;color:var(--l2);font-size:15px;text-align:center}
+.dv-mon b{color:var(--l1)}
+.dv-tipo{background:none;border:0;padding:0;color:var(--yel);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.dv-win{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 0 24px rgba(255,214,10,.75);animation:mWin .7s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes mWin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.mhint{margin:-4px 6px 14px!important}
+@media (prefers-reduced-motion:reduce){.mon.hit,.dmg,.dv-win{animation:none}}
+`;document.head.appendChild(st)}
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }

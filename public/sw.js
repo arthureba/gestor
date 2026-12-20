@@ -12,6 +12,8 @@ self.addEventListener('fetch', (e) => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== self.location.origin || u.pathname.startsWith('/api/')) return;
+  // vídeo dos monstros vai direto pro navegador (o Safari pede pedaços do arquivo)
+  if (/\.(mov|webm|mp4)$/.test(u.pathname)) return;
   const nav = r.mode === 'navigate';
   e.respondWith((async () => {
     try {

@@ -24,3 +24,9 @@ python3 test/ui.py            # passa pelo app num navegador de celular
 ## Atualizar o app
 
 `public/index.html` é gerado a partir do app original, sem nenhum dado pessoal: banco trocado pela Pluggy, conversa escondida e as telas novas do site (`web/patch.js`) ligadas.
+
+## Arena
+
+Cada dívida vira um monstro na aba Dívidas (`web/patch.js`, parte "arena"). O tipo da dívida escolhe o bicho, os juros decidem a fúria e o que falta pagar, dividido pela renda do perfil, decide o tamanho. Pagamento é golpe; quitou, ele cai.
+
+Os vídeos ficam em `public/monstros/<bicho>/`: `parado`, `apanhando`, `critico` e `derrotado`, cada um em `.mov` (HEVC com transparência, pro iPhone e o Safari) e `.webm` (VP9 com transparência, pros outros navegadores), mais `parado.webp` como imagem parada. Por enquanto só o Bocão (cartão) tem vídeo; os outros aparecem como silhueta.
