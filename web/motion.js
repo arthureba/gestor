@@ -28,15 +28,15 @@ body.mo .tabcap a.on{background:none!important;box-shadow:none!important}
 body.mo .tabcap a{position:relative;z-index:1}
 .tabind{position:absolute;left:0;top:5px;bottom:5px;width:88px;border-radius:999px;pointer-events:none;z-index:0;
  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 1px rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.18);
- transition:transform .55s var(--mola),opacity .2s,scale .3s var(--out)}
+ transition:transform .75s var(--mola),opacity .25s,scale .3s var(--out)}
 .tabind.off{opacity:0}
 .tabcap:active .tabind{scale:1.04 1.08}
-body.mo .view.on{animation:mvin .24s var(--out)}
-@keyframes mvin{from{opacity:0}}
-body.mo .scrim{display:block;opacity:0;pointer-events:none;transition:opacity .28s var(--out)}
+body.mo .view.on{animation:mvin .5s var(--out)}
+@keyframes mvin{from{opacity:0;transform:scale(.985)}}
+body.mo .scrim{display:block;opacity:0;pointer-events:none;transition:opacity .42s var(--out)}
 body.mo .scrim.on{opacity:1;pointer-events:auto;animation:none}
-body.mo .sheet{transition:transform .3s cubic-bezier(.32,.72,0,1)}
-body.mo .sheet.on{transition:transform .5s cubic-bezier(.32,.72,0,1)}
+body.mo .sheet{transition:transform .42s cubic-bezier(.32,.72,0,1)}
+body.mo .sheet.on{transition:transform .68s cubic-bezier(.32,.72,0,1)}
 body.mo .sheet.drag{transition:none!important}
 body.mo .sheet .grab{transition:width .2s var(--out),background-color .2s}
 body.mo .sheet.drag .grab{width:48px;background:rgba(255,255,255,.45)}
@@ -54,9 +54,9 @@ document.body.classList.add('mo');
 addEventListener('touchstart',()=>{},{passive:true}); /* liga o :active no iPhone */
 
 /* entrada em cascata: até 8 itens, 30 ms entre eles */
-function cascata(list,dist=14,dur=420){if(calmo())return;let i=0;
+function cascata(list,dist=18,dur=640){if(calmo())return;let i=0;
   for(const el of list){if(i>=8)break;if(!el||!el.getClientRects().length)continue;
-    el.animate([{opacity:0,translate:`0 ${dist}px`},{opacity:1,translate:'0 0'}],{duration:dur,delay:i*30,easing:OUT,fill:'backwards'});i++}}
+    el.animate([{opacity:0,translate:`0 ${dist}px`},{opacity:1,translate:'0 0'}],{duration:dur,delay:i*50,easing:OUT,fill:'backwards'});i++}}
 
 /* ---- abas: a pílula de vidro desliza até a aba tocada ---- */
 const cap=document.querySelector('.tabcap');let ind=null;
@@ -73,7 +73,7 @@ requestAnimationFrame(()=>moveInd(false));addEventListener('resize',()=>moveInd(
 /* ---- sheet: entra com mola, conteúdo em cascata, fecha arrastando pra baixo ---- */
 const sh=document.getElementById('sheet'),scrim=document.getElementById('scrim');
 const open0=openSheet;openSheet=function(html,glow){const was=sh.classList.contains('on');open0(html,glow);
-  if(!was)cascata([...document.getElementById('sheetBody').children],10,380)};
+  if(!was)cascata([...document.getElementById('sheetBody').children],12,560)};
 const close0=closeSheet;closeSheet=function(){sh.style.transform='';scrim.style.opacity='';close0()};
 if(scrim)scrim.onclick=()=>closeSheet();
 let D=null;
