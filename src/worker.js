@@ -346,10 +346,35 @@ async function api(req, env, url) {
   return fail('not_found', 'Rota não existe.', 404);
 }
 
+// Vídeo dos monstros em pedaços: o Safari só toca vídeo se o servidor responder "Range" com 206.
+async function rangeAsset(req, env) {
+  const full = await env.ASSETS.fetch(new Request(req.url, { method: 'GET' }));
+  if (!full.ok) return full;
+  const h = new Headers(full.headers);
+  h.set('Accept-Ranges', 'bytes');
+  h.set('Cache-Control', 'public, max-age=86400');
+  const range = req.headers.get('range');
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!m || (m[1] === '' && m[2] === '')) {
+    if (req.method === 'HEAD') return new Response(null, { status: 200, headers: h });
+    return new Response(full.body, { status: 200, headers: h });
+  }
+  const buf = await full.arrayBuffer();
+  const size = buf.byteLength;
+  let start, end;
+  if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+  else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start >= size || start > end) { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
+  h.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  h.set('Content-Length', String(end - start + 1));
+  return new Response(req.method === 'HEAD' ? null : buf.slice(start, end + 1), { status: 206, headers: h });
+}
+
 export default {
   async fetch(req, env) {
     setApi(env.PLUGGY_API);
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/monstros/') && (req.method === 'GET' || req.method === 'HEAD')) return rangeAsset(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       return await api(req, env, url);
