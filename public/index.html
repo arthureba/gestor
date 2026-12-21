@@ -44,7 +44,7 @@ button:active{transform:scale(.96)}
 body[data-sky=day]{--card:rgba(4,22,56,.2);--cell:rgba(4,22,56,.14);--l2:rgba(255,255,255,.8);--l3:rgba(255,255,255,.55)}
 body[data-sky=day] .large,body[data-sky=day] .stats,body[data-sky=day] .wx,body[data-sky=day] .bigsum,body[data-sky=day] .tot,body[data-sky=day] .sh{text-shadow:0 1px 16px rgba(0,30,80,.3)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-body.web .aibtn,body.web [data-ask]{display:none!important}
+body.web .aibtn{}
 body.nocuid [data-cap=cuid]{display:none!important}
 .wsteps{margin:14px 0 16px;padding-left:22px;color:var(--l2);font-size:15px;line-height:1.5}.wsteps li{margin:4px 0}.wsteps b{color:var(--l1);font-weight:600}
 .wok{font-weight:600;color:var(--l1);font-size:17px;text-align:right}
@@ -1056,7 +1056,7 @@ const fixedTotal=()=>(sett().fixed||[]).reduce((a,x)=>a+(Number(x.v)||0),0);
 
 /* ---------- tabs ---------- */
 const TABS=['inicio','agenda','dividas','gestor'];
-function route(){let t=location.hash.slice(1);if(t==='calendario')t='agenda';if(!TABS.includes(t)||(t==='gestor'&&document.body.classList.contains('web')))t='inicio';document.body.dataset.tab=t;
+function route(){let t=location.hash.slice(1);if(t==='calendario')t='agenda';if(!TABS.includes(t))t='inicio';document.body.dataset.tab=t;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
  document.querySelectorAll('[data-t]').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
  $('#composer').classList.toggle('on',t==='gestor');$('#plusMenu').classList.remove('on');
@@ -2133,7 +2133,7 @@ function snapshot(){const s=sett(),sp=spent(),b=billInfo(),to=new Date(NOW);to.s
   perfil:perfilResumo(),consegue_guardar_por_mes:cap0(),premissas_das_metas:{inflacao_ao_ano:INFL,rendimento_liquido_caixinha_ao_ano:REND},
   conquistas:cqBrief(),
   notas_recentes:[...S.notes].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,15).map(n=>n.text)}}
-const SYS=`Você é um gestor financeiro pessoal. Fale em português do Brasil, sem sermão e sem julgamento.`;
+const SYS=`Siga as instruções do Gestor.`;
 const TOOLS=[
  {name:'ler_situacao',description:'Situação financeira atual: saldo, cartão, caixinhas, fatura, gastos do mês vs tetos, custo fixo, dívidas, agenda dos próximos 45 dias e notas.',inputSchema:{type:'object',properties:{}},execute:async()=>snapshot()},
  {name:'ler_transacoes',description:'Lista movimentações do banco num período (datas YYYY-MM-DD). Use pra perguntas sobre gastos específicos.',inputSchema:{type:'object',properties:{inicio:{type:'string'},fim:{type:'string'},busca:{type:'string',description:'texto opcional pra filtrar pela descrição'}},required:['inicio','fim']},

@@ -300,8 +300,71 @@
     delete: (id) => api('assets/' + encodeURIComponent(id), { method: 'DELETE' }),
   };
 
+  /* ---------- conversa com o gestor: o modelo roda no servidor, as ferramentas rodam aqui no aparelho ---------- */
+  const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+  const sample = async (prompt, o = {}) => {
+    const tools = (o.tools || []).map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema || { type: 'object', properties: {} } }));
+    const byName = Object.fromEntries((o.tools || []).map((t) => [t.name, t]));
+    const first = [];
+    for (const im of (o.images || []).slice(0, 2)) first.push({ type: 'image', source: { type: 'base64', media_type: im.type || 'image/jpeg', data: await b64(im) } });
+    first.push({ type: 'text', text: String(prompt) });
+    const msgs = [{ role: 'user', content: first }];
+    for (let round = 0; round < 6; round++) {
+      let r;
+      try { r = await api('ai/chat', { body: { messages: msgs, tools } }); }
+      catch (e) { throw Object.assign(new Error(e.message), { code: e.code === 'limit' ? 'rate_limited' : e.code, text: e.code === 'no_key' || e.code === 'limit' ? e.message : undefined }); }
+      const blocks = r.content || [];
+      const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+      const uses = blocks.filter((b) => b.type === 'tool_use');
+      if (!uses.length || r.stop_reason !== 'tool_use') { if (o.onText && text) o.onText({ text }); return { text }; }
+      msgs.push({ role: 'assistant', content: blocks });
+      const results = [];
+      for (const u of uses) {
+        let out;
+        try { const t = byName[u.name]; out = t ? await t.execute(u.input || {}) : { erro: 'ferramenta desconhecida' }; }
+        catch (e) { out = { erro: String((e && e.message) || e).slice(0, 200) }; }
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out).slice(0, 60000) });
+      }
+      msgs.push({ role: 'user', content: results });
+    }
+    return { text: 'Me perdi aqui. Pergunta de novo de um jeito mais simples?' };
+  };
+
+  /* ---------- ditado: grava, transcreve no servidor e devolve o texto ---------- */
+  async function toWav(blob) {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext, ctx = new C(), buf = await ctx.decodeAudioData(await blob.arrayBuffer()); if (ctx.close) ctx.close();
+      const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+      const d = (await off.startRendering()).getChannelData(0), b = new ArrayBuffer(44 + d.length * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, d.length * 2, true);
+      for (let i = 0; i < d.length; i++) { const x = Math.max(-1, Math.min(1, d[i])); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
+      return new Blob([b], { type: 'audio/wav' });
+    } catch { return new Blob([blob], { type: (blob.type || 'audio/mp4').split(';')[0] }); }
+  }
+  const dictation = (() => {
+    let fin = () => {}, sta = () => {}, R = null;
+    const stop = async () => {
+      if (!R) return; const r = R; R = null; clearTimeout(r.t);
+      await new Promise((ok) => { r.rec.onstop = ok; try { r.rec.stop(); } catch { ok(); } });
+      r.stream.getTracks().forEach((t) => t.stop()); sta({ state: 'idle' });
+      try { const j = await api('ai/transcribe', { body: await toWav(new Blob(r.chunks, { type: r.rec.mimeType || 'audio/mp4' })) }); if (j.text) fin({ text: j.text }); } catch { /* sem texto */ }
+    };
+    return {
+      onFinal: (f) => { fin = f; }, onState: (f) => { sta = f; },
+      start: async () => {
+        if (!navigator.mediaDevices || !window.MediaRecorder) throw Object.assign(new Error('sem microfone'), { code: 'unsupported' });
+        let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch { throw Object.assign(new Error('sem permissão'), { code: 'not_granted' }); }
+        const rec = new MediaRecorder(stream), chunks = []; rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+        R = { rec, stream, chunks, t: setTimeout(stop, 90000) }; rec.start(250); sta({ state: 'listening' });
+      },
+      stop,
+    };
+  })();
+
   window.claude = {
     use: async (name) => {
+      if (name === 'dictation') { await authP; return navigator.mediaDevices && window.MediaRecorder ? dictation : null; }
+      if (name === 'sample') { await authP; return sample; }
       if (name === 'db') { await authP; return db; }
       if (name === 'mcp') { await authP; return mcp; }
       if (name === 'assets') { await authP; return assets; }

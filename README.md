@@ -44,3 +44,7 @@ Ligar e desligar trocam todos os documentos de uma vez (`/api/vault/on` e `/api/
 Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. Pros avisos, o servidor recebe só o tom, os tetos e as palavras do "gasto em cuidado" embaralhadas com sha-256 (`/api/pushcfg`).
 
 Testes: `node test/api_cofre.mjs` (servidor) e `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira), os dois depois de `./test/run.sh`.
+
+## Conversa com o gestor
+A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
+Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, o app responde que o gestor ainda está sendo ligado.

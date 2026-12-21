@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi } from './pluggy.js';
 import { buildPushes, norm } from './alerts.js';
-import { transcribe, parseDebts } from './ai.js';
+import { transcribe, parseDebts, chat, checkChat } from './ai.js';
 
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
@@ -479,6 +479,16 @@ async function api(req, env, url) {
         if (buf.byteLength < 1000) return fail('short', 'Áudio curto demais.');
         if (buf.byteLength > 6e6) return fail('big', 'Áudio grande demais. Fala até um minuto e meio.');
         try { return json({ text: await transcribe(env, buf) }); } catch { return fail('ai', 'Não consegui ouvir agora. Escreve que eu entendo.', 503); }
+      }
+      if (p[1] === 'chat') {
+        const c = checkChat(await readBody(req, 4e6));
+        if (!c) return fail('bad', 'Pedido inválido.');
+        if (!(await U.aiTick('chat', 150))) return fail('limit', 'Chegou no limite de conversa de hoje. Amanhã a gente continua.', 429);
+        try { return json(await chat(env, c)); }
+        catch (e) {
+          if (e.code === 'no_key') return fail('no_key', 'O gestor ainda está sendo ligado. Logo ele responde por aqui.', 503);
+          return fail('ai', 'Não consegui responder agora. Tenta de novo.', 503);
+        }
       }
       if (p[1] === 'dividas') {
         if (!(await U.aiTick('texto', 40))) return fail('limit', 'Chegou no limite de hoje. Amanhã eu organizo de novo.', 429);
