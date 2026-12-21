@@ -41,7 +41,7 @@ with sync_playwright() as p:
     nova(page, 'Empréstimo do banco', '2.000', '1.200')
     page.evaluate('scrollTo(0,0)'); page.wait_for_timeout(2500); shot(page, '02-arena')
     print('arena:', page.evaluate("(()=>{const a=document.querySelector('#arena');return a&&!a.hidden?a.innerText.replace(/\\n+/g,' | '):'sem arena'})()"))
-    print('vídeo:', page.evaluate("(()=>{const v=document.querySelector('#arena video');return v?{src:v.currentSrc,ready:v.readyState,paused:v.paused,w:v.videoWidth}:null})()"))
+    print('vídeo:', page.evaluate("(()=>{const v=document.querySelector('#arena .mon img');return v?{src:v.currentSrc,ok:v.complete,w:v.naturalWidth}:null})()"))
     page.evaluate("document.querySelector('#arena').scrollIntoView({block:'center'})"); page.wait_for_timeout(1200); shot(page, '03-arena-centro')
     page.click('[data-arena=perto]'); page.wait_for_timeout(1500); shot(page, '04-arena-perto')
     page.click('[data-arena=perigo]'); page.wait_for_timeout(1200)

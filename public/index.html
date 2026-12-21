@@ -2369,19 +2369,22 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
 if(GW)claude.whenAuthed(()=>{setTimeout(webPushSync,4000);if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
 const MFAM=[
- ['cartao','Cartão de crédito','Bocão',15.19],
- ['cheque','Cheque especial','Sorrateiro',7.42],
- ['pessoal','Empréstimo pessoal','Touro',6.54],
- ['carne','Carnê ou crediário','Sereia',6.54],
- ['consignado','Consignado','Acorrentado',2.1],
- ['financiamento','Financiamento de casa ou carro','Gigante',1.96],
- ['contas','Conta atrasada','Barulhento',1],
- ['impostos','Imposto','Olho',1.2],
- ['pessoa','Dívida com alguém','Duas Cabeças',0],
- ['outra','Outra','Vira-lata',null]];
+ ['cartao','Cartão de crédito','fogo',15.19],
+ ['cheque','Cheque especial','fogo',7.42],
+ ['pessoal','Empréstimo pessoal','lama',6.54],
+ ['carne','Carnê ou crediário','ogro',6.54],
+ ['consignado','Consignado','lama',2.1],
+ ['financiamento','Financiamento de casa ou carro','lama',1.96],
+ ['contas','Conta atrasada','sujeira',1],
+ ['impostos','Imposto','ogro',1.2],
+ ['pessoa','Dívida com alguém','ogro',0],
+ ['outra','Outra','sujeira',null]];
 const MFORMA=['Bichinho','Submonstro','Monstro','Monstrão','Bicho de sete cabeças'];
 const MFURIA=[['Dormindo','#8fa6ff'],['Calmo','#79e0a6'],['Bravo','#ffd166'],['Furioso','#ff8a3d'],['Em chamas','#ff4b3e']];
-const MARTE={cartao:'/monstros/bocao/'};
+const MTIPO={fogo:'de Fogo',lama:'de Lama',ogro:'Ogro',sujeira:'de Sujeira'};
+const MTAM=[['no','Nó'],['no','Nó'],['no-duplo','Nó Duplo'],['bololo','Bololô'],['no-cego','Nó Cego']];
+function mNome(f,fo){return MTAM[fo][1]+' '+MTIPO[f[2]]}
+function mImg(f,fo){return '/monstros/'+f[2]+'/'+MTAM[fo][0]+'.webp'}
 const MSALMIN=1621; // salário mínimo de 2026: base de quem não disse a renda
 const MHEVC=(()=>{const u=navigator.userAgent;return /iP(hone|ad|od)/.test(u)||(/Safari\//.test(u)&&!/Chrome|Chromium|Edg|OPR|Firefox|Android/.test(u))})();
 const MFLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.4c.5 3 3.4 4.8 4.7 7.5 1.7 3.5-.4 8.9-5 9.5-4.6.5-7.6-3.1-6.8-7 .4-2 1.7-3.2 2.6-4.7.3 1.4.9 2.5 2 3-.4-3.3.8-6.1 2.5-8.3z"/></svg>';
@@ -2412,13 +2415,8 @@ function mAlvos(){const open=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf
  const quase=rest.length?[...rest].sort((a,b)=>pp(b)-pp(a)||remOf(a)-remOf(b))[0]:null;
  const list=[['perigo','Mais perigoso',per]];if(quase)list.push(['perto','Mais perto de cair',quase]);
  return {list,dorm:open.length-vivos.length}}
-function mClip(base,n){return base+n+(MHEVC?'.mov':'.webm')}
-const MBLOB=new Map();
-function mPre(base,n){const u=mClip(base,n);if(!MBLOB.has(u))MBLOB.set(u,fetch(u).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null));return MBLOB.get(u)}
-function mStage(d,o){o=o||{};const f=mFam(d),fo=o.fo??mForma(d),fu=o.fu??mFuria(d),base=MARTE[f[0]],sc=[.56,.68,.8,.9,1][fo];
- const inner=base?`<span class="mon" data-base="${base}" style="--sc:${sc}"><video class="idle" muted playsinline loop${RMQ.matches?'':' autoplay'} preload="auto" disablepictureinpicture disableremoteplayback poster="${base}parado.webp" src="${mClip(base,'parado')}"></video></span>`
-  :`<span class="mon nada" style="--sc:${sc}"><i></i><small>${esc(f[2])} ainda em produção</small></span>`;
- return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span>${inner}<span class="arn-badge">${MFORMA[fo]}</span>`}
+function mStage(d,o){o=o||{};const f=mFam(d),fo=o.fo??mForma(d),fu=o.fu??mFuria(d),sc=[.78,.84,.9,.95,1][fo];
+ return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span><span class="mon" style="--sc:${sc}"><img src="${mImg(f,fo)}" alt="" decoding="async" draggable="false"></span><span class="arn-badge">${MFORMA[fo]}</span>`}
 const ARN={k:'',tab:'perigo',io:null};
 function mWatch(box){if(!('IntersectionObserver' in window))return;
  if(!ARN.io)ARN.io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting&&!RMQ.matches&&!v.closest('.mon.caiu'))v.play().catch(()=>{});else v.pause()}},{threshold:.15});
@@ -2430,9 +2428,9 @@ function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#ar
  const {list,dorm}=mAlvos();
  if(!list.length&&!(S.debts||[]).length){box.hidden=false;if(ARN.k==='demo')return;ARN.k='demo';mUnwatch(box);
   box.innerHTML=`<div class="arn-top"><span class="arn-k">Exemplo</span></div>
-  <button class="arn-stage" id="arnDemo" aria-label="Bocão de exemplo. Toque pra cadastrar uma dívida">${mStage({familia:'cartao',name:''},{fo:3,fu:4})}</button>
-  <div class="arn-info"><b class="arn-boss">Bocão</b><div class="arn-sub"><span>o chefe do cartão de crédito</span></div>
-  <p class="arn-calm">Cada dívida que você cadastra vira um monstro aqui. Dívida de cartão vira o Bocão.</p><button class="bigbtn yel" id="arnNova">Cadastrar dívida</button></div>`;
+  <button class="arn-stage" id="arnDemo" aria-label="Nó Cego de Fogo de exemplo. Toque pra cadastrar uma dívida">${mStage({familia:'cartao',name:''},{fo:4,fu:4})}</button>
+  <div class="arn-info"><b class="arn-boss">Nó Cego de Fogo</b><div class="arn-sub"><span>o chefe do cartão de crédito</span></div>
+  <p class="arn-calm">Cada dívida que você cadastra vira um monstro aqui. Quanto maior a dívida, mais embolado o nó.</p><button class="bigbtn yel" id="arnNova">Cadastrar dívida</button></div>`;
   mWatch(box);return}
  if(!list.length){mUnwatch(box);ARN.k='';box.hidden=!dorm;box.innerHTML=dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'}. Tá em dia, deixa quieto.</p>`:'';return}
  box.hidden=false;if(!list.some(x=>x[0]===ARN.tab))ARN.tab=list[0][0];
@@ -2441,31 +2439,21 @@ function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#ar
  if(k===ARN.k){const i=box.querySelector('.arn-hp i');if(i)i.style.width=hp.toFixed(1)+'%';const v=box.querySelector('.arn-v');if(v)v.textContent=brl0(r)+' de vida';return}
  ARN.k=k;mUnwatch(box);
  box.innerHTML=`<div class="arn-top">${list.length>1?`<div class="chips arn-tabs" role="tablist">${list.map(([kk,l])=>`<button class="chip${kk===ARN.tab?' on':''}" data-arena="${kk}" role="tab" aria-selected="${kk===ARN.tab}">${l}</button>`).join('')}</div>`:`<span class="arn-k">${list[0][1]}</span>`}</div>
- <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(f[2]+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
- <div class="arn-info"><b class="arn-boss">${esc(f[2])}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
+ <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(mNome(f,fo)+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
+ <div class="arn-info"><b class="arn-boss">${esc(mNome(f,fo))}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
  <div class="arn-hp" style="--fc:${MFURIA[fu][1]}"><i style="width:${hp.toFixed(1)}%"></i></div>
  <div class="arn-row"><span class="arn-v">${esc(brl0(r))} de vida</span><span class="arn-fu" style="color:${MFURIA[fu][1]}">${MFLAME}${MFURIA[fu][0]}</span></div>
  ${dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'} fora da arena. Tá em dia.</p>`:''}</div>`;
  mWatch(box)}
 function mDano(host,v){if(!host||!(v>0))return;const s=document.createElement('span');s.className='dmg';s.textContent='−'+brl0(v);host.appendChild(s);setTimeout(()=>s.remove(),1700)}
-async function mEvento(mon,nome,v,fim){if(!mon)return;const base=mon.dataset.base,idle=mon.querySelector('video.idle');
- mDano(mon.parentNode,v);mon.classList.remove('hit');void mon.offsetWidth;mon.classList.add('hit');
- const acabou=()=>{if(nome==='derrotado'){mon.classList.add('caiu');fim&&setTimeout(fim,900)}};
- if(!base||!idle||RMQ.matches){acabou();return}
- const pre=await Promise.race([mPre(base,nome),new Promise(r=>setTimeout(()=>r(null),1200))]);
- const ev=document.createElement('video');ev.className='ev';ev.muted=true;ev.playsInline=true;ev.setAttribute('playsinline','');ev.preload='auto';ev.src=pre||mClip(base,nome);mon.appendChild(ev);
- const volta=()=>{ev.remove();idle.style.opacity=1;idle.play().catch(()=>{})};
- ev.addEventListener('playing',()=>{ev.style.opacity=1;idle.style.opacity=0;idle.pause();idle.currentTime=0},{once:true});
- ev.addEventListener('ended',()=>{if(nome==='derrotado'){acabou();return}volta()},{once:true});
- ev.addEventListener('error',()=>{volta();acabou()},{once:true});
- ev.play().catch(()=>{volta();acabou()})}
+function mEvento(mon,nome,v,fim){if(!mon)return;mDano(mon.parentNode,v);mon.classList.remove('hit');void mon.offsetWidth;mon.classList.add('hit');
+ if(nome==='derrotado'){mon.classList.add('caiu');fim&&setTimeout(fim,900)}}
 function mSheet(id){const d=S.debts.find(x=>x.id===id),body=$('#sheetBody');if(!d||!body)return;const mg=body.querySelector('.mg');if(!mg)return;
  const ev=WEBX.bossEv&&WEBX.bossEv.id===id&&Date.now()-WEBX.bossEv.at<9000?WEBX.bossEv:null;if(ev)WEBX.bossEv=null;
  if(d.status==='quitada'&&!ev)return;
  const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),w=document.createElement('div');w.className='dv-arena';
- w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu})}</div><p class="dv-mon"><b>${esc(f[2])}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>`;
+ w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu})}</div><p class="dv-mon"><b>${esc(mNome(f,fo))}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>`;
  mg.replaceWith(w);
- {const b=MARTE[f[0]];if(b&&d.status!=='quitada'){mPre(b,'apanhando');mPre(b,'critico');mPre(b,'derrotado')}}
  if(ev)setTimeout(()=>mEvento(w.querySelector('.mon'),ev.ev,ev.v,()=>{const st=w.querySelector('.arn-stage');if(st){const b=document.createElement('span');b.className='dv-win';b.textContent='Derrotado!';st.appendChild(b)}}),160)}
 function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))return;const d=S.debts.find(x=>x.id===id)||{},cur=d.familia||(id?mGuess(d):'');
  const g=document.createElement('div');g.className='grp';
@@ -2490,8 +2478,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){
 .arn-stage{position:relative;display:block;width:100%;height:clamp(270px,80vw,390px);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:visible}
 .arn-glow{position:absolute;left:50%;bottom:3%;width:80%;height:60%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--fc),transparent 72%);opacity:.3;filter:blur(24px);pointer-events:none}
 .mon{position:absolute;inset:0;display:block;transform-origin:50% 92%;transform:scale(var(--sc,1));pointer-events:none}
-.mon video{position:absolute;left:50%;bottom:0;height:118%;width:auto;aspect-ratio:3/4;transform:translateX(-50%);object-fit:contain;background:transparent}
-.mon video.ev{opacity:0}
+.mon img{position:absolute;left:50%;bottom:2%;height:96%;width:auto;aspect-ratio:1;transform:translateX(-50%);object-fit:contain;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 18px 22px rgba(0,0,0,.45))}
 .mon.hit{animation:mHit .6s cubic-bezier(.2,.9,.3,1)}
 @keyframes mHit{0%{filter:none}12%{filter:brightness(1.9) saturate(1.7)}45%{filter:brightness(1.12)}100%{filter:none}}
 .mon.caiu{animation:mCai 1.6s .15s ease-in forwards}

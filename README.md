@@ -29,7 +29,7 @@ python3 test/ui.py            # passa pelo app num navegador de celular
 
 Cada dívida vira um monstro na aba Dívidas (`web/patch.js`, parte "arena"). O tipo da dívida escolhe o bicho, os juros decidem a fúria e o que falta pagar, dividido pela renda do perfil, decide o tamanho. Pagamento é golpe; quitou, ele cai.
 
-Os vídeos ficam em `public/monstros/<bicho>/`: `parado`, `apanhando`, `critico` e `derrotado`, cada um em `.mov` (HEVC com transparência, pro iPhone e o Safari) e `.webm` (VP9 com transparência, pros outros navegadores), mais `parado.webp` como imagem parada. Por enquanto só o Bocão (cartão) tem vídeo; os outros aparecem como silhueta.
+Os monstros são imagens paradas (WebP com transparência, 768×768) em `public/monstros/<família>/<tamanho>.webp`. Família pelo tipo da dívida: `fogo` (cartão, cheque especial), `lama` (empréstimo, consignado, financiamento), `ogro` (carnê, imposto, dívida com alguém), `sujeira` (conta atrasada, outra). Tamanho pela forma: `no` (Bichinho e Submonstro), `no-duplo` (Monstro), `bololo` (Monstrão), `no-cego` (Bicho de sete cabeças).
 
 ## Troféus 3D
 
