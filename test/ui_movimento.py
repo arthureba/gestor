@@ -1,4 +1,4 @@
-# Confere os movimentos: pílula das abas, sheet fechando no arrasto, aviso saindo no deslize, switch.
+# Confere os movimentos: pílula das abas, página voltando no puxão da borda, aviso saindo no deslize.
 import time
 from playwright.sync_api import sync_playwright
 B = 'http://127.0.0.1:8787'
@@ -23,33 +23,41 @@ with sync_playwright() as p:
     page.click('#gwNewB'); page.wait_for_timeout(3500)
     page.evaluate("localStorage.setItem('fin-ob-later', String(Date.now()))")
     page.reload(); page.wait_for_timeout(4000)
-    # abas
-    pos = lambda: page.evaluate("(()=>{const i=document.querySelector('.tabind'),a=document.querySelector('.tabcap a.on');return [i&&i.style.transform,a&&a.offsetLeft,a&&a.dataset.t]})()")
+    # abas: a pílula desliza até a aba tocada
+    pos = lambda: page.evaluate("(()=>{const i=document.querySelector('.vdock .vsel'),a=document.querySelector('.vdock nav a.on');return [i&&i.style.transform,a&&a.dataset.t]})()")
     print('aba início:', pos()); shot(page, '01-inicio')
-    page.click('.tabcap a[data-t=agenda]'); page.wait_for_timeout(120); shot(page, '02-aba-no-meio')
+    page.click('.vdock a[data-t=agenda]'); page.wait_for_timeout(120); shot(page, '02-aba-no-meio')
     page.wait_for_timeout(800); r = pos(); print('aba agenda:', r); shot(page, '03-agenda')
-    assert r[2] == 'agenda' and r[0] == f'translateX({r[1]}px)', 'pílula não foi pra agenda'
-    page.click('.tabcap a[data-t=inicio]'); page.wait_for_timeout(900)
-    # sheet: abre e fecha arrastando
-    page.click('#menuFix'); page.wait_for_timeout(250); shot(page, '04-sheet-abrindo'); page.wait_for_timeout(500); shot(page, '05-sheet')
-    top = page.evaluate("document.querySelector('#sheet').getBoundingClientRect().top")
-    swipe(cdp, 195, top + 20, 195, top + 140, steps=6); page.wait_for_timeout(700)
-    print('arrasto curto, sheet aberta:', page.evaluate("document.querySelector('#sheet').classList.contains('on')"))
-    assert page.evaluate("document.querySelector('#sheet').classList.contains('on')"), 'fechou com arrasto curto'
-    swipe(cdp, 195, top + 20, 195, top + 420, steps=10); page.wait_for_timeout(700)
-    on = page.evaluate("document.querySelector('#sheet').classList.contains('on')"); print('arrasto longo, sheet aberta:', on)
-    assert not on, 'sheet não fechou arrastando'
-    shot(page, '06-sheet-fechada')
-    # avisos
+    assert r[1] == 'agenda' and '100%' in (r[0] or ''), 'pílula não foi pra agenda'
+    page.click('.vdock a[data-t=inicio]'); page.wait_for_timeout(900)
+    # página: abre e volta puxando da borda esquerda (como no iPhone)
+    page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(250); shot(page, '04-pagina-abrindo'); page.wait_for_timeout(500); shot(page, '05-pagina')
+    swipe(cdp, 8, 420, 90, 420, steps=6); page.wait_for_timeout(800)
+    print('puxão curto, página aberta:', page.evaluate("document.querySelector('#sheet').classList.contains('on')"))
+    assert page.evaluate("document.querySelector('#sheet').classList.contains('on')"), 'fechou com puxão curto'
+    swipe(cdp, 8, 420, 330, 420, steps=10); page.wait_for_timeout(800)
+    on = page.evaluate("document.querySelector('#sheet').classList.contains('on')"); print('puxão longo, página aberta:', on)
+    assert not on, 'página não voltou puxando da borda'
+    assert not page.evaluate("document.body.classList.contains('vpaged')"), 'app ficou deslocado'
+    shot(page, '06-pagina-fechada')
+    # página em cima de página: puxar da borda volta pra anterior
+    page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(700); page.click('#sheetBody [data-vpage=tom]'); page.wait_for_timeout(800)
+    swipe(cdp, 8, 420, 330, 420, steps=10); page.wait_for_timeout(900)
+    t = page.evaluate("document.querySelector('#sheetBody .vnav strong').textContent"); print('voltou pra:', t)
+    assert t == 'Meu perfil', 'não voltou pra página anterior'
+    page.evaluate("document.querySelector('#scrim').click()"); page.wait_for_timeout(700)
+    # avisos: o sino abre a lista; arrastar pro lado marca como lido, o Ok também
     page.evaluate("""(()=>{const A=[{id:'a1',title:'Entrou R$ 1.200',msg:'Pix recebido. Separa 10% pros sonhos.',kind:'in',at:Date.now(),read:false},{id:'a2',title:'Saiu R$ 48',msg:'Mercado. Ainda cabe na comida do mês.',kind:'out',cat:'comida',at:Date.now()-60000,read:false}];Object.defineProperty(GWdev.S,"alerts",{get:()=>A,set:()=>{},configurable:true});GWdev.renderAlerts()})()""")
-    page.wait_for_timeout(500); shot(page, '07-avisos')
-    box = page.evaluate("(()=>{const r=document.querySelector('#alerts .alert').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
-    y = box[1] + box[3] / 2
-    swipe(cdp, box[0] + box[2] - 30, y, box[0] + 20, y, steps=8); page.wait_for_timeout(200); shot(page, '08-aviso-saindo'); page.wait_for_timeout(700)
+    page.wait_for_timeout(500); shot(page, '07-sino-com-ponto')
+    page.click('[data-vavisos]'); page.wait_for_timeout(800); shot(page, '07b-avisos')
+    box = page.evaluate("(()=>{const r=document.querySelector('.vnotice[data-vaid=a1]').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
+    y = box[1] + 30
+    swipe(cdp, box[0] + box[2] - 30, y, box[0] + 20, y, steps=8); page.wait_for_timeout(150); shot(page, '08-aviso-saindo'); page.wait_for_timeout(1000)
     lidos = page.evaluate("GWdev.S.alerts.filter(a=>a.read).map(a=>a.id)"); print('avisos lidos:', lidos); shot(page, '09-depois')
     assert lidos == ['a1'], 'deslize não dispensou o aviso'
-    page.click('#alerts [data-aok=a2]'); page.wait_for_timeout(900)
+    page.click('#vAvisos [data-aok=a2]'); page.wait_for_timeout(1000)
     lidos = page.evaluate("GWdev.S.alerts.filter(a=>a.read).map(a=>a.id)"); print('depois do Ok:', lidos)
     assert sorted(lidos) == ['a1', 'a2']
+    shot(page, '10-avisos-lidos')
     print('erros:', errs or 'nenhum')
     br.close()

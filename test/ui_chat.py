@@ -12,8 +12,8 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
     pg.goto(B + '/?convite=k7q2mz'); pg.wait_for_timeout(1500); pg.click('#gwNewB'); pg.wait_for_timeout(3000)
     pg.evaluate("localStorage.setItem('fin-ob-later',String(Date.now()))"); pg.reload(); pg.wait_for_timeout(3500)
-    assert pg.is_visible('.aibtn'), 'botão do gestor não aparece'
-    pg.click('.aibtn'); pg.wait_for_timeout(1200); pg.screenshot(path='/tmp/ui/ch-1.png')
+    assert pg.is_visible('.vorbb'), 'botão do gestor não aparece'
+    pg.click('.vorbb'); pg.wait_for_timeout(1200); pg.screenshot(path='/tmp/ui/ch-1.png')
     assert pg.evaluate("document.body.dataset.tab") == 'gestor'
     pg.fill('#chatIn', 'Quanto posso gastar hoje?'); pg.click('#sendBtn')
     t0 = time.time()
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(800); pg.screenshot(path='/tmp/ui/ch-2.png')
     print('conversa:', txt.replace('\n', ' | ')[:300])
     assert 'R$ 40' in txt, 'gestor não respondeu'
-    pg.click('.cback'); pg.wait_for_timeout(800)
+    pg.click('#v-gestor .vnav a.vr'); pg.wait_for_timeout(800)
     print('voltou pra:', pg.evaluate("document.body.dataset.tab"))
     print('erros:', errs or 'nenhum')
     br.close()

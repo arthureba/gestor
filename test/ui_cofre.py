@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ok(raw['state']['cuidado']['busca'] == 'FULANO', 'antes do cofre o servidor guarda aberto')
 
     print('— ligar o cofre')
-    page.click('#menuFix'); page.wait_for_timeout(600)
+    page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(600)
     ok(page.is_visible('#mwVault'), 'o Cofre aparece no menu da dona'); page.screenshot(path=f'{OUT}/0-menu.png')
     page.click('#mwVault')
     page.wait_for_selector('#vgOn'); page.screenshot(path=f'{OUT}/1-cofre.png')

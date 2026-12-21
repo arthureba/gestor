@@ -48,3 +48,19 @@ Testes: `node test/api_cofre.mjs` (servidor) e `python3 test/ui_cofre.py` (no na
 ## Conversa com o gestor
 A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
 Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, o app responde que o gestor ainda está sendo ligado.
+
+## Visual Violeta (Desatou)
+
+O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfícies, componentes, páginas e primeiro acesso) e `web/violeta.js` (telas, páginas e movimento). O build injeta os dois por último, depois de `patch.js` e `onboard.js`; o `web/motion.js` antigo saiu do build, porque o movimento novo mora no `violeta.js` (inclusive o `GWhap`, a vibração do troféu e o puxar pra atualizar). Dados, regras, banco, cofre e servidor não mudaram.
+
+- Cores: fundo `#09090D`, superfícies `#18171E`, texto branco e `#B2ADBD`, lilás `#CEB7FF` com texto escuro nos botões principais, menta pra entradas e confirmações, coral pra alertas e atrasos. O amarelo antigo saiu (inclusive da paleta dos sonhos e dos perfis). Estado aparece em texto, não só na cor ("Vence hoje", "Atrasada", "Venceu há 3 dias").
+- Vidro só no cartão do saldo, na barra de abas, no rótulo do sonho e no aviso rápido (toast).
+- Ícones: os 55 da Desatou, desenhados por código (`VI(nome, tamanho)`), mais `minus`, `download` e `info` no mesmo traço.
+- Marca: `public/marca/` (o "d" 3D, a marca horizontal e a vertical, o troféu e o letreiro em vetor).
+- Abas: Início, Agenda e Dívidas com o + ao lado. A Conversa abre pela esfera colorida.
+- Páginas: tudo o que era folha de baixo virou página inteira, com voltar, título no meio e botão principal embaixo. Abrir uma página por cima de outra empilha; voltar (botão, Esc ou puxar da borda esquerda) desempilha. Uma página antiga sem título que se abre por cima da mesma página só atualiza no lugar, e tela de "Conferindo…" não fica no histórico.
+- Movimento: toque afunda rápido (140 ms) e volta na mola; páginas entram em 460 ms na curva de navegação do iOS; abas trocam em 220 ms com a pílula deslizando; listas entram em cascata; números contam até o valor novo; barras enchem; o nó da arena sai pro lado enquanto o próximo entra; aviso sai arrastando pro lado. Com "Reduzir movimento" ligado, tudo vira troca simples; com "Reduzir transparência", o vidro vira cor sólida.
+- Primeiro acesso: o fluxo é o mesmo; o `violeta.js` só redesenha cada passo depois do `obRender` (contador, esfera com o assunto, opções com ícone e marcação, tons na ordem Na lata, Firme e gentil, Calmo, Pistola).
+- Entrar: o convite virou um bilhete ("Convite pessoal"); a chave de acesso usa o mesmo bilhete.
+
+Testes, depois de `./test/run.sh`: `python3 test/ui.py`, `ui_entrada.py`, `ui_arena.py`, `ui_chat.py`, `ui_cofre.py`, `ui_trofeus.py`, `ui_movimento.py` (pílula, voltar puxando da borda, aviso saindo no deslize) e `ui_import.py <cópia.json>`. Pra ver as telas: `python3 test/fotos_violeta.py /tmp/x/d` (faz o primeiro acesso inteiro e fotografa as telas e páginas); `test/olhar.py` e `test/filme.py` reaproveitam a conta salva pra fotos rápidas e pra filmar uma transição quadro a quadro.

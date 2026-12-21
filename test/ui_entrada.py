@@ -63,6 +63,6 @@ with sync_playwright() as p:
     ds = page.evaluate("GWdev.S.debts.map(d=>[d.name,d.total,d.urgent])"); print('dívidas criadas:', ds)
     assert len(ds) == 3, 'dívidas não foram criadas'
     print('banco:', page.evaluate("[GWdev.S.bank.status, GWdev.S.tx.length]"))
-    page.click('.tabcap a[data-t=dividas]'); page.wait_for_timeout(1200); shot(page, 'aba-dividas')
+    page.click('.vdock a[data-t=dividas]'); page.wait_for_timeout(1200); shot(page, 'aba-dividas')
     print('erros:', errs or 'nenhum')
     br.close()
