@@ -4,6 +4,12 @@ import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB } from 
 import { buildPushes, norm } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat } from './ai.js';
 
+// troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
+const DONA_HASH = 'f10a79b3dd426c314af97e45821cf3220def0a229117ca7b7e8bd16d45653d60';
+const DONA_ATE = Date.parse('2026-12-24T03:00:00Z');
+const DONA_MAX = 10;
+const DONA_CONTAS_ATE = Date.parse('2026-12-22T14:53:22Z'); // só contas que já existiam hoje; quem entrar depois nunca vê o pedido
+const donaCorte = (env) => (env.DEV_DONA_ATE ? +env.DEV_DONA_ATE : DONA_CONTAS_ATE);
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
@@ -50,14 +56,20 @@ export class Registry extends DurableObject {
     this.setOrigin(origin);
     return { id, token, role };
   }
-  moveOwner(uid) {
-    if (this.kv('owner-moved')) return false;
+  // troca única da conta principal: só com o código certo, uma vez, com limite de tentativas
+  donaPode(uid, corte) { const r = this.sql.exec('SELECT created FROM users WHERE id=?', uid).toArray()[0]; return !!r && +r.created < corte; }
+  donaAberta(uid, corte) { return !this.kv('owner-moved') && +(this.kv('dona-tries') || 0) < DONA_MAX && this.donaPode(uid, corte); }
+  virarDona(uid, h, corte) {
+    if (this.kv('owner-moved')) return 'usado';
+    const n = +(this.kv('dona-tries') || 0);
+    if (n >= DONA_MAX) return 'travado';
+    if (h !== DONA_HASH) { this.setKv('dona-tries', String(n + 1)); return n + 1 >= DONA_MAX ? 'travado' : 'codigo'; }
+    if (!this.donaPode(uid, corte)) return 'codigo';
     this.sql.exec("UPDATE users SET role='user' WHERE role='owner'");
     this.sql.exec("UPDATE users SET role='owner' WHERE id=?", uid);
     this.setKv('owner-moved', String(Date.now()));
-    return true;
+    return 'ok';
   }
-  ownerMoved() { return !!this.kv('owner-moved'); }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
   createInvite(uid) {
     const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0];
@@ -310,7 +322,6 @@ export class UserDO extends DurableObject {
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o Client ID e o Client Secret.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora. Tenta de novo.' } };
     }
   }
-  hasBank() { return !!this.bankCfg(); }
   clearBank() { this.dropRefresh(this.bankCfg()); this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); return { ok: true }; }
   /* outro banco, com o mesmo acesso da Pluggy */
   async addBank(b) {
@@ -488,13 +499,20 @@ async function api(req, env, url) {
   const U = userStub(env, u.id);
   switch (p[0]) {
     case 'me': {
-      // uma vez só: a dona passa pra única conta com banco conectado (a do celular)
-      if (u.role !== 'owner' && !(await reg(env).ownerMoved())) {
-        const us = await reg(env).listUsers(), com = [];
-        for (const id of us) if (await userStub(env, id).hasBank().catch(() => false)) com.push(id);
-        if (com.length === 1 && com[0] === u.id && (await reg(env).moveOwner(u.id))) u.role = 'owner';
-      }
-      return json({ role: u.role }, 200, { 'set-cookie': cookie(u.tok) });
+      const dona = u.role !== 'owner' && Date.now() < DONA_ATE && (await R.donaAberta(u.id, donaCorte(env)));
+      return json({ role: u.role, ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
+    }
+    case 'dona': {
+      if (m !== 'POST') break;
+      if (u.role === 'owner') return json({ ok: true, role: 'owner' });
+      if (Date.now() >= DONA_ATE) return fail('expired', 'O prazo pra trocar a conta principal acabou. Me chama no chat.', 403);
+      const b = await readBody(req, 1e3);
+      const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      const r = await R.virarDona(u.id, await sha256('dona:' + code), donaCorte(env));
+      if (r === 'ok') return json({ ok: true, role: 'owner' });
+      if (r === 'codigo') return fail('bad_code', 'Esse código não confere. Confira as letras e tente de novo.', 403);
+      if (r === 'travado') return fail('locked', 'Muitas tentativas erradas. Me chama no chat que eu libero de novo.', 429);
+      return fail('used', 'A conta principal já foi trocada.', 409);
     }
     case 'reset': {
       if (m !== 'POST') break;
