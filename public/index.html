@@ -2233,7 +2233,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='21/12 às 23h57';
+const APP_VER='22/12 às 12h27';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -2386,6 +2386,54 @@ const MTIPO={fogo:'de Fogo',lama:'de Lama',ogro:'Ogro',sujeira:'de Sujeira'};
 const MTAM=[['no','Nó'],['no','Nó'],['no-duplo','Nó Duplo'],['bololo','Bololô'],['no-cego','Nó Cego']];
 function mNome(f,fo){return MTAM[fo][1]+' '+MTIPO[f[2]]}
 function mImg(f,fo){return '/monstros/'+f[2]+'/'+MTAM[fo][0]+'.webp'}
+
+/* ---------- cada dívida tem um monstro só dela ----------
+ O tamanho da dívida continua medido (selo e escala; nos clássicos, também a forma do nó), mas o desenho
+ não se repete na mesma conta enquanto houver desenho livre. A escolha fica guardada na dívida (campo mon):
+ 'c' = clássico da família (muda de forma com o saldo), ou o id de uma espécie (desenho fixo). */
+const MARQ=['no','no-duplo','bololo','no-cego'],MARQN=['Nó','Nó Duplo','Bololô','Nó Cego'],MTYPES=['fogo','lama','ogro','sujeira'];
+const MFIX={ogro:[0,1,1,3]}; // o Bololô Ogro ainda é o mesmo desenho do Nó Duplo Ogro
+const MHIST={ogro:'A parcela se esparramou no sofá. Sobrou um cantinho pro resto do mês.',lama:'O teste grátis de sete dias acaba de fazer aniversário na sua fatura.',fogo:'A oferta acaba em dois minutos. A vontade de comprar começou agora.',sujeira:'Um real de embalagem. Dois de serviço. A poeira vai se juntando.'};
+const MESP={piratao:['Piratão','A viagem acabou. Ele segue saqueando o cartão, parcela por parcela.',/viage|passage|hotel|ferias|intercambio|cruzeiro/],
+ couraca:['Couraça','Por baixo dos juros, das taxas e da multa, ainda mora a conta original.',/multa|juros|atrasad|negativad|serasa|protesto/],
+ vampix:['Vampix','De noite, dois Pix. De manhã, duas marquinhas no saldo.',/\bpix\b/],
+ namira:['Na Mira','Você olhou um tênis uma vez. Agora ele te acha em qualquer site.',/tenis|roupa|shopee|shein|amazon|mercado ?livre|magalu|aliexpress|\btemu\b|loja online/],
+ diamante:['Diamante','O brilho dura um segundo. As doze parcelas, um ano.',/celular|iphone|joia|anel|relogio|notebook|computador|playstation|videogame|televis|\btv\b/],
+ vulcao:['Vulcão','O pneu furou, a geladeira parou e o aluguel vence hoje. Tudo de uma vez.',/conserto|pneu|geladeira|oficina|mecanic|aluguel|emergencia|hospital|dentista|veterinari|reforma/]};
+const MAFI={cartao:'piratao namira diamante vampix vulcao couraca',cheque:'vampix vulcao couraca namira diamante piratao',pessoal:'vulcao vampix couraca diamante namira piratao',carne:'diamante namira piratao couraca vulcao vampix',consignado:'vulcao couraca diamante vampix namira piratao',financiamento:'diamante vulcao couraca namira piratao vampix',contas:'couraca vulcao vampix namira diamante piratao',impostos:'couraca vulcao diamante vampix namira piratao',pessoa:'vulcao vampix piratao couraca diamante namira',outra:'namira couraca vulcao diamante vampix piratao'};
+const mEhEsp=e=>!!e&&(e==='original'||Object.prototype.hasOwnProperty.call(MESP,e));
+function mArtIx(fo){return fo<=1?0:fo-1}
+function mCls(t,i){const j=(MFIX[t]||[0,1,2,3])[i];return {k:'c',key:t+'/'+j,src:'/monstros/'+t+'/'+MARQ[j]+'.webp',nome:MARQN[j]+' '+MTIPO[t],hist:MHIST[t]||''}}
+function mEsp(e){return e==='original'?{k:'e',key:'original',src:'/monstros/original/no.webp',nome:'Nó Original',hist:''}:{k:'e',key:e,src:'/monstros/especies/'+e+'.webp',nome:MESP[e][0],hist:MESP[e][1]}}
+function mOrdem(d){const n=mNorm(d&&d.name),k=(d&&d.familia)||mGuess(d||{}),base=(MAFI[k]||MAFI.outra).split(' '),kw=Object.keys(MESP).filter(e=>MESP[e][2].test(n));
+ return {kw,ord:[...kw,...base.filter(e=>!kw.includes(e))]}}
+// modo 'novo': dívida sem escolha guardada (o nome pode pedir uma espécie); modo 'c': clássico guardado
+function mEscolhe(d,usado,modo){const t=mFam(d)[2],a=mArtIx(mForma(d)),livre=x=>!usado.has(x.key),{kw,ord}=mOrdem(d),exato=mCls(t,a);
+ const esp=()=>{for(const e of ord){const x=mEsp(e);if(livre(x))return x}return null};
+ const perto=()=>{for(let dd=1;dd<4;dd++)for(const i of [a+dd,a-dd]){if(i<0||i>3)continue;const x=mCls(t,i);if(livre(x))return x}return null};
+ const outras=()=>{for(let dd=0;dd<4;dd++)for(const tt of MTYPES){if(tt===t)continue;for(const i of dd?[a+dd,a-dd]:[a]){if(i<0||i>3)continue;const x=mCls(tt,i);if(livre(x))return x}}return null};
+ const orig=()=>{const x=mEsp('original');return livre(x)?x:null};
+ if(modo==='novo'){for(const e of kw){const x=mEsp(e);if(livre(x))return x}return (livre(exato)?exato:null)||esp()||perto()||outras()||orig()||exato}
+ return (livre(exato)?exato:null)||perto()||esp()||outras()||orig()||exato}
+function mAtivas(){return (S.debts||[]).filter(d=>d&&d.status!=='quitada').sort((x,y)=>(+x.createdAt||0)-(+y.createdAt||0)||String(x.id).localeCompare(String(y.id)))}
+let MART={k:null,m:{}};
+function mArts(){const ds=mAtivas(),sig=ds.map(d=>[d.id,d.mon||'',d.familia||'',d.name||'',mForma(d)].join('\u0001')).join('\u0002');
+ if(MART.k===sig)return MART.m;
+ const usado=new Set(),out={};
+ for(const d of ds)if(mEhEsp(d.mon)){const x=mEsp(d.mon);if(!usado.has(x.key)){usado.add(x.key);out[d.id]=x}} // espécie guardada fica com a dona
+ for(const d of ds){if(out[d.id]||d.mon)continue;for(const e of mOrdem(d).kw){const x=mEsp(e);if(!usado.has(x.key)){usado.add(x.key);out[d.id]=x;break}}} // o nome pede uma espécie
+ for(const d of ds){if(out[d.id])continue;const x=mEscolhe(d,usado,d.mon==='c'?'c':'novo');usado.add(x.key);out[d.id]=x}
+ MART={k:sig,m:out};return out}
+// fo: forma a mostrar (ex.: como estava antes de um pagamento)
+function mArt(d,fo){const m=d&&d.id?mArts()[d.id]:null;if(m&&(fo==null||m.k!=='c'))return m;
+ if(d&&mEhEsp(d.mon))return mEsp(d.mon);
+ return mCls(mFam(d||{})[2],mArtIx(fo!=null?fo:mForma(d||{})))}
+// escolha que fica guardada quando a dívida é salva
+const MPEND=[];
+function mPara(id,dd){const m=id?mArts()[id]:null;if(m)return m.k==='c'?'c':m.key;
+ const agora=Date.now();while(MPEND.length&&agora-MPEND[0].at>20000)MPEND.shift();
+ const usado=new Set(Object.values(mArts()).map(x=>x.key));MPEND.forEach(p=>usado.add(p.key));
+ const x=mEscolhe(dd,usado,'novo');MPEND.push({key:x.key,at:agora});return x.k==='c'?'c':x.key}
 const MSALMIN=1621; // salário mínimo de 2026: base de quem não disse a renda
 const MHEVC=(()=>{const u=navigator.userAgent;return /iP(hone|ad|od)/.test(u)||(/Safari\//.test(u)&&!/Chrome|Chromium|Edg|OPR|Firefox|Android/.test(u))})();
 const MFLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.4c.5 3 3.4 4.8 4.7 7.5 1.7 3.5-.4 8.9-5 9.5-4.6.5-7.6-3.1-6.8-7 .4-2 1.7-3.2 2.6-4.7.3 1.4.9 2.5 2 3-.4-3.3.8-6.1 2.5-8.3z"/></svg>';
@@ -2417,7 +2465,7 @@ function mAlvos(){const open=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf
  const list=[['perigo','Mais perigoso',per]];if(quase)list.push(['perto','Mais perto de cair',quase]);
  return {list,dorm:open.length-vivos.length}}
 function mStage(d,o){o=o||{};const f=mFam(d),fo=o.fo??mForma(d),fu=o.fu??mFuria(d),sc=[.78,.84,.9,.95,1][fo];
- return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span><span class="mon" style="--sc:${sc}"><img src="${mImg(f,fo)}" alt="" decoding="async" draggable="false"></span><span class="arn-badge">${MFORMA[fo]}</span>`}
+ return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span><span class="mon" style="--sc:${sc}"><img src="${o.src||(o.fo!=null?mImg(f,fo):mArt(d).src)}" alt="" decoding="async" draggable="false"></span><span class="arn-badge">${MFORMA[fo]}</span>`}
 const ARN={k:'',tab:'perigo',io:null};
 function mWatch(box){if(!('IntersectionObserver' in window))return;
  if(!ARN.io)ARN.io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting&&!RMQ.matches&&!v.closest('.mon.caiu'))v.play().catch(()=>{});else v.pause()}},{threshold:.15});
@@ -2440,8 +2488,8 @@ function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#ar
  if(k===ARN.k){const i=box.querySelector('.arn-hp i');if(i)i.style.width=hp.toFixed(1)+'%';const v=box.querySelector('.arn-v');if(v)v.textContent=brl0(r)+' de vida';return}
  ARN.k=k;mUnwatch(box);
  box.innerHTML=`<div class="arn-top">${list.length>1?`<div class="chips arn-tabs" role="tablist">${list.map(([kk,l])=>`<button class="chip${kk===ARN.tab?' on':''}" data-arena="${kk}" role="tab" aria-selected="${kk===ARN.tab}">${l}</button>`).join('')}</div>`:`<span class="arn-k">${list[0][1]}</span>`}</div>
- <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(mNome(f,fo)+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
- <div class="arn-info"><b class="arn-boss">${esc(mNome(f,fo))}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
+ <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
+ <div class="arn-info"><b class="arn-boss">${esc(mArt(d).nome)}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
  <div class="arn-hp" style="--fc:${MFURIA[fu][1]}"><i style="width:${hp.toFixed(1)}%"></i></div>
  <div class="arn-row"><span class="arn-v">${esc(brl0(r))} de vida</span><span class="arn-fu" style="color:${MFURIA[fu][1]}">${MFLAME}${MFURIA[fu][0]}</span></div>
  ${dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'} fora da arena. Tá em dia.</p>`:''}</div>`;
@@ -2452,8 +2500,8 @@ function mEvento(mon,nome,v,fim){if(!mon)return;mDano(mon.parentNode,v);mon.clas
 function mSheet(id){const d=S.debts.find(x=>x.id===id),body=$('#sheetBody');if(!d||!body)return;const mg=body.querySelector('.mg');if(!mg)return;
  const ev=WEBX.bossEv&&WEBX.bossEv.id===id&&Date.now()-WEBX.bossEv.at<9000?WEBX.bossEv:null;if(ev)WEBX.bossEv=null;
  if(d.status==='quitada'&&!ev)return;
- const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),w=document.createElement('div');w.className='dv-arena';
- w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu})}</div><p class="dv-mon"><b>${esc(mNome(f,fo))}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>`;
+ const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),a=mArt(d,ev?ev.fo:null),w=document.createElement('div');w.className='dv-arena';
+ w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu,src:a.src})}</div><p class="dv-mon"><b>${esc(a.nome)}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>${a.hist?`<p class="dv-hist">${esc(a.hist)}</p>`:''}`;
  mg.replaceWith(w);
  if(ev)setTimeout(()=>mEvento(w.querySelector('.mon'),ev.ev,ev.v,()=>{const st=w.querySelector('.arn-stage');if(st){const b=document.createElement('span');b.className='dv-win';b.textContent='Derrotado!';st.appendChild(b)}}),160)}
 function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))return;const d=S.debts.find(x=>x.id===id)||{},cur=d.familia||(id?mGuess(d):'');
@@ -2465,6 +2513,19 @@ function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))re
 document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const s=$('#dfFam'),j=$('#dfJur');if(!s)return;const jv=j&&j.value.trim()?num(j.value):null;
  WEBX.debtExtra={familia:s.value||null,juros:jv!=null&&Number.isFinite(jv)&&jv>=0&&jv<=100?Math.round(jv*100)/100:null}},true);
 document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){debtEdit(null);return}const t=e.target.closest('[data-arena]');if(!t)return;ARN.tab=t.dataset.arena;ARN.k='';renderArena()});
+/* uma vez por abertura: as dívidas que já existiam guardam o monstro que estão mostrando (com dados frescos do servidor) */
+if(GW)claude.whenAuthed(()=>{let n=0,feito=false;const vez=async()=>{try{if(feito)return;
+  if(!(S.loaded&&S.loaded.debts)||!(GW.fresh&&GW.fresh())){if(++n<120)setTimeout(vez,1000);return}
+  feito=true;if(!root)return;const m=mArts(),falta=mAtivas().filter(d=>d.id&&!d.mon&&m[d.id]).slice(0,40);
+  for(const d of falta){const x=m[d.id];try{await root.collection('debts').doc(d.id).update({mon:x.k==='c'?'c':x.key})}catch(e){console.warn('monstro da dívida',e)}}
+ }catch(e){console.warn('monstros guardados',e)}};setTimeout(vez,2500)});
+{const _pm=put;put=async function(col,id,data){
+ if(col==='debts'&&data&&typeof data==='object'){try{const old=id?(S.debts||[]).find(x=>x.id===id):null;
+  let mon=data.mon!==undefined?data.mon:(old&&old.mon);
+  if(old&&mFam({...old,...data})[0]!==mFam(old)[0])mon=null; // o tipo mudou de verdade: escolhe de novo
+  if(mon!=='c'&&!mEhEsp(mon))mon=mPara(mon===null?null:id,{...(old||{}),...data,id});
+  data={...data,mon}}catch(x){console.warn('monstro da dívida',x)}}
+ return _pm(col,id,data)}}
 {const _put=put;put=async function(col,id,data){if(col==='debts'&&WEBX.debtExtra){data={...data,...WEBX.debtExtra};WEBX.debtExtra=null}return _put(col,id,data)};
  const _rd=renderDebts;renderDebts=function(){_rd();try{renderArena()}catch(x){console.warn('arena',x)}};
  const _dv=debtView;debtView=function(id){_dv(id);try{mSheet(id)}catch(x){console.warn('arena',x)}};
@@ -2506,6 +2567,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){
 .dv-arena .arn-stage{height:300px;cursor:default}
 .dv-mon{margin:2px 2px 0;color:var(--l2);font-size:15px;text-align:center}
 .dv-mon b{color:var(--l1)}
+.dv-hist{margin:6px auto 0;max-width:310px;color:var(--l2);font-size:14px;line-height:1.4;text-align:center;font-style:italic;text-wrap:balance}
 .dv-tipo{background:none;border:0;padding:0;color:var(--yel);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .dv-win{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 0 24px rgba(255,214,10,.75);animation:mWin .7s cubic-bezier(.2,.9,.3,1.3) both}
 @keyframes mWin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
@@ -2647,6 +2709,7 @@ html.t3on,html.t3on body{overflow:hidden}
 if(GW&&typeof trustSheet==='function'){const _ts=trustSheet;trustSheet=function(){_ts();try{const v=GW.vault&&GW.vault.status(),ps=document.querySelectorAll('#sheet .dsub'),p=ps[ps.length-1];if(!p||!v)return;
  if(v.on)p.textContent='Seus dados estão no cofre: saem do aparelho trancados com a chave dos seus aparelhos (Face ID), e no servidor da Cloudflare só ficam embaralhados. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
  else if(GW.role()==='owner')p.textContent='Nesta versão de teste, os dados ficam num servidor da Cloudflare, separados por pessoa. O cofre, que tranca tudo com a chave do seu aparelho, já está em Menu › Cofre pra você testar.'}catch(x){console.warn('cofre na tela de privacidade',x)}}}
+setTimeout(()=>{if(window.GWdev)window.GWdev.mon={put:(id,d)=>put('debts',id||null,d),arts:()=>mArts(),art:id=>mArt((S.debts||[]).find(x=>x.id===id)||{})}},0);
 
 /* ---------- entrada: dívidas por texto ou áudio, banco antes da home e tela de "organizando sua vida" ---------- */
 (function(){
@@ -3123,7 +3186,7 @@ renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(
 renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;const ok=S.bank.status==='ok',t=teto();
  const a=`<button type="button" class="vw today" data-vpage="teto"><span class="vinline">${VI('target',21)}Teto de hoje</span><strong>${ok?reais(t.livre):'—'}</strong><span class="tiny${t.st==='over'?' c':''}">${ok?tetoLab(t):'Aguardando o banco'}</span><span class="vring">${ring(ok&&t.dia?t.livre/t.dia*100:0,47,'#8e90ff','#d3b4ff')}</span></button>`;
  const bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao');let b;
- if(bi&&bi.open>0){const art=deb?mImg(mFam(deb),mForma(deb)):'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
+ if(bi&&bi.open>0){const art=deb?mArt(deb).src:'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
   b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'}><span class="vinline">${VI('card',21)}Fatura</span><strong>${reais(bi.open,true)}</strong><span class="tiny${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
  else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber')[0];
   b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}"><span class="vinline">${VI('calendar',21)}Próxima conta</span><strong>${reais(+nx.amount||0,true)}</strong><span class="tiny">${esc(nx.title)} · ${esc((relDay(nx.on)||dayLong(nx.on)).toLowerCase())}</span></button>`
@@ -3191,17 +3254,17 @@ renderDebts=function(){const box=document.getElementById('vDebts');if(!box)retur
   <div class="vseg" role="group" aria-label="Ordem">${['Mais perigoso','Mais perto de cair'].map((l,j)=>B(`data-vdord="${j}" aria-pressed="${VD.ord===j}"`,l,'vpill'+(VD.ord===j?' on':''))).join('')}</div>`;
  let mid='';
  if(d){const f=mFam(d),fo=mForma(d),r=remDv(d),t=+d.total||0,j=mJuros(d),due=dueOf(d),late=mLate(d),hp=t?r/t*100:100,pg=Math.min(+d.paid||0,t);
-  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-debt="${esc(d.id)}" aria-label="${esc(mNome(f,fo)+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mImg(f,fo)}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
+  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mArt(d).src}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
   ${list.length>1?`<div class="vdots" role="tablist">${list.map((x,k)=>B(`data-vdix="${esc(x.id)}" role="tab" aria-selected="${k===i}"`,'<i></i>',k===i?'on':'','Dívida '+(k+1)+' de '+list.length)).join('')}</div>`:'<div style="height:12px"></div>'}
-  <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(MTAM[fo][1])}</h2>${VI('upRight',21)}</span>
+  <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(mArt(d).nome)}<span class="vdlv">${esc(MFORMA[fo])}</span></h2>${VI('upRight',21)}</span>
   <span class="vbar" style="margin-top:12px"><span class="nm">${esc(d.name)}</span><b>${cash(r)}</b></span>${track(hp)}
   <span class="vbar vfine" style="margin-top:9px"><span>${j!=null&&j>0&&!HIDE?mPct(j)+' a.m.':'Faltam '+cash(r,true)}</span><span class="${late?'late':due&&due.on===TODAY?'today':''}">${due?esc(dueLabel(due.on)):''}</span></span>
   ${pg>0?`<span class="paid"><span>Já pago</span><span>${cash(pg)} de ${cash(t)}</span></span>`:''}</button>`}
  else mid=`<p class="vsleep">${open.length?'Tudo em dia por aqui. Os nós que dormem não aparecem na arena.':'Nenhuma dívida em aberto. Bom demais.'}</p>`;
  const sleeping=open.filter(x=>!list.includes(x));
- const foot=(sleeping.length?head('Em dia')+panel(sleeping.map(x=>row(`data-debt="${esc(x.id)}"`,'knot',esc(x.name),'Em dia · '+esc(MTAM[mForma(x)][1]),cash(remDv(x),true),'var(--v-act)')).join('')):'')
+ const foot=(sleeping.length?head('Em dia')+panel(sleeping.map(x=>row(`data-debt="${esc(x.id)}"`,'knot',esc(x.name),'Em dia · '+esc(mArt(x).nome),cash(remDv(x),true),'var(--v-act)')).join('')):'')
   +(done.length?head('Desatadas')+panel(done.map(x=>row(`data-debt="${esc(x.id)}"`,'checkBadge',esc(x.name),'Quitada',cash(+x.total||0,true),'var(--v-mint)')).join(''),'vpaid'):'');
- const k=[HIDE,VD.ord,d&&d.id,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
+ const k=[HIDE,VD.ord,d&&d.id,d&&mArt(d).key,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
  if(box._k===k)return;const prev=box._k;box._k=k;
  const oldImg=VD.dir&&!calm()?box.querySelector('.vmon .fr img'):null,oldR=oldImg&&oldImg.getBoundingClientRect(),oldSrc=oldImg&&oldImg.src;
  box.innerHTML=top+mid+foot;box._vh=null;
@@ -4052,6 +4115,38 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
 /* troféu grande espera o Dito terminar */
 {const ts0=trofeuShow;trofeuShow=function(o){if(!DITO.busy)return ts0(o);return new Promise(res=>DITO.after.push(()=>Promise.resolve(ts0(o)).then(res,res)))}}
 if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()}}}
+
+/* ---- o Dito se apresenta no fim do primeiro acesso (antes de entrar no app) ---- */
+function ditoOiVez(){if(!OB||!OB.on)return false;if(!OB.redo)return true;try{return !localStorage.getItem('vio-dito-oi')}catch(x){return false}}
+function ditoOi(){const card=document.getElementById('obCard'),ob=document.getElementById('ob');if(!card||!ob)return;
+ try{localStorage.setItem('vio-dito-oi','1')}catch(x){}
+ const a=OB.a||{},t=['lata','firme','calmo','pistola'].includes(a.tom)?a.tom:'lata',nm=String(a.nome||'').trim().split(/\s+/)[0]||'';
+ const P1={lata:'Uns anos atrás eu tava atolado em dívida. Cartão estourado, conta atrasada, aperto todo mês.',
+  firme:'Uns anos atrás eu tava atolado em dívida. Cartão estourado, conta atrasada, aperto todo mês.',
+  calmo:'Uns anos atrás eu vivia enrolado em dívida. Cartão no limite, conta atrasada, aquele aperto todo mês.',
+  pistola:'Uns anos atrás eu tava fodido de dívida. Cartão estourado, conta atrasada, aperto todo santo mês.'}[t];
+ const P2='Fui desatando um nó de cada vez: paguei o que devia, aprendi a cuidar do dinheiro e a investir com calma.';
+ const P3='Hoje o dinheiro não manda mais em mim. Agora é a minha vez de te ajudar a sair das dívidas e a prosperar também.';
+ const GO={lata:'Bora começar',firme:'Vamos começar',calmo:'Vamos com calma',pistola:'Bora começar'}[t];
+ ['obBack','obSkip','obBars'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('obh')});
+ ob.dataset.ty='dito';
+ card.innerHTML=`<div class="step obdito"><div class="odf"><img class="odc odc1" src="${ditoSrc('oi',true,t)}" alt="Dito" decoding="async" draggable="false"><img class="odc odc2" src="${ditoSrc('ok',true,t)}" alt="" aria-hidden="true" decoding="async" draggable="false"></div>
+<h1 tabindex="-1">Oi${nm?', '+esc(nm):''}, tudo bem?<br>Eu sou o Dito.</h1><p class="sub">Seu gestor financeiro.</p>
+<div class="odh"><p>${esc(P1)}</p><p>${esc(P2)}</p><p>${esc(P3)}</p></div>
+<button class="go" data-obfim>${esc(GO)}</button><p class="foot">O Dito é o personagem da Desatou. A história dele é a de muita gente.</p></div>`;
+ card.scrollTop=0;const step=card.querySelector('.step'),h1=step.querySelector('h1');
+ try{h1.focus({preventScroll:true})}catch(x){}
+ const V=window.VIO,calmo=!V||V.calm();
+ if(!calmo){const f=step.querySelector('.odf');
+  f.animate([{opacity:0,transform:'scale(.82) translateY(10px)'},{opacity:1,transform:'none'}],{duration:760,easing:V.POP||V.E_OUT,fill:'backwards'});
+  [...step.children].filter(x=>x!==f&&!x.classList.contains('go')).forEach((el,j)=>el.animate([{opacity:0,transform:'translateX(26px)'},{opacity:1,transform:'none'}],{duration:440,delay:90+j*60,easing:V.E_OUT,fill:'backwards'}));
+  const go=step.querySelector('.go');if(go)go.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380,delay:160,easing:V.E_OUT,fill:'backwards'});
+  try{V.hap('leve')}catch(x){}
+  // depois de um tempinho, uma piscadinha
+  setTimeout(()=>{if(step.isConnected)step.classList.add('pisca')},2400)}}
+{const r1=obRender;obRender=function(){r1();try{const st=obSteps(),q=st[Math.max(0,Math.min(OB.i,st.length-1))];
+  if(q&&q.ty==='result'&&ditoOiVez()){const b=document.querySelector('#obCard [data-obfim]');if(b){b.removeAttribute('data-obfim');b.setAttribute('data-obdito','');b.textContent='Continuar'}}}catch(x){console.warn('Dito no fim da entrada',x)}}}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#ob [data-obdito]');if(!t||!OB.on)return;e.preventDefault();e.stopImmediatePropagation();ditoOi()},true);
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }
@@ -4285,6 +4380,7 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vdots .on i{width:18px;background:var(--v-act)}
 .vdcard{display:block;width:100%;text-align:left;color:var(--v-tx);background:linear-gradient(131deg,#2b233d,#1c1925 75%);box-shadow:inset 0 1px 0 #ffffff20}
 .vdcard h2{font-size:22px;font-weight:570;letter-spacing:-.034em;margin:0}
+.vdcard h2 .vdlv{display:inline-block;margin-left:9px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--v-dim);vertical-align:2px;white-space:nowrap}
 .vdcard>.vbar svg{width:21px;height:21px}
 .vdcard .nm{overflow-wrap:anywhere}
 .vdcard .vbar b{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -5053,6 +5149,19 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 #vDitoFp{margin:10px 6px 26px;font-size:17px;line-height:1.42;color:#dcd9e6;text-wrap:pretty}
 .vdf .vbtn{max-width:320px;margin:0 auto}
 @media (prefers-reduced-motion: reduce){body.vio .vma.live .vdav,.ldorb.dito img{animation:none}}
+
+/* o Dito se apresenta no fim do primeiro acesso */
+#ob .obdito{text-align:center}
+#ob .obdito .odf{position:relative;width:150px;height:150px;margin:4px auto 16px;flex:none}
+#ob .obdito .odc{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .26s cubic-bezier(.23,1,.32,1)}
+#ob .obdito .odc2{opacity:0}
+#ob .obdito.pisca .odc1{opacity:0}
+#ob .obdito.pisca .odc2{opacity:1}
+#ob .obdito h1{outline:none}
+#ob .obdito .odh{display:flex;flex-direction:column;gap:12px;margin:22px 0 22px;padding:18px 20px;border-radius:24px;background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff14;text-align:left}
+#ob .obdito .odh p{margin:0;font-size:16.5px;line-height:1.45;color:#dcd7e6;text-wrap:pretty}
+#ob .obdito .foot{display:block;text-align:center;margin-top:12px;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){#ob .obdito .odc{transition:none}}
 
 </style>
 </body>

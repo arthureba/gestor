@@ -373,7 +373,7 @@
     authed: () => authed,
     whenAuthed,
     web: {
-      api, refresh: () => refresh(true), role: () => role, token: () => token,
+      api, refresh: () => refresh(true), role: () => role, token: () => token, fresh: () => store.fresh,
       isIOS, isStandalone, isNative, justJoined: () => justJoined,
       logout: () => lostAuth(),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },

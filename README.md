@@ -31,6 +31,10 @@ Cada dívida vira um monstro na aba Dívidas (`web/patch.js`, parte "arena"). O 
 
 Os monstros são imagens paradas (WebP com transparência, 768×768) em `public/monstros/<família>/<tamanho>.webp`. Família pelo tipo da dívida: `fogo` (cartão, cheque especial), `lama` (empréstimo, consignado, financiamento), `ogro` (carnê, imposto, dívida com alguém), `sujeira` (conta atrasada, outra). Tamanho pela forma: `no` (Bichinho e Submonstro), `no-duplo` (Monstro), `bololo` (Monstrão), `no-cego` (Bicho de sete cabeças).
 
+**Sem repetir.** Na mesma conta, duas dívidas em aberto nunca mostram o mesmo desenho enquanto houver desenho livre. O tamanho continua medido (selo e escala; nos clássicos, também a forma do nó). A escolha fica guardada na dívida, no campo `mon`: `c` é o clássico da família, que muda de forma com o saldo; o id de uma espécie é um desenho fixo. Ordem da escolha: espécie que o nome da dívida pede (ex.: "viagem" → Piratão); clássico da família no tamanho certo; espécie que combina com o tipo; outra forma da mesma família; clássico de outra família; o Nó Original. Pagar uma dívida não troca o monstro das outras. Dívidas antigas, sem `mon`, guardam o que estão mostrando na primeira abertura com dados frescos do servidor. Trocar o tipo da dívida escolhe de novo.
+
+**Espécies** (`public/monstros/especies/<id>.webp`, mesmo enquadramento dos clássicos), com a história que aparece no detalhe da dívida: `piratao` Piratão, `couraca` Couraça, `vampix` Vampix, `namira` Na Mira, `diamante` Diamante, `vulcao` Vulcão. Os clássicos também ganharam história, por família. Hoje são 22 desenhos diferentes (15 clássicos, 6 espécies e o Nó Original; o Bololô Ogro ainda é o mesmo desenho do Nó Duplo Ogro). Da 23ª dívida em diante, repete.
+
 ## Troféus 3D
 
 Os troféus da aba Conquistas usam os renders 3D de `public/trofeus/`: `bronze.webp`, `prata.webp`, `ouro.webp` e `especial.webp` (o verde, que é a platina) como ícones, e `ouro/` e `especial/` com 48 quadros do giro (7,5° cada). Quando a pessoa ganha um troféu de ouro ou de platina, a comemoração entra sozinha em tela cheia, como um vídeo: o troféu chega girando, pousa e mostra o nome. Não tem nada pra arrastar ou tocar. Bronze e prata continuam com o aviso pequeno, já com o ícone 3D.
@@ -101,6 +105,8 @@ O gestor tem nome e cara: o Dito, um rapaz que saiu das dívidas em poucos anos,
 - Primeiro acesso: ele se apresenta, pergunta com a cara de quem escuta, mostra as caras de cada tom e faz as contas no carregamento. Meu perfil › Tom de voz também mostra as caras.
 - "Dito e feito!": quando um pagamento quita a dívida, ele entra depois que o monstro cai; um troféu grande da mesma hora espera ele terminar.
 
+- Apresentação: no fim do primeiro acesso, o botão do perfil leva pra uma página em que o Dito se apresenta pelo nome da pessoa e conta a história dele em três linhas (o texto muda um pouco no Pistola). O botão dela entra no app. Em "Refazer as perguntas", só aparece pra quem nunca viu.
+
 Teste: `python3 test/ui_dito.py`.
 
 ## Primeiro acesso: dívidas e dinheiro pra cair por áudio
@@ -110,3 +116,7 @@ No passo das dívidas, a pessoa grava um áudio (até 2 minutos) ou escreve, for
 ## Reiniciar o app (só a dona, até o lançamento)
 
 No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que o servidor já viu) e abre o primeiro acesso de novo, com a mesma chave. Dá pra escolher manter o banco conectado. Ficam a conta, a chave, as notificações do aparelho, o cofre e os limites de uso do dia. Rota: `POST /api/reset {bank}` (só a dona; os outros recebem 403). O fim do menu também mostra a versão (data e hora do build). Teste: `python3 test/ui_reiniciar.py`.
+
+## Conta principal (troca única por código)
+
+A dona é a primeira conta criada. Pra passar a dona pra outra conta que já existia (no caso, a do celular), o servidor aceita, uma vez só, um código passado à dona pelo chat; no código fica só o hash (`DONA_HASH` em `src/worker.js`). A conta comum que já existia antes de `DONA_CONTAS_ATE` vê, ao abrir o app, a tela "Conta principal" (`askDona` em `public/shim.js`) até `DONA_ATE`. Código certo: a conta vira a dona e a antiga vira comum. Dez erros travam a troca. Quem entra depois nunca vê a tela.

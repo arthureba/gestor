@@ -150,6 +150,54 @@ const MTIPO={fogo:'de Fogo',lama:'de Lama',ogro:'Ogro',sujeira:'de Sujeira'};
 const MTAM=[['no','Nó'],['no','Nó'],['no-duplo','Nó Duplo'],['bololo','Bololô'],['no-cego','Nó Cego']];
 function mNome(f,fo){return MTAM[fo][1]+' '+MTIPO[f[2]]}
 function mImg(f,fo){return '/monstros/'+f[2]+'/'+MTAM[fo][0]+'.webp'}
+
+/* ---------- cada dívida tem um monstro só dela ----------
+ O tamanho da dívida continua medido (selo e escala; nos clássicos, também a forma do nó), mas o desenho
+ não se repete na mesma conta enquanto houver desenho livre. A escolha fica guardada na dívida (campo mon):
+ 'c' = clássico da família (muda de forma com o saldo), ou o id de uma espécie (desenho fixo). */
+const MARQ=['no','no-duplo','bololo','no-cego'],MARQN=['Nó','Nó Duplo','Bololô','Nó Cego'],MTYPES=['fogo','lama','ogro','sujeira'];
+const MFIX={ogro:[0,1,1,3]}; // o Bololô Ogro ainda é o mesmo desenho do Nó Duplo Ogro
+const MHIST={ogro:'A parcela se esparramou no sofá. Sobrou um cantinho pro resto do mês.',lama:'O teste grátis de sete dias acaba de fazer aniversário na sua fatura.',fogo:'A oferta acaba em dois minutos. A vontade de comprar começou agora.',sujeira:'Um real de embalagem. Dois de serviço. A poeira vai se juntando.'};
+const MESP={piratao:['Piratão','A viagem acabou. Ele segue saqueando o cartão, parcela por parcela.',/viage|passage|hotel|ferias|intercambio|cruzeiro/],
+ couraca:['Couraça','Por baixo dos juros, das taxas e da multa, ainda mora a conta original.',/multa|juros|atrasad|negativad|serasa|protesto/],
+ vampix:['Vampix','De noite, dois Pix. De manhã, duas marquinhas no saldo.',/\bpix\b/],
+ namira:['Na Mira','Você olhou um tênis uma vez. Agora ele te acha em qualquer site.',/tenis|roupa|shopee|shein|amazon|mercado ?livre|magalu|aliexpress|\btemu\b|loja online/],
+ diamante:['Diamante','O brilho dura um segundo. As doze parcelas, um ano.',/celular|iphone|joia|anel|relogio|notebook|computador|playstation|videogame|televis|\btv\b/],
+ vulcao:['Vulcão','O pneu furou, a geladeira parou e o aluguel vence hoje. Tudo de uma vez.',/conserto|pneu|geladeira|oficina|mecanic|aluguel|emergencia|hospital|dentista|veterinari|reforma/]};
+const MAFI={cartao:'piratao namira diamante vampix vulcao couraca',cheque:'vampix vulcao couraca namira diamante piratao',pessoal:'vulcao vampix couraca diamante namira piratao',carne:'diamante namira piratao couraca vulcao vampix',consignado:'vulcao couraca diamante vampix namira piratao',financiamento:'diamante vulcao couraca namira piratao vampix',contas:'couraca vulcao vampix namira diamante piratao',impostos:'couraca vulcao diamante vampix namira piratao',pessoa:'vulcao vampix piratao couraca diamante namira',outra:'namira couraca vulcao diamante vampix piratao'};
+const mEhEsp=e=>!!e&&(e==='original'||Object.prototype.hasOwnProperty.call(MESP,e));
+function mArtIx(fo){return fo<=1?0:fo-1}
+function mCls(t,i){const j=(MFIX[t]||[0,1,2,3])[i];return {k:'c',key:t+'/'+j,src:'/monstros/'+t+'/'+MARQ[j]+'.webp',nome:MARQN[j]+' '+MTIPO[t],hist:MHIST[t]||''}}
+function mEsp(e){return e==='original'?{k:'e',key:'original',src:'/monstros/original/no.webp',nome:'Nó Original',hist:''}:{k:'e',key:e,src:'/monstros/especies/'+e+'.webp',nome:MESP[e][0],hist:MESP[e][1]}}
+function mOrdem(d){const n=mNorm(d&&d.name),k=(d&&d.familia)||mGuess(d||{}),base=(MAFI[k]||MAFI.outra).split(' '),kw=Object.keys(MESP).filter(e=>MESP[e][2].test(n));
+ return {kw,ord:[...kw,...base.filter(e=>!kw.includes(e))]}}
+// modo 'novo': dívida sem escolha guardada (o nome pode pedir uma espécie); modo 'c': clássico guardado
+function mEscolhe(d,usado,modo){const t=mFam(d)[2],a=mArtIx(mForma(d)),livre=x=>!usado.has(x.key),{kw,ord}=mOrdem(d),exato=mCls(t,a);
+ const esp=()=>{for(const e of ord){const x=mEsp(e);if(livre(x))return x}return null};
+ const perto=()=>{for(let dd=1;dd<4;dd++)for(const i of [a+dd,a-dd]){if(i<0||i>3)continue;const x=mCls(t,i);if(livre(x))return x}return null};
+ const outras=()=>{for(let dd=0;dd<4;dd++)for(const tt of MTYPES){if(tt===t)continue;for(const i of dd?[a+dd,a-dd]:[a]){if(i<0||i>3)continue;const x=mCls(tt,i);if(livre(x))return x}}return null};
+ const orig=()=>{const x=mEsp('original');return livre(x)?x:null};
+ if(modo==='novo'){for(const e of kw){const x=mEsp(e);if(livre(x))return x}return (livre(exato)?exato:null)||esp()||perto()||outras()||orig()||exato}
+ return (livre(exato)?exato:null)||perto()||esp()||outras()||orig()||exato}
+function mAtivas(){return (S.debts||[]).filter(d=>d&&d.status!=='quitada').sort((x,y)=>(+x.createdAt||0)-(+y.createdAt||0)||String(x.id).localeCompare(String(y.id)))}
+let MART={k:null,m:{}};
+function mArts(){const ds=mAtivas(),sig=ds.map(d=>[d.id,d.mon||'',d.familia||'',d.name||'',mForma(d)].join('\u0001')).join('\u0002');
+ if(MART.k===sig)return MART.m;
+ const usado=new Set(),out={};
+ for(const d of ds)if(mEhEsp(d.mon)){const x=mEsp(d.mon);if(!usado.has(x.key)){usado.add(x.key);out[d.id]=x}} // espécie guardada fica com a dona
+ for(const d of ds){if(out[d.id]||d.mon)continue;for(const e of mOrdem(d).kw){const x=mEsp(e);if(!usado.has(x.key)){usado.add(x.key);out[d.id]=x;break}}} // o nome pede uma espécie
+ for(const d of ds){if(out[d.id])continue;const x=mEscolhe(d,usado,d.mon==='c'?'c':'novo');usado.add(x.key);out[d.id]=x}
+ MART={k:sig,m:out};return out}
+// fo: forma a mostrar (ex.: como estava antes de um pagamento)
+function mArt(d,fo){const m=d&&d.id?mArts()[d.id]:null;if(m&&(fo==null||m.k!=='c'))return m;
+ if(d&&mEhEsp(d.mon))return mEsp(d.mon);
+ return mCls(mFam(d||{})[2],mArtIx(fo!=null?fo:mForma(d||{})))}
+// escolha que fica guardada quando a dívida é salva
+const MPEND=[];
+function mPara(id,dd){const m=id?mArts()[id]:null;if(m)return m.k==='c'?'c':m.key;
+ const agora=Date.now();while(MPEND.length&&agora-MPEND[0].at>20000)MPEND.shift();
+ const usado=new Set(Object.values(mArts()).map(x=>x.key));MPEND.forEach(p=>usado.add(p.key));
+ const x=mEscolhe(dd,usado,'novo');MPEND.push({key:x.key,at:agora});return x.k==='c'?'c':x.key}
 const MSALMIN=1621; // salário mínimo de 2026: base de quem não disse a renda
 const MHEVC=(()=>{const u=navigator.userAgent;return /iP(hone|ad|od)/.test(u)||(/Safari\//.test(u)&&!/Chrome|Chromium|Edg|OPR|Firefox|Android/.test(u))})();
 const MFLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.4c.5 3 3.4 4.8 4.7 7.5 1.7 3.5-.4 8.9-5 9.5-4.6.5-7.6-3.1-6.8-7 .4-2 1.7-3.2 2.6-4.7.3 1.4.9 2.5 2 3-.4-3.3.8-6.1 2.5-8.3z"/></svg>';
@@ -181,7 +229,7 @@ function mAlvos(){const open=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf
  const list=[['perigo','Mais perigoso',per]];if(quase)list.push(['perto','Mais perto de cair',quase]);
  return {list,dorm:open.length-vivos.length}}
 function mStage(d,o){o=o||{};const f=mFam(d),fo=o.fo??mForma(d),fu=o.fu??mFuria(d),sc=[.78,.84,.9,.95,1][fo];
- return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span><span class="mon" style="--sc:${sc}"><img src="${mImg(f,fo)}" alt="" decoding="async" draggable="false"></span><span class="arn-badge">${MFORMA[fo]}</span>`}
+ return `<span class="arn-glow" style="--fc:${MFURIA[fu][1]}"></span><span class="mon" style="--sc:${sc}"><img src="${o.src||(o.fo!=null?mImg(f,fo):mArt(d).src)}" alt="" decoding="async" draggable="false"></span><span class="arn-badge">${MFORMA[fo]}</span>`}
 const ARN={k:'',tab:'perigo',io:null};
 function mWatch(box){if(!('IntersectionObserver' in window))return;
  if(!ARN.io)ARN.io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting&&!RMQ.matches&&!v.closest('.mon.caiu'))v.play().catch(()=>{});else v.pause()}},{threshold:.15});
@@ -204,8 +252,8 @@ function renderArena(){const anchor=$('#dSort');if(!anchor)return;let box=$('#ar
  if(k===ARN.k){const i=box.querySelector('.arn-hp i');if(i)i.style.width=hp.toFixed(1)+'%';const v=box.querySelector('.arn-v');if(v)v.textContent=brl0(r)+' de vida';return}
  ARN.k=k;mUnwatch(box);
  box.innerHTML=`<div class="arn-top">${list.length>1?`<div class="chips arn-tabs" role="tablist">${list.map(([kk,l])=>`<button class="chip${kk===ARN.tab?' on':''}" data-arena="${kk}" role="tab" aria-selected="${kk===ARN.tab}">${l}</button>`).join('')}</div>`:`<span class="arn-k">${list[0][1]}</span>`}</div>
- <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(mNome(f,fo)+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
- <div class="arn-info"><b class="arn-boss">${esc(mNome(f,fo))}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
+ <button class="arn-stage" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+MFORMA[fo]+', '+d.name+', '+brl0(r)+' de vida')}">${mStage(d)}</button>
+ <div class="arn-info"><b class="arn-boss">${esc(mArt(d).nome)}</b><div class="arn-sub"><span>${esc(d.name)}</span>${j!=null&&j>0?`<span>${mPct(j)} de juros ao mês</span>`:''}${mLate(d)?'<span class="late">atrasada</span>':''}</div>
  <div class="arn-hp" style="--fc:${MFURIA[fu][1]}"><i style="width:${hp.toFixed(1)}%"></i></div>
  <div class="arn-row"><span class="arn-v">${esc(brl0(r))} de vida</span><span class="arn-fu" style="color:${MFURIA[fu][1]}">${MFLAME}${MFURIA[fu][0]}</span></div>
  ${dorm?`<p class="arn-calm">${dorm>1?dorm+' gigantes dormindo':'Um gigante dormindo'} fora da arena. Tá em dia.</p>`:''}</div>`;
@@ -216,8 +264,8 @@ function mEvento(mon,nome,v,fim){if(!mon)return;mDano(mon.parentNode,v);mon.clas
 function mSheet(id){const d=S.debts.find(x=>x.id===id),body=$('#sheetBody');if(!d||!body)return;const mg=body.querySelector('.mg');if(!mg)return;
  const ev=WEBX.bossEv&&WEBX.bossEv.id===id&&Date.now()-WEBX.bossEv.at<9000?WEBX.bossEv:null;if(ev)WEBX.bossEv=null;
  if(d.status==='quitada'&&!ev)return;
- const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),w=document.createElement('div');w.className='dv-arena';
- w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu})}</div><p class="dv-mon"><b>${esc(mNome(f,fo))}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>`;
+ const f=mFam(d),fo=ev?ev.fo:mForma(d),fu=ev?ev.fu:mFuria(d),a=mArt(d,ev?ev.fo:null),w=document.createElement('div');w.className='dv-arena';
+ w.innerHTML=`<div class="arn-stage">${mStage(d,{fo,fu,src:a.src})}</div><p class="dv-mon"><b>${esc(a.nome)}</b> · ${MFORMA[fo]} · <span style="color:${MFURIA[fu][1]}">${MFURIA[fu][0]}</span>${d.familia?'':` · <button type="button" class="dv-tipo" data-edit="${esc(id)}">é ${esc(f[1].toLowerCase())}?</button>`}</p>${a.hist?`<p class="dv-hist">${esc(a.hist)}</p>`:''}`;
  mg.replaceWith(w);
  if(ev)setTimeout(()=>mEvento(w.querySelector('.mon'),ev.ev,ev.v,()=>{const st=w.querySelector('.arn-stage');if(st){const b=document.createElement('span');b.className='dv-win';b.textContent='Derrotado!';st.appendChild(b)}}),160)}
 function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))return;const d=S.debts.find(x=>x.id===id)||{},cur=d.familia||(id?mGuess(d):'');
@@ -229,6 +277,19 @@ function mForm(id){const fm=$('#debtForm');if(!fm||fm.querySelector('#dfFam'))re
 document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const s=$('#dfFam'),j=$('#dfJur');if(!s)return;const jv=j&&j.value.trim()?num(j.value):null;
  WEBX.debtExtra={familia:s.value||null,juros:jv!=null&&Number.isFinite(jv)&&jv>=0&&jv<=100?Math.round(jv*100)/100:null}},true);
 document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){debtEdit(null);return}const t=e.target.closest('[data-arena]');if(!t)return;ARN.tab=t.dataset.arena;ARN.k='';renderArena()});
+/* uma vez por abertura: as dívidas que já existiam guardam o monstro que estão mostrando (com dados frescos do servidor) */
+if(GW)claude.whenAuthed(()=>{let n=0,feito=false;const vez=async()=>{try{if(feito)return;
+  if(!(S.loaded&&S.loaded.debts)||!(GW.fresh&&GW.fresh())){if(++n<120)setTimeout(vez,1000);return}
+  feito=true;if(!root)return;const m=mArts(),falta=mAtivas().filter(d=>d.id&&!d.mon&&m[d.id]).slice(0,40);
+  for(const d of falta){const x=m[d.id];try{await root.collection('debts').doc(d.id).update({mon:x.k==='c'?'c':x.key})}catch(e){console.warn('monstro da dívida',e)}}
+ }catch(e){console.warn('monstros guardados',e)}};setTimeout(vez,2500)});
+{const _pm=put;put=async function(col,id,data){
+ if(col==='debts'&&data&&typeof data==='object'){try{const old=id?(S.debts||[]).find(x=>x.id===id):null;
+  let mon=data.mon!==undefined?data.mon:(old&&old.mon);
+  if(old&&mFam({...old,...data})[0]!==mFam(old)[0])mon=null; // o tipo mudou de verdade: escolhe de novo
+  if(mon!=='c'&&!mEhEsp(mon))mon=mPara(mon===null?null:id,{...(old||{}),...data,id});
+  data={...data,mon}}catch(x){console.warn('monstro da dívida',x)}}
+ return _pm(col,id,data)}}
 {const _put=put;put=async function(col,id,data){if(col==='debts'&&WEBX.debtExtra){data={...data,...WEBX.debtExtra};WEBX.debtExtra=null}return _put(col,id,data)};
  const _rd=renderDebts;renderDebts=function(){_rd();try{renderArena()}catch(x){console.warn('arena',x)}};
  const _dv=debtView;debtView=function(id){_dv(id);try{mSheet(id)}catch(x){console.warn('arena',x)}};
@@ -270,6 +331,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#arnNova,#arnDemo')){
 .dv-arena .arn-stage{height:300px;cursor:default}
 .dv-mon{margin:2px 2px 0;color:var(--l2);font-size:15px;text-align:center}
 .dv-mon b{color:var(--l1)}
+.dv-hist{margin:6px auto 0;max-width:310px;color:var(--l2);font-size:14px;line-height:1.4;text-align:center;font-style:italic;text-wrap:balance}
 .dv-tipo{background:none;border:0;padding:0;color:var(--yel);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .dv-win{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 0 24px rgba(255,214,10,.75);animation:mWin .7s cubic-bezier(.2,.9,.3,1.3) both}
 @keyframes mWin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
@@ -411,3 +473,4 @@ html.t3on,html.t3on body{overflow:hidden}
 if(GW&&typeof trustSheet==='function'){const _ts=trustSheet;trustSheet=function(){_ts();try{const v=GW.vault&&GW.vault.status(),ps=document.querySelectorAll('#sheet .dsub'),p=ps[ps.length-1];if(!p||!v)return;
  if(v.on)p.textContent='Seus dados estão no cofre: saem do aparelho trancados com a chave dos seus aparelhos (Face ID), e no servidor da Cloudflare só ficam embaralhados. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
  else if(GW.role()==='owner')p.textContent='Nesta versão de teste, os dados ficam num servidor da Cloudflare, separados por pessoa. O cofre, que tranca tudo com a chave do seu aparelho, já está em Menu › Cofre pra você testar.'}catch(x){console.warn('cofre na tela de privacidade',x)}}}
+setTimeout(()=>{if(window.GWdev)window.GWdev.mon={put:(id,d)=>put('debts',id||null,d),arts:()=>mArts(),art:id=>mArt((S.debts||[]).find(x=>x.id===id)||{})}},0);

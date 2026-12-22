@@ -72,7 +72,14 @@ with sync_playwright() as p:
             assert page.evaluate("!!document.querySelector('#obCard .ldorb.dito img[src$=\"03-pensando.webp\"]')"), 'Dito fazendo as contas no carregamento'
             until(page, "document.getElementById('ob').dataset.ty!=='load'", 60000)
         elif t == 'result':
-            shot(page, 'resultado'); page.click('#obCard [data-obfim]'); page.wait_for_timeout(2500); break
+            shot(page, 'resultado')
+            assert page.inner_text('#obCard [data-obdito]').strip() == 'Continuar', 'resultado leva pro Dito'
+            page.click('#obCard [data-obdito]'); page.wait_for_timeout(1200); shot(page, 'dito-oi')
+            dt = page.inner_text('#obCard .obdito')
+            assert 'Eu sou o Dito' in dt and 'Seu gestor financeiro' in dt and 'desatando' in dt, 'Dito se apresenta'
+            assert page.evaluate("document.getElementById('ob').dataset.ty") == 'dito'
+            page.wait_for_timeout(2000); shot(page, 'dito-oi-2')
+            page.click('#obCard [data-obfim]'); page.wait_for_timeout(2500); break
     print('passos:', [s for i, s in enumerate(seen) if i == 0 or s != seen[i - 1]])
     assert not vis(), 'entrada não fechou'
     page.wait_for_timeout(1500); shot(page, 'home')

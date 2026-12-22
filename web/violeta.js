@@ -213,7 +213,7 @@ renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(
 renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;const ok=S.bank.status==='ok',t=teto();
  const a=`<button type="button" class="vw today" data-vpage="teto"><span class="vinline">${VI('target',21)}Teto de hoje</span><strong>${ok?reais(t.livre):'—'}</strong><span class="tiny${t.st==='over'?' c':''}">${ok?tetoLab(t):'Aguardando o banco'}</span><span class="vring">${ring(ok&&t.dia?t.livre/t.dia*100:0,47,'#8e90ff','#d3b4ff')}</span></button>`;
  const bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao');let b;
- if(bi&&bi.open>0){const art=deb?mImg(mFam(deb),mForma(deb)):'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
+ if(bi&&bi.open>0){const art=deb?mArt(deb).src:'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
   b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'}><span class="vinline">${VI('card',21)}Fatura</span><strong>${reais(bi.open,true)}</strong><span class="tiny${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
  else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber')[0];
   b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}"><span class="vinline">${VI('calendar',21)}Próxima conta</span><strong>${reais(+nx.amount||0,true)}</strong><span class="tiny">${esc(nx.title)} · ${esc((relDay(nx.on)||dayLong(nx.on)).toLowerCase())}</span></button>`
@@ -281,17 +281,17 @@ renderDebts=function(){const box=document.getElementById('vDebts');if(!box)retur
   <div class="vseg" role="group" aria-label="Ordem">${['Mais perigoso','Mais perto de cair'].map((l,j)=>B(`data-vdord="${j}" aria-pressed="${VD.ord===j}"`,l,'vpill'+(VD.ord===j?' on':''))).join('')}</div>`;
  let mid='';
  if(d){const f=mFam(d),fo=mForma(d),r=remDv(d),t=+d.total||0,j=mJuros(d),due=dueOf(d),late=mLate(d),hp=t?r/t*100:100,pg=Math.min(+d.paid||0,t);
-  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-debt="${esc(d.id)}" aria-label="${esc(mNome(f,fo)+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mImg(f,fo)}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
+  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mArt(d).src}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
   ${list.length>1?`<div class="vdots" role="tablist">${list.map((x,k)=>B(`data-vdix="${esc(x.id)}" role="tab" aria-selected="${k===i}"`,'<i></i>',k===i?'on':'','Dívida '+(k+1)+' de '+list.length)).join('')}</div>`:'<div style="height:12px"></div>'}
-  <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(MTAM[fo][1])}</h2>${VI('upRight',21)}</span>
+  <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(mArt(d).nome)}<span class="vdlv">${esc(MFORMA[fo])}</span></h2>${VI('upRight',21)}</span>
   <span class="vbar" style="margin-top:12px"><span class="nm">${esc(d.name)}</span><b>${cash(r)}</b></span>${track(hp)}
   <span class="vbar vfine" style="margin-top:9px"><span>${j!=null&&j>0&&!HIDE?mPct(j)+' a.m.':'Faltam '+cash(r,true)}</span><span class="${late?'late':due&&due.on===TODAY?'today':''}">${due?esc(dueLabel(due.on)):''}</span></span>
   ${pg>0?`<span class="paid"><span>Já pago</span><span>${cash(pg)} de ${cash(t)}</span></span>`:''}</button>`}
  else mid=`<p class="vsleep">${open.length?'Tudo em dia por aqui. Os nós que dormem não aparecem na arena.':'Nenhuma dívida em aberto. Bom demais.'}</p>`;
  const sleeping=open.filter(x=>!list.includes(x));
- const foot=(sleeping.length?head('Em dia')+panel(sleeping.map(x=>row(`data-debt="${esc(x.id)}"`,'knot',esc(x.name),'Em dia · '+esc(MTAM[mForma(x)][1]),cash(remDv(x),true),'var(--v-act)')).join('')):'')
+ const foot=(sleeping.length?head('Em dia')+panel(sleeping.map(x=>row(`data-debt="${esc(x.id)}"`,'knot',esc(x.name),'Em dia · '+esc(mArt(x).nome),cash(remDv(x),true),'var(--v-act)')).join('')):'')
   +(done.length?head('Desatadas')+panel(done.map(x=>row(`data-debt="${esc(x.id)}"`,'checkBadge',esc(x.name),'Quitada',cash(+x.total||0,true),'var(--v-mint)')).join(''),'vpaid'):'');
- const k=[HIDE,VD.ord,d&&d.id,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
+ const k=[HIDE,VD.ord,d&&d.id,d&&mArt(d).key,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
  if(box._k===k)return;const prev=box._k;box._k=k;
  const oldImg=VD.dir&&!calm()?box.querySelector('.vmon .fr img'):null,oldR=oldImg&&oldImg.getBoundingClientRect(),oldSrc=oldImg&&oldImg.src;
  box.innerHTML=top+mid+foot;box._vh=null;

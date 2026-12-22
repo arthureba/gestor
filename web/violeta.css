@@ -226,6 +226,7 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vdots .on i{width:18px;background:var(--v-act)}
 .vdcard{display:block;width:100%;text-align:left;color:var(--v-tx);background:linear-gradient(131deg,#2b233d,#1c1925 75%);box-shadow:inset 0 1px 0 #ffffff20}
 .vdcard h2{font-size:22px;font-weight:570;letter-spacing:-.034em;margin:0}
+.vdcard h2 .vdlv{display:inline-block;margin-left:9px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--v-dim);vertical-align:2px;white-space:nowrap}
 .vdcard>.vbar svg{width:21px;height:21px}
 .vdcard .nm{overflow-wrap:anywhere}
 .vdcard .vbar b{white-space:nowrap;font-variant-numeric:tabular-nums}

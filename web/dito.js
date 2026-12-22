@@ -89,3 +89,35 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
 /* troféu grande espera o Dito terminar */
 {const ts0=trofeuShow;trofeuShow=function(o){if(!DITO.busy)return ts0(o);return new Promise(res=>DITO.after.push(()=>Promise.resolve(ts0(o)).then(res,res)))}}
 if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()}}}
+
+/* ---- o Dito se apresenta no fim do primeiro acesso (antes de entrar no app) ---- */
+function ditoOiVez(){if(!OB||!OB.on)return false;if(!OB.redo)return true;try{return !localStorage.getItem('vio-dito-oi')}catch(x){return false}}
+function ditoOi(){const card=document.getElementById('obCard'),ob=document.getElementById('ob');if(!card||!ob)return;
+ try{localStorage.setItem('vio-dito-oi','1')}catch(x){}
+ const a=OB.a||{},t=['lata','firme','calmo','pistola'].includes(a.tom)?a.tom:'lata',nm=String(a.nome||'').trim().split(/\s+/)[0]||'';
+ const P1={lata:'Uns anos atrás eu tava atolado em dívida. Cartão estourado, conta atrasada, aperto todo mês.',
+  firme:'Uns anos atrás eu tava atolado em dívida. Cartão estourado, conta atrasada, aperto todo mês.',
+  calmo:'Uns anos atrás eu vivia enrolado em dívida. Cartão no limite, conta atrasada, aquele aperto todo mês.',
+  pistola:'Uns anos atrás eu tava fodido de dívida. Cartão estourado, conta atrasada, aperto todo santo mês.'}[t];
+ const P2='Fui desatando um nó de cada vez: paguei o que devia, aprendi a cuidar do dinheiro e a investir com calma.';
+ const P3='Hoje o dinheiro não manda mais em mim. Agora é a minha vez de te ajudar a sair das dívidas e a prosperar também.';
+ const GO={lata:'Bora começar',firme:'Vamos começar',calmo:'Vamos com calma',pistola:'Bora começar'}[t];
+ ['obBack','obSkip','obBars'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('obh')});
+ ob.dataset.ty='dito';
+ card.innerHTML=`<div class="step obdito"><div class="odf"><img class="odc odc1" src="${ditoSrc('oi',true,t)}" alt="Dito" decoding="async" draggable="false"><img class="odc odc2" src="${ditoSrc('ok',true,t)}" alt="" aria-hidden="true" decoding="async" draggable="false"></div>
+<h1 tabindex="-1">Oi${nm?', '+esc(nm):''}, tudo bem?<br>Eu sou o Dito.</h1><p class="sub">Seu gestor financeiro.</p>
+<div class="odh"><p>${esc(P1)}</p><p>${esc(P2)}</p><p>${esc(P3)}</p></div>
+<button class="go" data-obfim>${esc(GO)}</button><p class="foot">O Dito é o personagem da Desatou. A história dele é a de muita gente.</p></div>`;
+ card.scrollTop=0;const step=card.querySelector('.step'),h1=step.querySelector('h1');
+ try{h1.focus({preventScroll:true})}catch(x){}
+ const V=window.VIO,calmo=!V||V.calm();
+ if(!calmo){const f=step.querySelector('.odf');
+  f.animate([{opacity:0,transform:'scale(.82) translateY(10px)'},{opacity:1,transform:'none'}],{duration:760,easing:V.POP||V.E_OUT,fill:'backwards'});
+  [...step.children].filter(x=>x!==f&&!x.classList.contains('go')).forEach((el,j)=>el.animate([{opacity:0,transform:'translateX(26px)'},{opacity:1,transform:'none'}],{duration:440,delay:90+j*60,easing:V.E_OUT,fill:'backwards'}));
+  const go=step.querySelector('.go');if(go)go.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380,delay:160,easing:V.E_OUT,fill:'backwards'});
+  try{V.hap('leve')}catch(x){}
+  // depois de um tempinho, uma piscadinha
+  setTimeout(()=>{if(step.isConnected)step.classList.add('pisca')},2400)}}
+{const r1=obRender;obRender=function(){r1();try{const st=obSteps(),q=st[Math.max(0,Math.min(OB.i,st.length-1))];
+  if(q&&q.ty==='result'&&ditoOiVez()){const b=document.querySelector('#obCard [data-obfim]');if(b){b.removeAttribute('data-obfim');b.setAttribute('data-obdito','');b.textContent='Continuar'}}}catch(x){console.warn('Dito no fim da entrada',x)}}}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#ob [data-obdito]');if(!t||!OB.on)return;e.preventDefault();e.stopImmediatePropagation();ditoOi()},true);
