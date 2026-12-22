@@ -50,6 +50,14 @@ export class Registry extends DurableObject {
     this.setOrigin(origin);
     return { id, token, role };
   }
+  moveOwner(uid) {
+    if (this.kv('owner-moved')) return false;
+    this.sql.exec("UPDATE users SET role='user' WHERE role='owner'");
+    this.sql.exec("UPDATE users SET role='owner' WHERE id=?", uid);
+    this.setKv('owner-moved', String(Date.now()));
+    return true;
+  }
+  ownerMoved() { return !!this.kv('owner-moved'); }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
   createInvite(uid) {
     const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0];
@@ -302,6 +310,7 @@ export class UserDO extends DurableObject {
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o Client ID e o Client Secret.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora. Tenta de novo.' } };
     }
   }
+  hasBank() { return !!this.bankCfg(); }
   clearBank() { this.dropRefresh(this.bankCfg()); this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); return { ok: true }; }
   /* outro banco, com o mesmo acesso da Pluggy */
   async addBank(b) {
@@ -478,7 +487,15 @@ async function api(req, env, url) {
   if (!u) return fail('auth', 'Entre de novo.', 401);
   const U = userStub(env, u.id);
   switch (p[0]) {
-    case 'me': return json({ role: u.role }, 200, { 'set-cookie': cookie(u.tok) });
+    case 'me': {
+      // uma vez só: a dona passa pra única conta com banco conectado (a do celular)
+      if (u.role !== 'owner' && !(await reg(env).ownerMoved())) {
+        const us = await reg(env).listUsers(), com = [];
+        for (const id of us) if (await userStub(env, id).hasBank().catch(() => false)) com.push(id);
+        if (com.length === 1 && com[0] === u.id && (await reg(env).moveOwner(u.id))) u.role = 'owner';
+      }
+      return json({ role: u.role }, 200, { 'set-cookie': cookie(u.tok) });
+    }
     case 'reset': {
       if (m !== 'POST') break;
       if (u.role !== 'owner') return fail('forbidden', 'Só quem criou o app pode reiniciar.', 403);
