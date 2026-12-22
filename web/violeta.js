@@ -540,10 +540,10 @@ PG.tom=function(){const p=sett().perfil||{};TOMV.pick=p.tom||'lata';
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
  const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.role&&GW.role()==='owner'&&GW.vault?row('id="mwVault"','lock','Cofre','Trancar os dados no aparelho'):'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
- V_page('perfil-menu','Meu perfil',`<div class="vprof">${ava()}<h2>${esc(nm||'Seu perfil')}</h2><span class="vsmall">${Pf?'Perfil '+esc(Pf.n):'Responda as perguntas de entrada'}</span></div>
+ V_page('perfil-menu','Meu perfil',`<div class="vprof">${ava()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
- ${panel(row('data-vpage="tom"','sound','Tom de voz','',esc(tomL))+row(p?'id="mPerfil"':'id="mDados"','user','Dados e respostas')+row('data-vavisos','bell','Avisos'),'').replace('class="vpanel "','class="vpanel" style="margin-top:20px"')}
+ ${panel(row('data-vpage="plano"','chart','Seu perfil e roteiro',Pf?esc(Pf.n)+' · de 3 meses a 5 anos':'De 3 meses a 5 anos','','var(--v-mint)')+row('data-vpage="tom"','sound','Tom de voz','',esc(tomL))+row(p?'id="mPerfil"':'id="mDados"','user','Dados e respostas')+row('data-vavisos','bell','Avisos'),'').replace('class="vpanel "','class="vpanel" style="margin-top:20px"')}
  ${head('Minha conta')}${panel(row(GW?'id="mwBank"':'id="mBanco"','bank',multiBank()?'Bancos conectados':'Banco conectado',S.bank.status==='ok'?esc(S.bank.inst||'Banco'):'Nenhum banco ainda','','var(--v-mint)')+row('id="mPriv"','shield','Dados e privacidade')+row('data-vhide',HIDE?'eye':'eyeOff',HIDE?'Mostrar valores':'Ocultar valores')+row('id="mDados"','key','Primeiro acesso','Refazer as perguntas'))}
  ${web?head('Mais')+web:''}
  <div class="vpanel" style="margin-top:12px"><label class="vrow" style="cursor:pointer">${icon('gift','#ffc29a')}<span class="info"><strong>Ver como a versão grátis</strong><small>Do jeito que um usuário novo vê</small></span><input type="checkbox" class="sw" id="demoFree"${isFree()?' checked':''}></label></div>
@@ -626,7 +626,7 @@ const _rch=renderChat;renderChat=function(){_rch();const box=document.getElement
 {const mic=document.getElementById('mic');if(mic)mic.innerHTML=VI('mic',20)}
 
 /* ---------- abertura ---------- */
-{const l=document.getElementById('launch');if(l){const d=document.createElement('div');d.className='vlaunch';d.innerHTML='<img src="/marca/marca-vertical.webp" alt="Desatou"><p>Uma conta de cada vez.</p>';l.appendChild(d)}}
+/* abertura: a camada com o nome saiu; quem abre o app é o "d" (web/movimento.js) */
 document.title='Desatou';
 
 /* ---------- movimento: cascata, números e barras ---------- */
@@ -658,17 +658,7 @@ body.vio button[disabled]:active{transform:none;filter:none}
 @media (prefers-reduced-motion:reduce){body.vio button:active,body.vio .vbank:active,body.vio .vdream:active,body.vio .vdcard:active{transform:none}}`;document.head.appendChild(st)}
 addEventListener('touchstart',()=>{},{passive:true});
 
-/* puxar pra atualizar o banco, no Início */
-{const ptr=document.createElement('i');ptr.className='vptr';ptr.innerHTML='<span class="vorb" style="width:30px;height:30px"></span>';document.body.appendChild(ptr);
- const st=document.createElement('style');st.textContent=`.vptr{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 4px);z-index:13;margin-left:-15px;pointer-events:none;opacity:0;transform:scale(.6)}.vptr.spin .vorb{animation:vptr 1s linear infinite}@keyframes vptr{to{transform:rotate(360deg)}}`;document.head.appendChild(st);
- const app=document.querySelector('.app');let PT=null;
- addEventListener('touchstart',e=>{if(scrollY>0||document.body.dataset.tab!=='inicio'||document.body.classList.contains('onb')||sh.classList.contains('on')||e.touches.length>1)return;if(e.target.closest('.vdreams,input,textarea'))return;PT={y0:e.touches[0].clientY,d:0,hit:false}},{passive:true});
- addEventListener('touchmove',e=>{if(!PT)return;const dy=e.touches[0].clientY-PT.y0;if(dy<=0||scrollY>0){if(PT.d){app.style.translate='';ptr.style.opacity='0'}PT=null;return}
-  const d=Math.min(130,dy*.42);PT.d=d;app.style.transition='none';app.style.translate=`0 ${d}px`;ptr.style.opacity=String(Math.min(1,d/64));ptr.style.transform=`scale(${.6+.4*Math.min(1,d/64)}) rotate(${d*3}deg)`;
-  if((d>64)!==PT.hit){PT.hit=d>64;if(PT.hit)hap('leve')}},{passive:true});
- addEventListener('touchend',()=>{if(!PT)return;const p=PT;PT=null;app.style.transition='translate .55s '+SPRING;
-  if(p.hit&&typeof loadBank==='function'){app.style.translate='0 52px';ptr.classList.add('spin');Promise.resolve(S.bank.status==='loading'?0:loadBank()).catch(()=>{}).finally(()=>setTimeout(()=>{app.style.translate='';ptr.classList.remove('spin');ptr.style.opacity='0'},450))}
-  else{app.style.translate='';ptr.style.opacity='0'}})}
+/* puxar pra atualizar o Início: agora é o "d" (web/movimento.js) */
 
 /* gesto lateral na arena */
 {let W=null;VDV.addEventListener('pointerdown',e=>{if(e.target.closest('#vStage .vmon'))W={x:e.clientX,y:e.clientY,t:performance.now()}});
@@ -746,5 +736,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL};
+window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE};
 })();

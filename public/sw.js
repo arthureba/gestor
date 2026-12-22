@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     try {
       const res = await fetch(r);
-      if (res.ok && (nav || /\.(js|png|webmanifest)$/.test(u.pathname))) {
+      if (res.ok && (nav || /\.(js|png|webp|webmanifest)$/.test(u.pathname))) {
         const c = await caches.open(SHELL);
         await c.put(nav ? '/' : r, res.clone());
       }

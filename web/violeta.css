@@ -466,9 +466,6 @@ body.vio .toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
 /* ---------- abertura (lançamento) ---------- */
 body.vio .launch{background:var(--v-bg)!important}
 body.vio .launch>*{display:none!important}
-body.vio .launch .vlaunch{display:flex!important;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:radial-gradient(ellipse 58% 30% at 44% 40%,#7d36fa3b,transparent),radial-gradient(ellipse 85% 41% at 48% 117%,#6c2be699,transparent)}
-body.vio .vlaunch img{width:59%;max-width:213px;filter:drop-shadow(0 14px 41px #7943d837);animation:vlaunch .9s var(--e-out) both}
-body.vio .vlaunch p{font-size:21px;font-weight:520;letter-spacing:-.035em;color:#fff;margin:0;animation:vlaunch .9s .18s var(--e-out) both}
 @keyframes vlaunch{from{opacity:0;transform:translateY(10px) scale(.97);filter:blur(6px)}}
 
 /* ---------- primeiro acesso (#ob) ---------- */

@@ -79,7 +79,10 @@ with sync_playwright() as p:
             assert 'Eu sou o Dito' in dt and 'Seu gestor financeiro' in dt and 'desatando' in dt, 'Dito se apresenta'
             assert page.evaluate("document.getElementById('ob').dataset.ty") == 'dito'
             page.wait_for_timeout(2000); shot(page, 'dito-oi-2')
-            page.click('#obCard [data-obfim]'); page.wait_for_timeout(2500); break
+            page.click('#obCard [data-obfim]'); page.wait_for_timeout(3500)
+            pt = page.evaluate("(document.querySelector('#sheetBody')||{}).textContent||''")
+            assert 'Seu roteiro' in pt and 'Onde investir' in pt, 'o app abre já no perfil com o roteiro'
+            shot(page, 'perfil-roteiro'); page.keyboard.press('Escape'); page.wait_for_timeout(900); break
     print('passos:', [s for i, s in enumerate(seen) if i == 0 or s != seen[i - 1]])
     assert not vis(), 'entrada não fechou'
     page.wait_for_timeout(1500); shot(page, 'home')

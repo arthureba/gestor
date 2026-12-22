@@ -44,9 +44,9 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
   const inv=await pages('open_finance_list_investments',{page_size:16},12);
   for(const b of bancos)b.caix=b.poup+inv.filter(i=>(i.connection_id||(um?b.id:''))===b.id).reduce((a,i)=>a+Math.max(0,+i.balance?.gross_value||0),0);
   S.bank.caix=sum(vivos,b=>b.caix);S.invOk=true;renderAll();loadPrev();
- }catch(e){if(e&&e.retryable&&!retried){S.bank={status:'idle'};setTimeout(()=>loadBank(true),(e.retryAfterMs||1500)+Math.random()*800);return}
+ }catch(e){if(e&&e.retryable&&!retried){S.bank={...keep,tenta:true};setTimeout(()=>loadBank(true),(e.retryAfterMs||1500)+Math.random()*800);return}
   if(e&&['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(e.code)){S.bank={status:'err',code:e.code};S.tx=[];S.bills=[]}
-  else if(S.bank.status==='ok'||keep.status==='ok')S.bank={...keep,...S.bank,status:'ok',warn:'Parte dos dados do banco não carregou agora.'};
+  else if(S.bank.status==='ok'||keep.status==='ok')S.bank={...keep,...S.bank,status:'ok',velho:true,tenta:false,warn:'Parte dos dados do banco não carregou agora.'};
   else S.bank={status:'err',code:e&&e.code};
   renderAll()}};
 /* o gestor da conversa vê cada banco e cada fatura, não só a soma */

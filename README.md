@@ -55,7 +55,7 @@ Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como seg
 
 ## Visual Violeta (Desatou)
 
-O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfícies, componentes, páginas e primeiro acesso) e `web/violeta.js` (telas, páginas e movimento). O build injeta os dois por último, depois de `patch.js` e `onboard.js`; o `web/motion.js` antigo saiu do build, porque o movimento novo mora no `violeta.js` (inclusive o `GWhap`, a vibração do troféu e o puxar pra atualizar). Dados, regras, banco, cofre e servidor não mudaram.
+O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfícies, componentes, páginas e primeiro acesso) e `web/violeta.js` (telas, páginas e movimento). O build injeta os dois por último, depois de `patch.js` e `onboard.js`; o `web/motion.js` antigo saiu do build, porque o movimento novo mora no `violeta.js` (inclusive o `GWhap` e a vibração do troféu); a abertura e o puxar pra atualizar estão em `web/movimento.js`. Dados, regras, banco, cofre e servidor não mudaram.
 
 - Cores: fundo `#09090D`, superfícies `#18171E`, texto branco e `#B2ADBD`, lilás `#CEB7FF` com texto escuro nos botões principais, menta pra entradas e confirmações, coral pra alertas e atrasos. O amarelo antigo saiu (inclusive da paleta dos sonhos e dos perfis). Estado aparece em texto, não só na cor ("Vence hoje", "Atrasada", "Venceu há 3 dias").
 - Vidro só no cartão do saldo, na barra de abas, no rótulo do sonho e no aviso rápido (toast).
@@ -120,3 +120,26 @@ No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que
 ## Conta principal (troca única por código)
 
 A dona é a primeira conta criada. Pra passar a dona pra outra conta que já existia (no caso, a do celular), o servidor aceita, uma vez só, um código passado à dona pelo chat; no código fica só o hash (`DONA_HASH` em `src/worker.js`). A conta comum que já existia antes de `DONA_CONTAS_ATE` vê, ao abrir o app, a tela "Conta principal" (`askDona` em `public/shim.js`) até `DONA_ATE`. Código certo: a conta vira a dona e a antiga vira comum. Dez erros travam a troca. Quem entra depois nunca vê a tela.
+
+## Abertura e atualizar o Início (o "d")
+
+Pacote de movimento V4: `public/movimento/` (`desatou.js` e as três folhas de quadros em WebP), ligado ao app por `web/movimento.js` e `web/movimento.css`.
+
+- Abertura: a tela de lançamento é só o roxo `#34116C`, sem nome, halo nem degradê. Com a primeira tela já montada (Início, primeiro acesso ou entrar) e os dados carregando junto, o "d" se desenha, fecha a curva e abre pra ela em 2,2 s. Roda uma vez por abertura do app: não repete ao voltar do fundo nem ao recarregar na mesma sessão. Avisos e troféus esperam a abertura acabar. Com "Reduzir movimento", ou se as imagens não chegarem em 1,8 s, o app abre direto.
+- Atualizar: puxar o Início pra baixo mostra o "d" acompanhando o dedo; soltar depois do limite atualiza de verdade (dados da conta e bancos). O "d" só diz "Atualizado" quando o banco respondeu. Se não respondeu, fica o saldo de antes, com aviso. Só puxa quando o dedo começa no próprio Início, não numa página, aviso ou comemoração por cima. Pra leitor de tela, tem o botão "Atualizar o Início". O puxar antigo saiu do `violeta.js`.
+- Banco: numa falha que o app tenta de novo sozinho, o saldo de antes não some mais da tela.
+- App do iPhone (Capacitor): a tela de abertura nativa precisa ser do mesmo roxo `#34116C`, pra não piscar outra cor antes do "d".
+
+Teste: `python3 test/ui_abertura.py`, depois de `./test/run.sh`.
+
+## Seu perfil e roteiro
+
+Página do perfil mais a fundo (`web/plano.js` e `web/plano.css`): o perfil e os traços, como a pessoa está hoje e o roteiro de 3 meses, 6 meses, 1 ano, 3 anos e 5 anos, feito com as respostas do primeiro acesso (renda, quanto sobra, renda que varia, nascimento) e com as dívidas e sonhos do app. Abre sozinha no fim do primeiro acesso (depois do Dito) e fica em Meu perfil (o perfil embaixo do nome e a linha "Seu perfil e roteiro").
+
+- Plano: meta de separar 10% da renda por mês (ou o que já sobra, se for mais) a partir do 3º mês. Esse dinheiro segue a regra de dividir entrada (padrão 70% dívidas, 20% reserva até o colchão, 10% sonho); colchão cheio, a parte dele vai pras dívidas. Sem dívida cara: reserva completa (3 meses de gastos, 6 se a renda varia), depois o sonho, depois o futuro.
+- Dívidas caras primeiro, da de juros maiores pra menor; financiamento e consignado seguem nas parcelas.
+- Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento; valores arredondados.
+- Onde gastar: pra viver, pra você (5% da renda) e pro plano. Onde investir: o caminho do dinheiro (colchão, dívidas caras, reserva, sonhos, futuro) e regras de ouro, como educação financeira. O Dito não indica investimento nem produto.
+- E se: R$ 100 a mais por mês e um dinheiro extra do tamanho da renda, calculados com a mesma conta.
+
+Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lidar com o dinheiro, e o empate fica com o perfil de comportamento. Antes, quase todo mundo com dívida saía Recomeço.

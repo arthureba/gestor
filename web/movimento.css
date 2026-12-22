@@ -1,0 +1,10 @@
+/* ================= movimento do símbolo (V4) ================= */
+/* tela de lançamento: só o roxo da marca, sem nome, halo ou gradiente */
+.launch,body.vio .launch{background:#34116C!important}
+.launch>*,body.vio .launch>*{display:none!important}
+.ds-abre{position:fixed;inset:0;z-index:2147483646;touch-action:none}
+.ds-puxa{position:fixed;inset:0;pointer-events:none;z-index:13}
+.ds-topo{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
+.ds-sr{position:absolute!important;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0;margin:0}
+.ds-sr:focus-visible{z-index:60;position:fixed!important;width:auto;height:auto;clip-path:none;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:#2a2238;color:#fff;font-size:15px;outline:2px solid #ceb7ff}
+body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
