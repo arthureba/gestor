@@ -52,7 +52,9 @@ function VI(name,size=24){
    user:dot(12,7.1,4.56,.2)+ring(12,7.1,4.56)+body('M3.64 19.22c0-2.98 3.29-4.78 8.36-4.78s8.36 1.8 8.36 4.78c0 1.91-2.77 2.35-8.36 2.35s-8.36-.44-8.36-2.35Z',.3),
    chat:body('M2.5 11.32c0-5.37 3.95-8.53 9.5-8.53s9.5 3.16 9.5 8.53c0 5.29-3.95 8.45-9.5 8.45q-1.47 0-2.78-.31l-4.09 1.79q-1.27.53-1.01-.89l.69-3.33Q2.5 14.86 2.5 11.32Z')+dot(7.98,11.48)+dot(12,11.48)+dot(16.02,11.48),
    chart:body('M3.07 13.66a1.99 1.99 0 0 1 3.98 0v5.25a1.99 1.99 0 1 1-3.98 0Z',.21)+body('M10.01 5.1a1.99 1.99 0 1 1 3.98 0v13.81a1.99 1.99 0 1 1-3.98 0Z',.32)+body('M16.95 9.26a1.99 1.99 0 1 1 3.98 0v9.65a1.99 1.99 0 1 1-3.98 0Z',.24),
-   trophy:line('M6.13 5.6H3.41q-1.43 0-1.29 1.75.5 5.19 5.53 5.38M17.87 5.6h2.72q1.43 0 1.29 1.75-.5 5.19-5.53 5.38')+body('M6.02 4.77q-.16-2.13 1.93-2.13h8.1q2.09 0 1.93 2.13c-.32 7.1-2.21 10.71-5.98 10.71S6.34 11.87 6.02 4.77Z',.3)+line('M12 15.48v3.4M7.55 21.22q4.45-3.39 8.9 0')+tone('M12 5.74q.48 2.43 2.87 2.88Q12.48 9.1 12 11.5q-.48-2.4-2.87-2.88Q11.52 8.17 12 5.74Z',1),
+   trophy:'<g transform="translate(1 -.48) scale(.22)" stroke-width="12.8"><path d="M86 71 C79 86 60 87 60 65 C60 53 60 40 60 29 C60 7 89 8 83 31 C78 51 50 83 32 83 C8 83 10 43 33 43 C37 43 41 44 43 46"/></g>'+line('M5.6 21.5h12.8'),
+   dinner:line('M4 3v5q0 3 3 3t3-3V3M7 3v18M18.8 21V3c-3.1 1.4-4.28 5.24-4.28 10.5h4.28')+tone('M18.8 3c-3.1 1.4-4.28 5.24-4.28 10.5h4.28Z'),
+   coffee:body('M2.5 9h14v4.5a7 7 0 0 1-14 0Z')+line('M16.5 10h1.9c4.9 0 3.7 6.3-.55 6.3h-2M7 2c-1.4 2 1.4 2.3 0 4.1M11.5 2c-1.4 2 1.4 2.3 0 4.1'),
    star:body('M10.28 3.63q1.72-2.74 3.44 0l2.21 3.79 4.24.99q3.18.71 1.02 3.27l-2.96 3.33.34 4.28q.26 3.05-2.63 1.87L12 19.44l-3.94 1.72q-2.89 1.18-2.63-1.87l.34-4.28-2.96-3.33q-2.16-2.56 1.02-3.27l4.24-.99Z',.3),
    flag:body('M4.46 4.17c5.19-4.64 9.94 3.26 15.08-.13v10.71c-5.14 3.39-9.89-4.51-15.08.13Z',.3)+line('M4.46 4.17v17.31'),
    heart:body('M12 6.14C8.63.98 1.97 3.31 1.97 9.32c0 5.02 4.8 9.14 8.7 11.29q1.33.79 2.66 0c3.9-2.15 8.7-6.27 8.7-11.29 0-6.01-6.66-8.34-10.03-3.18Z',.3),
@@ -219,7 +221,8 @@ renderDreams=function(){const box=document.getElementById('vDreams');if(!box)ret
  box.classList.toggle('many',ds.length>1);if(setH(box,h))V.fill(box)};
 renderDsum=function(){};
 const _rc=renderConq;renderConq=function(){_rc();try{const E=CQ.st||cqEval(),box=document.getElementById('vCq');if(!box)return;const tot=E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l;
- setH(box,`<button type="button" class="vach" data-conq><img src="/marca/trofeu.webp" alt=""><span><b>Conquistas</b><small>${tot?plural(tot,'troféu','troféus')+' · Nível '+E.lvl.n:'Nível '+E.lvl.n+' · seu primeiro troféu tá perto'}</small></span>${VI('next',20)}</button>`)}catch(x){console.warn('conquistas',x)}};
+ const fr={p:'prata',o:'ouro',l:'platina'}[cqFrame(E.lvl.n)]||'';if(document.body.dataset.moldura!==fr){if(fr)document.body.dataset.moldura=fr;else delete document.body.dataset.moldura}
+ setH(box,`<button type="button" class="vach" data-conq><img src="/marca/trofeus/d-platina-p.webp" alt=""><span><b>Conquistas</b><small>${tot?plural(tot,'troféu','troféus')+' · Nível '+E.lvl.n:'Nível '+E.lvl.n+' · seu primeiro troféu tá perto'}</small></span>${VI('next',20)}</button>`)}catch(x){console.warn('conquistas',x)}};
 function itemRow(x){const pay=x.kind!=='receber',deb=S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
  const ic=x.bill?'card':!pay?'downLeft':deb?({cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'}[mFam(deb)[0]]||'knot'):/luz|energia|agua|internet|celular|telefone|gas/i.test(x.title)?'bolt':/aluguel|condom/i.test(x.title)?'home':'calendar';
  const late=x.on<TODAY&&!x.done,when=late?'Atrasada · '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
@@ -358,7 +361,7 @@ closeSheet=function(){if(!sh.classList.contains('on')){close0();return}
 /* qualquer caminho que feche a página (inclusive os antigos) deixa o app no lugar */
 new MutationObserver(()=>{if(!sh.classList.contains('on')){if(document.body.classList.contains('vpaged'))document.body.classList.remove('vpaged');P.stack=[];P.key=null;P.title='';P.reopen=null}}).observe(sh,{attributes:true,attributeFilter:['class']});
 scrim.onclick=()=>closeSheet();
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('on')&&!document.body.classList.contains('onb'))back()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('on')&&!document.body.classList.contains('onb')){e.stopPropagation();back()}});
 /* gesto: puxar da borda esquerda volta (como no iPhone) */
 let G=null;
 sh.addEventListener('touchstart',e=>{if(!sh.classList.contains('on')||e.touches.length>1)return;const t=e.touches[0];if(t.clientX>26)return;
@@ -667,4 +670,6 @@ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&
 renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
+/* peças pras telas que vêm depois (conquistas) */
+window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL};
 })();

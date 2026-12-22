@@ -11,6 +11,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     ctx=br.new_context(viewport={'width':W,'height':H},device_scale_factor=2,user_agent=UA,is_mobile=True,has_touch=True,locale='pt-BR',timezone_id='America/Sao_Paulo',storage_state='/tmp/ui/state.json',reduced_motion='reduce' if '--calmo' in steps else 'no-preference')
     ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent='#t3{display:none!important}';document.head.appendChild(st)})")
+    ctx.add_init_script("""(()=>{const go=()=>new MutationObserver(()=>{for(const id of ['t3','cqv']){const t=document.getElementById(id);if(t&&!t.hidden&&!t.dataset.auto){t.dataset.auto='1';setTimeout(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));setTimeout(()=>{t.dataset.auto=''},500)},300)}}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});if(document.documentElement)go();else document.addEventListener('DOMContentLoaded',go)})()""")  # a comemoração dos troféus de teste fecha sozinha
     pg=ctx.new_page()
     pg.on('pageerror',lambda e:errs.append('pageerror: '+str(e)))
     pg.on('console',lambda m:m.type=='error' and errs.append('console: '+m.text))

@@ -64,3 +64,17 @@ O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfíc
 - Entrar: o convite virou um bilhete ("Convite pessoal"); a chave de acesso usa o mesmo bilhete.
 
 Testes, depois de `./test/run.sh`: `python3 test/ui.py`, `ui_entrada.py`, `ui_arena.py`, `ui_chat.py`, `ui_cofre.py`, `ui_trofeus.py`, `ui_movimento.py` (pílula, voltar puxando da borda, aviso saindo no deslize) e `ui_import.py <cópia.json>`. Pra ver as telas: `python3 test/fotos_violeta.py /tmp/x/d` (faz o primeiro acesso inteiro e fotografa as telas e páginas); `test/olhar.py` e `test/filme.py` reaproveitam a conta salva pra fotos rápidas e pra filmar uma transição quadro a quadro.
+
+## Conquistas (Violeta)
+
+A vitrine de troféus, o detalhe de cada meta e a comemoração moram em `web/conquistas.js` e `web/conquistas.css`, que o build injeta depois do `violeta.js` (que expõe as peças em `window.VIO`). Tudo é lido do motor que já existia (`CQD`, `cqEval`, níveis, pontos, datas e o que cada pessoa ganhou); nada mudou nos dados, nas regras nem no servidor.
+
+- Troféus: os quatro "d" (platina, ouro, prata e bronze) em `public/marca/trofeus/`, grandes (`d-<metal>.webp`) e pequenos (`d-<metal>-p.webp`), sem filtro de cor. O ícone vetorial `trophy` (o "d" compacto) aparece na linha do perfil e no aviso de bronze e prata. As taças antigas saíram de todas as telas.
+- Página: título e abas presos no topo; cartão com nível, total, pontos e quanto falta (o "d" do cartão abre o troféu mais recente, ou o do metal escolhido; sem troféu, mostra a primeira meta trancada).
+- Coleção: os metais são filtros (tocar de novo desfaz), os três últimos (sem os privados), Ver todos, e "Quase lá" com a meta mais perto (mesmo critério do app).
+- Metas: os grupos na ordem do app (o de gasto em cuidado só aparece pra quem configurou, com o aviso de que só a pessoa vê), etapas em bolinhas, barra só onde o percentual é de verdade, secretas sem nome nem regra. Voltar do detalhe devolve aba, categoria e rolagem.
+- Extras: cartões holográficos ligados à preferência `cqHolo` (o brilho aparece nos cartões dos sonhos), molduras nos níveis 5, 9 e 13 (a atual vira o anel do avatar no Início e no perfil), selos "Em breve". Nada de resgate, sorteio ou mudança de saldo.
+- Olhinho: esconde valores no texto, nas barras de dinheiro e nos rótulos de acessibilidade.
+- Comemoração (ouro e platina): abertura, impacto com faíscas e brilho passando no metal, informação e nível enchendo; troféu privado comemora mais calmo; Esc e o X fecham; com "Reduzir movimento", tudo aparece sem pulo.
+
+Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conquistas.py` (depois do `fotos_violeta.py`).

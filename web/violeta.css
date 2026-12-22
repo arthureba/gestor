@@ -172,7 +172,7 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vdream.add{background:linear-gradient(140deg,#2a2338,#1a1722);border:1px dashed #ffffff2a;justify-content:center;align-items:flex-start;gap:6px}
 .vdream.add .nm{margin-top:10px}
 .vach{background:linear-gradient(116deg,#262035,#17151f);display:flex;border-radius:24px;overflow:hidden;align-items:center;gap:10px;padding:0 17px 0 8px;margin-top:12px;width:100%;height:71px;text-align:left;color:var(--v-tx)}
-.vach img,.vprizeimg{filter:hue-rotate(220deg) saturate(.72);width:70px;height:70px;object-fit:contain;flex:none}
+.vach img{width:70px;height:70px;object-fit:contain;flex:none;transform:rotate(6deg) translateY(2px);filter:drop-shadow(0 4px 6px #0006)}
 .vach>svg:last-child{margin-left:auto;color:var(--v-dim);width:20px;height:20px}
 .vach small{display:block;color:var(--v-dim);font-size:13px;margin-top:3px}
 .vsecure{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 0 12px;color:var(--v-dim);font-size:14px;width:100%}
