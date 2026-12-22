@@ -4,7 +4,7 @@ if(!GW||typeof OBQ==='undefined')return;
 const brlN=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:(+v%1?2:0)});
 /* passos novos: dívidas depois de "o que mais pega"; banco e carregamento antes do resultado */
 const iM=OBQ.findIndex(q=>q.k==='motivo');
-OBQ.splice(iM<0?OBQ.length-1:iM,0,{k:'dividas',ty:'debts',t:'Como tão suas {card} dívidas hoje?',s:'Escreve do seu jeito ou grava um áudio. Eu separo cada uma e já deixo tudo montado pra você.'});
+OBQ.splice(iM<0?OBQ.length-1:iM,0,{k:'dividas',ty:'debts',t:'Me conta suas {card} dívidas e o dinheiro que vai cair',s:'Grava um áudio ou escreve, do seu jeito e fora de ordem mesmo. Com valor e dia, se souber. Eu separo cada coisa e deixo tudo montado.'});
 const iF=OBQ.findIndex(q=>q.ty==='result');
 OBQ.splice(iF,0,{k:'banco',ty:'bank',t:'Agora conecta seu {lock} banco',s:'É com ele que eu vejo pra onde o dinheiro vai, de verdade. Só leitura: não faço Pix, pagamento nem transferência.'},{k:'carga',ty:'load'});
 const OBX={dv:null,dvBusy:false,rec:null,bank:null,bankTry:0};
@@ -31,6 +31,20 @@ const css=`
 .ob .dvi .x svg{width:18px;height:18px}
 .ob .dvtot{display:flex;justify-content:space-between;margin:14px 4px 0;color:var(--l2);font-size:15px}
 .ob .dvtot b{color:var(--l1);font-variant-numeric:tabular-nums}
+.ob [hidden]{display:none!important}
+.ob .dvst{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:11px 14px 11px 11px;border-radius:20px;background:rgba(255,255,255,.06)}
+.ob .dvst .vdav{width:46px;height:46px}
+.ob .dvst b{display:block;font-size:16px;font-weight:600}
+.ob .dvst small{display:block;color:var(--l2);font-size:13.5px;margin-top:2px;line-height:1.35}
+.ob .dvst.on{box-shadow:inset 0 0 0 1.5px rgba(206,183,255,.45)}
+.ob .dvst .dvtime{margin-left:auto;flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:#ffb3c7}
+.ob .dvh{margin:16px 2px 8px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--l2)}
+.ob .dvh:first-child{margin-top:2px}
+.ob .dvr .v{color:#75e0bd}
+.ob .go .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff7b7b;margin-right:9px;vertical-align:1px;animation:dvpulse 1.2s ease-in-out infinite}
+@keyframes dvpulse{50%{opacity:.35}}
+.ob .go svg,.ob .later svg{width:18px;height:18px;margin-right:7px;vertical-align:-3px}
+@media (prefers-reduced-motion: reduce){.ob .go .dot{animation:none}}
 .ob .spin{width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .8s linear infinite;display:inline-block;vertical-align:-5px;margin-right:10px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ob .bkf{display:flex;flex-direction:column;gap:10px;margin-top:6px}
@@ -59,21 +73,29 @@ const hd=q=>{const st=obSteps().filter(x=>!['intro','trust','result','load'].inc
 
 /* ---- dívidas ---- */
 function dvMeta(d){const p=[];if(d.parcelas&&d.valor_parcela)p.push(`${d.parcelas}x de ${brlN(d.valor_parcela)}`);else if(d.parcelas)p.push(`${d.parcelas} parcelas`);return p.join(' · ')}
+const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const dito=k=>typeof ditoImg==='function'?ditoImg(k):'';
+const recMeta=r=>r.dia?(r.mensal?'Todo dia '+r.dia:'Dia '+r.dia):'Sem dia certo: fica pro fim do mês';
 function debtsHtml(q){const v=OBX.dv;
- if(OBX.dvBusy)return `${hd(q)}<div class="ans"><p class="sub" style="color:var(--l1)"><span class="spin"></span>Organizando suas dívidas…</p></div>`;
- if(v&&v.list){const tot=v.list.reduce((a,d)=>a+(+d.total||0),0);
-  return `${hd({...q,t:v.list.length?'Achei {card} essas dívidas':'Não achei {card} dívida aí',s:v.list.length?'Confere se tá certo. Dá pra tirar alguma ou escrever de novo. Depois você edita cada uma no app.':'Se tiver alguma, escreve de novo com o valor. Se não tiver, segue.'})}
-  <div class="ans"><div class="dvl">${v.list.map((d,i)=>`<div class="dvi"><div class="t"><b>${esc(d.nome)}</b>${d.atrasada?'<small class="late">Atrasada</small>':dvMeta(d)?`<small>${esc(dvMeta(d))}</small>`:''}</div><span class="v">${d.total?esc(brlN(d.total)):'—'}</span><button class="x" data-dvx="${i}" aria-label="Tirar ${esc(d.nome)}">${XI}</button></div>`).join('')}</div>
-  ${v.list.length>1?`<div class="dvtot"><span>${v.list.length} dívidas</span><b>${esc(brlN(tot))}</b></div>`:''}</div>
-  <button class="go" data-obgo>${v.list.length?'Tá certo, pode montar':'Continuar sem dívidas'}</button><button class="later" id="dvRe">Escrever de novo</button>`}
- const rec=OBX.rec;
- return `${hd(q)}<div class="ans"><div class="dvbox"><textarea class="dvta" id="dvTxt" maxlength="2500" placeholder="ex.: devo uns 3 mil no cartão, 800 pro meu irmão e faltam 18 parcelas de 450 da moto">${esc(v&&v.text||'')}</textarea>
-  <button class="dvmic${rec?' on':''}" id="dvMic"${OBX.dvTr?' disabled':''}>${rec?'<span class="dot"></span>Parar':OBX.dvTr?'<span class="spin" style="width:16px;height:16px;margin-right:0"></span>Ouvindo…':MIC+'Gravar'}</button></div>
+ if(OBX.dvBusy)return `${hd(q)}<div class="ans"><div class="dvst">${dito('pensa')}<span><b>Organizando tudo…</b><small>Separando o que você deve do que vai cair.</small></span></div></div>`;
+ if(v&&v.list){const L=v.list,R=v.rec||[],n=L.length+R.length,tot=L.reduce((a,d)=>a+(+d.total||0),0),totR=R.reduce((a,r)=>a+(+r.valor||0),0);
+  return `${hd({...q,t:n?'Achei {card} isso aqui':'Não achei {card} nada aí',s:n?'Confere se tá certo. Dá pra tirar o que não for. Depois você edita tudo no app.':'Conta de novo com os valores. Se não tiver nada agora, segue.'})}
+  <div class="ans">${L.length?`<p class="dvh">Dívidas</p><div class="dvl">${L.map((d,i)=>`<div class="dvi"><div class="t"><b>${esc(d.nome)}</b>${d.atrasada?'<small class="late">Atrasada</small>':dvMeta(d)?`<small>${esc(dvMeta(d))}</small>`:''}</div><span class="v">${d.total?esc(brlN(d.total)):'—'}</span><button class="x" data-dvx="${i}" aria-label="Tirar ${esc(d.nome)}">${XI}</button></div>`).join('')}</div>
+  ${L.length>1?`<div class="dvtot"><span>${L.length} dívidas</span><b>${esc(brlN(tot))}</b></div>`:''}`:''}
+  ${R.length?`<p class="dvh">Dinheiro pra cair</p><div class="dvl">${R.map((r,i)=>`<div class="dvi dvr"><div class="t"><b>${esc(r.nome)}</b><small>${esc(recMeta(r))}</small></div><span class="v">${r.valor?'+'+esc(brlN(r.valor)):'—'}</span><button class="x" data-rcx="${i}" aria-label="Tirar ${esc(r.nome)}">${XI}</button></div>`).join('')}</div>
+  ${R.length>1?`<div class="dvtot"><span>${R.length} entradas</span><b>${esc(brlN(totR))}</b></div>`:''}`:''}</div>
+  <button class="go" data-obgo>${n?'Tá certo, pode montar':'Continuar'}</button><button class="later" id="dvRe">Corrigir ou contar mais</button>`}
+ const rec=OBX.rec,tr=OBX.dvTr,txt=!!(v&&v.text&&v.text.trim());
+ const st=rec?`<div class="dvst on">${dito('escuta')}<span><b>Tô ouvindo</b><small>Pode falar fora de ordem. Até 2 minutos.</small></span><span class="dvtime" id="dvTime">${mmss(rec.s||0)}</span></div>`
+  :tr?`<div class="dvst">${dito('pensa')}<span><b>Anotando o que você falou…</b><small>Já já aparece aqui embaixo.</small></span></div>`:'';
+ return `${hd(q)}<div class="ans">${st}<div class="dvbox"><textarea class="dvta" id="dvTxt" maxlength="2500" placeholder="ex.: devo uns 3 mil no cartão e 800 pro meu irmão. O salário de 2.500 cai dia 5 e um freela de 600 cai dia 20.">${esc(v&&v.text||'')}</textarea></div>
   <p class="err" id="dvErr"></p></div>
-  <button class="go" id="dvGo"${v&&v.text&&v.text.trim()?'':' disabled'}>Organizar minhas dívidas</button><button class="later" id="dvNone">Não tenho dívidas</button>`}
+  ${rec?`<button class="go" id="dvMic"><span class="dot"></span>Parar</button>`
+   :`<button class="go" id="dvGo"${txt?'':' hidden'}${tr?' disabled':''}>Organizar tudo</button><button class="${txt?'later':'go'}" id="dvMic"${tr?' disabled':''}>${MIC}${txt?'Gravar mais':'Gravar áudio'}</button><button class="later" id="dvNone">Pular por enquanto</button>`}`}
+function dvSync(t){const g=$('#dvGo'),m=$('#dvMic');if(!g||!m||OBX.rec)return;const has=!!t.trim();g.hidden=!has;m.className=has?'later':'go';const lb=has?'Gravar mais':'Gravar áudio';m.lastChild&&m.lastChild.nodeType===3?m.lastChild.textContent=lb:m.append(lb)}
 
 async function dvParse(){const t=(OBX.dv&&OBX.dv.text||'').trim();if(!t)return;OBX.dvBusy=true;obRender();
- try{const r=await GW.api('ai/dividas',{body:{text:t}});OBX.dv={text:t,list:r.dividas||[]};window.GWhap&&GWhap(r.dividas&&r.dividas.length?'ok':'leve')}
+ try{const r=await GW.api('ai/dividas',{body:{text:t}});OBX.dv={text:t,list:r.dividas||[],rec:r.receber||[]};window.GWhap&&GWhap((r.dividas||[]).length+(r.receber||[]).length?'ok':'leve')}
  catch(x){OBX.dv={text:t};OBX.dvErr=x.message||'Não consegui organizar agora.'}
  OBX.dvBusy=false;obRender()}
 
@@ -88,8 +110,8 @@ async function micStart(){const err=m=>{const e=$('#dvErr');if(e)e.textContent=m
  if(!navigator.mediaDevices||!window.MediaRecorder){err('Esse aparelho não grava áudio aqui. Dá pra usar o microfone do teclado.');return}
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch{err('Sem permissão pro microfone. Libere nos Ajustes ou escreva aqui.');return}
  const r=new MediaRecorder(stream),chunks=[];r.ondataavailable=e=>e.data&&e.data.size&&chunks.push(e.data);
- OBX.rec={r,stream,chunks,t:setTimeout(micStop,90000)};r.start(250);window.GWhap&&GWhap('leve');keepText();obRender()}
-async function micStop(){const R=OBX.rec;if(!R)return;OBX.rec=null;clearTimeout(R.t);
+ OBX.rec={r,stream,chunks,s:0,t:setTimeout(micStop,120000),iv:setInterval(()=>{if(!OBX.rec)return;OBX.rec.s++;const e=$('#dvTime');if(e)e.textContent=mmss(OBX.rec.s)},1000)};r.start(250);window.GWhap&&GWhap('leve');keepText();obRender()}
+async function micStop(){const R=OBX.rec;if(!R)return;OBX.rec=null;clearTimeout(R.t);clearInterval(R.iv);
  await new Promise(ok=>{R.r.onstop=ok;try{R.r.stop()}catch{ok()}});R.stream.getTracks().forEach(t=>t.stop());
  OBX.dvTr=true;obRender();
  try{const blob=new Blob(R.chunks,{type:R.r.mimeType||'audio/mp4'}),wav=await toWav(blob),r=await GW.api('ai/transcribe',{body:wav});
@@ -114,9 +136,15 @@ async function bankGo(){const id=$('#obBkId').value.trim(),sec=$('#obBkSec').val
  catch(x){OBX.bankTry++;OBX.bank={err:x.message||'Não conectou. Confere os códigos.'}}
  obRender()}
 
+/* dia em que o dinheiro cai: o próximo dia citado (este mês ou o que vem); sem dia, o último do mês */
+function recOn(r){const t=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()),dim=(y,m)=>new Date(y,m+1,0).getDate();
+ if(!r.dia)return ymd(new Date(t.getFullYear(),t.getMonth(),dim(t.getFullYear(),t.getMonth())));
+ let d=new Date(t.getFullYear(),t.getMonth(),Math.min(r.dia,dim(t.getFullYear(),t.getMonth())));
+ if(d<t){const y=t.getMonth()===11?t.getFullYear()+1:t.getFullYear(),m=(t.getMonth()+1)%12;d=new Date(y,m,Math.min(r.dia,dim(y,m)))}
+ return ymd(d)}
 /* ---- carregamento: só abre a home com tudo pronto ---- */
-const FRASES=['Compilando seus dados','Organizando sua vida','Lendo suas últimas movimentações','Entendendo como você gasta tanto dinheiro…','Montando suas dívidas','Separando o que é fixo do que escapa','Calculando seus próximos passos','Quase lá'];
-function loadHtml(){return `<div class="ldw"><div class="ldorb"><i></i></div><p class="ldt" id="ldT">${FRASES[0]}</p><div class="ldbar"><i id="ldB"></i></div><p class="ldsub" id="ldS">Isso leva uns segundos.</p></div>`}
+const FRASES=['Fazendo as contas','Organizando sua vida','Lendo suas últimas movimentações','Entendendo como você gasta tanto dinheiro…','Montando suas dívidas','Separando o que é fixo do que escapa','Calculando seus próximos passos','Quase lá'];
+function loadHtml(){return `<div class="ldw"><div class="ldorb dito"><i></i>${typeof ditoImg==='function'?ditoImg('pensa',{big:true,cls:'vdld'}):''}</div><p class="ldt" id="ldT">${FRASES[0]}</p><div class="ldbar"><i id="ldB"></i></div><p class="ldsub" id="ldS">Isso leva uns segundos.</p></div>`}
 let LD=null;
 async function loadRun(){if(LD)return;LD={t0:Date.now(),fi:0};document.body.classList.add('obload');
  const T=$('#ldT'),B=$('#ldB'),setP=p=>{const b=$('#ldB');if(b)b.style.width=Math.round(p*100)+'%'};
@@ -125,7 +153,11 @@ async function loadRun(){if(LD)return;LD={t0:Date.now(),fi:0};document.body.clas
  /* 1. cria as dívidas */
  const L=(OB.a.dividas||[]).filter(d=>!S.debts.some(x=>x.name===d.nome));
  for(const [i,d] of L.entries()){await put('debts',null,{name:d.nome,total:+d.total||0,paid:0,priority:i+1,due:d.parcelas?(d.valor_parcela?`${d.parcelas}x de ${brlN(d.valor_parcela)}`:`${d.parcelas} parcelas`):'',note:'Montada pelo gestor na sua entrada.',nextDue:'',urgent:!!d.atrasada,status:'aberta',createdAt:Date.now(),updatedAt:Date.now()});setP(.06+.24*(i+1)/L.length)}
- OB.a.dividasN=(OB.a.dividas||[]).length;delete OB.a.dividas;setP(.3);
+ OB.a.dividasN=(OB.a.dividas||[]).length;delete OB.a.dividas;setP(.26);
+ /* 1b. o dinheiro que vai cair vira compromisso a receber na agenda (sem dia certo: fim do mês) */
+ const RC=(OB.a.receber||[]).filter(r=>!S.agenda.some(a=>a.kind==='receber'&&String(a.title).toLowerCase()===String(r.nome).toLowerCase()));
+ for(const r of RC)await put('agenda',null,{title:r.nome,amount:+r.valor||0,kind:'receber',date:recOn(r),recurring:r.mensal&&r.dia?'monthly':'none',until:'',doneDates:[],done:false,updatedAt:Date.now()});
+ OB.a.receberN=(OB.a.receber||[]).length;delete OB.a.receber;setP(.3);
  /* 2. espera o banco chegar (até 45 s) */
  const bank=!!(OBX.bank&&OBX.bank.ok&&!OBX.bank.later);if(bank&&S.bank.status!=='loading'&&!S.txOk)loadBank();
  const fim=Date.now()+45000;
@@ -142,26 +174,28 @@ const r0=obRender;obRender=function(){const st=obSteps(),q=st[Math.max(0,Math.mi
  r0();if(!q)return;
  if(q.ty==='intro'){const l=$('#obCard [data-oblater]');if(l&&!(S.settings&&S.settings.perfil))l.remove()}
  const mine={debts:debtsHtml,bank:bankHtml,load:loadHtml}[q.ty];if(!mine)return;
- if(q.ty==='debts'&&!OBX.dv&&OB.a.dividas)OBX.dv={text:'',list:OB.a.dividas};
+ if(q.ty==='debts'&&!OBX.dv&&OB.a.dividas)OBX.dv={text:'',list:OB.a.dividas,rec:OB.a.receber||[]};
  const sk=$('#obSkip');if(sk)sk.classList.toggle('obh',q.ty!=='debts'||!!(OBX.dv&&OBX.dv.list));
  $('#obCard').innerHTML=`<div class="step">${mine(q)}</div>`;
  if(OBX.dvErr){const e=$('#dvErr');if(e)e.textContent=OBX.dvErr;OBX.dvErr=null}
+ if(q.ty==='debts'){const ta=$('#dvTxt');if(ta&&ta.value){ta.style.height='auto';ta.style.height=Math.min(320,ta.scrollHeight+2)+'px'}}
  if(q.ty==='bank'&&!OBX.bank&&!OBX.bankAsk){OBX.bankAsk=1;bankCheck().then(ok=>ok&&obRender())}
  if(q.ty==='load')setTimeout(loadRun,50)};
-const s0=obSave;obSave=function(q){if(q.ty==='debts'){if(!(OBX.dv&&OBX.dv.list))return false;OB.a.dividas=OBX.dv.list;return true}
+const s0=obSave;obSave=function(q){if(q.ty==='debts'){if(!(OBX.dv&&OBX.dv.list))return false;OB.a.dividas=OBX.dv.list;OB.a.receber=OBX.dv.rec||[];return true}
  if(q.ty==='bank')return !!(OBX.bank&&OBX.bank.ok);return s0(q)};
 const sk0=document.getElementById('obSkip');
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!OB.on)return;
  const q=obSteps()[OB.i];if(!q)return;
- if(t.id==='obSkip'&&q.ty==='debts'){OB.a.dividas=[];return}
+ if(t.id==='obSkip'&&q.ty==='debts'){OB.a.dividas=[];OB.a.receber=[];return}
  if(t.id==='obBack'&&q.ty==='bank'){OBX.bankAsk=0}
  if(t.id==='dvMic'){e.stopPropagation();if(OBX.rec)micStop();else micStart();return}
  if(t.id==='dvGo'){e.stopPropagation();keepText();dvParse();return}
- if(t.id==='dvNone'){e.stopPropagation();OBX.dv={text:'',list:[]};OB.a.dividas=[];OB.i++;obRender();return}
+ if(t.id==='dvNone'){e.stopPropagation();if(OBX.rec)return;OBX.dv={text:'',list:[],rec:[]};OB.a.dividas=[];OB.a.receber=[];OB.i++;obRender();return}
  if(t.id==='dvRe'){e.stopPropagation();OBX.dv={text:OBX.dv&&OBX.dv.text||''};obRender();setTimeout(()=>{const a=$('#dvTxt');a&&a.focus()},80);return}
  if(t.dataset.dvx!=null){e.stopPropagation();OBX.dv.list.splice(+t.dataset.dvx,1);obRender();return}
+ if(t.dataset.rcx!=null){e.stopPropagation();(OBX.dv.rec||[]).splice(+t.dataset.rcx,1);obRender();return}
  if(t.id==='bkGo'){e.stopPropagation();bankGo();return}
  if(t.id==='bkLater'){e.stopPropagation();OBX.bank={ok:true,later:true};OB.i++;obRender();return}},true);
-document.addEventListener('input',e=>{if(e.target.id==='dvTxt'){OBX.dv={text:e.target.value};e.target.style.height='auto';e.target.style.height=Math.min(320,e.target.scrollHeight+2)+'px';const g=$('#dvGo');if(g)g.disabled=!e.target.value.trim()}});
+document.addEventListener('input',e=>{if(e.target.id==='dvTxt'){OBX.dv={text:e.target.value};e.target.style.height='auto';e.target.style.height=Math.min(320,e.target.scrollHeight+2)+'px';dvSync(e.target.value)}});
 document.addEventListener('submit',e=>{if(e.target.id==='obBk'){e.preventDefault();bankGo()}});
 })();

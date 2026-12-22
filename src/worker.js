@@ -1,8 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
-import { bankCall, validate, maybeRefresh, spDate, setApi } from './pluggy.js';
+import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB } from './pluggy.js';
 import { buildPushes, norm } from './alerts.js';
-import { transcribe, parseDebts, chat, checkChat } from './ai.js';
+import { transcribe, parseOnboard, chat, checkChat } from './ai.js';
 
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
@@ -249,25 +249,80 @@ export class UserDO extends DurableObject {
   }
 
   /* banco (Pluggy) */
-  bankCfg() { const c = this.meta('bank'); return c ? JSON.parse(c) : null; }
-  bankInfo() { const c = this.bankCfg(); return c ? { connected: true, clientId: c.clientId.slice(0, 8) + '…', itemId: c.itemId, institution: c.institution || '' } : { connected: false }; }
+  bankCfg() {
+    const raw = this.meta('bank');
+    if (!raw) return null;
+    const c = JSON.parse(raw), items = itemsOf(c);
+    if (!items.length) return null;
+    return { clientId: c.clientId, clientSecret: c.clientSecret, items };
+  }
+  saveBank(c) { this.setMeta('bank', JSON.stringify({ clientId: c.clientId, clientSecret: c.clientSecret, items: c.items })); }
+  bankInfo() {
+    const c = this.bankCfg();
+    if (!c) return { connected: false, banks: [], max: MAXB };
+    const banks = c.items.map((x) => ({ itemId: x.itemId, institution: x.institution || '' }));
+    return { connected: true, clientId: c.clientId.slice(0, 8) + '…', itemId: banks[0].itemId, institution: banks[0].institution, banks, max: MAXB };
+  }
+  dropRefresh(c) { for (const x of (c ? c.items : [])) this.delMeta('refreshAt:' + x.itemId); this.delMeta('refreshAt'); }
   async setBank(b) {
     const cfg = { clientId: String(b.clientId || '').trim(), clientSecret: String(b.clientSecret || '').trim(), itemId: String(b.itemId || '').trim() };
     if (!UUIDISH.test(cfg.clientId) || cfg.clientSecret.length < 8 || cfg.clientSecret.length > 200 || !UUIDISH.test(cfg.itemId)) return { error: { code: 'format', message: 'Confere os três campos: parece que falta um pedaço.' } };
     this.delMeta('pk');
     try {
       const v = await validate(cfg, this);
-      cfg.institution = v.institution;
-      this.setMeta('bank', JSON.stringify(cfg));
-      this.delMeta('seeded'); this.delMeta('refreshAt');
+      const old = this.bankCfg();
+      // mesma conta da Pluggy (só trocou o segredo ou reconectou um banco): os outros bancos continuam
+      if (old && old.clientId === cfg.clientId) {
+        const items = old.items.map((x) => (x.itemId === cfg.itemId ? { ...x, institution: v.institution } : x));
+        if (!items.some((x) => x.itemId === cfg.itemId)) {
+          if (items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
+          items.push({ itemId: cfg.itemId, institution: v.institution, fresh: true });
+        }
+        this.saveBank({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, items });
+        return { ok: true, ...v, banks: items.length };
+      }
+      this.dropRefresh(old);
+      this.saveBank({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, items: [{ itemId: cfg.itemId, institution: v.institution }] });
+      this.delMeta('seeded');
       this.sql.exec('DELETE FROM seen');
-      return { ok: true, ...v };
+      return { ok: true, ...v, banks: 1 };
     } catch (e) {
       this.delMeta('pk');
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o Client ID e o Client Secret.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora. Tenta de novo.' } };
     }
   }
-  clearBank() { this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); return { ok: true }; }
+  clearBank() { this.dropRefresh(this.bankCfg()); this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); return { ok: true }; }
+  /* outro banco, com o mesmo acesso da Pluggy */
+  async addBank(b) {
+    const c = this.bankCfg();
+    if (!c) return { error: { code: 'not_configured', message: 'Conecte o primeiro banco antes.' } };
+    const itemId = String(b?.itemId || '').trim();
+    if (!UUIDISH.test(itemId)) return { error: { code: 'format', message: 'Confere o Item ID: parece que falta um pedaço.' } };
+    if (c.items.some((x) => x.itemId === itemId)) return { error: { code: 'dup', message: 'Esse banco já está conectado.' } };
+    if (c.items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
+    try {
+      const v = await validate({ ...c, itemId }, this);
+      const now = this.bankCfg();
+      if (now.items.some((x) => x.itemId === itemId)) return { error: { code: 'dup', message: 'Esse banco já está conectado.' } };
+      if (now.items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
+      // o primeiro olhar desse banco só marca o que já existe, pra não chegar uma enxurrada de avisos
+      now.items.push({ itemId, institution: v.institution, fresh: true });
+      this.saveBank(now);
+      return { ok: true, ...v, banks: now.items.length };
+    } catch (e) {
+      return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o acesso guardado. Troque os códigos.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora.' } };
+    }
+  }
+  delBank(itemId) {
+    const c = this.bankCfg();
+    if (!c) return { ok: true, banks: 0 };
+    const items = c.items.filter((x) => x.itemId !== String(itemId || ''));
+    if (items.length === c.items.length) return { error: { code: 'not_found', message: 'Esse banco não está conectado.' } };
+    this.delMeta('refreshAt:' + itemId);
+    if (!items.length) { this.clearBank(); return { ok: true, banks: 0 }; }
+    this.saveBank({ ...c, items });
+    return { ok: true, banks: items.length };
+  }
   async bank(tool, input) {
     const c = this.bankCfg();
     if (!c) return tool === 'list_connections' ? { payload: { items: [], next_cursor: null } } : { error: { code: 'not_configured', message: 'Banco não conectado' } };
@@ -319,7 +374,7 @@ export class UserDO extends DurableObject {
     this.setMeta('push', JSON.stringify(keep));
     return { sent, devices: keep.length };
   }
-  pushTest() { return this.sendPush([{ title: 'Notificações ligadas', body: 'É assim que os avisos do Gestor vão chegar.', tag: 'teste', url: '/#inicio' }]); }
+  pushTest() { return this.sendPush([{ title: 'Notificações ligadas', body: 'É assim que os avisos do Dito vão chegar.', tag: 'teste', url: '/#inicio' }]); }
 
   /* olha o banco e avisa do que entrou ou saiu (roda de 2 em 2 horas) */
   async checkin() {
@@ -329,17 +384,21 @@ export class UserDO extends DurableObject {
     const today = spDate(new Date().toISOString()), ym = today.slice(0, 7);
     const d3 = spDate(new Date(Date.now() - 3 * 864e5).toISOString());
     const from = d3 < ym + '-01' ? d3 : ym + '-01';
-    let tx;
+    let tx, avisos = [];
     try {
       await maybeRefresh(c, this);
-      tx = (await bankCall(c, this, 'open_finance_list_transactions', { start_date: from, end_date: today })).items;
+      const r = await bankCall(c, this, 'open_finance_list_transactions', { start_date: from, end_date: today });
+      tx = r.items; avisos = r.avisos || [];
     } catch (e) { return { error: e.code || 'server' }; }
     const seen = new Set(this.sql.exec('SELECT id FROM seen').toArray().map((r) => r.id));
     const first = !this.meta('seeded');
+    const falhou = new Set(avisos.map((a) => a.connection_id));
+    const novos = new Set(c.items.filter((x) => x.fresh).map((x) => x.itemId));
     const recent = tx.filter((t) => t.date >= d3);
-    const news = first ? [] : recent.filter((t) => !seen.has(t.transaction_id));
+    const news = first ? [] : recent.filter((t) => !seen.has(t.transaction_id) && !novos.has(t.connection_id));
     for (const t of recent) if (!seen.has(t.transaction_id)) this.sql.exec('INSERT OR IGNORE INTO seen(id,at) VALUES(?,?)', t.transaction_id, Date.now());
     this.sql.exec('DELETE FROM seen WHERE at<?', Date.now() - 60 * 864e5);
+    if (novos.size) { const now = this.bankCfg(); if (now) { now.items = now.items.map((x) => (x.fresh && !falhou.has(x.itemId) ? { itemId: x.itemId, institution: x.institution } : x)); this.saveBank(now); } }
     if (first) { this.setMeta('seeded', '1'); return { seeded: recent.length }; }
     if (!news.length) return { news: 0 };
     let st = this.readDoc('', 'state') || {};
@@ -434,6 +493,11 @@ async function api(req, env, url) {
     }
     case 'pushcfg': if (m === 'PUT') { const b = await readBody(req); return done(await U.setPushCfg(b.cfg)); } break;
     case 'bank': {
+      if (p[1] === 'config' && p[2] === 'item') {
+        if (m === 'POST' && !p[3]) { const r = await U.addBank(await readBody(req)); return r.error ? fail(r.error.code, r.error.message, 400) : json(r); }
+        if (m === 'DELETE' && p[3]) { const r = await U.delBank(decodeURIComponent(p[3])); return r.error ? fail(r.error.code, r.error.message, 404) : json(r); }
+        break;
+      }
       if (p[1] === 'config') {
         if (m === 'GET') return json(await U.bankInfo());
         if (m === 'POST') { const r = await U.setBank(await readBody(req)); return r.error ? fail(r.error.code, r.error.message, 400) : json(r); }
@@ -494,8 +558,8 @@ async function api(req, env, url) {
         if (!(await U.aiTick('texto', 40))) return fail('limit', 'Chegou no limite de hoje. Amanhã eu organizo de novo.', 429);
         const b = await readBody(req, 2e4);
         const text = String(b.text || '').trim();
-        if (text.length < 3) return fail('empty', 'Escreve um pouco sobre suas dívidas.');
-        try { return json({ dividas: await parseDebts(env, text) }); } catch { return fail('ai', 'Não consegui organizar agora. Tenta de novo em instantes.', 503); }
+        if (text.length < 3) return fail('empty', 'Conta um pouco sobre suas dívidas e o dinheiro que vai cair.');
+        try { return json(await parseOnboard(env, text)); } catch { return fail('ai', 'Não consegui organizar agora. Tenta de novo em instantes.', 503); }
       }
       break;
     }

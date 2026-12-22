@@ -30,12 +30,23 @@ with sync_playwright() as p:
     seen = []
     for _ in range(40):
         t = ty(); seen.append(t); page.wait_for_timeout(350)
-        if t in ('intro', 'trust'): shot(page, t); page.click('#obCard [data-obgo]')
+        if t in ('intro', 'trust'):
+            shot(page, t)
+            if t == 'trust':
+                g = page.evaluate("(document.querySelector('#obCard .vguide')||{}).innerText||''")
+                assert 'Oi, eu sou o Dito' in g, 'o Dito se apresenta: ' + g
+                assert page.evaluate("[...document.querySelectorAll('#obCard .vguide img')].map(i=>i.src.split('/').pop())") == ['01-oi.webp']
+            page.click('#obCard [data-obgo]')
         elif t == 'text': page.fill('#obIn', 'Ana'); page.click('#obCard [data-obgo]')
         elif t == 'date': page.click('#obCard [data-obgo]')
         elif t == 'money': page.fill('#obIn', '4000'); page.click('#obCard [data-obgo]')
         elif t == 'multi': page.click('#obCard .opt'); page.click('#obCard [data-obgo]')
-        elif t in ('one', 'tone'): page.click('#obCard .opt'); page.wait_for_timeout(500)
+        elif t == 'tone':
+            page.wait_for_timeout(500); shot(page, 'tom')
+            fs = page.evaluate("[...document.querySelectorAll('#obCard .opts.tone .vdtw img')].map(i=>i.src.split('/').pop())")
+            assert fs == ['06-direto.webp', '12-vamos-ver.webp', '16-respira.webp', '22-bronca.webp'], 'caras do tom: ' + str(fs)
+            page.click('#obCard .opt'); page.wait_for_timeout(500)
+        elif t == 'one': page.click('#obCard .opt'); page.wait_for_timeout(500)
         elif t == 'dream': page.click('#obSkip')
         elif t == 'debts':
             shot(page, 'dividas')
@@ -43,9 +54,13 @@ with sync_playwright() as p:
             page.click('#dvMic'); until(page, "!!(document.getElementById('dvTxt')&&document.getElementById('dvTxt').value.length>10)")
             shot(page, 'transcrito')
             page.click('#dvGo'); page.wait_for_selector('#obCard .dvi', timeout=15000); page.wait_for_timeout(400); shot(page, 'dividas-lista')
-            assert page.eval_on_selector_all('#obCard .dvi', 'e=>e.length') == 4
+            assert page.eval_on_selector_all('#obCard .dvi:not(.dvr)', 'e=>e.length') == 4
+            assert page.eval_on_selector_all('#obCard .dvr', 'e=>e.length') == 2, 'dinheiro pra cair'
+            rc = page.evaluate("[...document.querySelectorAll('#obCard .dvr')].map(r=>r.innerText.replace(/\\s+/g,' ').trim())")
+            print('dinheiro pra cair:', rc)
+            assert 'Todo dia 5' in rc[0] and 'Dia 20' in rc[1]
             page.click('#obCard .dvi .x'); page.wait_for_timeout(300)
-            assert page.eval_on_selector_all('#obCard .dvi', 'e=>e.length') == 3
+            assert page.eval_on_selector_all('#obCard .dvi:not(.dvr)', 'e=>e.length') == 3
             page.click('#obCard [data-obgo]')
         elif t == 'bank':
             page.wait_for_timeout(600); shot(page, 'banco')
@@ -54,6 +69,7 @@ with sync_playwright() as p:
             page.click('#obCard [data-obgo]')
         elif t == 'load':
             page.wait_for_timeout(1500); shot(page, 'carregando'); page.wait_for_timeout(2600); shot(page, 'carregando-2')
+            assert page.evaluate("!!document.querySelector('#obCard .ldorb.dito img[src$=\"03-pensando.webp\"]')"), 'Dito fazendo as contas no carregamento'
             until(page, "document.getElementById('ob').dataset.ty!=='load'", 60000)
         elif t == 'result':
             shot(page, 'resultado'); page.click('#obCard [data-obfim]'); page.wait_for_timeout(2500); break
@@ -62,6 +78,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500); shot(page, 'home')
     ds = page.evaluate("GWdev.S.debts.map(d=>[d.name,d.total,d.urgent])"); print('dívidas criadas:', ds)
     assert len(ds) == 3, 'dívidas não foram criadas'
+    ag = page.evaluate("GWdev.S.agenda.filter(a=>a.kind==='receber').map(a=>[a.title,a.amount,a.date,a.recurring])"); print('a receber na agenda:', ag)
+    assert len(ag) == 2 and any(a[0] == 'Salário' and a[3] == 'monthly' and a[2].endswith('-05') for a in ag) and any(a[0] == 'Freela do site' and a[2].endswith('-20') and a[3] == 'none' for a in ag), 'dinheiro pra cair não foi pra agenda'
     print('banco:', page.evaluate("[GWdev.S.bank.status, GWdev.S.tx.length]"))
     page.click('.vdock a[data-t=dividas]'); page.wait_for_timeout(1200); shot(page, 'aba-dividas')
     print('erros:', errs or 'nenhum')

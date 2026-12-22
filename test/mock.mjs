@@ -11,7 +11,32 @@ let tx = [
   { id: 't-pix-cuid', accountId: 'acc-bank', type: 'DEBIT', amount: 150, description: 'Transferência enviada', paymentData: { receiver: { name: 'FULANO DE TAL' } }, date: iso(3), category: 'Transfers' },
   { id: 't-rdb-0001', accountId: 'acc-bank', type: 'DEBIT', amount: 200, description: 'Aplicação RDB', date: iso(4), category: 'Investments' },
   { id: 't-fat-0001', accountId: 'acc-bank', type: 'DEBIT', amount: 900, description: 'Pagamento de fatura', date: iso(5), category: 'Credit card payment' },
+  // o mesmo pagamento chegando no cartão: não é entrada
+  { id: 't-cc-pag01', accountId: 'acc-cc', type: 'CREDIT', amount: -900, description: 'Pagamento recebido', date: iso(5), category: 'Credit card payment' },
+  // segundo banco (só aparece pra quem conecta o item-456)
+  { id: 't-it-sal01', accountId: 'acc-itau', type: 'CREDIT', amount: 1200, description: 'Pix recebido', paymentData: { payer: { name: 'CLIENTE Z', documentNumber: { type: 'CPF', value: '111.222.333-44' } } }, date: iso(4), category: 'Transfers' },
+  // a pessoa manda dinheiro da conta de um banco pra conta dela no outro: sai de um, entra no outro
+  { id: 't-nu-envio', accountId: 'acc-bank', type: 'DEBIT', amount: 500, description: 'Pix enviado', paymentData: { receiver: { name: 'ANA TESTE', documentNumber: { type: 'CPF', value: '999.888.777-66' } } }, date: iso(2, 14), category: 'Transfers' },
+  { id: 't-it-receb', accountId: 'acc-itau', type: 'CREDIT', amount: 500, description: 'Pix recebido', paymentData: { payer: { name: 'ANA TESTE', documentNumber: { type: 'CPF', value: '999.888.777-66' } } }, date: iso(2, 14), category: 'Transfers' },
+  // mesmo valor no mesmo dia, mas de outra pessoa: continua sendo entrada
+  { id: 't-it-outra', accountId: 'acc-itau', type: 'CREDIT', amount: 150, description: 'Pix recebido', paymentData: { payer: { name: 'BELTRANO', documentNumber: { type: 'CPF', value: '123.456.789-00' } } }, date: iso(1, 12), category: 'Transfers' },
+  { id: 't-nu-150', accountId: 'acc-bank', type: 'DEBIT', amount: 150, description: 'Pix enviado', paymentData: { receiver: { name: 'CICLANO', documentNumber: { type: 'CPF', value: '555.444.333-22' } } }, date: iso(1, 11), category: 'Transfers' },
+  { id: 't-it-cc01', accountId: 'acc-itau-cc', type: 'DEBIT', amount: 89.9, description: 'MERCADO BOM PRECO', date: iso(3), category: 'Groceries' },
 ];
+// data local de São Paulo, como o servidor (o filtro de datas usa a mesma regra)
+const sp = (s) => new Date(Date.parse(s) - 3 * 3600e3).toISOString().slice(0, 10);
+const ITEMS = { 'item-123': 'Nubank', 'item-456': 'Itau', 'item-789': 'Inter' };
+const down = new Set(); // bancos fora do ar (pra testar falha de um banco só)
+const ACC = {
+  'item-123': [
+    { id: 'acc-bank', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 1234.56 },
+    { id: 'acc-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', marketingName: 'Nubank Ultravioleta', balance: 2100, creditData: { creditLimit: 5000, availableCreditLimit: 2900 } } ],
+  'item-456': [
+    { id: 'acc-itau', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta corrente', balance: 800 },
+    { id: 'acc-itau-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', marketingName: 'Itau Click', balance: 450, creditData: { creditLimit: 3000, availableCreditLimit: 2550 } } ],
+  'item-789': [{ id: 'acc-inter', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 50 }],
+};
+const ACC_ITEM = Object.fromEntries(Object.entries(ACC).flatMap(([it, as]) => as.map((a) => [a.id, it])));
 const pushes = [];
 let authCalls = 0, patchCalls = 0;
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
@@ -24,24 +49,33 @@ http.createServer(async (req, res) => {
   if (p === '/_pushes') return send(res, 200, pushes.splice(0));
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
   if (p === '/_stats') return send(res, 200, { authCalls, patchCalls });
+  if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
   if (p === '/auth' && req.method === 'POST') { authCalls++; const j = JSON.parse(body.toString() || '{}'); if (String(j.clientSecret).startsWith('bad')) return send(res, 401, { message: 'invalid' }); return send(res, 200, { apiKey: 'k-' + Date.now() }); }
   if (!req.headers['x-api-key']) return send(res, 403, { message: 'no key' });
-  if (p === '/items/item-123') {
-    if (req.method === 'PATCH') { patchCalls++; return send(res, 200, { id: 'item-123' }); }
-    return send(res, 200, { id: 'item-123', status: 'UPDATED', connector: { name: 'Nubank' }, lastUpdatedAt: new Date().toISOString(), consentExpiresAt: '2027-12-20T00:00:00Z' });
+  const qi = u.searchParams.get('itemId') || ACC_ITEM[u.searchParams.get('accountId')] || (/^\/items\/([^/]+)$/.exec(p) || [])[1];
+  if (qi && down.has(qi)) return send(res, 503, { message: 'banco fora do ar' });
+  const im = /^\/items\/([^/]+)$/.exec(p);
+  if (im && ITEMS[im[1]]) {
+    if (req.method === 'PATCH') { patchCalls++; return send(res, 200, { id: im[1] }); }
+    return send(res, 200, { id: im[1], status: 'UPDATED', connector: { name: ITEMS[im[1]] }, lastUpdatedAt: new Date().toISOString(), consentExpiresAt: '2027-12-20T00:00:00Z' });
   }
   if (p.startsWith('/items/')) return send(res, 404, { message: 'not found' });
-  if (p === '/accounts') return send(res, 200, { results: [
-    { id: 'acc-bank', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 1234.56 },
-    { id: 'acc-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', marketingName: 'Nubank Ultravioleta', balance: 2100, creditData: { creditLimit: 5000, availableCreditLimit: 2900 } } ] });
+  if (p === '/accounts') return send(res, 200, { results: ACC[u.searchParams.get('itemId')] || [] });
   if (p === '/v2/transactions') {
     const a = u.searchParams.get('accountId'), from = u.searchParams.get('dateFrom'), to = u.searchParams.get('dateTo'), after = u.searchParams.get('after');
-    const all = tx.filter((t) => t.accountId === a && t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= (to || '9999'));
+    const all = tx.filter((t) => t.accountId === a && sp(t.date) >= from && sp(t.date) <= (to || '9999'));
     // duas páginas pra testar o cursor
     if (!after && all.length > 2) return send(res, 200, { results: all.slice(0, 2), next: '/v2/transactions?accountId=' + a + '&after=p2' });
     return send(res, 200, { results: after ? all.slice(2) : all, next: null });
   }
-  if (p === '/bills') return send(res, 200, { results: [{ id: 'bill-1', dueDate: day(-7) + 'T03:00:00.000Z', totalAmount: 1850.4, minimumPaymentAmount: 280, payments: [] }], totalPages: 1 });
-  if (p === '/investments') return send(res, 200, { results: [{ id: 'inv-1', name: 'Caixinha', type: 'FIXED_INCOME', balance: 3200 }], totalPages: 1 });
+  if (p === '/bills') {
+    const a = u.searchParams.get('accountId');
+    if (a === 'acc-itau-cc') return send(res, 200, { results: [{ id: 'bill-it', dueDate: day(-3) + 'T03:00:00.000Z', totalAmount: 420, minimumPaymentAmount: 60, payments: [] }], totalPages: 1 });
+    return send(res, 200, { results: [{ id: 'bill-1', dueDate: day(-7) + 'T03:00:00.000Z', totalAmount: 1850.4, minimumPaymentAmount: 280, payments: [] }], totalPages: 1 });
+  }
+  if (p === '/investments') {
+    if (u.searchParams.get('itemId') === 'item-456') return send(res, 200, { results: [{ id: 'inv-it', name: 'CDB', type: 'FIXED_INCOME', balance: 1000 }], totalPages: 1 });
+    return send(res, 200, { results: [{ id: 'inv-1', name: 'Caixinha', type: 'FIXED_INCOME', balance: 3200 }], totalPages: 1 });
+  }
   send(res, 404, { message: 'nope ' + p });
 }).listen(PORT, '127.0.0.1', () => console.log('mock on', PORT));

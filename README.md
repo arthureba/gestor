@@ -78,3 +78,31 @@ A vitrine de troféus, o detalhe de cada meta e a comemoração moram em `web/co
 - Comemoração (ouro e platina): abertura, impacto com faíscas e brilho passando no metal, informação e nível enchendo; troféu privado comemora mais calmo; Esc e o X fecham; com "Reduzir movimento", tudo aparece sem pulo.
 
 Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conquistas.py` (depois do `fotos_violeta.py`).
+
+## Vários bancos
+
+Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 pra todo mundo, porque o plano pago ainda não existe de verdade: quando o Plus for cobrado, o limite do grátis tem que ir pro servidor também).
+
+- Todos usam o mesmo acesso da Pluggy (Client ID e Client Secret). Cada banco é uma conexão própria, com o seu Item ID: em meu.pluggy.ai, conecte o banco e inclua essa conexão em Acesso à API. No app: Menu › Banco › Adicionar outro banco, só com o Item ID.
+- Servidor (`src/pluggy.js`): `meta 'bank'` guarda `{clientId, clientSecret, items:[{itemId, institution}]}` (quem tinha um banco só continua igual). Contas, cartões, faturas, caixinhas e movimentações de todos os bancos vêm juntos, cada um com `connection_id` e `institution`. Se um banco não responde, os outros chegam mesmo assim e o banco com problema vem em `avisos`. Atualiza cada banco no máximo a cada 4 h. Banco novo entra marcado, pra primeira olhada não mandar enxurrada de notificação.
+- Rotas: `POST /api/bank/config/item {itemId}` junta um banco; `DELETE /api/bank/config/item/<itemId>` tira um. Reconectar com os mesmos códigos mantém os outros bancos.
+- Nada conta duas vezes (`marcaInternas`): o pagamento que chega no cartão vira `TRANSFER` (não é entrada); Pix ou TED entre contas da pessoa (mesmo valor, até 1 dia, mesmo dono pelo CPF ou pelo nome) vira `TRANSFER` com `internal:'contas'` nos dois lados; a saída que pagou a fatura continua saída (o aviso "Fatura paga" segue), mas com `internal:'fatura'`, só quando o cartão pago está conectado. Na dúvida, não marca. O CPF e o nome usados na comparação não saem do servidor.
+- App (`web/bancos.js` e `web/violeta.js`): saldo somado, cada banco na Minha conta e na página do banco, um cartão por bloco, uma fatura por cartão na agenda, a fatura que vence primeiro no Início, "Entre suas contas" com de onde pra onde, e os gastos do mês sem transferência, sem pagamento de fatura e sem o que foi pra caixinha.
+
+Testes: `node test/api.mjs` e `python3 test/ui_bancos.py`.
+
+## Dito, o gestor
+
+O gestor tem nome e cara: o Dito, um rapaz que saiu das dívidas em poucos anos, de pouquinho em pouquinho. As 25 expressões ficam em `public/dito/` (480 px) e `public/dito/p/` (160 px), em WebP com transparência. Cada tom usa as cinco caras comuns e as do seu grupo (Na lata, Firme e gentil, Calmo, Pistola); gasto em cuidado e momento difícil usam sempre a cara de acolhimento, em qualquer tom.
+
+- Conversa: a cara dele no topo, na abertura e em cada resposta. O modelo começa a resposta com `[cara:…]` (oi, pensando, ideia, comemora, alerta, apoio, confere, ok, quitou); o servidor tira a etiqueta do texto e devolve `cara` à parte, que fica guardada na mensagem. A persona está no `CEREBRO` (`src/ai.js`): ele conta a própria história só quando ajuda, não promete riqueza nem indica investimento e, se perguntarem, diz que é a IA da Desatou.
+- Avisos: a cara pelo tipo do aviso e pelo tom.
+- Início: um recado por dia, só quando vale (fatura vencendo, teto passado ou, depois das 20h, "nada vence amanhã"). Dispensou, só volta no dia seguinte. Gasto em cuidado nunca aparece aqui.
+- Primeiro acesso: ele se apresenta, pergunta com a cara de quem escuta, mostra as caras de cada tom e faz as contas no carregamento. Meu perfil › Tom de voz também mostra as caras.
+- "Dito e feito!": quando um pagamento quita a dívida, ele entra depois que o monstro cai; um troféu grande da mesma hora espera ele terminar.
+
+Teste: `python3 test/ui_dito.py`.
+
+## Primeiro acesso: dívidas e dinheiro pra cair por áudio
+
+No passo das dívidas, a pessoa grava um áudio (até 2 minutos) ou escreve, fora de ordem. O áudio vira texto no Workers AI (Whisper) e aparece na caixa pra conferir; "Organizar tudo" manda o texto pra `/api/ai/dividas` (Llama no Workers AI, com resposta em JSON fixo), que devolve duas listas: `dividas` e `receber` (nome, valor, dia, todo mês). As dívidas viram monstros. O dinheiro pra cair vira compromisso a receber na agenda, no próximo dia citado (todo mês, se for o caso); sem dia, fica no último dia do mês. O servidor não guarda o áudio nem o texto.

@@ -114,7 +114,9 @@ const mapCat = (c) => {
 };
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 
-function mapTx(t, acc) {
+const docOf = (x) => String(x?.documentNumber?.value || '').replace(/\D/g, '');
+const nomeOf = (s) => norm(s).replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function mapTx(t, acc, item) {
   const credit = acc && acc.type === 'CREDIT';
   const raw = Number(t.amountInAccountCurrency ?? t.amount) || 0;
   const out = credit ? raw > 0 : t.type === 'DEBIT';
@@ -144,10 +146,13 @@ function mapTx(t, acc) {
     status: t.status || null,
     payment_type: t.creditCardMetadata?.totalInstallments > 1 ? 'INSTALLMENT' : null,
     account_type: credit ? 'CREDIT' : 'BANK',
+    connection_id: item?.itemId || null,
+    institution: item?.institution || null,
+    _pd: docOf(pd.payer), _rd: docOf(pd.receiver), _pn: nomeOf(pd.payer?.name), _rn: nomeOf(pd.receiver?.name),
   };
 }
 
-function mapAccount(a, item) {
+function mapAccount(a, item, ref) {
   const credit = a.type === 'CREDIT';
   const cd = a.creditData || {};
   let used = Math.abs(Number(a.balance) || 0);
@@ -159,6 +164,8 @@ function mapAccount(a, item) {
     balance: { current: credit ? used : Number(a.balance) || 0 },
     credit_data: credit ? { credit_limit: Number(cd.creditLimit) || 0, available: Number(cd.availableCreditLimit) || null } : null,
     collected_at: item?.lastUpdatedAt || null,
+    connection_id: ref?.itemId || null,
+    institution: ref?.institution || item?.connector?.name || null,
   };
 }
 
@@ -181,66 +188,169 @@ export async function validate(cfg, store) {
   return { institution: it.connector?.name || 'Banco', status: itemStatus(it), accounts: acc.length, consentExpiresAt: it.consentExpiresAt || null };
 }
 
-// pede pra Pluggy atualizar o item (no máximo a cada 4 h); se recusar, segue com o que tem
+// cada banco é um item da Pluggy; a pessoa pode ter até 3 (no grátis, 1: quem controla é o app)
+export const MAXB = 3;
+export const itemsOf = (cfg) => (Array.isArray(cfg?.items) && cfg.items.length ? cfg.items : cfg?.itemId ? [{ itemId: cfg.itemId, institution: cfg.institution || '' }] : []);
+
+// pede pra Pluggy atualizar cada banco (no máximo a cada 4 h); se recusar, segue com o que tem
 export async function maybeRefresh(cfg, store) {
-  const last = +(store.meta('refreshAt') || 0);
-  if (Date.now() - last < 4 * 3600e3) return;
-  store.setMeta('refreshAt', String(Date.now()));
-  try { await req(cfg, store, 'PATCH', 'items/' + encodeURIComponent(cfg.itemId), null, {}); } catch (e) { /* ok */ }
+  for (const it of itemsOf(cfg)) {
+    const k = 'refreshAt:' + it.itemId, last = +(store.meta(k) || 0);
+    if (Date.now() - last < 4 * 3600e3) continue;
+    store.setMeta(k, String(Date.now()));
+    try { await req(cfg, store, 'PATCH', 'items/' + encodeURIComponent(it.itemId), null, {}); } catch (e) { /* ok */ }
+  }
+}
+
+// roda o mesmo pedido em cada banco; se um falhar, os outros seguem (e o app fica sabendo qual falhou)
+async function emCada(cfg, store, fn) {
+  const its = itemsOf(cfg);
+  await apiKey(cfg, store); // uma chave só pra todos os bancos
+  const rs = await Promise.allSettled(its.map((it) => fn(it)));
+  const ok = [], falhas = [];
+  rs.forEach((r, i) => (r.status === 'fulfilled' ? ok.push(r.value) : falhas.push({ connection_id: its[i].itemId, institution: its[i].institution || '', code: r.reason?.code || 'server', e: r.reason })));
+  if (!ok.length && falhas.length) throw falhas[0].e;
+  return { ok, avisos: falhas.map(({ e, ...f }) => f) };
+}
+
+/* dinheiro da pessoa indo pra ela mesma não é gasto nem entrada:
+   - pagamento que chega no cartão (o gasto já foi contado em cada compra)
+   - Pix ou TED entre duas contas dela: mesmo valor, até 1 dia de diferença e o mesmo dono dos dois lados
+   - o pagamento da fatura que sai da conta continua saída (o aviso "Fatura paga" é bom), mas fica marcado
+     pra não somar duas vezes; só quando o cartão pago está conectado (se não estiver, é o único rastro do gasto)
+   Na dúvida, não marca: esconder um gasto de verdade é pior que mostrar uma transferência a mais. */
+const dias = (a, b) => Math.abs(Math.round((Date.parse(a) - Date.parse(b)) / 864e5));
+const mesmoValor = (a, b) => Math.abs(a.local_currency_amount - b.local_currency_amount) < 0.005;
+const pareceTransf = (t) => t.category === 'Transfers' || /\bPIX\b|\bTED\b|\bDOC\b|TRANSF/.test(norm(t.description));
+const pareceFatura = (t) => t.category === 'Credit card payment' || /FATURA/.test(norm(t.description));
+const pareceBoleto = (t) => /BOLETO|FATURA|CARTAO|CARTOES|PAGTO|PAGAMENTO/.test(norm(t.description));
+function mesmoDono(o, i) {
+  const a = o._rd, b = i._pd;
+  if (a && b) {
+    if (a === b) return true;
+    if (a.length >= 11 && b.length >= 11) return false; // documentos inteiros e diferentes: são pessoas diferentes
+  }
+  const x = o._rn, y = i._pn;
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [c, l] = x.length < y.length ? [x, y] : [y, x];
+  return c.split(' ').length >= 2 && l.startsWith(c + ' ');
+}
+const vira = (t, internal, par) => {
+  if (t.type !== 'TRANSFER') { t.dir = t.type === 'OUTFLOW' ? 'out' : 'in'; }
+  if (internal === 'contas' || t.account_type === 'CREDIT') t.type = 'TRANSFER';
+  t.internal = internal;
+  if (par) t.pair = par.transaction_id;
+};
+export function marcaInternas(all, comCartao = new Set()) {
+  const usado = new Set();
+  // 1. pagamento chegando no cartão
+  const pags = all.filter((t) => t.account_type === 'CREDIT' && t.type === 'INFLOW' && (t.category === 'Credit card payment' || /PAGAMENTO (RECEBIDO|DE FATURA|DA FATURA)|PAGTO FATURA/.test(norm(t.description))));
+  for (const p of pags) vira(p, 'fatura');
+  // 2. Pix/TED entre contas da mesma pessoa
+  const outs = all.filter((t) => t.type === 'OUTFLOW' && t.account_type === 'BANK' && pareceTransf(t)).sort((a, b) => String(a.transacted_at).localeCompare(String(b.transacted_at)));
+  const ins = all.filter((t) => t.type === 'INFLOW' && t.account_type === 'BANK' && pareceTransf(t));
+  for (const o of outs) {
+    const m = ins.find((i) => !usado.has(i) && i.account_id !== o.account_id && mesmoValor(i, o) && dias(i.date, o.date) <= 1 && mesmoDono(o, i));
+    if (!m) continue;
+    usado.add(m); usado.add(o);
+    vira(o, 'contas', m); vira(m, 'contas', o);
+  }
+  // 3. a saída que pagou cada fatura: primeiro a que já diz que é fatura, depois um boleto/Pix com o mesmo valor
+  const saidas = all.filter((t) => t.type === 'OUTFLOW' && t.account_type === 'BANK' && !usado.has(t));
+  for (const p of pags) {
+    const perto = (s) => !usado.has(s) && mesmoValor(s, p) && dias(s.date, p.date) <= 3;
+    const s = saidas.find((x) => perto(x) && pareceFatura(x)) || saidas.find((x) => perto(x) && pareceBoleto(x));
+    if (!s) continue;
+    usado.add(s);
+    vira(s, 'fatura', p); p.pair = s.transaction_id;
+  }
+  // 4. sem par, mas é fatura e o banco tem cartão conectado: é a fatura dele mesmo
+  for (const t of saidas) if (!usado.has(t) && pareceFatura(t) && comCartao.has(t.connection_id)) vira(t, 'fatura');
+  for (const t of all) { delete t._pd; delete t._rd; delete t._pn; delete t._rn; }
+  return all;
 }
 
 export async function bankCall(cfg, store, tool, input = {}) {
-  const itemId = cfg.itemId;
   switch (tool) {
     case 'list_connections': {
-      const it = await getItem(cfg, store, itemId);
+      const its = itemsOf(cfg);
+      await apiKey(cfg, store);
+      const rs = await Promise.allSettled(its.map((x) => getItem(cfg, store, x.itemId)));
+      if (rs.length && rs.every((r) => r.status === 'rejected')) throw rs[0].reason;
       return {
-        items: [{
-          connection_id: it.id,
-          institution: { display_name: it.connector?.name || 'Banco', name: it.connector?.name || '' },
-          status: itemStatus(it),
-          error_code: it.error?.code || null,
-          last_synced_at: it.lastUpdatedAt || it.updatedAt || null,
-          consent_expires_at: it.consentExpiresAt || null,
-        }],
+        items: rs.map((r, i) => (r.status === 'fulfilled' ? {
+          connection_id: its[i].itemId,
+          institution: { display_name: r.value.connector?.name || its[i].institution || 'Banco', name: r.value.connector?.name || '' },
+          status: itemStatus(r.value),
+          error_code: r.value.error?.code || null,
+          last_synced_at: r.value.lastUpdatedAt || r.value.updatedAt || null,
+          consent_expires_at: r.value.consentExpiresAt || null,
+        } : {
+          connection_id: its[i].itemId,
+          institution: { display_name: its[i].institution || 'Banco', name: its[i].institution || '' },
+          status: 'invalid',
+          error_code: r.reason?.code || 'server',
+          last_synced_at: null,
+          consent_expires_at: null,
+        })),
         next_cursor: null,
       };
     }
     case 'open_finance_list_accounts': {
-      const it = await getItem(cfg, store, itemId);
-      const acc = await accountsOf(cfg, store, itemId);
-      return { items: acc.map((a) => mapAccount(a, it)), last_synced_at: it.lastUpdatedAt || null, next_cursor: null };
+      const r = await emCada(cfg, store, async (x) => {
+        const it = await getItem(cfg, store, x.itemId);
+        const acc = await accountsOf(cfg, store, x.itemId);
+        const ref = { itemId: x.itemId, institution: it.connector?.name || x.institution || 'Banco' };
+        return { at: it.lastUpdatedAt || null, items: acc.map((a) => mapAccount(a, it, ref)) };
+      });
+      const at = r.ok.map((x) => x.at).filter(Boolean).sort().pop() || null;
+      return { items: r.ok.flatMap((x) => x.items), last_synced_at: at, avisos: r.avisos, next_cursor: null };
     }
     case 'open_finance_list_transactions': {
-      const acc = await accountsOf(cfg, store, itemId);
       const from = input.start_date, to = input.end_date;
-      const all = [];
-      for (const a of acc) {
-        const tx = await cursorAll(cfg, store, 'v2/transactions', { accountId: a.id, dateFrom: from, dateTo: to });
-        for (const t of tx) all.push(mapTx(t, a));
-      }
-      return { items: all.filter((t) => (!from || t.date >= from) && (!to || t.date <= to)), next_cursor: null };
+      const r = await emCada(cfg, store, async (x) => {
+        const acc = await accountsOf(cfg, store, x.itemId);
+        const out = [];
+        for (const a of acc) {
+          const tx = await cursorAll(cfg, store, 'v2/transactions', { accountId: a.id, dateFrom: from, dateTo: to });
+          for (const t of tx) out.push(mapTx(t, a, x));
+        }
+        return { out, cartao: acc.some((a) => a.type === 'CREDIT') ? x.itemId : null };
+      });
+      const comCartao = new Set(r.ok.map((x) => x.cartao).filter(Boolean));
+      const all = marcaInternas(r.ok.flatMap((x) => x.out), comCartao).filter((t) => (!from || t.date >= from) && (!to || t.date <= to));
+      return { items: all, avisos: r.avisos, next_cursor: null };
     }
     case 'open_finance_list_bills': {
-      const acc = await accountsOf(cfg, store, itemId);
-      const out = [];
-      for (const a of acc.filter((x) => x.type === 'CREDIT')) {
-        const bills = await allPages(cfg, store, 'bills', { accountId: a.id });
-        for (const b of bills) out.push({
-          bill_id: b.id,
-          account_id: a.id,
-          due_date: spDate(b.dueDate),
-          closing_date: b.billClosingDate ? spDate(b.billClosingDate) : null,
-          total_amount: Number(b.totalAmount) || 0,
-          minimum_amount: Number(b.minimumPaymentAmount) || 0,
-          payments: (b.payments || []).map((p) => ({ amount: Number(p.amount) || 0, date: p.paymentDate ? spDate(p.paymentDate) : null })),
-        });
-      }
-      return { items: out, next_cursor: null };
+      const r = await emCada(cfg, store, async (x) => {
+        const acc = await accountsOf(cfg, store, x.itemId);
+        const out = [];
+        for (const a of acc.filter((y) => y.type === 'CREDIT')) {
+          const bills = await allPages(cfg, store, 'bills', { accountId: a.id });
+          for (const b of bills) out.push({
+            bill_id: b.id,
+            account_id: a.id,
+            card_name: a.marketingName || a.name || null,
+            connection_id: x.itemId,
+            institution: x.institution || null,
+            due_date: spDate(b.dueDate),
+            closing_date: b.billClosingDate ? spDate(b.billClosingDate) : null,
+            total_amount: Number(b.totalAmount) || 0,
+            minimum_amount: Number(b.minimumPaymentAmount) || 0,
+            payments: (b.payments || []).map((p) => ({ amount: Number(p.amount) || 0, date: p.paymentDate ? spDate(p.paymentDate) : null })),
+          });
+        }
+        return out;
+      });
+      return { items: r.ok.flat(), avisos: r.avisos, next_cursor: null };
     }
     case 'open_finance_list_investments': {
-      const inv = await allPages(cfg, store, 'investments', { itemId });
-      return { items: inv.map((i) => ({ investment_id: i.id, name: i.name, type: i.type, balance: { gross_value: Number(i.balance) || 0 } })), next_cursor: null };
+      const r = await emCada(cfg, store, async (x) => {
+        const inv = await allPages(cfg, store, 'investments', { itemId: x.itemId });
+        return inv.map((i) => ({ investment_id: i.id, name: i.name, type: i.type, connection_id: x.itemId, institution: x.institution || null, balance: { gross_value: Number(i.balance) || 0 } }));
+      });
+      return { items: r.ok.flat(), avisos: r.avisos, next_cursor: null };
     }
     default:
       throw new BankError('unknown_tool', 'Ferramenta desconhecida: ' + tool);

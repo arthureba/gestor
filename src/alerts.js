@@ -57,6 +57,8 @@ export function buildPushes(news, monthTx, st, ym) {
       out.push({ title: 'Caiu ' + brl0(v), body: 'Antes de gastar, abre o app e toca em Dividir.', tag: t.transaction_id });
       continue;
     }
+    // dinheiro entre as contas da própria pessoa não vira aviso
+    if (t.type !== 'OUTFLOW') continue;
     if (k === 'cuid') {
       const cap = +caps.cuid || 1000;
       out.push({ title: 'Um gasto que você está cuidando', body: `${brl0(v)}. No mês: ${brl0(sp.cuid)} de ${brl0(cap)}.`, tag: t.transaction_id, private: true });
@@ -72,7 +74,7 @@ export function buildPushes(news, monthTx, st, ym) {
       out.push({ title: 'Guardou ' + brl0(v), body: 'Foi pra caixinha. É assim que se constrói.', tag: t.transaction_id });
       continue;
     }
-    if (/FATURA/.test(d) && t.account_type !== 'CREDIT' && v >= 80) {
+    if ((t.internal === 'fatura' || /FATURA/.test(d)) && t.account_type !== 'CREDIT' && v >= 80) {
       out.push({ title: 'Fatura paga', body: `${brl0(v)} pra fatura. Isso tira juros do caminho.`, tag: t.transaction_id });
       continue;
     }

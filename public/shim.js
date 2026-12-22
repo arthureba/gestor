@@ -316,7 +316,7 @@
       const blocks = r.content || [];
       const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       const uses = blocks.filter((b) => b.type === 'tool_use');
-      if (!uses.length || r.stop_reason !== 'tool_use') { if (o.onText && text) o.onText({ text }); return { text }; }
+      if (!uses.length || r.stop_reason !== 'tool_use') { if (o.onText && text) o.onText({ text }); return { text, cara: r.cara || '' }; }
       msgs.push({ role: 'assistant', content: blocks });
       const results = [];
       for (const u of uses) {
