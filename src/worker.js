@@ -248,6 +248,17 @@ export class UserDO extends DurableObject {
     return { imported: n, rev: this.bump() };
   }
 
+  /* reiniciar do zero (só a dona, pra testar até o lançamento): apaga dados, fotos e o que o servidor
+     já viu; mantém a conta, a chave, as notificações do aparelho, o cofre e os limites de uso do dia */
+  resetAll(bank) {
+    this.sql.exec('DELETE FROM docs');
+    this.sql.exec('DELETE FROM blobs');
+    this.sql.exec('DELETE FROM seen');
+    const fica = (k) => k === 'rev' || k === 'push' || k === 'vault' || k.startsWith('ai:') || (!bank && (k === 'bank' || k === 'pk' || k.startsWith('refreshAt')));
+    for (const r of this.sql.exec('SELECT k FROM meta').toArray()) if (!fica(r.k)) this.delMeta(r.k);
+    return { ok: true, rev: this.bump(), bank: !bank && !!this.bankCfg() };
+  }
+
   /* banco (Pluggy) */
   bankCfg() {
     const raw = this.meta('bank');
@@ -468,6 +479,12 @@ async function api(req, env, url) {
   const U = userStub(env, u.id);
   switch (p[0]) {
     case 'me': return json({ role: u.role }, 200, { 'set-cookie': cookie(u.tok) });
+    case 'reset': {
+      if (m !== 'POST') break;
+      if (u.role !== 'owner') return fail('forbidden', 'Só quem criou o app pode reiniciar.', 403);
+      const b = await readBody(req);
+      return json(await U.resetAll(b && b.bank !== false));
+    }
     case 'invite': if (m === 'POST') { const code = await R.createInvite(u.id); return code ? json({ code }) : fail('forbidden', 'Só quem criou o app pode convidar.', 403); } break;
     case 'data': if (m === 'GET') return json(await U.getAll(url.searchParams.get('rev'))); break;
     case 'state': {

@@ -717,3 +717,6 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 .vpill:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* vários bancos: dinheiro que só mudou de conta fica em cor neutra */
 .vneutral{color:var(--v-dim)}
+/* versão no fim do menu */
+.vver{margin:6px 0 0;text-align:center;font-size:12px;color:#7f798c;font-variant-numeric:tabular-nums}
+.vver:empty{display:none}

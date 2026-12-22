@@ -460,6 +460,14 @@ PG.banco=function(id){const y=(S.bank.bancos||[]).find(x=>x.id===id);if(!y){PG.b
  ${head('Últimas movimentações')}${panel(tx.map(txRow).join('')||'<p class="vempty">Sem movimentações ainda.</p>')}
  <button type="button" class="del red" data-vbtirar="${esc(id)}">${n>1?'Tirar este banco do app':'Desconectar o banco'}</button>`,{reopen:()=>PG.banco(id),right:eyeBtn()})};
 if(typeof webBankSheet==='function')webBankSheet=function(){PG.bancos()};
+/* reiniciar o app do zero: só a dona, pra testar o primeiro acesso até o lançamento */
+PG.reiniciar=function(){if(!GW||!(GW.role&&GW.role()==='owner'))return;
+ V_page('reiniciar','Reiniciar o app',`<div class="vnotice"><p style="margin:0">Só você vê esta opção. Serve pra testar o app do zero até o lançamento.</p></div>
+ <p class="vsmall" style="margin:16px 2px 0;font-size:15px;line-height:1.45">Apaga tudo desta conta e abre o primeiro acesso de novo: dívidas, sonhos, agenda, conversa, avisos, conquistas, fotos e respostas.</p>
+ <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('bank','var(--v-mint)')}<span class="info"><strong>Desconectar o banco também</strong><small>Desligado, o banco continua conectado</small></span><input type="checkbox" class="sw" id="vrBank" checked></label></div>
+ ${panel(row('id="wdExp"','download','Baixar uma cópia antes','O que tem hoje, num arquivo'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"')}
+ <p class="vfine" style="margin:14px 2px 0">A chave de acesso e as notificações continuam. Não dá pra desfazer.</p>
+ <div class="vbottom"><button type="button" class="del red" data-vreset style="margin:0">Reiniciar do zero</button></div>`,{reopen:PG.reiniciar})};
 PG.bancoNovo=function(){if(isFree()&&(S.bank.bancos||[]).length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
  V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 0">Use o mesmo acesso da Pluggy que você já conectou. Cada banco precisa da sua própria autorização.</p>
  <ol class="wsteps" style="margin:18px 0 0;padding-left:20px;line-height:1.5"><li>Em <b>meu.pluggy.ai</b>, conecte o outro banco.</li><li>Em <b>Acesso à API</b>, inclua essa conexão nas que você compartilha.</li><li>Copie o <b>Item ID</b> dela e cole aqui.</li></ol>
@@ -539,7 +547,8 @@ menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{t
  ${head('Minha conta')}${panel(row(GW?'id="mwBank"':'id="mBanco"','bank',multiBank()?'Bancos conectados':'Banco conectado',S.bank.status==='ok'?esc(S.bank.inst||'Banco'):'Nenhum banco ainda','','var(--v-mint)')+row('id="mPriv"','shield','Dados e privacidade')+row('data-vhide',HIDE?'eye':'eyeOff',HIDE?'Mostrar valores':'Ocultar valores')+row('id="mDados"','key','Primeiro acesso','Refazer as perguntas'))}
  ${web?head('Mais')+web:''}
  <div class="vpanel" style="margin-top:12px"><label class="vrow" style="cursor:pointer">${icon('gift','#ffc29a')}<span class="info"><strong>Ver como a versão grátis</strong><small>Do jeito que um usuário novo vê</small></span><input type="checkbox" class="sw" id="demoFree"${isFree()?' checked':''}></label></div>
- <div class="vsig"><img src="/marca/marca.webp" alt="Desatou"></div>`,{reopen:menuSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
+ ${GW&&GW.role&&GW.role()==='owner'?panel(row('data-vpage="reiniciar"','repeat','Reiniciar o app','Só você vê · começa do zero','','var(--v-coral)'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"'):''}
+ <div class="vsig"><img src="/marca/marca.webp" alt="Desatou"></div><p class="vver">${typeof APP_VER!=='undefined'?'Versão de '+esc(APP_VER):''}</p>`,{reopen:menuSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
 menuSheet=nav(menuSheet,'Meu perfil',()=>'perfil-menu');
 alertsSheet=nav(alertsSheet,'Avisos',()=>'avisos');
 
@@ -554,6 +563,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vpage]')){e.preventDefault();e.stopImmediatePropagation();const k=t.dataset.vpage;if(k==='banco'){GW?PG.bancos():PG.saldo();return}(PG[k]||(()=>{}))();return}
  if(t.matches('[data-vtx]')){e.preventDefault();e.stopImmediatePropagation();PG.movimento(t.dataset.vtx);return}
  if(t.matches('[data-vbanco]')){e.preventDefault();e.stopImmediatePropagation();PG.banco(t.dataset.vbanco);return}
+ if(t.matches('[data-vreset]')){e.preventDefault();e.stopImmediatePropagation();if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra apagar tudo';hap('leve');return}
+  t.disabled=true;t.textContent='Apagando…';const bank=!!(document.getElementById('vrBank')||{}).checked;
+  (async()=>{try{await GW.api('reset',{body:{bank}});try{for(const k of Object.keys(localStorage))if(k!=='gestor-token')localStorage.removeItem(k)}catch{}
+    hap('ok');history.replaceState(null,'',location.pathname+'#inicio');location.reload()}
+   catch(x){t.disabled=false;delete t.dataset.sure;t.textContent='Reiniciar do zero';toast(x.message||'Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vbnovo]')){e.preventDefault();e.stopImmediatePropagation();hap('leve');PG.bancoNovo();return}
  if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const inp=document.getElementById('vbItem'),err=document.getElementById('vbErr'),v=String(inp&&inp.value||'').trim();
   if(!v){if(err)err.textContent='Cole o Item ID do outro banco.';inp&&inp.focus();return}

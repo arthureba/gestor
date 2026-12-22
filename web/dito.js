@@ -74,7 +74,7 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
  if(!calmo){const P=window.VIO.POP,E=window.VIO.E_OUT;
   el.querySelector('.vdf-bg').animate([{opacity:0},{opacity:1}],{duration:260,easing:E});
   el.querySelector('.vdf-img').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:900,easing:P,delay:140,fill:'backwards'});
-  el.querySelector('.vdf-glow').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)'},{opacity:.85,transform:'none'}],{duration:1100,easing:E,delay:140,fill:'backwards'});
+  el.querySelector('.vdf-glow').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)',offset:.35},{opacity:0,transform:'scale(1.2)'}],{duration:1300,easing:E,delay:140,fill:'both'});
   el.querySelectorAll('.vdf-ring').forEach((r,i)=>r.animate([{opacity:.75,transform:'scale(.55)'},{opacity:0,transform:'scale(1.35)'}],{duration:1000,easing:E,delay:300+i*180,fill:'both'}));
   [...el.querySelectorAll('.vdf-k,h2,#vDitoFp,.vbtn')].forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:460,easing:E,delay:560+i*70,fill:'backwards'}))}
  else el.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});

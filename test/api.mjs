@@ -175,5 +175,16 @@ x = await fetch(B + '/api/a/' + copia.assets[0].id, { headers: { cookie: 'gt=' +
 r = await call('/api/data', { tok: Bt }); ok(r.j.cols.debts.length === 1, 'cópia chegou no espaço da amiga');
 r = await call('/api/data', { tok: A }); ok(r.j.cols.debts.length === 1, 'espaço da dona igual');
 
+console.log('— reiniciar do zero (só a dona)');
+r = await call('/api/reset', { tok: Bt, body: { bank: true } }); ok(r.s === 403, 'amiga não reinicia');
+r = await call('/api/data', { tok: Bt }); ok(r.j.cols.debts.length === 1, 'e os dados da amiga continuam');
+r = await call('/api/reset', { tok: A, body: { bank: false } }); ok(r.s === 200 && r.j.ok && r.j.bank === true, 'reinicia mantendo o banco: ' + JSON.stringify(r.j));
+r = await call('/api/data', { tok: A }); ok(r.j.state === null && !Object.keys(r.j.cols || {}).length, 'tudo apagado');
+r = await call('/api/bank/config', { tok: A }); ok(r.j.connected === true, 'banco continua conectado');
+x = await fetch(B + '/api/a/' + copia.assets[0].id, { headers: { cookie: 'gt=' + encodeURIComponent(A) } }); ok(x.status === 404, 'fotos apagadas');
+r = await call('/api/reset', { tok: A, body: { bank: true } }); ok(r.j.ok && r.j.bank === false, 'reinicia desconectando o banco');
+r = await call('/api/bank/config', { tok: A }); ok(r.j.connected === false, 'banco desconectado');
+r = await call('/api/me', { tok: A }); ok(r.j.role === 'owner', 'a conta e a chave continuam');
+
 console.log(fails ? `\n${fails} FALHA(S)` : '\ntudo certo');
 process.exit(fails ? 1 : 0);

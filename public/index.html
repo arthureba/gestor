@@ -2233,6 +2233,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
+const APP_VER='21/12 às 23h57';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3369,6 +3370,14 @@ PG.banco=function(id){const y=(S.bank.bancos||[]).find(x=>x.id===id);if(!y){PG.b
  ${head('Últimas movimentações')}${panel(tx.map(txRow).join('')||'<p class="vempty">Sem movimentações ainda.</p>')}
  <button type="button" class="del red" data-vbtirar="${esc(id)}">${n>1?'Tirar este banco do app':'Desconectar o banco'}</button>`,{reopen:()=>PG.banco(id),right:eyeBtn()})};
 if(typeof webBankSheet==='function')webBankSheet=function(){PG.bancos()};
+/* reiniciar o app do zero: só a dona, pra testar o primeiro acesso até o lançamento */
+PG.reiniciar=function(){if(!GW||!(GW.role&&GW.role()==='owner'))return;
+ V_page('reiniciar','Reiniciar o app',`<div class="vnotice"><p style="margin:0">Só você vê esta opção. Serve pra testar o app do zero até o lançamento.</p></div>
+ <p class="vsmall" style="margin:16px 2px 0;font-size:15px;line-height:1.45">Apaga tudo desta conta e abre o primeiro acesso de novo: dívidas, sonhos, agenda, conversa, avisos, conquistas, fotos e respostas.</p>
+ <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('bank','var(--v-mint)')}<span class="info"><strong>Desconectar o banco também</strong><small>Desligado, o banco continua conectado</small></span><input type="checkbox" class="sw" id="vrBank" checked></label></div>
+ ${panel(row('id="wdExp"','download','Baixar uma cópia antes','O que tem hoje, num arquivo'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"')}
+ <p class="vfine" style="margin:14px 2px 0">A chave de acesso e as notificações continuam. Não dá pra desfazer.</p>
+ <div class="vbottom"><button type="button" class="del red" data-vreset style="margin:0">Reiniciar do zero</button></div>`,{reopen:PG.reiniciar})};
 PG.bancoNovo=function(){if(isFree()&&(S.bank.bancos||[]).length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
  V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 0">Use o mesmo acesso da Pluggy que você já conectou. Cada banco precisa da sua própria autorização.</p>
  <ol class="wsteps" style="margin:18px 0 0;padding-left:20px;line-height:1.5"><li>Em <b>meu.pluggy.ai</b>, conecte o outro banco.</li><li>Em <b>Acesso à API</b>, inclua essa conexão nas que você compartilha.</li><li>Copie o <b>Item ID</b> dela e cole aqui.</li></ol>
@@ -3448,7 +3457,8 @@ menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{t
  ${head('Minha conta')}${panel(row(GW?'id="mwBank"':'id="mBanco"','bank',multiBank()?'Bancos conectados':'Banco conectado',S.bank.status==='ok'?esc(S.bank.inst||'Banco'):'Nenhum banco ainda','','var(--v-mint)')+row('id="mPriv"','shield','Dados e privacidade')+row('data-vhide',HIDE?'eye':'eyeOff',HIDE?'Mostrar valores':'Ocultar valores')+row('id="mDados"','key','Primeiro acesso','Refazer as perguntas'))}
  ${web?head('Mais')+web:''}
  <div class="vpanel" style="margin-top:12px"><label class="vrow" style="cursor:pointer">${icon('gift','#ffc29a')}<span class="info"><strong>Ver como a versão grátis</strong><small>Do jeito que um usuário novo vê</small></span><input type="checkbox" class="sw" id="demoFree"${isFree()?' checked':''}></label></div>
- <div class="vsig"><img src="/marca/marca.webp" alt="Desatou"></div>`,{reopen:menuSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
+ ${GW&&GW.role&&GW.role()==='owner'?panel(row('data-vpage="reiniciar"','repeat','Reiniciar o app','Só você vê · começa do zero','','var(--v-coral)'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"'):''}
+ <div class="vsig"><img src="/marca/marca.webp" alt="Desatou"></div><p class="vver">${typeof APP_VER!=='undefined'?'Versão de '+esc(APP_VER):''}</p>`,{reopen:menuSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
 menuSheet=nav(menuSheet,'Meu perfil',()=>'perfil-menu');
 alertsSheet=nav(alertsSheet,'Avisos',()=>'avisos');
 
@@ -3463,6 +3473,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vpage]')){e.preventDefault();e.stopImmediatePropagation();const k=t.dataset.vpage;if(k==='banco'){GW?PG.bancos():PG.saldo();return}(PG[k]||(()=>{}))();return}
  if(t.matches('[data-vtx]')){e.preventDefault();e.stopImmediatePropagation();PG.movimento(t.dataset.vtx);return}
  if(t.matches('[data-vbanco]')){e.preventDefault();e.stopImmediatePropagation();PG.banco(t.dataset.vbanco);return}
+ if(t.matches('[data-vreset]')){e.preventDefault();e.stopImmediatePropagation();if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra apagar tudo';hap('leve');return}
+  t.disabled=true;t.textContent='Apagando…';const bank=!!(document.getElementById('vrBank')||{}).checked;
+  (async()=>{try{await GW.api('reset',{body:{bank}});try{for(const k of Object.keys(localStorage))if(k!=='gestor-token')localStorage.removeItem(k)}catch{}
+    hap('ok');history.replaceState(null,'',location.pathname+'#inicio');location.reload()}
+   catch(x){t.disabled=false;delete t.dataset.sure;t.textContent='Reiniciar do zero';toast(x.message||'Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vbnovo]')){e.preventDefault();e.stopImmediatePropagation();hap('leve');PG.bancoNovo();return}
  if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const inp=document.getElementById('vbItem'),err=document.getElementById('vbErr'),v=String(inp&&inp.value||'').trim();
   if(!v){if(err)err.textContent='Cole o Item ID do outro banco.';inp&&inp.focus();return}
@@ -4022,7 +4037,7 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
  if(!calmo){const P=window.VIO.POP,E=window.VIO.E_OUT;
   el.querySelector('.vdf-bg').animate([{opacity:0},{opacity:1}],{duration:260,easing:E});
   el.querySelector('.vdf-img').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:900,easing:P,delay:140,fill:'backwards'});
-  el.querySelector('.vdf-glow').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)'},{opacity:.85,transform:'none'}],{duration:1100,easing:E,delay:140,fill:'backwards'});
+  el.querySelector('.vdf-glow').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)',offset:.35},{opacity:0,transform:'scale(1.2)'}],{duration:1300,easing:E,delay:140,fill:'both'});
   el.querySelectorAll('.vdf-ring').forEach((r,i)=>r.animate([{opacity:.75,transform:'scale(.55)'},{opacity:0,transform:'scale(1.35)'}],{duration:1000,easing:E,delay:300+i*180,fill:'both'}));
   [...el.querySelectorAll('.vdf-k,h2,#vDitoFp,.vbtn')].forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:460,easing:E,delay:560+i*70,fill:'backwards'}))}
  else el.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});
@@ -4761,6 +4776,9 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 .vpill:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* vários bancos: dinheiro que só mudou de conta fica em cor neutra */
 .vneutral{color:var(--v-dim)}
+/* versão no fim do menu */
+.vver{margin:6px 0 0;text-align:center;font-size:12px;color:#7f798c;font-variant-numeric:tabular-nums}
+.vver:empty{display:none}
 
 /* ================= Violeta · Conquistas, detalhe e comemoração ================= */
 [data-m=platina]{--hue:#cebbff;--edgeC:#8f5dff}
@@ -4987,24 +5005,24 @@ html.cqvon,html.cqvon body{overflow:hidden}
 .cqv:focus{outline:none}
 
 /* ================= Dito, o gestor ================= */
-.vdav{width:34px;height:34px;flex:none;border-radius:50%;object-fit:contain;object-position:50% 40%;background:radial-gradient(120% 110% at 50% 12%,#3f2c63 0,#211b2e 58%,#17151d 100%);box-shadow:inset 0 0 0 1px #ffffff14;-webkit-user-select:none;user-select:none}
+.vdav{width:38px;height:38px;flex:none;object-fit:contain;-webkit-user-select:none;user-select:none}
 /* conversa: a cara do Dito substitui a bolinha antiga */
 body.vio .ma::before{display:none!important}
-.vorbb.vdtop{padding:0;overflow:hidden;background:none}
-.vdtop-f{width:44px;height:44px}
+.vorbb.vdtop{padding:0;background:none!important;box-shadow:none!important}
+.vdtop-f{width:46px;height:46px}
 body.vio .vma{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:94%}
 body.vio .vma .ma{max-width:none;align-self:auto;min-width:0}
-body.vio .vma .vdav{margin-bottom:1px}
+body.vio .vma .vdav{width:40px;height:40px;margin-bottom:-2px}
 body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 @keyframes vdpensa{0%,100%{transform:none}50%{transform:translateY(-2px) rotate(-3deg)}}
 .vdhead{display:inline-flex;align-items:center;gap:9px;min-width:0}
-.vdhead .vdav{width:32px;height:32px}
+.vdhead .vdav{width:34px;height:34px}
 .vdhero{display:block;width:136px;height:136px;margin:0 auto 6px;object-fit:contain;filter:drop-shadow(0 20px 34px #7b4fd955)}
 /* recado do dia no Início */
 #vDito:empty{display:none}
 .vdito{position:relative;display:flex;gap:13px;align-items:flex-start;margin-top:12px;padding:14px 46px 15px 13px;border-radius:24px;background:linear-gradient(120deg,#251e36 0,#18161e 78%);box-shadow:inset 0 0 0 1px #ffffff0e}
-.vdito-fw{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;background:radial-gradient(120% 110% at 50% 12%,#4a3373 0,#251d35 60%,#1a1722 100%);box-shadow:inset 0 0 0 1px #ffffff14}
-.vdito-f{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 30%;transform:scale(1.12) translateY(3px)}
+.vdito-fw{flex:none;width:64px;height:64px;margin:-4px 0 -4px -2px}
+.vdito-f{display:block;width:100%;height:100%;object-fit:contain}
 .vdito-b{min-width:0;flex:1;padding-top:1px}
 .vdito-b small{display:block;font-size:12px;font-weight:620;letter-spacing:.06em;text-transform:uppercase;color:var(--v-act)}
 .vdito-b p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--v-tx);text-wrap:pretty}
@@ -5012,14 +5030,14 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 .vdito-x{position:absolute;top:7px;right:7px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--v-dim);background:none}
 .vdito-x svg{width:16px;height:16px}
 /* avisos */
-.vnotice .vdn-f{width:38px;height:38px}
+.vnotice .vdn-f{width:42px;height:42px;margin:-4px 0}
 /* primeiro acesso e tom de voz */
-.vguide .vdg{width:30px;height:30px}
+.vguide .vdg{width:34px;height:34px;margin:-4px 0}
 .opts.tone .opt.vdto,.vopt.vdto{flex-direction:row!important;align-items:center!important;gap:13px!important}
-.vdtw{flex:none;width:50px;height:50px;border-radius:50%;overflow:hidden;background:radial-gradient(120% 110% at 50% 12%,#3f2c63 0,#211b2e 58%,#17151d 100%);box-shadow:inset 0 0 0 1px #ffffff14}
-.vdtw img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 30%;transform:scale(1.1) translateY(2px)}
+.vdtw{flex:none;width:56px;height:56px;margin:-4px 0}
+.vdtw img{display:block;width:100%;height:100%;object-fit:contain}
 .vdtc{display:flex;flex-direction:column;flex:1;min-width:0;gap:4px}
-.ldorb.dito i{display:none}
+.ldorb.dito i,.ldorb.dito::before,.ldorb.dito::after{display:none}
 .ldorb.dito img{position:absolute;inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px);object-fit:contain;filter:drop-shadow(0 18px 30px #7b4fd966);animation:vdbob 2.6s ease-in-out infinite}
 @keyframes vdbob{0%,100%{transform:none}50%{transform:translateY(-4px) rotate(-2deg)}}
 /* "Dito e feito!" */
@@ -5028,7 +5046,7 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 .vdf-in{position:relative;width:100%;max-width:360px;text-align:center}
 .vdf-face{position:relative;width:min(60vw,250px,34dvh);aspect-ratio:1;margin:0 auto 8px}
 .vdf-img{position:relative;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 26px 40px #8a5cf666)}
-.vdf-glow{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#b48cf6b0,#b48cf600 72%);filter:blur(16px)}
+.vdf-glow{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#b48cf6b0,#b48cf600 72%);filter:blur(16px);opacity:0}
 .vdf-ring{position:absolute;inset:4%;border-radius:50%;border:2px solid #d9c6ff8c;opacity:0}
 .vdf-k{margin:0;font-size:13px;font-weight:620;letter-spacing:.08em;text-transform:uppercase;color:var(--v-act)}
 .vdf h2{margin:6px 0 0;font-size:clamp(34px,10vw,42px);line-height:1.04;letter-spacing:-.04em;font-weight:650;color:#fff}

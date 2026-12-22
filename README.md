@@ -106,3 +106,7 @@ Teste: `python3 test/ui_dito.py`.
 ## Primeiro acesso: dívidas e dinheiro pra cair por áudio
 
 No passo das dívidas, a pessoa grava um áudio (até 2 minutos) ou escreve, fora de ordem. O áudio vira texto no Workers AI (Whisper) e aparece na caixa pra conferir; "Organizar tudo" manda o texto pra `/api/ai/dividas` (Llama no Workers AI, com resposta em JSON fixo), que devolve duas listas: `dividas` e `receber` (nome, valor, dia, todo mês). As dívidas viram monstros. O dinheiro pra cair vira compromisso a receber na agenda, no próximo dia citado (todo mês, se for o caso); sem dia, fica no último dia do mês. O servidor não guarda o áudio nem o texto.
+
+## Reiniciar o app (só a dona, até o lançamento)
+
+No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que o servidor já viu) e abre o primeiro acesso de novo, com a mesma chave. Dá pra escolher manter o banco conectado. Ficam a conta, a chave, as notificações do aparelho, o cofre e os limites de uso do dia. Rota: `POST /api/reset {bank}` (só a dona; os outros recebem 403). O fim do menu também mostra a versão (data e hora do build). Teste: `python3 test/ui_reiniciar.py`.

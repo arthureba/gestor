@@ -1,0 +1,55 @@
+# Reiniciar o app do zero: só a dona vê no menu; apaga tudo, mantém a chave e abre o primeiro acesso.
+from playwright.sync_api import sync_playwright
+B = 'http://127.0.0.1:8787'
+UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+errs, fails = [], []
+FECHA = open(__file__.replace('ui_reiniciar.py', 'ui.py')).read().split('FECHA = """')[1].split('"""')[0]
+def ok(c, msg):
+    print(('  ok  ' if c else '  FAIL') + ' ' + msg)
+    if not c: fails.append(msg)
+def novo(br, convite=''):
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo')
+    ctx.add_init_script(FECHA)
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
+    page.goto(B + '/?convite=' + (convite or 'k7q2mz')); page.wait_for_timeout(1500)
+    page.click('#gwGo'); page.wait_for_timeout(300); page.click('#gwNewB'); page.wait_for_timeout(3500)
+    page.evaluate("localStorage.setItem('fin-ob-later', String(Date.now()))"); page.reload(); page.wait_for_timeout(4000)
+    return ctx, page
+with sync_playwright() as p:
+    br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    ctx, page = novo(br)
+    page.click('[data-vact=banco]'); page.wait_for_timeout(900)
+    page.fill('#wbId', 'client-abc-123'); page.fill('#wbSec', 'segredo-bom-123'); page.fill('#wbItem', 'item-123')
+    page.click('#wbForm .cap.yel'); page.wait_for_timeout(4000)
+    tok = page.evaluate("localStorage.getItem('gestor-token')")
+    page.evaluate("""(tok)=>fetch('/api/doc/debts/divteste01',{method:'PUT',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify({data:{name:'Cartão',total:900,paid:0,status:'aberta'}})})""", tok)
+    page.evaluate("GW.refresh()"); page.wait_for_timeout(2000)
+    ok(page.evaluate("GWdev.S.debts.length") == 1, 'conta com uma dívida antes')
+    page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(800)
+    page.evaluate("document.querySelector('#sheet').scrollTop=9999"); page.wait_for_timeout(400)
+    page.screenshot(path='/tmp/ui/rz-01-menu.png')
+    t = page.evaluate("document.querySelector('#sheetBody').innerText")
+    ok('Reiniciar o app' in t, 'dona vê "Reiniciar o app" no fim do menu')
+    ok('Versão de ' in t, 'versão aparece no fim do menu')
+    page.click('#sheetBody [data-vpage="reiniciar"]'); page.wait_for_timeout(900); page.screenshot(path='/tmp/ui/rz-02-reiniciar.png')
+    ok(page.evaluate("(document.querySelector('#sheetBody .vnav strong')||{}).textContent") == 'Reiniciar o app', 'página de reiniciar')
+    page.click('#sheetBody label.vrow'); page.wait_for_timeout(200)
+    ok(page.evaluate("document.getElementById('vrBank').checked") is False, 'escolheu manter o banco')
+    page.click('#sheetBody [data-vreset]'); page.wait_for_timeout(300)
+    ok('Toque de novo' in page.inner_text('#sheetBody [data-vreset]'), 'pede confirmação')
+    page.click('#sheetBody [data-vreset]'); page.wait_for_timeout(6000); page.screenshot(path='/tmp/ui/rz-03-depois.png')
+    ok(page.evaluate("localStorage.getItem('gestor-token')") == tok, 'mesma chave depois de reiniciar')
+    ok(page.evaluate("getComputedStyle(document.getElementById('ob')).display!=='none'&&document.body.classList.contains('onb')"), 'primeiro acesso abriu sozinho')
+    ok(page.evaluate("GWdev.S.debts.length") == 0 and page.evaluate("!GWdev.S.settings||!GWdev.S.settings.perfil"), 'dados apagados no app')
+    st = page.evaluate("""(tok)=>fetch('/api/bank/config',{headers:{authorization:'Bearer '+tok}}).then(r=>r.json())""", tok)
+    ok(st.get('connected') is True, 'banco continua conectado, como escolhido')
+    code = page.evaluate("""(tok)=>fetch('/api/invite',{method:'POST',headers:{authorization:'Bearer '+tok}}).then(r=>r.json()).then(j=>j.code)""", tok)
+    ctx2, p2 = novo(br, code)
+    p2.click('[data-vprofile] >> visible=true'); p2.wait_for_timeout(800)
+    t2 = p2.evaluate("document.querySelector('#sheetBody').innerText")
+    ok('Reiniciar o app' not in t2, 'amiga não vê "Reiniciar o app"')
+    br.close()
+print('\n'.join(errs) or 'sem erros no console')
+print('tudo certo' if not fails and not errs else f'{len(fails)} falhas')
