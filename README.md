@@ -53,6 +53,18 @@ Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra
 
 Testes: `node test/api_cofre.mjs` (servidor), `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira) e `python3 test/ui_cofre_todos.py` (amiga sem passkey, convite, código em arquivo, celular novo, Face ID que falha), depois de `./test/run.sh`.
 
+## Face ID pra abrir
+
+Meu perfil › Face ID pra abrir. Ligado, o app pede o Face ID quando abre e quando a pessoa volta depois de 2 minutos fora. Quando ela sai, a tela fica coberta, pra lista de apps abertos não mostrar saldo. Vale só no aparelho onde foi ligado (`desatou-trava` no localStorage, preso à conta) e sai junto quando a pessoa sai da conta.
+
+- **Safari e ícone da Tela de Início:** uma chave de acesso (passkey) só pra abrir o app, criada no aparelho com verificação do usuário (o Face ID). O app guarda só o id dela; quem confere o rosto é o iPhone.
+- **App do iPhone (Capacitor):** o plugin `Biometria`, que mora no próprio app (`ios/App/App/CapacitorView.swift`, registrado num `CAPBridgeViewController` próprio), usa o LocalAuthentication do iPhone (Face ID, com a senha do aparelho como saída) e devolve só sim ou não. Ele também cobre a tela quando o app sai da frente. Precisa de `NSFaceIDUsageDescription` no `Info.plist`. No app antigo, sem o plugin, a página avisa que falta atualizar; no Safari continua funcionando.
+- **Saída:** "Entrar com a chave de acesso" abre com a chave da conta, se o Face ID falhar.
+
+A trava protege quem está com o celular na mão. Os dados no servidor continuam protegidos pelo cofre.
+
+Teste: `python3 test/ui_trava.py` (passkey de mentira do Chrome, plugin do iPhone simulado e app antigo), depois de `./test/run.sh`.
+
 ## Conversa com o gestor
 A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
 Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, o app responde que o gestor ainda está sendo ligado.

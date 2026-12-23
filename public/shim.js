@@ -124,7 +124,7 @@
   function lostAuth() {
     const k = dkKey();
     token = null; V.dk = null;
-    ls.del(TK); ls.del(CK);
+    ls.del(TK); ls.del(CK); ls.del('desatou-trava');
     let gone = false;
     const go = () => { if (!gone) { gone = true; location.reload(); } };
     idbDel(k).then(go, go); setTimeout(go, 1500);
@@ -377,6 +377,7 @@
       isIOS, isStandalone, isNative, justJoined: () => justJoined,
       logout: () => lostAuth(),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
+      trava: { status: () => trStatus(), disponivel: () => trDisp(), ligar: () => trLigar(), desligar: () => trDesligar(), agora: () => trMostra() },
       exportData, importData,
     },
   };
@@ -407,7 +408,10 @@
 .gw-lk{display:block;width:64px;height:64px;margin:0 auto 22px;color:#9dffb0;filter:drop-shadow(0 0 18px rgba(125,255,106,.35))}
 .gw-code{margin:6px 0 4px;padding:18px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font:600 19px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;text-align:center;word-spacing:.2em;user-select:all;-webkit-user-select:all}
 .gw-sec{background:rgba(255,255,255,.12);color:#fff}
-.gw-ov:focus{outline:none}`;
+.gw-ov:focus{outline:none}
+.gw-tr{z-index:2147483600}
+.gw-capa{display:flex;align-items:center;justify-content:center;background:#09090d;padding:0}
+.gw-capa .gw-lk{margin:0;color:#ceb7ff;filter:none}`;
 
   let ov = null, cssOn = false;
   function ensureCss() { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = CSS + VCSS; document.head.appendChild(st); }
@@ -746,6 +750,120 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
     $('vlOut').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo pra sair'; return; } lostAuth(); };
   }
 
+  /* ---------- trava: Face ID pra abrir o app. Vale só neste aparelho ----------
+     No app do iPhone, quem confere o rosto é o próprio iPhone (plugin Biometria, que só responde sim ou não).
+     No Safari e no ícone da Tela de Início, é uma chave de acesso (passkey) só pra isso, com o Face ID. */
+  const TRK = 'desatou-trava', LONGE = 120000;
+  const TR = { ui: null, capa: null, saiu: 0 };
+  const FACE = '<svg class="gw-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.2H6.2c-1.9 0-3 1.1-3 3v1.3M16.5 3.2h1.3c1.9 0 3 1.1 3 3v1.3M7.5 20.8H6.2c-1.9 0-3-1.1-3-3v-1.3M16.5 20.8h1.3c1.9 0 3-1.1 3-3v-1.3"/><path d="M9 9v1.6M15 9v1.6M12.2 9v3.9h-1"/><path d="M9.3 16q2.7 1.9 5.4 0"/></svg>';
+  function trCfg() {
+    try { const c = JSON.parse(ls.get(TRK) || 'null'); return c && c.on && token && c.k === token.slice(-10) ? c : null; } catch { return null; }
+  }
+  function bioNat() { const C = window.Capacitor; return isNative() && C && C.Plugins && C.Plugins.Biometria ? C.Plugins.Biometria : null; }
+  function bioNome(t) { return t === 'touchid' ? 'Touch ID' : t === 'senha' ? 'a senha do iPhone' : isIOS() || t === 'faceid' ? 'Face ID' : 'biometria'; }
+  function trStatus() { const c = trCfg(); return { on: !!c, nome: (c && c.nome) || bioNome(), via: (c && c.via) || null, minutos: LONGE / 60000 }; }
+  async function trDisp() {
+    const n = bioNat();
+    if (n) { try { const d = await n.disponivel(); return { ok: !!(d && d.ok), via: 'nativo', nome: bioNome(d && d.tipo) }; } catch { return { ok: false, via: 'nativo', nome: bioNome() }; } }
+    if (isNative()) return { ok: false, via: 'nativo', nome: bioNome(), atualizar: true };
+    if (!pkOk()) return { ok: false, via: 'pk', nome: bioNome() };
+    let plat = true;
+    try { if (PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) plat = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { /* segue */ }
+    return { ok: !!plat, via: 'pk', nome: bioNome() };
+  }
+  function trCapaNativa(on) { const n = bioNat(); if (n && n.privacidade) n.privacidade({ ligada: !!on }).catch(() => {}); }
+  async function trLigar() {
+    if (!token) throw new ApiError('auth', 'Entre na sua conta primeiro.', 0);
+    const base = { on: 1, k: token.slice(-10), at: Date.now() }, n = bioNat();
+    if (n) {
+      const d = await trDisp();
+      if (!d.ok) throw new ApiError('bio_off', 'Ligue o Face ID ou a senha do iPhone nos Ajustes primeiro.', 0);
+      base.nome = d.nome;
+      const r = await n.verificar({ motivo: 'Ligar o ' + d.nome + ' pra abrir a Desatou' });
+      if (!r || !r.ok) throw new ApiError(r && r.motivo === 'cancelado' ? 'cancelado' : 'bio_fail', r && r.motivo === 'cancelado' ? 'Cancelado. Quando quiser, é só tentar de novo.' : 'Não deu pra confirmar agora. Tenta de novo.', 0);
+      ls.set(TRK, JSON.stringify({ ...base, via: 'nativo' }));
+    } else {
+      if (isNative()) throw new ApiError('bio_off', 'Falta atualizar o app do iPhone pra usar o Face ID aqui.', 0);
+      if (!pkOk()) throw new ApiError('bio_off', 'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.', 0);
+      base.nome = bioNome();
+      // sem nada esperando antes: o Safari só mostra o Face ID se o pedido sair na hora do toque
+      let cred;
+      try {
+        cred = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Desatou' }, user: { id: rnd(16), name: 'Abrir a Desatou', displayName: 'Abrir a Desatou' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' }, timeout: 120000, attestation: 'none' } });
+      } catch (e) { throw new ApiError(e && e.name === 'NotAllowedError' ? 'cancelado' : 'bio_fail', e && e.name === 'NotAllowedError' ? 'Cancelado. Quando quiser, é só tentar de novo.' : 'Não deu pra ligar agora. Tenta de novo.', 0); }
+      if (!cred || !cred.rawId) throw new ApiError('bio_fail', 'Não deu pra ligar agora. Tenta de novo.', 0);
+      ls.set(TRK, JSON.stringify({ ...base, via: 'pk', cred: b64u(cred.rawId) }));
+    }
+    trCapaNativa(true);
+    return trStatus();
+  }
+  function trDesligar() { ls.del(TRK); trCapaNativa(false); trCapa(false); return trStatus(); }
+  async function trAbrir() {
+    const c = trCfg();
+    if (!c) return true;
+    if (c.via === 'nativo') {
+      const n = bioNat();
+      if (!n) throw new ApiError('bio_off', 'O Face ID não respondeu. Entre com a chave de acesso.', 0);
+      const r = await n.verificar({ motivo: 'Abrir a Desatou' });
+      if (r && r.ok) return true;
+      const m = r && r.motivo;
+      throw new ApiError(m || 'bio_fail', m === 'cancelado' ? '' : m === 'bloqueado' ? 'O Face ID travou depois de várias tentativas. Desbloqueie o iPhone com a senha e tente de novo, ou use a chave de acesso.' : m === 'indisponivel' ? 'O Face ID está desligado neste iPhone. Entre com a chave de acesso.' : 'Não deu pra confirmar. Tenta de novo.', 0);
+    }
+    try {
+      await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64u(c.cred) }], userVerification: 'required', timeout: 120000 } });
+    } catch (e) { throw new ApiError(e && e.name === 'NotAllowedError' ? 'cancelado' : 'bio_fail', e && e.name === 'NotAllowedError' ? '' : 'Não deu pra confirmar. Tenta de novo ou use a chave de acesso.', 0); }
+    return true;
+  }
+  function trCapa(on) {
+    if (!on) { if (TR.capa) { TR.capa.remove(); TR.capa = null; } return; }
+    if (TR.capa || TR.ui || !document.body) return;
+    ensureCss();
+    const v = document.createElement('div');
+    v.className = 'gw-ov gw-tr gw-capa'; v.setAttribute('aria-hidden', 'true'); v.innerHTML = FACE;
+    document.body.appendChild(v); TR.capa = v;
+  }
+  function trMostra() {
+    const c = trCfg();
+    if (!c || TR.ui || !document.body) return;
+    ensureCss(); trCapa(false);
+    const nome = c.nome || 'Face ID', nat = c.via === 'nativo';
+    const el = document.createElement('div');
+    el.className = 'gw-ov gw-tr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Desatou trancada'); el.setAttribute('tabindex', '-1');
+    el.innerHTML = `<div class="gw-box"><div class="gw-top"><img src="/marca/nome.svg" alt="Desatou"></div>
+<div class="gw-hi">${FACE}<h1>Só você abre</h1><p class="gw-sub">Use ${nome === 'a senha do iPhone' ? nome : 'o ' + esc(nome)} pra abrir a Desatou.</p></div>
+<div class="gw-acts"><button class="gw-btn" id="trGo">Abrir com ${esc(nome)}</button>
+<button class="gw-link" id="trKey">Entrar com a chave de acesso</button>
+<form id="trForm" hidden><label for="trTok">Sua chave de acesso<textarea class="gw-in" id="trTok" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave aqui"></textarea></label><button class="gw-btn" id="trTokB">Abrir</button></form>
+<p class="gw-err" id="trErr" role="alert"></p></div></div>`;
+    document.body.appendChild(el); TR.ui = el;
+    const $ = (id) => el.querySelector('#' + id), err = (t) => { $('trErr').textContent = t || ''; };
+    const go = async () => {
+      const b = $('trGo');
+      if (!b || b.disabled) return;
+      b.disabled = true; err('');
+      try { await trAbrir(); trFecha(); } catch (x) { err(x && x.code === 'cancelado' ? '' : (x && x.message) || ''); b.disabled = false; }
+    };
+    $('trGo').onclick = go;
+    $('trKey').onclick = () => { const f = $('trForm'); f.hidden = !f.hidden; if (!f.hidden) $('trTok').focus(); };
+    $('trForm').onsubmit = (e) => { e.preventDefault(); const t = $('trTok').value.trim(); if (t && t === token) { trFecha(); return; } err('Essa não é a chave desta conta.'); };
+    setTimeout(() => { try { el.focus({ preventScroll: true }); } catch { /* ok */ } }, 50);
+    if (nat) setTimeout(go, 350);
+  }
+  function trFecha() {
+    const o = TR.ui;
+    if (!o) return;
+    TR.ui = null; TR.saiu = 0;
+    o.style.transition = 'opacity .25s'; o.style.opacity = '0';
+    setTimeout(() => o.remove(), 260);
+  }
+  // saiu do app: esconde a tela na hora; voltou depois de 2 minutos: pede o Face ID de novo
+  document.addEventListener('visibilitychange', () => {
+    if (!trCfg()) return;
+    if (document.hidden) { if (!TR.saiu) TR.saiu = Date.now(); trCapa(true); return; }
+    if (!TR.ui && TR.saiu && Date.now() - TR.saiu >= LONGE) trMostra(); else trCapa(false);
+    if (!TR.ui) TR.saiu = 0;
+  });
+
   /* quem é esta conta (principal ou não). Se a internet falhar na abertura, tenta de novo sem travar o app */
   function setMe(me) { role = (me && me.role) || role; dona = !!(me && me.dona); }
   let meTry = null;
@@ -820,6 +938,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
       if (c) { ls.set(IK, c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); if (!token) api('convite/visto', { body: { code: ls.get(IK) || c }, noLogout: true }).catch(() => {}); }
     } catch { /* ok */ }
     if (!token) { showAuth(); return; }
+    if (trCfg()) { trMostra(); trCapaNativa(true); }
     await loadCache();
     becomeAuthed(null);
     try { setMe(await api('me', { noLogout: true })); } catch (e) { if (e.status === 401) { lostAuth(); return; } retryMe(); }

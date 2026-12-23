@@ -774,3 +774,13 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 /* o aviso de troféu passa por baixo do título da página: não cobre o Voltar */
 body.vio.vpaged .cqpop{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
 body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
+/* Face ID pra abrir: o cartão de estado não é botão */
+.vtr-st{cursor:default}
+.vtr-fine{display:block;margin:14px 4px 0;color:var(--v-dim);font-size:13px;line-height:1.42}
+/* trava do Face ID: marca em cima, rosto no meio, botões embaixo (alcance do polegar) */
+.gw-tr .gw-hi .gw-lk{width:58px;height:58px;margin:0 auto 22px}
+.gw-tr .gw-acts{display:flex;flex-direction:column}
+.gw-tr form{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.gw-tr form label{color:#cac6d4;font-size:14px}
+.gw-tr form .gw-in{margin-top:8px}
+.gw-ov.gw-capa{justify-content:center!important;padding:0!important}

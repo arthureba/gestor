@@ -13,6 +13,7 @@ def ok(c, msg):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = br.new_context(viewport={'width': 402, 'height': 874}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo')
+    ctx.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")  # o convite do cofre não entra no meio da comemoração
     page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     page.on('console', lambda m: m.type == 'error' and errs.append(m.type + ': ' + m.text))
@@ -48,6 +49,7 @@ with sync_playwright() as p:
     # modo calmo e aparelho pequeno: mesma conta, comemoração chamada direto (só existe no servidor de teste)
     est = ctx.storage_state()
     ctx2 = br.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo', reduced_motion='reduce', storage_state=est)
+    ctx2.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")
     pg2 = ctx2.new_page()
     pg2.on('pageerror', lambda e: errs.append('pageerror (calmo): ' + str(e)))
     pg2.goto(B + '/'); pg2.wait_for_timeout(3500)

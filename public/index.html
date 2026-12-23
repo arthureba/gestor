@@ -2237,7 +2237,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='23/12 às 15h45';
+const APP_VER='23/12 às 16h41';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3335,6 +3335,7 @@ function VI(name,size=24){
    home:body('M3 13.5c-.2-3.58-.1-4.34 2.1-6.25L8.7 4.2C10 3.1 10.9 2.5 12 2.5s2 .6 3.3 1.7l3.6 3.05C21.1 9.16 21.2 9.92 21 13.5l-.24 3.65c-.22 3.2-1.47 4.06-4.66 4.06H7.9c-3.19 0-4.44-.86-4.66-4.06Z',.22)+line('M8.9 16.8q3.1 1.35 6.2 0'),
    calendar:tone('M2.8 9.5c0-3.8 1.48-5.38 5.6-5.38h7.2c4.12 0 5.6 1.58 5.6 5.38Z',.3)+line('M8.28 4.12h7.44c4.08 0 5.48 1.51 5.48 5.59v5.9c0 4.24-1.47 5.81-5.72 5.81H8.52c-4.25 0-5.72-1.57-5.72-5.81v-5.9c0-4.08 1.4-5.59 5.48-5.59ZM7.65 2.22v3.7m8.7-3.7v3.7M3 9.35h18')+dot(7.7,13.36)+dot(12,13.36)+dot(16.3,13.36)+dot(7.7,17.3)+dot(12,17.3)+dot(16.3,17.3,1.63),
    knot:turn(loop+turn(loop,180),-40),
+   faceid:tone('M7.6 6.9h8.8c.5 0 .7.2.7.7v8.8c0 .5-.2.7-.7.7H7.6c-.5 0-.7-.2-.7-.7V7.6c0-.5.2-.7.7-.7Z',.14)+line('M7.5 3.2H6.2c-1.9 0-3 1.1-3 3v1.3M16.5 3.2h1.3c1.9 0 3 1.1 3 3v1.3M7.5 20.8H6.2c-1.9 0-3-1.1-3-3v-1.3M16.5 20.8h1.3c1.9 0 3-1.1 3-3v-1.3M12.2 9v3.9h-1M9.3 16q2.7 1.9 5.4 0')+dot(9,9.8,1.1)+dot(15,9.8,1.1),
    eye:body(lens,.2)+ring(12,12,3.1)+dot(13.18,10.68,.8),
    eyeOff:tone(lens,.2)+line('M3.15 3.06 20.85 20.94M9.32 5.16Q10.58 4.8 12 4.8c4.68 0 8.1 2.63 9.94 6.58.18.4.18.84 0 1.24q-.9 1.92-2.33 3.36M5.55 6.95Q3.29 8.7 2.06 11.38a1.5 1.5 0 0 0 0 1.24C3.9 16.57 7.32 19.2 12 19.2q3.03 0 5.42-1.39M9.82 9.8a3.1 3.1 0 0 0 4.36 4.4'),
    bell:body('M5.05 10.05C5.12 5.74 7.7 3.32 12 3.32s6.88 2.42 6.95 6.73c.04 2 .33 3.08 1.37 4.67.87 1.34.32 2.58-1.16 2.88a39.35 39.35 0 0 1-14.32 0c-1.48-.3-2.03-1.54-1.16-2.88 1.04-1.59 1.33-2.67 1.37-4.67Z')+line('M12 2v1.3M9.97 21.07q2.03 1.62 4.06 0M8.82 9.84q.04-1.8 1.6-2.49'),
@@ -3968,9 +3969,27 @@ const TOMV={pick:null};
 function vozes(cur){return `<div class="vvoices">${TOMS_V.map(([v,l,ex])=>B(`data-vtom="${v}" aria-pressed="${cur===v}"`,`<span class="vdtw">${ditoImg('teto',{t:v})}</span><span class="vdtc"><span class="vbar"><strong>${l}${v==='pistola'?'<em>com palavrão</em>':''}</strong><span class="vradio">${cur===v?VI('check',15):''}</span></span><small>${esc(ex)}</small></span>`,'vopt vdto'+(cur===v?' picked':''))).join('')}</div>`}
 PG.tom=function(){const p=sett().perfil||{};TOMV.pick=p.tom||'lata';
  V_page('tom','Meu perfil',`<h1 class="vt">Tom de voz</h1><p class="vlead">A escolha vale no app inteiro até você mudar aqui.</p><div id="vTomBox">${vozes(TOMV.pick)}</div><div class="vbottom">${B('data-vtomsave','Salvar alterações','vbtn p')}</div>`,{reopen:PG.tom})};
+/* Face ID pra abrir o app (a trava mora no shim; aqui é só a tela de ligar e desligar) */
+const TRV={msg:''};
+PG.trava=function(){const T=GW&&GW.trava;if(!T)return;const t=T.status(),nm=t.nome==='a senha do iPhone'?'a senha do iPhone':t.nome,curto=t.nome==='a senha do iPhone'?'Senha do iPhone':t.nome;
+ const box=t.on?`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid','var(--v-mint)')}<span class="info"><strong>Ligado neste aparelho</strong><small>Ninguém abre a Desatou sem ${esc(nm)}.</small></span></div></div>`
+  :`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid')}<span class="info"><strong>Desligado</strong><small>Com o celular desbloqueado, qualquer um abre o app.</small></span></div></div>`;
+ V_page('trava','Meu perfil',`<h1 class="vt">${esc(curto)} pra abrir</h1><p class="vlead">A Desatou pede ${esc(nm)} quando abre e quando você volta depois de ${t.minutos} minutos fora. Quando você sai, a tela fica escondida na lista de apps abertos.</p>${box}
+ <p class="vnote" id="vtrNota" role="status">${esc(TRV.msg)}</p>
+ <p class="vsmall vtr-fine">Vale só neste aparelho. O rosto fica no iPhone: o app recebe só sim ou não. Se o Face ID falhar, dá pra entrar com a sua chave de acesso.</p>
+ <div class="vbottom">${t.on?B('data-vtrdes','Desligar','vbtn s'):B('data-vtrlig id="vtrLig"',`Ligar ${t.nome==='a senha do iPhone'?'a senha':'o '+esc(t.nome)}`,'vbtn p')}</div>`,{reopen:PG.trava});
+ TRV.msg='';
+ if(!t.on)T.disponivel().then(d=>{const n=document.getElementById('vtrNota'),b=document.getElementById('vtrLig');if(!n||d.ok)return;
+  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.';
+  if(b)b.disabled=true}).catch(()=>{})};
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vtrlig],[data-vtrdes]');if(!t||!GW||!GW.trava)return;e.stopImmediatePropagation();
+ if(t.matches('[data-vtrdes]')){GW.trava.desligar();hap('sel');toast('Desligado neste aparelho');PG.trava();return}
+ if(t.disabled)return;t.disabled=true;const n=document.getElementById('vtrNota');if(n)n.textContent='';
+ try{const st=await GW.trava.ligar();hap('ok');toast((st.nome==='a senha do iPhone'?'Senha':st.nome)+' ligado');PG.trava()}
+ catch(x){t.disabled=false;if(n)n.textContent=(x&&x.message)||'Não deu pra ligar agora. Tenta de novo.'}},true);
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
- const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
+ const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
  V_page('perfil-menu','Meu perfil',`<div class="vprof">${ava()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
@@ -4863,6 +4882,7 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
 {const f0=obFinish;obFinish=async function(){const r=await f0.apply(this,arguments);setTimeout(()=>{try{if(!OB.on&&sett().perfil)PG.plano({first:true})}catch(x){console.warn('perfil depois da entrada',x)}},1500);return r}}
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.plano={base:()=>base(),simula:o=>simula(base(),o),abre:o=>PG.plano(o)}},0);
 })();
+
 /* ================= SEUS CONVITES =================
    Só a conta principal vê: quem abriu o link, quem entrou, o que já ligou e quanto usa.
    Vem de /api/painel. Nunca mostra dado de ninguém: nem valor, nem dívida, nem conversa. */
@@ -6497,6 +6517,16 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 /* o aviso de troféu passa por baixo do título da página: não cobre o Voltar */
 body.vio.vpaged .cqpop{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
 body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
+/* Face ID pra abrir: o cartão de estado não é botão */
+.vtr-st{cursor:default}
+.vtr-fine{display:block;margin:14px 4px 0;color:var(--v-dim);font-size:13px;line-height:1.42}
+/* trava do Face ID: marca em cima, rosto no meio, botões embaixo (alcance do polegar) */
+.gw-tr .gw-hi .gw-lk{width:58px;height:58px;margin:0 auto 22px}
+.gw-tr .gw-acts{display:flex;flex-direction:column}
+.gw-tr form{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.gw-tr form label{color:#cac6d4;font-size:14px}
+.gw-tr form .gw-in{margin-top:8px}
+.gw-ov.gw-capa{justify-content:center!important;padding:0!important}
 
 /* ================= Violeta · Conquistas, detalhe e comemoração ================= */
 [data-m=platina]{--hue:#cebbff;--edgeC:#8f5dff}
@@ -7009,6 +7039,7 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 .vpl-vazio .vpl-dv{width:120px;height:120px;margin:0 auto 12px;display:block}
 .vprofpf{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:6px 12px;border-radius:999px;background:#ffffff10;color:#e9e4f2;font-size:14px;font-weight:600}
 .vprofpf svg{width:14px;height:14px}
+
 /* ---------- seus convites ---------- */
 .vpn-n{display:flex;margin:8px 0 4px}
 .vpn-n>div{flex:1;text-align:center;position:relative}
