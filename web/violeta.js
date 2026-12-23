@@ -64,6 +64,8 @@ function VI(name,size=24){
    food:body('M3.15 9.67c-.54 0-.91-.38-.81-.98C3.1 4.94 6.49 2.82 12 2.82s8.9 2.12 9.66 5.87c.1.6-.27.98-.81.98Z',.29)+dot(9.72,6.47,.84)+dot(13.94,6.05,.84)+line('M2.1 13h4.04l3.31 1.83L12.76 13h9.14')+body('M3.19 17.1h17.62q-.04 4-4.45 4H7.64q-4.41 0-4.45-4Z'),
    car:body('M4.48 10.11 6.2 5.5q.64-1.83 2.86-1.83h5.88q2.22 0 2.86 1.83l1.72 4.61Z',.2)+body('M4.48 10.11h15.04q2.14 1.28 2.14 4.12v1.44q0 2.56-2.56 2.56H4.9q-2.56 0-2.56-2.56v-1.44q0-2.84 2.14-4.12Z',.3)+line('m2 8.54 2.48 1.57m15.04 0L22 8.54M5.7 14.07l1.97.4m8.66 0 1.97-.4M5.22 18.26v2.55m13.56-2.55v2.55'),
    bolt:body('M14.15 2.48C14.94 1.53 16 2 15.8 3.13l-1.29 6.41h4.83c1.23 0 1.47 1.04.74 1.91L9.85 21.52C9.06 22.47 8 22 8.2 20.87l1.29-6.41H4.66c-1.23 0-1.47-1.04-.74-1.91Z',.31),
+   gauge:tone('M2.6 16.4a9.4 9.4 0 0 1 18.8 0Z',.2)+line('M2.6 16.4a9.4 9.4 0 0 1 18.8 0M12 16.4l4-5.1')+dot(12,16.4,1.7),
+   tag:body('M3.2 11.6V4.9c0-1.13.57-1.7 1.7-1.7h6.7c.62 0 1.07.19 1.51.63l7.53 7.53c.86.86.86 1.96 0 2.82l-6.53 6.53c-.86.86-1.96.86-2.82 0L3.83 13.11c-.44-.44-.63-.89-.63-1.51Z',.24)+dot(8.1,8.1,1.55),
    target:tone('M20.78 10.94A9.29 9.29 0 1 1 13.06 3.22L11.52 12.48Z',.2)+line('M20.78 10.94A9.29 9.29 0 1 1 13.06 3.22M16.69 11.41a5.19 5.19 0 1 1-4.1-4.1m-1.07 5.17 5.27-5.27')+body('m16.79 7.21.04-2.66 3-2.68.17 2.13 2.13.17-2.68 3Z',.3),
    fire:body('M13.05 2c.6 5.15-2.83 5.58-.06 10.21 1.65-1.5 2.54-2.68 2.94-5.1 2.7 2.02 4.06 4.43 4.06 7.21 0 4.35-3.23 7.43-7.99 7.43s-7.99-3.08-7.99-7.43C4.01 9.15 9.35 8.3 13.05 2Z',.29)+line('M8.16 15.67q.57 2.03 2.24 2.53'),
    clock:dot(12,12,9.57,.22)+ring(12,12,9.57)+line('M12 6.29v5.28q0 .49.47.75l3.99 2.25'),
@@ -235,8 +237,8 @@ const zeroFala=t=>{const x=zeroTexto(t);return x?x.lead+' '+x.bold:''};
 
 /* ---------- casca: abas e botão de adicionar (fundo liso, sem luz atrás) ---------- */
 const tabsEl=document.querySelector('nav.tabs');
-const TABI={inicio:0,agenda:1,dividas:2};
-if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
+const TABI={inicio:0,agenda:1,dividas:2,nome:3};
+if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a><a href="#nome" data-t="nome">${VI('gauge',23)}Score</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
 function dockPill(anim){const sel=document.querySelector('.vdock .vsel');if(!sel)return;const i=TABI[document.body.dataset.tab];if(i==null)return;
  if(!anim)sel.style.transition='none';sel.style.transform=`translateX(calc(${i*100}% + ${i*2}px))`;if(!anim){void sel.offsetWidth;sel.style.transition=''}
  document.querySelectorAll('.vdock nav a').forEach(a=>a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
@@ -646,7 +648,7 @@ const _ra=readAlert;readAlert=async function(id){const el=document.querySelector
   else{n.el.style.transition=`transform .55s ${SPRING},opacity .3s ${E_OUT}`;n.el.style.transform='';n.el.style.opacity=''}};
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)}
 PG.adicionar=function(){V_page('add','Adicionar',`<div class="vaddhero">${orb(80)}<h1>O que você quer adicionar?</h1></div>
- ${panel(row('data-act="debt"','knot','Nova dívida','Valor, vencimento e juros')+row('data-act="dream"','flag','Novo sonho','Defina um objetivo','','#ff9fc7')+row('data-act="split"','arrows','Dividir uma entrada','Planeje o uso do dinheiro','','var(--v-mint)')+row('data-act="ag"','calendar','Novo compromisso','Conta a pagar ou dinheiro a receber','','#9eafff'))}
+ ${panel(row('data-act="debt"','knot','Nova dívida','Valor, vencimento e juros')+row('data-act="dream"','flag','Novo sonho','Defina um objetivo','','#ff9fc7')+row('data-act="split"','arrows','Dividir uma entrada','Planeje o uso do dinheiro','','var(--v-mint)')+row('data-act="ag"','calendar','Novo compromisso','Conta a pagar ou dinheiro a receber','','#9eafff')+row('data-vpage="ofNova"','tag','Proposta de acordo','Desconto pra quitar uma dívida','','#ffd166'))}
  <div class="vbottom">${B('data-vchat','Conversar com o Dito','vbtn s')}</div>`,{reopen:PG.adicionar})};
 const TOMS_V=[['lata','Na lata','O delivery passou R$ 12 do teto. Ver pedidos?'],['firme','Firme e gentil','O delivery passou R$ 12 do que você planejou. Vamos olhar os pedidos?'],['calmo','Calmo','Vamos por partes. O delivery ficou R$ 12 acima do plano. Quer conferir?'],['pistola','Pistola','Porra, o teto era R$ 200. Deu R$ 212. Virou meta essa merda? Abre os pedidos.']];
 const TOMV={pick:null};

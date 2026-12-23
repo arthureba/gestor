@@ -116,6 +116,7 @@ function passoAtual(b){if(b.caras.length)return 1;if(((b.a&&b.a.hoje)||'')!=='re
 
 const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(PERFIS[t]||PERFIS.construtor).ic}</svg>`;
 
+window.PLANO={base};
 PG.plano=function(o){o=o||{};const b=base(),p=b.p;
  if(!p||!PERFIS[p.tipo]){V_page('plano','Seu perfil',`<div class="vpl-vazio">${ditoImg('pensa',{big:1,cls:'vpl-dv'})}<h1 class="vt">Seu roteiro começa nas perguntas</h1><p class="vlead">Me conta como o dinheiro entra, o que pega e qual é o seu sonho. Com isso eu monto o seu perfil e o plano de 3 meses a 5 anos.</p></div><div class="vbottom">${B('data-vplano-ob','Responder as perguntas','vbtn p')}</div>`,{reopen:PG.plano});return}
  const P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),M=marcos(b,s,p.tipo,p.nasc),E=eSe(b,s);

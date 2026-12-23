@@ -291,6 +291,37 @@ export function marcaInternas(all, comCartao = new Set()) {
   return all;
 }
 
+// empréstimos e financiamentos (Open Finance): o que falta pra quitar, as parcelas e o custo.
+// A Pluggy escreve as taxas como fração (1 = 100%).
+function mapLoan(l, x, inst) {
+  const ins = l.installments || {}, pay = l.payments || {}, rate = (l.interestRates || [])[0] || {};
+  const pre = Number(rate.preFixedRate);
+  let taxaMes = null;
+  if (Number.isFinite(pre) && pre > 0) taxaMes = rate.taxPeriodicity === 'MONTHLY' ? pre * 100 : (Math.pow(1 + pre, 1 / 12) - 1) * 100;
+  const cet = Number(l.CET);
+  return {
+    id: l.id,
+    connection_id: x.itemId,
+    institution: inst || x.institution || null,
+    nome: l.productName || 'Empréstimo',
+    tipo: l.kind || null,
+    sub: l.type || null,
+    consignado: !!l.cnpjConsignee,
+    contratado: Number(l.contractAmount) || 0,
+    saldo: Number(pay.contractOutstandingBalance) || 0,
+    parcelas: {
+      total: Number(ins.totalNumberOfInstallments) || 0,
+      pagas: Number(ins.paidInstallments) || 0,
+      aVencer: Number(ins.dueInstallments) || 0,
+      atrasadas: Number(ins.pastDueInstallments) || 0,
+    },
+    taxaMes: taxaMes != null ? Math.round(taxaMes * 100) / 100 : null,
+    cet: Number.isFinite(cet) && cet > 0 ? Math.round(cet * 1000) / 10 : null,
+    fim: l.dueDate ? spDate(l.dueDate) : null,
+    coletado: l.date ? spDate(l.date) : null,
+  };
+}
+
 export async function bankCall(cfg, store, tool, input = {}) {
   switch (tool) {
     case 'list_connections': {
@@ -371,6 +402,19 @@ export async function bankCall(cfg, store, tool, input = {}) {
       const r = await emCada(cfg, store, async (x) => {
         const inv = await allPages(cfg, store, 'investments', { itemId: x.itemId });
         return inv.map((i) => ({ investment_id: i.id, name: i.name, type: i.type, connection_id: x.itemId, institution: x.institution || null, balance: { gross_value: Number(i.balance) || 0 } }));
+      });
+      return { items: r.ok.flat(), avisos: r.avisos, next_cursor: null };
+    }
+    case 'open_finance_list_loans': {
+      const r = await emCada(cfg, store, async (x) => {
+        const it = await getItem(cfg, store, x.itemId);
+        let ls;
+        // banco sem esse produto (ou consentimento sem empréstimos): só não tem o que mostrar
+        try { ls = await allPages(cfg, store, 'loans', { itemId: x.itemId }); } catch (e) {
+          if (['not_found', 'needs_reauth'].includes(e.code) || (e.code === 'pluggy' && !e.retryable)) return [];
+          throw e;
+        }
+        return ls.map((l) => mapLoan(l, x, it.connector?.name));
       });
       return { items: r.ok.flat(), avisos: r.avisos, next_cursor: null };
     }

@@ -42,6 +42,14 @@ let billDue = -7, billAmt = 1850.4;
 let authCalls = 0, patchCalls = 0;
 // dado em dia: há quantas horas a Pluggy não traz dado novo (0 = agora); depois de um PATCH, fica "atualizando" 4 s
 let velhoH = 0; const atualiza = {}, recusa = new Set();
+// empréstimos de mentira (só quando o teste liga): um pessoal com parcelas atrasadas, um financiamento e um já quitado
+let emprOn = false;
+const LOANS = {
+  'item-123': [
+    { id: 'loan-pessoal', itemId: 'item-123', productName: 'Empréstimo pessoal', type: 'EMPRESTIMO_CREDITO_PESSOAL_SEM_CONSIGNACAO', kind: 'LOAN', date: iso(0), contractAmount: 5000, dueDate: day(-300) + 'T03:00:00.000Z', CET: 1.6, interestRates: [{ taxType: 'EFFECTIVE', interestRateType: 'COMPOUND', taxPeriodicity: 'YEARLY', preFixedRate: 1.2 }], installments: { totalNumberOfInstallments: 24, paidInstallments: 10, dueInstallments: 12, pastDueInstallments: 2 }, payments: { contractOutstandingBalance: 3480.5, releases: [] } },
+    { id: 'loan-carro', itemId: 'item-123', productName: 'Financiamento de veículo', type: 'FINANCIAMENTO_AQUISICAO_BENS_VEICULOS_AUTOMOTORES', kind: 'FINANCING', date: iso(0), contractAmount: 42000, dueDate: day(-840) + 'T03:00:00.000Z', CET: 0.29, interestRates: [{ taxType: 'EFFECTIVE', interestRateType: 'COMPOUND', taxPeriodicity: 'YEARLY', preFixedRate: 0.21 }], installments: { totalNumberOfInstallments: 48, paidInstallments: 20, dueInstallments: 28, pastDueInstallments: 0 }, payments: { contractOutstandingBalance: 18200, releases: [] } },
+    { id: 'loan-quitado', itemId: 'item-123', productName: 'Crédito pessoal antigo', kind: 'LOAN', date: iso(0), contractAmount: 1000, installments: { totalNumberOfInstallments: 6, paidInstallments: 6, dueInstallments: 0, pastDueInstallments: 0 }, payments: { contractOutstandingBalance: 0 } }],
+};
 // assinaturas de mentira (só quando o teste liga): todo mês, mesmo valor; e uma cobrança em dobro
 const ASSIN = [
   ...[8, 38, 68].map((d, i) => ({ id: 't-netflix-' + i, accountId: 'acc-cc', type: 'DEBIT', amount: 39.9, description: 'NETFLIX.COM', date: iso(d, 13), category: 'Video streaming' })),
@@ -66,7 +74,7 @@ http.createServer(async (req, res) => {
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
   if (p === '/_stats') return send(res, 200, { authCalls, patchCalls });
   // saldo da conta e vencimento da fatura (dias atrás; negativo = no futuro), pra testar o dia de gasto zero
-  if (p === '/_set') { if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
+  if (p === '/_set') { if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
   if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
   if (p === '/auth' && req.method === 'POST') { authCalls++; const j = JSON.parse(body.toString() || '{}'); if (String(j.clientSecret).startsWith('bad')) return send(res, 401, { message: 'invalid' }); return send(res, 200, { apiKey: 'k-' + Date.now() }); }
   if (!req.headers['x-api-key']) return send(res, 403, { message: 'no key' });
@@ -92,6 +100,12 @@ http.createServer(async (req, res) => {
     const a = u.searchParams.get('accountId');
     if (a === 'acc-itau-cc') return send(res, 200, { results: [{ id: 'bill-it', dueDate: day(-3) + 'T03:00:00.000Z', totalAmount: 420, minimumPaymentAmount: 60, payments: [] }], totalPages: 1 });
     return send(res, 200, { results: [{ id: 'bill-1', dueDate: day(billDue) + 'T03:00:00.000Z', totalAmount: billAmt, minimumPaymentAmount: 280, payments: [] }], totalPages: 1 });
+  }
+  if (p === '/loans') {
+    const it = u.searchParams.get('itemId');
+    if (!emprOn) return send(res, 200, { results: [], totalPages: 1 });
+    if (it === 'item-789') return send(res, 404, { message: 'produto não disponível' });
+    return send(res, 200, { results: LOANS[it] || [], totalPages: 1 });
   }
   if (p === '/investments') {
     if (u.searchParams.get('itemId') === 'item-456') return send(res, 200, { results: [{ id: 'inv-it', name: 'CDB', type: 'FIXED_INCOME', balance: 1000 }], totalPages: 1 });

@@ -20,6 +20,7 @@ npm install
 node test/api.mjs             # teste de ponta a ponta
 python3 test/ui.py            # passa pelo app num navegador de celular
 node test/extrato.mjs         # leitor de extrato OFX e CSV (não precisa do servidor)
+node test/nome.mjs            # plano das propostas de acordo e faixas do score (não precisa do servidor)
 ```
 
 ## Atualizar o app
@@ -123,6 +124,20 @@ Testes: `node test/extrato.mjs` (sem servidor; arquivos em `test/extratos/`), `n
 - O Dito avisa no Início, no tom da pessoa: primeiro a cobrança em dobro, depois assinaturas novas, sempre abaixo do Dia Zero e da fatura vencendo.
 
 Teste: `python3 test/ui_dia.py` (banco conectado, 4 meses, cobrança em dobro) e `python3 test/ui_sembanco.py` (com extrato). O banco falso aceita `/_set?assin=1`.
+
+## Meu nome: score e propostas de acordo
+
+A quarta aba (Score, `#nome`), em `web/nome.js` e `web/nome.css`; as contas, sem tela, em `web/nome_plano.js` (`NPLANO`, roda também no Node). O Desatou não consulta CPF nem score em lugar nenhum: a pessoa anota o número que vê de graça na Serasa.
+
+- Score: `settings.score = [{v, em, at}]`, um por dia (anotar de novo no mesmo dia troca), até 48. Arco com os risquinhos do teto, na cor da faixa da Serasa (0–300 baixo, 301–500 regular, 501–700 bom, 701–1.000 excelente), quanto falta pra próxima faixa, subida desde a última anotação e linha do tempo (`PG.score`). Com o olhinho fechado, nada do score aparece.
+- O que mexe no seu score, com o que o app sabe: conta vencida (a mesma do teto), últimas faturas pagas inteiras (pagamentos da fatura no banco), dívida negativada ou protestada (`d.neg`, marcada em `PG.negativadas`), pedido de crédito, cadastro e Cadastro Positivo conferidos (`settings.nomeChk.cad`) e tempo de mercado, cada um com o peso que a Serasa divulga (29, 24, 21, 12, 8 e 6%). Depois, os seis pesos explicados e mitos e verdades (a de "fatura maior sobe mais o score" aparece como sem base: a Serasa não diz isso).
+- Propostas de acordo: ficam na própria dívida (`d.ofertas = [{id, devia, vista, entrada, n, parcela, vale, onde, em, st}]`), anotadas em Chegou uma proposta (`PG.ofNova`, também no botão +). O plano (`NPLANO.calc`) cruza a proposta com o dinheiro livre até a próxima entrada (o mesmo do teto, menos o do dia a dia) e a sobra do mês pra dívidas (a do roteiro): quitar hoje, juntar por semana até vencer, aceitar o parcelado, contrapropor (com a mensagem pronta pra copiar) ou deixar pra depois; desconto pequeno com outra dívida cobrando 8% ao mês ou mais manda pagar a cara antes. Nunca conta cheque especial nem cartão como dinheiro pro acordo.
+- Fechei o acordo (`PG.acordo`): a dívida vira o valor do acordo, sem juros (`d.acordo`), e os pagamentos vão pra agenda (entrada e parcelas todo mês até a última). Paguei: quita na hora pelo mesmo caminho do "Dito e feito!". Toda proposta mostra o canal oficial, a conferência de quem recebe, o validador de boleto da Serasa e o prazo pra sair da negativação ou do protesto.
+- Empréstimos do banco: a ferramenta `open_finance_list_loans` (`src/pluggy.js`, só leitura) traz saldo pra quitar, parcelas pagas e atrasadas, juros ao mês e CET. Aparecem em Achei no seu banco, viram dívida com um toque (`d.loanId`, e o saldo passa a acompanhar o banco) ou são ignorados (`settings.emprIgn`). Banco sem esse produto só não mostra nada.
+- O Dito: cartão de próximo passo na aba (proposta vencendo, conta vencida, dívida no nome, score velho) e recado no Início quando uma proposta vence em até 3 dias.
+- Troféus da família Nome limpo: De olho no score, Subiu de faixa e Score excelente, Acordo fechado e Acordo cumprido, Nome limpo, e três ou seis faturas seguidas pagas inteiras. Troféu não mexe no score; comemora o mesmo hábito.
+
+Testes: `node test/nome.mjs` (o plano, sem servidor) e `python3 test/ui_nome.py` depois de `./test/run.sh`. O banco falso aceita `/_set?empr=1` (um empréstimo com parcelas atrasadas, um financiamento e um já quitado).
 
 ## Dito, o gestor
 

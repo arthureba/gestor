@@ -2237,7 +2237,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='23/12 às 12h03';
+const APP_VER='23/12 às 13h05';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3375,6 +3375,8 @@ function VI(name,size=24){
    food:body('M3.15 9.67c-.54 0-.91-.38-.81-.98C3.1 4.94 6.49 2.82 12 2.82s8.9 2.12 9.66 5.87c.1.6-.27.98-.81.98Z',.29)+dot(9.72,6.47,.84)+dot(13.94,6.05,.84)+line('M2.1 13h4.04l3.31 1.83L12.76 13h9.14')+body('M3.19 17.1h17.62q-.04 4-4.45 4H7.64q-4.41 0-4.45-4Z'),
    car:body('M4.48 10.11 6.2 5.5q.64-1.83 2.86-1.83h5.88q2.22 0 2.86 1.83l1.72 4.61Z',.2)+body('M4.48 10.11h15.04q2.14 1.28 2.14 4.12v1.44q0 2.56-2.56 2.56H4.9q-2.56 0-2.56-2.56v-1.44q0-2.84 2.14-4.12Z',.3)+line('m2 8.54 2.48 1.57m15.04 0L22 8.54M5.7 14.07l1.97.4m8.66 0 1.97-.4M5.22 18.26v2.55m13.56-2.55v2.55'),
    bolt:body('M14.15 2.48C14.94 1.53 16 2 15.8 3.13l-1.29 6.41h4.83c1.23 0 1.47 1.04.74 1.91L9.85 21.52C9.06 22.47 8 22 8.2 20.87l1.29-6.41H4.66c-1.23 0-1.47-1.04-.74-1.91Z',.31),
+   gauge:tone('M2.6 16.4a9.4 9.4 0 0 1 18.8 0Z',.2)+line('M2.6 16.4a9.4 9.4 0 0 1 18.8 0M12 16.4l4-5.1')+dot(12,16.4,1.7),
+   tag:body('M3.2 11.6V4.9c0-1.13.57-1.7 1.7-1.7h6.7c.62 0 1.07.19 1.51.63l7.53 7.53c.86.86.86 1.96 0 2.82l-6.53 6.53c-.86.86-1.96.86-2.82 0L3.83 13.11c-.44-.44-.63-.89-.63-1.51Z',.24)+dot(8.1,8.1,1.55),
    target:tone('M20.78 10.94A9.29 9.29 0 1 1 13.06 3.22L11.52 12.48Z',.2)+line('M20.78 10.94A9.29 9.29 0 1 1 13.06 3.22M16.69 11.41a5.19 5.19 0 1 1-4.1-4.1m-1.07 5.17 5.27-5.27')+body('m16.79 7.21.04-2.66 3-2.68.17 2.13 2.13.17-2.68 3Z',.3),
    fire:body('M13.05 2c.6 5.15-2.83 5.58-.06 10.21 1.65-1.5 2.54-2.68 2.94-5.1 2.7 2.02 4.06 4.43 4.06 7.21 0 4.35-3.23 7.43-7.99 7.43s-7.99-3.08-7.99-7.43C4.01 9.15 9.35 8.3 13.05 2Z',.29)+line('M8.16 15.67q.57 2.03 2.24 2.53'),
    clock:dot(12,12,9.57,.22)+ring(12,12,9.57)+line('M12 6.29v5.28q0 .49.47.75l3.99 2.25'),
@@ -3546,8 +3548,8 @@ const zeroFala=t=>{const x=zeroTexto(t);return x?x.lead+' '+x.bold:''};
 
 /* ---------- casca: abas e botão de adicionar (fundo liso, sem luz atrás) ---------- */
 const tabsEl=document.querySelector('nav.tabs');
-const TABI={inicio:0,agenda:1,dividas:2};
-if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
+const TABI={inicio:0,agenda:1,dividas:2,nome:3};
+if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a><a href="#nome" data-t="nome">${VI('gauge',23)}Score</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
 function dockPill(anim){const sel=document.querySelector('.vdock .vsel');if(!sel)return;const i=TABI[document.body.dataset.tab];if(i==null)return;
  if(!anim)sel.style.transition='none';sel.style.transform=`translateX(calc(${i*100}% + ${i*2}px))`;if(!anim){void sel.offsetWidth;sel.style.transition=''}
  document.querySelectorAll('.vdock nav a').forEach(a=>a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
@@ -3957,7 +3959,7 @@ const _ra=readAlert;readAlert=async function(id){const el=document.querySelector
   else{n.el.style.transition=`transform .55s ${SPRING},opacity .3s ${E_OUT}`;n.el.style.transform='';n.el.style.opacity=''}};
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)}
 PG.adicionar=function(){V_page('add','Adicionar',`<div class="vaddhero">${orb(80)}<h1>O que você quer adicionar?</h1></div>
- ${panel(row('data-act="debt"','knot','Nova dívida','Valor, vencimento e juros')+row('data-act="dream"','flag','Novo sonho','Defina um objetivo','','#ff9fc7')+row('data-act="split"','arrows','Dividir uma entrada','Planeje o uso do dinheiro','','var(--v-mint)')+row('data-act="ag"','calendar','Novo compromisso','Conta a pagar ou dinheiro a receber','','#9eafff'))}
+ ${panel(row('data-act="debt"','knot','Nova dívida','Valor, vencimento e juros')+row('data-act="dream"','flag','Novo sonho','Defina um objetivo','','#ff9fc7')+row('data-act="split"','arrows','Dividir uma entrada','Planeje o uso do dinheiro','','var(--v-mint)')+row('data-act="ag"','calendar','Novo compromisso','Conta a pagar ou dinheiro a receber','','#9eafff')+row('data-vpage="ofNova"','tag','Proposta de acordo','Desconto pra quitar uma dívida','','#ffd166'))}
  <div class="vbottom">${B('data-vchat','Conversar com o Dito','vbtn s')}</div>`,{reopen:PG.adicionar})};
 const TOMS_V=[['lata','Na lata','O delivery passou R$ 12 do teto. Ver pedidos?'],['firme','Firme e gentil','O delivery passou R$ 12 do que você planejou. Vamos olhar os pedidos?'],['calmo','Calmo','Vamos por partes. O delivery ficou R$ 12 acima do plano. Quer conferir?'],['pistola','Pistola','Porra, o teto era R$ 200. Deu R$ 212. Virou meta essa merda? Abre os pedidos.']];
 const TOMV={pick:null};
@@ -4187,10 +4189,10 @@ const TROF=(t,p)=>`/marca/trofeus/d-${MET[t]||'platina'}${p?'-p':''}.webp`;
 const est=(t,cls='',p)=>`<img class="vq-d${cls?' '+cls:''}" src="${TROF(t,p)}" alt="" draggable="false">`;
 const pra=t=>(t==='p'||t==='l'?'pra ':'pro ')+MET[t];
 const art=t=>(t==='p'||t==='l'?'a ':'o ')+MET[t];
-const GT={dia:'No dia a dia',dividas:'Dívidas',investir:'Investir',sonhos:'Sonhos',platina:'Platina',secretos:'Secretos'};
+const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',platina:'Platina',secretos:'Secretos'};
 const SIMB={semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
  firme:'clock',limite:'heart',devolta:'repeat',quitou:'checkBadge',caminho:'flag',teste_ouro3d:'knot',teste_verde3d:'magic',
- invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};
+ scoreolho:'gauge',scorefaixa:'chart',acordo:'tag',nomelimpo:'shield',faturas:'card',invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};
 const FIN=new Set(['brl','menos','mes','fat','fixo']);
 const SEG=['Coleção','Metas','Extras'];
 /* o que a vitrine lembra entre uma tela e outra: aba, filtro, categoria e o troféu aberto */
@@ -4822,6 +4824,7 @@ function passoAtual(b){if(b.caras.length)return 1;if(((b.a&&b.a.hoje)||'')!=='re
 
 const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(PERFIS[t]||PERFIS.construtor).ic}</svg>`;
 
+window.PLANO={base};
 PG.plano=function(o){o=o||{};const b=base(),p=b.p;
  if(!p||!PERFIS[p.tipo]){V_page('plano','Seu perfil',`<div class="vpl-vazio">${ditoImg('pensa',{big:1,cls:'vpl-dv'})}<h1 class="vt">Seu roteiro começa nas perguntas</h1><p class="vlead">Me conta como o dinheiro entra, o que pega e qual é o seu sonho. Com isso eu monto o seu perfil e o plano de 3 meses a 5 anos.</p></div><div class="vbottom">${B('data-vplano-ob','Responder as perguntas','vbtn p')}</div>`,{reopen:PG.plano});return}
  const P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),M=marcos(b,s,p.tipo,p.nasc),E=eSe(b,s);
@@ -5054,6 +5057,533 @@ window.CACA={cacar,cacaRecado};
 setTimeout(()=>{if(window.GWdev)window.GWdev.banco={ler:()=>{if(S.bank.status!=='loading')loadBank()},forca:()=>{S.bankForce=true;if(S.bank.status!=='loading')loadBank()}}},0);
 })();
 
+/* ---------- Meu nome: as contas por trás da tela (sem tela nenhuma) ----------
+   As faixas e os pesos do score que a Serasa divulga, e o plano de uma proposta de acordo:
+   quitar agora, juntar até vencer, aceitar o parcelado, contrapropor ou deixar pra depois.
+   Roda no app e no Node (testes). */
+(function (G) {
+'use strict';
+// faixas do Serasa Score
+const FX = [
+  { i: 0, nome: 'Baixo', de: 0, ate: 300 },
+  { i: 1, nome: 'Regular', de: 301, ate: 500 },
+  { i: 2, nome: 'Bom', de: 501, ate: 700 },
+  { i: 3, nome: 'Excelente', de: 701, ate: 1000 }];
+const faixa = (v) => { v = Math.max(0, Math.min(1000, Math.round(+v || 0))); return FX.find((f) => v <= f.ate) || FX[3]; };
+function proxima(v) { const f = faixa(v); if (f.i >= 3) return null; const n = FX[f.i + 1]; return { nome: n.nome, de: n.de, falta: n.de - Math.round(+v || 0) }; }
+// os seis pilares, com o peso que a Serasa publica (os cinco somam 94; o resto é dos contratos ativos)
+const PESOS = [
+  ['pag', 'Pagamentos em dia', 29],
+  ['exp', 'Tempo de mercado', 24],
+  ['div', 'Dívidas', 21],
+  ['busca', 'Pedidos de crédito', 12],
+  ['cad', 'Dados cadastrais', 8],
+  ['contr', 'Contratos ativos', 6]];
+
+const isoD = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
+const dias = (a, b) => Math.round((isoD(b) - isoD(a)) / 864e5);
+const soma = (a, n) => new Date(isoD(a) + n * 864e5).toISOString().slice(0, 10);
+function somaMes(a, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(a || '')); if (!m) return '';
+  const y = +m[1], mo = +m[2] - 1 + n, d = +m[3], ny = y + Math.floor(mo / 12), nm = ((mo % 12) + 12) % 12;
+  const dim = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(ny, nm, Math.min(d, dim))).toISOString().slice(0, 10);
+}
+const r10 = (v) => Math.floor(v / 10) * 10, c10 = (v) => Math.ceil(v / 10) * 10;
+
+/* x: devia, vista, entrada, n, parcela, vale (AAAA-MM-DD), hoje,
+   agora (dinheiro livre hoje, já tirando contas e o do dia a dia; null = não sei),
+   capMes (quanto sobra por mês pra dívidas), caix (caixinhas), juros (% ao mês desta dívida),
+   outras: [{nome, j, rem}] (as outras dívidas abertas) */
+function calc(x) {
+  const D = Math.max(0, +x.devia || 0), V = Math.max(0, +x.vista || 0), E = Math.max(0, +x.entrada || 0);
+  const N = Math.max(0, Math.round(+x.n || 0)), P = Math.max(0, +x.parcela || 0);
+  const temV = V > 0, temP = N > 0 && P > 0, totP = temP ? E + N * P : 0;
+  const descV = temV && D > 0 ? 1 - V / D : null, descP = temP && D > 0 ? 1 - totP / D : null;
+  const hoje = x.hoje, vale = /^\d{4}-\d{2}-\d{2}$/.test(x.vale || '') ? x.vale : '';
+  const faltam = vale ? dias(hoje, vale) : null;
+  const agora = x.agora == null || !Number.isFinite(+x.agora) ? null : Math.max(0, +x.agora);
+  const capMes = Math.max(0, +x.capMes || 0), capSem = capMes / 4.345;
+  const caix = Math.max(0, +x.caix || 0), j = +x.juros || 0;
+  const cara = (x.outras || []).filter((o) => o && +o.rem > 0 && +o.j > 0).sort((a, b) => b.j - a.j)[0] || null;
+  const base = {
+    D, V, E, N, P, temV, temP, totP, descV, descP, vale, faltam, agora, capMes, capSem, caix,
+    econV: temV ? Math.max(0, D - V) : 0, econP: temP ? Math.max(0, D - totP) : 0,
+  };
+  if (!(D > 0) || !(temV || temP)) return { k: 'faltadado', ...base };
+  if (vale && faltam < 0) return { k: 'vencida', ...base };
+  const alvo = temV && (!temP || V <= totP) ? V : totP; // o jeito mais barato de quitar
+  // 1. dá pra quitar hoje sem mexer no dinheiro do dia a dia
+  if (temV && agora != null && agora >= V) {
+    // desconto pequeno e outra dívida cobrando caro: cada real lá rende mais
+    if (descV < 0.15 && cara && cara.j >= 8 && cara.j > j) return { k: 'outra', cara, ...base };
+    return { k: 'quitar', sobra: agora - V, ...base };
+  }
+  // 2. dá pra juntar até a proposta vencer (sem prazo: mira em 30 dias)
+  if (temV && capSem > 0) {
+    const janela = vale ? Math.max(1, faltam) : 30, sem = Math.max(1, janela / 7), falta = V - (agora || 0), porSem = c10(falta / sem);
+    if (porSem <= c10(capSem)) return { k: 'juntar', porSem, semanas: Math.ceil(sem), ate: vale || soma(hoje, 30), falta, comCaixa: agora != null && agora + caix >= V, ...base };
+  }
+  // 3. o parcelado cabe no mês (a entrada sai do que tem hoje mais uma semana)
+  if (temP && P <= capMes * 0.9 && E <= (agora || 0) + capSem) return { k: 'parcelar', ...base };
+  // 4. contraproposta do tamanho do bolso
+  const janela = vale ? Math.max(7, faltam) : 30, podeVista = r10((agora || 0) + capSem * (janela / 7));
+  if (podeVista >= Math.max(50, alvo * 0.5)) return { k: 'contra', tipo: 'vista', valor: Math.min(podeVista, r10(alvo)), ate: soma(hoje, janela), ...base };
+  if (capMes >= 30) {
+    const Pc = Math.max(30, r10(capMes * 0.8)), Nc = Math.min(48, Math.ceil(alvo / Pc));
+    return { k: 'contra', tipo: 'parcelas', n: Nc, parcela: Pc, ...base };
+  }
+  // 5. não cabe agora
+  return { k: 'depois', ...base };
+}
+
+const API = { FX, PESOS, faixa, proxima, calc, dias, soma, somaMes };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.NPLANO = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---------- Meu nome: o score, as propostas de acordo e o que o banco sabe das dívidas ----------
+   O score quem calcula é a Serasa: a pessoa anota o número que vê lá e o app acompanha e explica.
+   As propostas ficam na própria dívida (d.ofertas); o plano sai das contas de NPLANO com o dinheiro
+   de verdade (saldo menos as contas até a próxima entrada, menos o do dia a dia) e com a sobra do mês
+   pra dívidas (a mesma do roteiro). Empréstimos e financiamentos vêm da Pluggy e viram dívida com um toque. */
+(function(){
+const V=window.VIO,NP=window.NPLANO;if(!V||!NP)return;
+const {VI,B,R,panel,head,row,setH,hap,calm,E_OUT,SPRING,POP,V_page,PG,P,sb,eyeBtn,dayLong,cash,money,back}=V;
+const diaMes=V.diaMes||(iso=>dayLong(iso));
+const pct=x=>Math.round(Math.max(0,x)*100)+'%';
+const pctJ=j=>(Math.round(j*10)/10).toLocaleString('pt-BR')+'%';
+const nb=s=>{let t=String(s??'').trim().replace(/[R$\s\u00a0]/g,'');if(!t)return NaN;
+ t=/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)||t.includes(',')?t.replace(/\./g,'').replace(',','.'):t;return Number(t)};
+const vIn=n=>Number.isFinite(n)&&n>0?String(Math.round(n*100)/100).replace('.',','):'';
+const espera=async(ok,ms=2500)=>{const t0=Date.now();while(!ok()&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,60));return ok()};
+const tom=()=>{try{return ditoTom()}catch(x){return 'lata'}};
+const face=k=>{try{return ditoFace(k)}catch(x){return ''}};
+
+/* ---------- a aba ---------- */
+{const dv=document.getElementById('v-dividas');
+ if(dv&&!document.getElementById('v-nome')){const s=document.createElement('section');s.className='view';s.id='v-nome';
+  s.innerHTML='<div class="vv"><div class="vtop" id="vTopN"></div><div id="vNome"></div></div>';dv.after(s)}
+ if(typeof TABS!=='undefined'&&!TABS.includes('nome'))TABS.splice(Math.max(0,TABS.indexOf('gestor')),0,'nome');
+ if(location.hash==='#nome'&&typeof route==='function')setTimeout(route,0)}
+
+/* ---------- dados ---------- */
+const scoreHist=()=>{const a=(sett()||{}).score;return (Array.isArray(a)?a:[]).filter(x=>x&&Number.isFinite(+x.v)&&/^\d{4}-\d{2}-\d{2}$/.test(x.em||'')).sort((x,y)=>x.em.localeCompare(y.em))};
+const scoreAt=()=>{const h=scoreHist();return h[h.length-1]||null};
+async function scoreSalva(v){if(!root||!S.settingsFresh){toast('Ainda carregando, tenta em instantes');return false}
+ const h=scoreHist().filter(x=>x.em!==TODAY);h.push({v:Math.round(v),em:TODAY,at:Date.now()});
+ try{await root.update({score:h.slice(-48)});return true}catch(x){toast('Não salvou, tenta de novo');return false}}
+async function scoreApaga(em){if(!root)return;try{await root.update({score:scoreHist().filter(x=>x.em!==em)})}catch(x){toast('Não apagou')}}
+const abertas=()=>(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf(d)>0);
+const ofs=d=>Array.isArray(d&&d.ofertas)?d.ofertas.filter(o=>o&&o.id):[];
+const ofSt=o=>o.st==='aceita'?'aceita':o.st==='recusada'?'recusada':o.vale&&o.vale<TODAY?'vencida':'aberta';
+const ofVal=o=>+o.vista>0?+o.vista:(+o.entrada||0)+(+o.n||0)*(+o.parcela||0);
+function todas(){const out=[];for(const d of S.debts||[])for(const o of ofs(d))out.push({d,o,st:ofSt(o)});
+ const ord={aberta:0,aceita:1,vencida:2,recusada:3};
+ return out.sort((a,b)=>ord[a.st]-ord[b.st]||(a.st==='aberta'?String(a.o.vale||'9999').localeCompare(String(b.o.vale||'9999')):String(b.o.em||'').localeCompare(String(a.o.em||''))))}
+const negs=()=>abertas().filter(d=>d.neg==='negativada'||d.neg==='protesto');
+async function salvaDivida(d,patch){const id=await put('debts',d.id,{...d,id:undefined,...patch,updatedAt:Date.now()});return id}
+
+/* o dinheiro de verdade pra um acordo: o livre até a próxima entrada, menos o do dia a dia nesse tempo */
+function contexto(d){const T=V.teto?V.teto():null,g=T&&T.g,bud=(sett()||{}).budgets||{};let agora=null;
+ if(g){const ess=Math.max(25,((+bud.comida||0)+(+bud.transporte||0))/30);agora=Math.max(0,g.livre-g.dias*ess)}
+ let capMes=0;try{const b=window.PLANO&&PLANO.base();if(b)capMes=Math.round(b.alvo*((+b.rule.debt||70)/100))}catch(x){}
+ const outras=(S.debts||[]).filter(x=>x!==d&&x.status!=='quitada'&&remOf(x)>0).map(x=>({nome:String(x.name||'Dívida'),j:+(mJuros(x)??0)||0,rem:remOf(x)}));
+ return {agora,ate:g?g.ate:null,venc:g?g.venc:null,capMes,caix:+S.bank.caix||0,outras,juros:d?+(mJuros(d)??0)||0:0}}
+const planoDe=(d,o,c)=>NP.calc({devia:o.devia,vista:o.vista,entrada:o.entrada,n:o.n,parcela:o.parcela,vale:o.vale,hoje:TODAY,...(c||contexto(d))});
+
+/* ---------- o arco do score: os mesmos risquinhos do teto, com a cor de cada faixa ---------- */
+const FXC=['#ff928f','#ffd166','#ceb7ff','#75e0bd'];
+const corDe=s=>FXC[NP.faixa(s).i];
+function scoreArc(v){const N=57,k=HIDE?-1:Math.round((N-1)*Math.max(0,Math.min(1,(+v||0)/1000)));let m='';
+ const pt=(i,r)=>{const a=(-122+i*244/(N-1))*Math.PI/180;return [(165+Math.sin(a)*r).toFixed(1),(154-Math.cos(a)*r).toFixed(1)]};
+ for(let j=0;j<N;j++){const big=j%7===0,a=pt(j,142),b=pt(j,142-(big?20:14)),on=j<=k;
+  m+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"${on?` class="on" style="--i:${j}"`:''} stroke="${on?corDe(j/(N-1)*1000):big?'#655e73':'#403b4c'}"/>`}
+ const p=k<0?null:pt(k,134);
+ return `<svg viewBox="0 0 330 240" aria-hidden="true"><g stroke-width="5.2" stroke-linecap="round">${m}</g>${p?`<g class="pin" style="color:${corDe(v)}" transform="translate(${p[0]} ${p[1]})"><circle r="15" opacity=".17" fill="currentColor"/><circle r="8.8" fill="currentColor"/><circle r="4.4" fill="#221b30"/></g>`:''}</svg>`}
+function gauge(s,lab){const f=NP.faixa(s.v);
+ return `<div class="vgauge vnga" role="img" aria-label="${esc(HIDE?'Score oculto':`Score ${s.v}, faixa ${f.nome}`)}">${scoreArc(s.v)}<div class="vgm"><span class="vsmall">${esc(lab||'Seu score')}</span><b class="vnnum" data-v="${s.v}">${HIDE?'•••':s.v}</b><span class="vchip vnf${f.i}">${esc(f.nome)}</span></div></div>`}
+/* acende os risquinhos um depois do outro e conta o número (uma vez por valor novo) */
+let ANIM='';
+function anima(box,v){if(calm()||HIDE)return;const g=box.querySelector('.vnga');if(!g)return;
+ const ls=[...g.querySelectorAll('line.on')],pin=g.querySelector('.pin'),n=g.querySelector('.vnnum'),t=Math.min(900,ls.length*16);
+ ls.forEach((l,i)=>l.animate([{opacity:.15},{opacity:1}],{duration:220,delay:i*16,easing:E_OUT,fill:'backwards'}));
+ if(pin)pin.animate([{opacity:0,transform:pin.getAttribute('transform')+' scale(.4)'},{opacity:1,transform:pin.getAttribute('transform')+' scale(1)'}],{duration:520,delay:t,easing:POP,fill:'backwards'});
+ if(n){const t0=performance.now(),go=now=>{const u=Math.min(1,(now-t0)/t),q=1-Math.pow(1-u,3);n.textContent=String(Math.round(v*q));if(u<1&&n.isConnected)requestAnimationFrame(go);else n.textContent=String(v)};requestAnimationFrame(go)}}
+
+/* ---------- a aba Meu nome ---------- */
+function cardScore(){const s=scoreAt();
+ if(!s)return `<div class="vcard vnsc vnsc0"><div class="vnsc-h">${VI('gauge',21)}<span>Seu score</span></div>
+  <h2>Qual é o seu score hoje?</h2><p class="vsmall">Veja de graça no app ou no site da Serasa e anote aqui. Eu guardo a linha do tempo e mostro o que faz ele subir.</p>
+  <div class="vnsc-in"><input class="vin" id="vnScore" inputmode="numeric" enterkeyhint="done" maxlength="4" autocomplete="off" placeholder="De 0 a 1000" aria-label="Seu score, de 0 a 1000">${B('id="vnScoreGo" disabled','Guardar','vbtn p')}</div>
+  <p class="verr" id="vnScoreErr" role="alert"></p></div>`;
+ const h=scoreHist(),ant=h.length>1?h[h.length-2]:null,dl=ant?s.v-ant.v:0,px=NP.proxima(s.v),idade=NP.dias(s.em,TODAY);
+ const quando=s.em===TODAY?'Anotado hoje':idade===1?'Anotado ontem':'Anotado em '+diaMes(s.em);
+ return `<div class="vcard vnsc"><div class="vnsc-h">${VI('gauge',21)}<span>Seu score</span>${B('data-vpage="score"','Atualizar'+VI('next',15),'vlink')}</div>
+  ${gauge(s,'Serasa Score')}
+  <p class="vnsc-l">${esc(quando)}${dl&&!HIDE?` · <b class="${dl>0?'vmint':'vnc'}">${dl>0?'+':'−'}${Math.abs(dl)}</b> desde ${esc(diaMes(ant.em))}`:''}</p>
+  <p class="vnsc-p">${HIDE?'':px?`Faltam ${px.falta} pontos pra faixa ${px.nome}.`:'Faixa mais alta. Agora é manter.'}</p>
+  ${idade>=30?'<p class="vnote warn">Faz mais de um mês. Vale olhar de novo na Serasa.</p>':''}</div>`}
+
+/* o próximo passo: uma coisa só, a que mais pesa agora */
+function passo(){const t=tom(),L=todas().filter(x=>x.st==='aberta'),c=contexto(null);c.venc=vencidas(c);
+ const vence=L.filter(x=>x.o.vale&&NP.dias(TODAY,x.o.vale)<=7)[0];
+ if(vence){const n=NP.dias(TODAY,vence.o.vale),q=n===0?'hoje':n===1?'amanhã':`em ${n} dias`;
+  return {k:'vence',h:`A proposta de <strong>${esc(vence.d.name)}</strong> vence ${q}. ${HIDE?'':esc(cash(ofVal(vence.o),true))+(+vence.o.vista>0?' à vista.':' no total.')}`,go:`data-vnof="${esc(vence.d.id)}:${esc(vence.o.id)}"`,cta:'Ver o plano'}}
+ if(c.venc&&c.venc.length){const tot=c.venc.reduce((a,x)=>a+x.v,0),n=c.venc.length;
+  const fala={lata:`${n===1?'Uma conta venceu':n+' contas venceram'}: ${cash(tot,true)}. Pagar em dia é o que mais pesa no score.`,pistola:`${n===1?'Uma conta venceu':n+' contas venceram'}: ${cash(tot,true)}. Conta atrasada derruba o score, porra. Paga primeiro.`};
+  return {k:'vence',h:esc(fala[t]||fala.lata),go:'data-vpage="teto"',cta:'Ver as contas'}}
+ const ng=negs();if(ng.length){const tot=ng.reduce((a,d)=>a+remOf(d),0);
+  return {k:'fala',h:`${ng.length===1?'Uma dívida está':ng.length+' dívidas estão'} no seu nome (${esc(cash(tot,true))}). Chegou proposta de desconto? Anote que eu faço o plano.`,go:'data-vpage="ofNova"',cta:'Chegou uma proposta'}}
+ const s=scoreAt();
+ if(s&&NP.dias(s.em,TODAY)>=30)return {k:'fala',h:'Faz um mês que você anotou o score. Bora ver se ele mudou?',go:'data-vpage="score"',cta:'Atualizar o score'}
+ if(!s)return null;
+ const ok={lata:'Tudo em dia por aqui. Agora é constância: fatura inteira, todo mês.',firme:'Tudo em dia. Mantém a fatura inteira todo mês que o score responde.',calmo:'Tudo em dia. Sem pressa: é a constância que faz o score subir.',pistola:'Tudo em dia. Agora é constância: fatura inteira todo mês, sem vacilo.'};
+ return {k:'boa',h:esc(ok[t]||ok.lata)}}
+function cardPasso(){const r=passo();if(!r)return '';
+ return `<article class="vdito vndito" aria-label="Próximo passo"><div class="vdito-row">${face(r.k)}<div class="vdito-b"><small class="vdito-by">${VI('sparkle',13)}Próximo passo</small><p>${r.h}</p>${r.go?`<button type="button" class="vlink vdito-go" ${r.go}>${esc(r.cta)}${VI('arrowRight',16)}</button>`:''}</div></div></article>`}
+
+function linhaOferta({d,o,st}){const pl=st==='aberta'?planoDe(d,o):null,v=ofVal(o),desc=+o.devia>0?1-v/(+o.devia):0;
+ const sub=st==='aberta'?[VERD[pl.k]||'',o.vale?'vale até '+diaMes(o.vale):'sem prazo'].filter(Boolean).join(' · '):st==='aceita'?'Acordo fechado':st==='vencida'?'Venceu em '+diaMes(o.vale):'Você não fechou';
+ const col=st==='aberta'?'var(--v-act)':st==='aceita'?'var(--v-mint)':'var(--v-dim2)';
+ return row(`data-vnof="${esc(d.id)}:${esc(o.id)}"`,st==='aceita'?'checkBadge':'tag',esc(d.name),esc(sub),cash(v,true)+(desc>=.01&&!HIDE?`<small class="vnoff">−${pct(desc)}</small>`:''),col)}
+const VERD={quitar:'Dá pra quitar',juntar:'Dá pra juntar',parcelar:'Parcelado cabe',contra:'Contraproposta',depois:'Agora não cabe',outra:'Outra dívida antes',vencida:'Venceu',faltadado:'Falta o valor'};
+function secOfertas(){const L=todas(),ab=L.filter(x=>x.st==='aberta'),resto=L.filter(x=>x.st!=='aberta').slice(0,4);
+ if(!L.length)return head('Propostas de acordo')+`<div class="vcard vnof0">${VI('tag',26)}<p>Chegou proposta pra quitar dívida com desconto? Anote aqui. Eu cruzo com o seu dinheiro e digo se dá pra quitar, juntar, parcelar ou contrapropor.</p>${B('data-vpage="ofNova"',VI('plus',18)+'Chegou uma proposta','vbtn p')}</div>`;
+ return head('Propostas de acordo')+panel(ab.concat(resto).map(linhaOferta).join(''))+`<div class="vnacts">${B('data-vpage="ofNova"',VI('plus',18)+'Chegou uma proposta','vbtn s')}</div>`}
+
+/* ---------- empréstimos do banco (Pluggy) ---------- */
+const EMP={at:0,busy:false,sync:{}};
+const ign=()=>{const a=(sett()||{}).emprIgn;return Array.isArray(a)?a:[]};
+const ligada=l=>(S.debts||[]).find(d=>d.loanId===l.id);
+const sugestoes=()=>((S.loans&&S.loans.items)||[]).filter(l=>+l.saldo>0&&!ligada(l)&&!ign().includes(l.id));
+async function emprLe(force){if(S.bank.status!=='ok'||S.bank.fonte!=='pluggy'||EMP.busy)return;if(!force&&Date.now()-EMP.at<30*60e3)return;
+ EMP.busy=true;EMP.at=Date.now();
+ try{const r=await call('open_finance_list_loans',{});S.loans={items:Array.isArray(r.items)?r.items:[],at:Date.now()};await emprSync();renderNome()}
+ catch(x){/* sem empréstimo pra mostrar: fica como estava */}finally{EMP.busy=false}}
+/* dívida ligada a um empréstimo do banco acompanha o saldo que o banco informa */
+async function emprSync(){for(const l of (S.loans&&S.loans.items)||[]){const d=ligada(l);if(!d||EMP.sync[d.id]===l.saldo)continue;
+ const rem=remOf(d);if(Math.abs(rem-(+l.saldo||0))<1){EMP.sync[d.id]=l.saldo;continue}
+ EMP.sync[d.id]=l.saldo;await salvaDivida(d,{total:(+d.paid||0)+(+l.saldo||0),status:+l.saldo>0?'aberta':'quitada',loanAt:l.coletado||TODAY})}}
+const famDe=l=>l.tipo==='FINANCING'?'financiamento':l.consignado?'consignado':l.tipo==='UNARRANGED_ACCOUNT_OVERDRAFT'?'cheque':l.tipo==='INVOICE_FINANCING'?'cartao':'pessoal';
+const subEmp=l=>{const p=l.parcelas||{};return [p.atrasadas>0?`${p.atrasadas===1?'1 parcela atrasada':p.atrasadas+' parcelas atrasadas'}`:'',p.total?`${p.pagas} de ${p.total} pagas`:'',l.institution||''].filter(Boolean).join(' · ')};
+function secBanco(){const L=sugestoes();if(!L.length)return '';
+ return head('Achei no seu banco')+panel(L.map(l=>row(`data-vnemp="${esc(l.id)}"`,'bank',esc(l.nome),esc(subEmp(l)),cash(l.saldo,true),l.parcelas&&l.parcelas.atrasadas>0?'var(--v-coral)':'var(--v-act)')).join(''))}
+
+/* ---------- o que mexe no seu score, com o que o app sabe ---------- */
+function faturasSeguidas(){const pdOf=b=>(b.payments||[]).reduce((a,p)=>a+(+p.amount||0),0);
+ const bs=(S.bills||[]).filter(b=>+b.total_amount>0&&String(b.due_date).slice(0,10)<=TODAY).sort((a,b)=>String(b.due_date).localeCompare(String(a.due_date)));
+ let n=0;for(const b of bs){if(pdOf(b)>=+b.total_amount-1)n++;else break}return n}
+function vencidas(c){if(c.venc)return c.venc;try{return itemsBetween(pd(NP.soma(TODAY,-30)),pd(NP.soma(TODAY,-1))).filter(x=>!x.done&&x.kind!=='receber'&&+x.amount>0).map(x=>({nome:x.title,v:+x.amount,on:x.on}))}catch(x){return []}}
+function checks(){const c=contexto(null),out=[],chk=(sett()||{}).nomeChk||{};c.venc=vencidas(c);
+ if(c.venc&&c.venc.length){const tot=c.venc.reduce((a,x)=>a+x.v,0);out.push({st:'c',ic:'clock',p:29,t:c.venc.length===1?'1 conta vencida':c.venc.length+' contas vencidas',s:`${cash(tot,true)} em aberto. Pague antes de tudo: é o que mais pesa.`,go:'data-vpage="teto"'})}
+ else out.push({st:'ok',ic:'clock',p:29,t:'Nenhuma conta vencida',s:'Pagar até o vencimento é o que mais pesa no score.'});
+ if(S.billsOk&&(S.bills||[]).some(b=>+b.total_amount>0&&String(b.due_date).slice(0,10)<=TODAY)){const n=faturasSeguidas();
+  out.push(n>0?{st:'ok',ic:'card',p:29,t:n===1?'Última fatura paga inteira':`${n} faturas seguidas pagas inteiras`,s:'Fatura inteira no vencimento conta a favor. Só o mínimo, conta contra.'}
+   :{st:'w',ic:'card',p:29,t:'A última fatura não aparece paga inteira',s:'Pagar só o mínimo pesa contra o score e cai no rotativo. Se já pagou, o banco pode demorar pra mostrar.'})}
+ const ng=negs(),ab=abertas();
+ if(ng.length)out.push({st:'c',ic:'shield',p:21,t:ng.length===1?'1 dívida no seu nome':ng.length+' dívidas no seu nome',s:'Quitar ou fechar acordo tira a negativação. Pelo Limpa Nome, no Pix, o score sobe na hora.',go:'data-vpage="negativadas"'});
+ else if(ab.length)out.push({st:'n',ic:'shield',p:21,t:'Alguma dívida está no seu nome?',s:'Marque as que estão negativadas ou protestadas. Eu priorizo essas.',go:'data-vpage="negativadas"'});
+ else out.push({st:'ok',ic:'shield',p:21,t:'Nenhuma dívida aberta',s:'Sem dívida negativada, esse pedaço do score fica limpo.'});
+ out.push({st:'n',ic:'search',p:12,t:'Pedir crédito em vários lugares',s:'Cada pedido de cartão ou empréstimo consulta seu CPF. Muitos em pouco tempo derrubam o score.'});
+ out.push(chk.cad?{st:'ok',ic:'user',p:8,t:'Dados conferidos',s:`Você conferiu em ${diaMes(chk.cad)}: cadastro na Serasa e Cadastro Positivo.`}
+  :{st:'n',ic:'user',p:8,t:'Dados e Cadastro Positivo',s:'Confira no app da Serasa se seu cadastro está certo e se o Cadastro Positivo está ativo.',btn:B('data-vncad','Já conferi','vchip k')});
+ out.push({st:'n',ic:'calendar',p:24,t:'Tempo de mercado',s:'Quanto mais tempo pagando crédito em dia, melhor. Não precisa abrir conta nova pra isso.'});
+ return out}
+const COR={c:'var(--v-coral)',ok:'var(--v-mint)',w:'#ffd166',n:'var(--v-act)'};
+function secMexe(){return head('O que mexe no seu score')+panel(checks().map(c=>{const ic=`<span class="vico" style="color:${COR[c.st]}">${VI(c.ic,23)}</span>`,inner=`${ic}<span class="info"><strong>${esc(c.t)}</strong><small>${esc(c.s)}</small>${c.btn||''}</span><span class="vnpeso" aria-label="Peso no score: ${c.p}%">${c.p}%</span>`;
+ return c.go?`<button type="button" class="vrow vnchk ${c.st}" ${c.go}>${inner}${VI('next',16)}</button>`:`<div class="vrow vnchk ${c.st}">${inner}</div>`}).join(''),'vnmexe')}
+
+const PTX={pag:'Fatura, empréstimo, carnê e contas de luz, água e telefone pagos até o vencimento. Pagar só o mínimo do cartão pesa contra.',
+ exp:'Há quanto tempo você usa crédito: o primeiro cartão, o primeiro contrato. Quanto mais tempo pagando certo, melhor.',
+ div:'Dívida negativada, protesto em cartório, cheque sem fundo. Quitar ajuda; quanto antes, menos pesa.',
+ busca:'Cada pedido de cartão, empréstimo ou financiamento é uma consulta ao seu CPF. Muitas em pouco tempo parecem aperto.',
+ cad:'Seus dados atualizados na Serasa e o Cadastro Positivo ativo.',contr:'Os créditos que você tem abertos hoje.'};
+function secPesos(){return head('Como o score é feito')+`<div class="vcard vnpesos">${NP.PESOS.map(([k,n,p])=>`<details class="vnpd"><summary><span class="vnpn">${esc(n)}</span><b>${p}%</b><span class="vnbar" aria-hidden="true"><i style="--w:${(p/29*100).toFixed(1)}%"></i></span></summary><p>${esc(PTX[k])}</p></details>`).join('')}<p class="vfine">Pesos que a Serasa divulga. A conta é dela; o Desatou só explica.</p></div>`}
+
+const MITOS=[['v','Pagar a fatura inteira até o vencimento ajuda o score.','É o hábito de maior peso. Cada fatura paga no prazo entra no Cadastro Positivo.'],
+ ['s','Fatura maior sobe mais o score.','A Serasa não diz isso em lugar nenhum. O que conta é pagar em dia e inteiro, não o tamanho da fatura.'],
+ ['m','Ganhar mais sobe o score.','A renda não entra direto na conta. O que conta é o jeito de pagar.'],
+ ['m','Pagar a fatura adiantado dá ponto extra.','Não dá bônus. Pagar até o vencimento já conta igual.'],
+ ['m','Olhar o próprio score derruba ele.','Ver o seu score é de graça e não mexe na pontuação.'],
+ ['v','Quitar dívida negativada pelo Limpa Nome, no Pix, sobe o score na hora.','A Serasa atualiza na hora quando o acordo dela é pago no Pix.'],
+ ['m','Pagando alguém, dá pra limpar o histórico.','É golpe. Ninguém apaga histórico por dinheiro.'],
+ ['m','Cancelar ou diminuir o cartão sobe o score.','Mexer no limite, por si só, não muda. O que conta é pagar certo.'],
+ ['m','Troféu do Desatou sobe o score.','Quem calcula o score é a Serasa. O troféu comemora os mesmos hábitos que fazem ele subir.']];
+const MLAB={v:'Verdade',m:'Mito',s:'Sem base'};
+function secMitos(){return head('Mitos e verdades')+`<div class="vcard vnmitos">${MITOS.map(([k,f,e])=>`<details class="vnmd"><summary><span class="vchip vnm-${k}">${MLAB[k]}</span><span>${esc(f)}</span></summary><p>${esc(e)}</p></details>`).join('')}</div>`}
+
+function secSonho(){const d=(S.dreams||[]).find(x=>!x.done&&/\b(casa|ap(e|ê|artamento|to)?|im[oó]vel|carro|moto|financ)/i.test(String(x.name||'')));if(!d)return '';
+ return `<div class="vcard vnsonho">${VI('flag',22)}<div><strong>Pro sonho: ${esc(d.name)}</strong><p class="vsmall">Pra financiar, o banco olha o score, a renda e quanto dela já vai pra parcela. Nome limpo e score na faixa Bom (501 ou mais) ajudam a abrir a porta.</p></div></div>`}
+
+function renderNome(){const box=document.getElementById('vNome');if(!box)return;
+ setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${R('data-vprofile','user','Meu perfil')}</div>`);
+ if(S.bank.status==='ok')emprLe();
+ const c=contexto(null),s=scoreAt();
+ const k=[HIDE,TODAY,tom(),JSON.stringify(scoreHist().slice(-2)),JSON.stringify((sett()||{}).nomeChk||{}),ign().join(),
+  (S.debts||[]).map(d=>[d.id,d.name,remOf(d),d.status,d.neg||'',d.loanId||'',ofs(d).map(o=>o.id+ofSt(o)+ofVal(o)).join()].join(':')).join(),
+  ((S.loans&&S.loans.items)||[]).map(l=>l.id+l.saldo).join(),c.venc?c.venc.map(x=>x.v).join():'-',c.agora==null?'-':Math.round(c.agora/50),c.capMes,
+  S.billsOk?faturasSeguidas():'-',(S.dreams||[]).map(d=>d.name+(d.done?1:0)).join(),(S.agenda||[]).map(a=>a.id+(a.done?1:0)+(a.doneDates||[]).length).join()].join('|');
+ if(box._k===k)return;box._k=k;
+ box.innerHTML=cardScore()+cardPasso()+secOfertas()+secBanco()+secMexe()+secPesos()+secMitos()+secSonho()
+  +`<p class="vfine vnrod">${VI('lock',14)}O Desatou não consulta seu CPF. Você anota o score e eu acompanho. Quem calcula é a Serasa.</p>`;
+ if(s&&ANIM!==s.em+s.v&&document.body.dataset.tab==='nome'){ANIM=s.em+s.v;anima(box,s.v)}
+ if(V.V&&V.V.roll)try{V.V.roll(box)}catch(x){}}
+{const rd=renderDebts;renderDebts=function(){rd();try{renderNome()}catch(x){console.warn('meu nome',x)}}}
+new MutationObserver(()=>{if(document.body.dataset.tab!=='nome')return;const s=scoreAt(),box=document.getElementById('vNome');
+ if(box&&s&&ANIM!==s.em+s.v){ANIM=s.em+s.v;anima(box,s.v)}if(S.bank.status==='ok')emprLe()}).observe(document.body,{attributes:true,attributeFilter:['data-tab']});
+
+/* ---------- página do score: atualizar e a linha do tempo ---------- */
+function linha(h){if(h.length<2)return '';const pts=h.slice(-12),W=300,H=86,lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v)),span=Math.max(60,hi-lo);
+ const xy=(p,i)=>[(i/(pts.length-1)*(W-16)+8).toFixed(1),(H-10-((p.v-lo)/span)*(H-24)).toFixed(1)];
+ const d=pts.map((p,i)=>xy(p,i).join(' ')).join(' L ');const last=xy(pts[pts.length-1],pts.length-1);
+ return `<svg class="vnline" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M ${d}" fill="none" stroke="var(--v-act)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${pts.map((p,i)=>{const q=xy(p,i);return `<circle cx="${q[0]}" cy="${q[1]}" r="${i===pts.length-1?5.5:3.2}" fill="${corDe(p.v)}"/>`}).join('')}<text x="${(+last[0]-12).toFixed(1)}" y="${Math.max(14,+last[1]-12).toFixed(1)}" text-anchor="end" fill="var(--v-dim)" font-size="12">${pts[pts.length-1].v}</text></svg>`}
+PG.score=function(){const s=scoreAt(),h=scoreHist();
+ V_page('score','Seu score',`${s?gauge(s,'Serasa Score'):''}
+  <label class="vfield">Score de hoje<input class="vin" id="vnsIn" inputmode="numeric" enterkeyhint="done" maxlength="4" autocomplete="off" placeholder="De 0 a 1000"></label>
+  <p class="vfine" style="margin:8px 2px 0">Veja de graça no app ou no <a class="vlink" href="https://www.serasa.com.br/score/" target="_blank" rel="noopener">site da Serasa</a>. Um por dia: anotar de novo hoje troca o de hoje.</p>
+  <p class="verr" id="vnsErr" role="alert"></p>
+  ${h.length?head('Linha do tempo')+(HIDE?'':linha(h))+panel(h.slice().reverse().slice(0,24).map(x=>{const f=NP.faixa(x.v);return `<button type="button" class="vrow vnhist" data-vnsdel="${esc(x.em)}" aria-label="${esc(`${HIDE?'Score oculto':x.v}, ${f.nome}, ${dayLong(x.em)}. Toque duas vezes pra apagar`)}"><span class="vico" style="color:${FXC[f.i]}">${VI('gauge',23)}</span><span class="info"><strong>${HIDE?'•••':x.v} · ${esc(f.nome)}</strong><small>${esc(dayLong(x.em))}</small></span></button>`}).join('')):''}
+  <div class="vbottom">${B('id="vnsGo" disabled','Guardar','vbtn p')}</div>`,{reopen:PG.score});
+ setTimeout(()=>{const i=document.getElementById('vnsIn');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},380);
+ const g=sb.querySelector('.vnga');if(g&&s)anima(sb,s.v)};
+const scoreOk=s=>{const t=String(s||'').trim();return /^\d{1,4}$/.test(t)&&+t<=1000};
+async function guardaScore(inp,btn,err){const t=inp.value.trim();if(!scoreOk(t)){err.textContent='O score vai de 0 a 1000.';return}
+ btn.disabled=true;const ok=await scoreSalva(+t);btn.disabled=false;if(!ok)return;hap('ok');inp.value='';toast(`Score ${+t} anotado`);return true}
+
+/* ---------- proposta nova ---------- */
+const ONDE=[['serasa','Serasa'],['acordo','Acordo Certo'],['credor','App ou site do credor'],['email','E-mail'],['msg','SMS ou WhatsApp'],['ligacao','Ligação'],['cartorio','Carta do cartório']];
+const NEG=[['negativada','Negativada'],['protesto','Protestada em cartório'],['nao','Nada disso'],['nsei','Não sei']];
+const OFF={on:false};
+function ofZera(dId){const d=dId?(S.debts||[]).find(x=>x.id===dId):null;
+ Object.assign(OFF,{on:true,d:d?d.id:'',nova:false,nome:'',devia:d?vIn(remOf(d)):'',forma:'vista',vista:'',entrada:'',n:'',parcela:'',vale:'',onde:'',neg:d&&d.neg?d.neg:''})}
+function ofLe(){const g=id=>{const e=document.getElementById(id);return e?e.value:null},set=(k,id)=>{const v=g(id);if(v!=null)OFF[k]=v};
+ set('nome','vnfNome');set('devia','vnfDevia');set('vista','vnfVista');set('entrada','vnfEnt');set('n','vnfN');set('parcela','vnfParc');set('vale','vnfVale')}
+const chip=(attr,on,lab)=>B(`${attr} aria-pressed="${!!on}"`,lab,'vchip'+(on?' on':''));
+PG.ofNova=function(o){if(!OFF.on||(o&&o.d!==undefined))ofZera(o&&o.d);const ab=abertas(),f=OFF.forma;
+ V_page('ofNova','Chegou uma proposta',`<p class="vsmall">Anote a proposta do jeito que chegou. Eu faço as contas com o seu dinheiro.</p>
+  <div class="vfield">De qual dívida?<div class="vseg vnchips" role="group">${ab.map(d=>chip(`data-vnfd="${esc(d.id)}"`,OFF.d===d.id,esc(d.name))).join('')}${chip('data-vnfd=""',OFF.nova,VI('plus',14)+'Outra')}</div></div>
+  ${OFF.nova?`<label class="vfield">De quem é a dívida<input class="vin" id="vnfNome" autocomplete="off" placeholder="Ex.: loja, banco, operadora" value="${esc(OFF.nome)}"></label>`:''}
+  <label class="vfield">Quanto você devia<input class="vin" id="vnfDevia" inputmode="decimal" placeholder="R$ 0" value="${esc(OFF.devia)}"></label>
+  <div class="vfield">Como é a proposta<div class="vseg" role="group">${[['vista','À vista'],['parcelas','Parcelado'],['ambos','Os dois']].map(([k,l])=>chip(`data-vnfm="${k}"`,f===k,l)).join('')}</div></div>
+  ${f!=='parcelas'?`<label class="vfield">Valor à vista<input class="vin" id="vnfVista" inputmode="decimal" placeholder="R$ 0" value="${esc(OFF.vista)}"></label>`:''}
+  ${f!=='vista'?`<div class="vn3col"><label class="vfield">Entrada<input class="vin" id="vnfEnt" inputmode="decimal" placeholder="R$ 0" value="${esc(OFF.entrada)}"></label><label class="vfield">Parcelas<input class="vin" id="vnfN" inputmode="numeric" maxlength="3" placeholder="10" value="${esc(OFF.n)}"></label><label class="vfield">Cada uma<input class="vin" id="vnfParc" inputmode="decimal" placeholder="R$ 0" value="${esc(OFF.parcela)}"></label></div>`:''}
+  <label class="vfield">Vale até<input class="vin" id="vnfVale" type="date" min="${TODAY}" value="${esc(OFF.vale)}"></label>
+  <div class="vfield">Onde chegou<div class="vseg vnchips" role="group">${ONDE.map(([k,l])=>chip(`data-vnfo="${k}"`,OFF.onde===k,l)).join('')}</div></div>
+  <div class="vfield">Essa dívida está<div class="vseg vnchips" role="group">${NEG.map(([k,l])=>chip(`data-vnfn="${k}"`,OFF.neg===k,l)).join('')}</div></div>
+  <p class="verr" id="vnfErr" role="alert"></p>
+  <div class="vbottom">${B('id="vnfGo"','Ver o plano','vbtn p')}</div>`,{reopen:PG.ofNova})};
+function ofValida(){ofLe();const D=nb(OFF.devia),Vv=nb(OFF.vista),E=nb(OFF.entrada)||0,N=Math.round(nb(OFF.n)),Pp=nb(OFF.parcela),f=OFF.forma;
+ if(!OFF.d&&!OFF.nova)return 'Escolha a dívida.';if(OFF.nova&&!OFF.nome.trim())return 'Diga de quem é a dívida.';
+ if(!(D>0))return 'Diga quanto você devia.';
+ const okV=Vv>0,okP=N>0&&Pp>0;if(f==='vista'&&!okV)return 'Diga o valor à vista.';if(f==='parcelas'&&!okP)return 'Diga as parcelas e o valor de cada uma.';if(f==='ambos'&&!(okV||okP))return 'Diga o valor à vista ou as parcelas.';
+ return {devia:D,vista:f!=='parcelas'&&okV?Vv:0,entrada:f!=='vista'&&okP?E:0,n:f!=='vista'&&okP?N:0,parcela:f!=='vista'&&okP?Pp:0,vale:/^\d{4}-\d{2}-\d{2}$/.test(OFF.vale)?OFF.vale:'',onde:OFF.onde,em:TODAY,st:'aberta'}}
+async function ofGuarda(){const r=ofValida(),err=document.getElementById('vnfErr'),btn=document.getElementById('vnfGo');if(typeof r==='string'){if(err)err.textContent=r;return}
+ btn.disabled=true;const o={id:'o'+Date.now().toString(36),...r},neg=['negativada','protesto'].includes(OFF.neg)?OFF.neg:OFF.neg==='nao'?'':undefined;
+ let dId=OFF.d;
+ if(OFF.nova){dId=await put('debts',null,{name:OFF.nome.trim(),total:o.devia,paid:0,priority:99,due:'',note:'',nextDue:'',urgent:false,status:'aberta',neg:neg||'',ofertas:[o],createdAt:Date.now(),updatedAt:Date.now()})}
+ else{const d=(S.debts||[]).find(x=>x.id===dId);if(d)await salvaDivida(d,{ofertas:ofs(d).concat([o]).slice(-8),...(neg!==undefined?{neg}:{})})}
+ btn.disabled=false;if(!dId)return;
+ await espera(()=>{const d=(S.debts||[]).find(x=>x.id===dId);return !!(d&&ofs(d).some(x=>x.id===o.id))});
+ OFF.on=false;hap('ok');P.key='ofVer';PG.ofVer(dId,o.id,true);if(V.sh)V.sh.scrollTop=0}
+
+/* ---------- a proposta e o plano ---------- */
+const canal=o=>({serasa:'o app ou o site da Serasa',acordo:'o app ou o site da Acordo Certo',cartorio:'o credor ou o cartório'}[o.onde]||'o app, o site ou a central do credor');
+const canalPor=o=>({serasa:'pelo app ou pelo site da Serasa',acordo:'pelo app ou pelo site da Acordo Certo',cartorio:'com o credor ou no cartório'}[o.onde]||'pelo app, pelo site ou pela central do credor');
+const abra=o=>({serasa:'Abra o app ou o site da Serasa e ache essa proposta.',acordo:'Abra o app ou o site da Acordo Certo e ache essa proposta.',cartorio:'Fale com o credor ou com o cartório e peça o boleto da proposta.'}[o.onde]||'Abra o app ou o site do credor, ou ligue na central, e ache essa proposta.');
+function texto(pl,d,o,c){const t=tom(),nm=esc(d.name),L=[],S2=[];let tit='',msg='';
+ const desc=pl.temV?pl.descV:pl.descP,econ=pl.temV?pl.econV:pl.econP;
+ const linhaDesc=desc==null?'':desc>.005?`Desconto de ${pct(desc)}: você economiza ${cash(econ,true)}.`:'Essa proposta não tem desconto. Vale pedir um.';
+ const ate=c.ate?' até '+diaMes(c.ate):'';
+ switch(pl.k){
+ case 'quitar':tit={lata:'Dá pra quitar hoje.',firme:'Dá pra quitar hoje. Bora?',calmo:'Dá pra quitar hoje, sem apertar o mês.',pistola:'Quita hoje, porra. Desconto desse não se larga.'}[t]||'Dá pra quitar hoje.';
+  L.push(`Tirando as contas${ate} e o do dia a dia, sobram ${cash(pl.agora,true)} livres. Pagando ${cash(pl.V,true)} hoje, ainda ficam ${cash(pl.sobra,true)}.`,linhaDesc);
+  S2.push(abra(o),'Confira o nome de quem recebe antes de pagar.',`Pague ${cash(pl.V,true)} e guarde o comprovante.`,'Volte aqui e toque em "Paguei".');break;
+ case 'juntar':tit=`Junte ${cash(pl.porSem,true)} por semana e quite até ${diaMes(pl.ate)}.`;
+  L.push(pl.agora!=null?`Hoje dá pra separar ${cash(pl.agora,true)}. Faltam ${cash(pl.falta,true)}.`:`Faltam ${cash(pl.falta,true)}.`,`No seu mês sobram uns ${cash(pl.capMes,true)} pra dívidas. ${pl.semanas===1?'Uma semana':pl.semanas+' semanas'} de ${cash(pl.porSem,true)} fecham a conta.`);
+  if(pl.comCaixa)L.push('Com a caixinha daria pra quitar hoje, mas o colchão ficaria vazio.');
+  if(!pl.vale)L.push('A proposta não tem prazo: mirei em 30 dias. Proposta pode mudar, então não demore.');
+  L.push(linhaDesc);S2.push('Toque em "Pôr na agenda" pra eu lembrar da data.',`Toda semana, separe ${cash(pl.porSem,true)} numa caixinha.`,`Até ${diaMes(pl.ate)}, pague ${cash(pl.V,true)} ${canalPor(o)}.`);break;
+ case 'parcelar':tit=`Aceite o parcelado: ${pl.N}× de ${cash(pl.P,true)}.`;
+  L.push(`A parcela cabe no que sobra pra dívidas no mês (uns ${cash(pl.capMes,true)}).`,`No total, ${cash(pl.totP,true)}${pl.descP>.005?`: ${pct(pl.descP)} de desconto`:''}.`);
+  if(pl.temV)L.push(`À vista seriam ${cash(pl.V,true)}, mas hoje não dá sem apertar.`);
+  L.push('Se atrasar parcela, o acordo pode ser cancelado e a dívida volta inteira.');
+  S2.push(`Feche ${canalPor(o)}.`);if(pl.E>0)S2.push(`Pague a entrada de ${cash(pl.E,true)}.`);S2.push('Toque em "Fechei o acordo" pra eu pôr as parcelas na agenda.');break;
+ case 'contra':tit={lata:'Faça uma contraproposta.',firme:'Faça uma contraproposta. Dá pra chegar num acordo.',calmo:'Faça uma contraproposta, no seu ritmo.',pistola:'Isso não cabe. Contraproponha, porra.'}[t]||'Faça uma contraproposta.';
+  if(pl.tipo==='vista'){L.push(`Até ${diaMes(pl.ate)} você junta uns ${cash(pl.valor,true)}. Proponha isso à vista.`);
+   msg=`Olá! Recebi a proposta para quitar a dívida ${d.name}. Consigo pagar ${cash(pl.valor,true)} à vista até ${dayLong(pl.ate)}. Vocês aceitam esse valor para a quitação total?`}
+  else{L.push(`Cabe uma parcela de até ${cash(pl.parcela,true)} por mês. Proponha ${pl.n}× de ${cash(pl.parcela,true)}.`);
+   msg=`Olá! Recebi a proposta para a dívida ${d.name}. Consigo pagar em ${pl.n} parcelas de ${cash(pl.parcela,true)}. Vocês aceitam esse acordo para a quitação total?`}
+  L.push('Do jeito que veio, a proposta aperta o seu mês.');S2.push(`Copie a mensagem e mande ${canalPor(o)}.`,'Se aceitarem, toque em "Fechei o acordo".');break;
+ case 'depois':tit={lata:'Agora não cabe. Segure essa.',firme:'Agora não cabe. Respira, que dá pra voltar nela.',calmo:'Agora não cabe, e tudo bem. Vamos com calma.',pistola:'Agora não cabe. Não fecha o que não dá pra pagar, porra.'}[t]||'Agora não cabe.';
+  L.push('Hoje não sobra dinheiro pra isso, nem no mês.','Acordo que não dá pra pagar pode ser cancelado, e a dívida volta inteira.','Primeiro as contas do mês. Quando entrar dinheiro, volte aqui que eu refaço a conta.');
+  msg=`Olá! Recebi a proposta para a dívida ${d.name}. Agora não consigo pagar, mas quero quitar. Vocês conseguem manter uma proposta para o mês que vem?`;
+  S2.push('Se quiser, peça pra segurarem a proposta. A mensagem está aqui embaixo.');break;
+ case 'outra':tit=`Pague ${pl.cara.nome} primeiro.`;
+  L.push(`O desconto aqui é pequeno (${pct(pl.descV)}) e ${pl.cara.nome} cobra ${pctJ(pl.cara.j)} ao mês.`,'Cada real lá economiza mais juros. Depois volte nesta.');break;
+ case 'vencida':tit='Essa proposta venceu.';L.push('Veja no canal oficial se tem uma nova e anote aqui.');break;
+ default:tit='Falta o valor da proposta.';}
+ return {tit,L:L.filter(Boolean),S:S2,msg}}
+function golpe(o){const m=['email','msg','ligacao'].includes(o.onde);
+ return `<div class="vcard vngolpe">${VI('shield',22)}<div><strong>Antes de pagar</strong>${m?'<p class="vnwarn">Proposta que chega por mensagem ou ligação é onde mais tem golpe. Não pague pelo link: ache a proposta no app oficial.</p>':''}
+  <ul><li>Feche só pelo canal oficial: ${esc(canal(o))}.</li><li>No boleto ou no Pix, confira o nome de quem recebe: tem que ser o credor ou a plataforma do acordo.</li><li>Não pague com cheque especial nem no cartão: você troca uma dívida parada por uma que cresce rápido.</li><li>Boleto de acordo da Serasa dá pra conferir no <a class="vlink" href="https://www.serasa.com.br/limpa-nome-online/validador-boletos/" target="_blank" rel="noopener">validador da Serasa</a>.</li></ul></div></div>`}
+const notaNeg=d=>d.neg==='negativada'?'<p class="vnote">Depois que você paga, o credor tem até 5 dias úteis pra tirar seu nome da negativação.</p>'
+ :d.neg==='protesto'?'<p class="vnote">Protesto sai em duas partes: pague o credor, peça a carta de anuência e leve ao cartório. O cancelamento tem custas do cartório.</p>':'';
+function resumo(o,pl){const v=ofVal(o),desc=+o.devia>0?1-v/(+o.devia):0,st=ofSt(o),fal=o.vale?NP.dias(TODAY,o.vale):null;
+ const prazo=st==='vencida'?`Venceu em ${diaMes(o.vale)}`:o.vale?(fal===0?'Vence hoje':fal===1?'Vence amanhã':`Vale até ${diaMes(o.vale)} · ${fal} dias`):'Sem prazo';
+ return `<div class="vcard vnres"><span class="vsmall">Você devia ${cash(+o.devia,true)}</span>
+  <div class="vnres-v">${money(v,{short:true})}<span class="vsmall">${+o.vista>0?'à vista':`em ${o.n}× de ${cash(+o.parcela,true)}${+o.entrada>0?` + ${cash(+o.entrada,true)} de entrada`:''}`}</span></div>
+  <div class="vnres-c">${desc>.005&&!HIDE?`<span class="vchip ok">${VI('downLeft',14)}${pct(desc)} de desconto</span>`:''}<span class="vchip${st==='vencida'||fal!=null&&fal<=3?' c':' k'}">${VI('clock',14)}${esc(prazo)}</span></div>
+  ${+o.vista>0&&+o.n>0?`<p class="vfine">Ou parcelado: ${+o.entrada>0?cash(+o.entrada,true)+' + ':''}${o.n}× de ${cash(+o.parcela,true)} = ${cash(pl.totP,true)}${pl.descP>.005&&!HIDE?` (${pct(pl.descP)} de desconto)`:''}.</p>`:''}</div>`}
+const OFV={};
+PG.ofVer=function(a,b,nova){let dId=a,oId=b;if(a&&typeof a==='object'){[dId,oId]=String(a.at||'').split(':')}
+ const d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId),re=()=>PG.ofVer(dId,oId);
+ if(!d||!o){V_page('ofVer','Proposta','<p class="vsmall" style="margin-top:8px">Essa proposta não está mais aqui.</p>',{reopen:re});return}
+ Object.assign(OFV,{d:dId,o:oId});const st=ofSt(o),c=contexto(d),pl=planoDe(d,o,c),tx=texto(pl,d,o,c),id=`${esc(d.id)}:${esc(o.id)}`;
+ let mid='';
+ if(st==='aberta'){const k={quitar:'boa',parcelar:'boa',juntar:'confere',contra:'ideia',depois:'apoio',outra:'teto'}[pl.k]||'fala';
+  mid=`<article class="vdito vnverd" aria-label="O plano do Dito"><div class="vdito-row">${face(k)}<div class="vdito-b"><small class="vdito-by">${VI('sparkle',13)}Plano do Dito</small><p><strong>${esc(tx.tit)}</strong></p></div></div>
+   ${tx.L.length?`<ul class="vnls">${tx.L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>
+   ${c.agora==null&&pl.k!=='vencida'?'<p class="vnote">Sem o saldo de hoje no app, fiz a conta só com o que sobra no mês.</p>':''}
+   ${tx.S.length?head('O caminho')+`<ol class="vcard vnpassos">${tx.S.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   ${tx.msg?`<div class="vcard vnmsg"><small class="vsmall">Mensagem pronta</small><p id="vnMsg">${esc(tx.msg)}</p>${B('data-vncopy',VI('doc',17)+'Copiar','vchip k')}</div>`:''}
+   ${pl.k==='juntar'?`<div class="vnacts">${B(`data-vnagenda="${id}"`,VI('calendar',18)+'Pôr na agenda','vbtn s')}</div>`:''}
+   ${golpe(o)}${notaNeg(d)}`}
+ else if(st==='aceita'){const a2=d.acordo||{};mid=`<div class="vcard vnfeito">${VI('checkBadge',24)}<div><strong>Acordo fechado</strong><p class="vsmall">${a2.forma==='parcelas'?`${a2.n}× de ${cash(a2.parcela,true)}${+a2.entrada>0?` + entrada de ${cash(a2.entrada,true)}`:''}, a partir de ${diaMes(a2.data)}.`:a2.valor?`${cash(a2.valor,true)} à vista em ${diaMes(a2.data)}.`:'Os pagamentos estão na agenda.'} ${d.status==='quitada'?'Já está quitada.':`Falta ${cash(remOf(d),true)}.`}</p></div></div>${notaNeg(d)}`}
+ else mid=`<div class="vcard vnfeito off">${VI('clock',24)}<div><strong>${st==='vencida'?'Essa proposta venceu':'Você não fechou essa'}</strong><p class="vsmall">${st==='vencida'?'Veja no canal oficial se tem uma nova e anote aqui.':'Ela fica guardada aqui. Chegou outra? Anote que eu refaço a conta.'}</p></div></div>`;
+ const acts=st==='aberta'?`<div class="vbottom">${pl.k==='quitar'?B(`data-vnpaguei="${id}"`,'Paguei','vbtn p')+B(`data-vnac="${id}"`,'Fechei o acordo de outro jeito','vbtn s'):B(`data-vnac="${id}"`,'Fechei o acordo','vbtn p')+B(`data-vnrec="${id}"`,'Não vou fechar','vbtn s')}</div>`
+  :`<div class="vbottom">${st!=='aceita'?B(`data-vnnova="${esc(d.id)}"`,VI('plus',18)+'Chegou outra proposta','vbtn s'):''}<button type="button" class="del red" data-vnapaga="${id}" style="margin:0">Apagar esta proposta</button></div>`;
+ V_page('ofVer',esc(d.name),resumo(o,pl)+mid+acts,{reopen:re});
+ if(nova&&!calm()){const v=sb.querySelector('.vnverd');if(v)v.animate([{opacity:0,transform:'translateY(10px) scale(.98)'},{opacity:1,transform:'none'}],{duration:420,delay:120,easing:SPRING,fill:'backwards'})}};
+
+/* ---------- fechei o acordo ---------- */
+const AC={};
+PG.acordo=function(dId,oId){const d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId);if(!d||!o)return;
+ if(AC.o!==oId){const pl=planoDe(d,o);Object.assign(AC,{d:dId,o:oId,forma:+o.vista>0&&pl.k!=='parcelar'?'vista':+o.n>0?'parcelas':'vista',
+  valor:vIn(+o.vista),entrada:vIn(+o.entrada),n:+o.n>0?String(o.n):'',parcela:vIn(+o.parcela),data:o.vale&&o.vale>=TODAY?o.vale:TODAY})}
+ const f=AC.forma;
+ V_page('acordo','Fechei o acordo',`<p class="vsmall">Conte como ficou. Eu atualizo a dívida e ponho os pagamentos na agenda.</p>
+  <div class="vfield">Ficou<div class="vseg" role="group">${chip('data-vnam="vista"',f==='vista','À vista')}${chip('data-vnam="parcelas"',f==='parcelas','Parcelado')}</div></div>
+  ${f==='vista'?`<label class="vfield">Valor do acordo<input class="vin" id="vnaV" inputmode="decimal" placeholder="R$ 0" value="${esc(AC.valor)}"></label>`
+   :`<div class="vn3col"><label class="vfield">Entrada<input class="vin" id="vnaE" inputmode="decimal" placeholder="R$ 0" value="${esc(AC.entrada)}"></label><label class="vfield">Parcelas<input class="vin" id="vnaN" inputmode="numeric" maxlength="3" placeholder="10" value="${esc(AC.n)}"></label><label class="vfield">Cada uma<input class="vin" id="vnaP" inputmode="decimal" placeholder="R$ 0" value="${esc(AC.parcela)}"></label></div>`}
+  <label class="vfield">${f==='vista'?'Dia do pagamento':'Dia do primeiro pagamento'}<input class="vin" id="vnaD" type="date" value="${esc(AC.data)}"></label>
+  <p class="verr" id="vnaErr" role="alert"></p>
+  <div class="vbottom">${B('id="vnaGo"','Salvar acordo','vbtn p')}</div>`,{reopen:()=>PG.acordo(dId,oId)})};
+function acLe(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};for(const [k,id] of [['valor','vnaV'],['entrada','vnaE'],['n','vnaN'],['parcela','vnaP'],['data','vnaD']]){const v=g(id);if(v!=null)AC[k]=v}}
+async function acGuarda(){acLe();const err=document.getElementById('vnaErr'),btn=document.getElementById('vnaGo'),d=(S.debts||[]).find(x=>x.id===AC.d),o=d&&ofs(d).find(x=>x.id===AC.o);if(!d||!o)return;
+ const vista=AC.forma==='vista',Vv=nb(AC.valor),E=nb(AC.entrada)||0,N=Math.round(nb(AC.n)),Pp=nb(AC.parcela),data=/^\d{4}-\d{2}-\d{2}$/.test(AC.data)?AC.data:'';
+ if(vista&&!(Vv>0)){err.textContent='Diga o valor do acordo.';return}if(!vista&&!(N>0&&Pp>0)){err.textContent='Diga as parcelas e o valor de cada uma.';return}if(!data){err.textContent='Diga o dia do pagamento.';return}
+ btn.disabled=true;const ok=await fechaAcordo(d,o,vista?{forma:'vista',valor:Vv,data}:{forma:'parcelas',entrada:E,n:N,parcela:Pp,valor:E+N*Pp,data});btn.disabled=false;
+ if(!ok)return;AC.o='';hap('ok');back()}
+async function fechaAcordo(d,o,a,semAgenda){const antes=remOf(d),paid=+d.paid||0,econ=Math.max(0,antes-a.valor);
+ const acordo={...a,em:TODAY,of:o.id,antes:Math.round(antes*100)/100};
+ const id=await salvaDivida(d,{total:paid+a.valor,juros:0,nextDue:a.data,acordo,ofertas:ofs(d).map(x=>x.id===o.id?{...x,st:'aceita'}:x.st==='aberta'?{...x,st:'recusada'}:x),status:'aberta'});
+ if(!id)return false;
+ const ag=(t,v,date,rec,until)=>put('agenda',null,{title:t,amount:Math.round(v*100)/100,kind:'pagar',date,until:until||'',recurring:rec?'monthly':'none',doneDates:[],done:false,updatedAt:Date.now()});
+ try{if(semAgenda){}else if(a.forma==='vista')await ag('Acordo · '+d.name,a.valor,a.data);
+  else{let ini=a.data;if(a.entrada>0){await ag('Entrada do acordo · '+d.name,a.entrada,a.data);ini=NP.somaMes(a.data,1)}
+   await ag('Parcela do acordo · '+d.name,a.parcela,ini,true,NP.somaMes(ini,a.n-1))}}catch(x){}
+ await espera(()=>{const x=(S.debts||[]).find(y=>y.id===d.id);return !!(x&&x.acordo&&x.acordo.of===o.id)});
+ toast(econ>=1?`Acordo salvo. Economia de ${HIDE?'••••':brl0(econ)}.`:'Acordo salvo.');return true}
+async function paguei(d,o){const V0=+o.vista;if(!(V0>0))return;
+ const ok=await fechaAcordo(d,o,{forma:'vista',valor:V0,data:TODAY},true);if(!ok)return;
+ await payDebt(d.id,V0);PG.ofVer(d.id,o.id)}
+
+/* ---------- quais dívidas estão no seu nome ---------- */
+PG.negativadas=function(){const ab=abertas();
+ V_page('negativadas','No seu nome',`<p class="vsmall">Marque as dívidas que estão negativadas (Serasa, SPC) ou protestadas em cartório. Elas pesam no score, então eu ponho na frente.</p>
+  ${ab.length?panel(ab.map(d=>`<div class="vrow vnnegr"><span class="info"><strong>${esc(d.name)}</strong><small>${cash(remOf(d),true)}</small></span><div class="vseg vnchips" role="group" aria-label="${esc(d.name)}">${[['','Não'],['negativada','Negativada'],['protesto','Cartório']].map(([k,l])=>chip(`data-vnneg="${esc(d.id)}:${k}"`,(d.neg||'')===k,l)).join('')}</div></div>`).join('')):'<p class="vempty">Nenhuma dívida aberta.</p>'}
+  <p class="vfine" style="margin:12px 2px 0">Na dúvida, veja no app da Serasa ou consulte protesto de graça no site da Central de Protesto.</p>`,{reopen:PG.negativadas})};
+
+/* ---------- empréstimo do banco ---------- */
+const EMV={};
+PG.emprestimo=function(id){const l=((S.loans&&S.loans.items)||[]).find(x=>x.id===id);if(!l)return;EMV.id=id;const p=l.parcelas||{},ab=abertas();
+ V_page('emprestimo',esc(l.nome),`<div class="vcard vnres"><span class="vsmall">${esc(l.institution||'Seu banco')} · falta pra quitar</span><div class="vnres-v">${money(l.saldo,{short:true})}</div>
+   <div class="vnres-c">${p.atrasadas>0?`<span class="vchip c">${VI('clock',14)}${p.atrasadas===1?'1 parcela atrasada':p.atrasadas+' parcelas atrasadas'}</span>`:''}${p.total?`<span class="vchip k">${p.pagas} de ${p.total} pagas</span>`:''}</div></div>
+  ${panel([l.taxaMes!=null?row('','chart','Juros',`${pctJ(l.taxaMes)} ao mês`,'','var(--v-act)',false):'',l.cet!=null?row('','info','Custo total (CET)',`${pctJ(l.cet)} ao ano, com tarifas e seguros`,'','var(--v-act)',false):'',l.contratado?row('','doc','Valor contratado',cash(l.contratado,true),'','var(--v-act)',false):'',l.fim?row('','calendar','Termina em',diaMes(l.fim),'','var(--v-act)',false):''].join(''))}
+  ${l.coletado?`<p class="vfine" style="margin:10px 2px 0">Dado do banco de ${esc(diaMes(l.coletado))}.</p>`:''}
+  <p class="vsmall" style="margin:18px 2px 0">Ponha nas dívidas e o valor acompanha o banco sozinho.</p>
+  ${ab.length?`<details class="vnlig"><summary>Já cadastrei essa dívida</summary><div class="vseg vnchips" role="group">${ab.map(d=>chip(`data-vnempld="${esc(d.id)}"`,false,esc(d.name))).join('')}</div></details>`:''}
+  <div class="vbottom">${B(`data-vnemppor="${esc(id)}"`,'Pôr nas dívidas','vbtn p')}${B(`data-vnempig="${esc(id)}"`,'Ignorar','vbtn s')}</div>`,{reopen:()=>PG.emprestimo(id)})};
+async function emprPor(l){const dId=await put('debts',null,{name:l.nome+(l.institution?' · '+l.institution:''),total:+l.saldo||0,paid:0,priority:99,due:'',note:'',nextDue:'',urgent:false,status:'aberta',familia:famDe(l),juros:l.taxaMes!=null?l.taxaMes:'',loanId:l.id,loanAt:l.coletado||TODAY,createdAt:Date.now(),updatedAt:Date.now()});
+ if(!dId)return;EMP.sync[dId]=l.saldo;await espera(()=>(S.debts||[]).some(d=>d.id===dId));hap('ok');toast('Na lista de dívidas');back()}
+async function emprLiga(l,dId){const d=(S.debts||[]).find(x=>x.id===dId);if(!d)return;
+ await salvaDivida(d,{loanId:l.id,total:(+d.paid||0)+(+l.saldo||0),juros:l.taxaMes!=null?l.taxaMes:(d.juros??''),loanAt:l.coletado||TODAY});EMP.sync[d.id]=l.saldo;
+ await espera(()=>{const x=(S.debts||[]).find(y=>y.id===dId);return !!(x&&x.loanId===l.id)});hap('ok');toast('Dívida ligada ao banco');back()}
+
+/* ---------- toques ---------- */
+const SEL='[data-vnof],[data-vnemp],[data-vncad],#vnScoreGo,#vnsGo,[data-vnsdel],[data-vnfd],[data-vnfm],[data-vnfo],[data-vnfn],#vnfGo,[data-vnac],[data-vnrec],[data-vnpaguei],[data-vnagenda],[data-vncopy],[data-vnam],#vnaGo,[data-vnneg],[data-vnapaga],[data-vnnova],[data-vnemppor],[data-vnempig],[data-vnempld]';
+const par=s=>String(s||'').split(':');
+const achar=s=>{const [dId,oId]=par(s),d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId);return {d,o}};
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||t.disabled)return;e.preventDefault();e.stopImmediatePropagation();const ds=t.dataset;
+ if(ds.vnof!=null){const [dId,oId]=par(ds.vnof);hap('leve');PG.ofVer(dId,oId);return}
+ if(ds.vnemp!=null){hap('leve');PG.emprestimo(ds.vnemp);return}
+ if(ds.vncad!=null){t.disabled=true;try{await root.update({nomeChk:{...((sett()||{}).nomeChk||{}),cad:TODAY}});hap('ok')}catch(x){toast('Não salvou');t.disabled=false}return}
+ if(t.id==='vnScoreGo'){const ok=await guardaScore(document.getElementById('vnScore'),t,document.getElementById('vnScoreErr'));return}
+ if(t.id==='vnsGo'){const ok=await guardaScore(document.getElementById('vnsIn'),t,document.getElementById('vnsErr'));if(ok){await espera(()=>{const s=scoreAt();return !!(s&&s.em===TODAY)});back()}return}
+ if(ds.vnsdel!=null){if(!t.dataset.sure){t.dataset.sure='1';const sm=t.querySelector('small');if(sm)sm.textContent='Toque de novo pra apagar';return}await scoreApaga(ds.vnsdel);await espera(()=>!scoreHist().some(x=>x.em===ds.vnsdel));PG.score();return}
+ if(ds.vnfd!=null){ofLe();if(ds.vnfd===''){OFF.nova=true;OFF.d=''}else{const d=(S.debts||[]).find(x=>x.id===ds.vnfd);const pre=OFF.d?(S.debts||[]).find(x=>x.id===OFF.d):null;
+   if(!OFF.devia||(pre&&nb(OFF.devia)===Math.round(remOf(pre)*100)/100))OFF.devia=d?vIn(remOf(d)):'';OFF.d=ds.vnfd;OFF.nova=false;if(d&&d.neg&&!OFF.neg)OFF.neg=d.neg}hap('sel');PG.ofNova();return}
+ if(ds.vnfm!=null){ofLe();OFF.forma=ds.vnfm;hap('sel');PG.ofNova();return}
+ if(ds.vnfo!=null){ofLe();OFF.onde=OFF.onde===ds.vnfo?'':ds.vnfo;hap('sel');PG.ofNova();return}
+ if(ds.vnfn!=null){ofLe();OFF.neg=OFF.neg===ds.vnfn?'':ds.vnfn;hap('sel');PG.ofNova();return}
+ if(t.id==='vnfGo'){await ofGuarda();return}
+ if(ds.vnac!=null){const [dId,oId]=par(ds.vnac);AC.o='';hap('leve');PG.acordo(dId,oId);return}
+ if(ds.vnam!=null){acLe();AC.forma=ds.vnam;hap('sel');PG.acordo(AC.d,AC.o);return}
+ if(t.id==='vnaGo'){await acGuarda();return}
+ if(ds.vnpaguei!=null){const {d,o}=achar(ds.vnpaguei);if(!d||!o)return;t.disabled=true;await paguei(d,o);return}
+ if(ds.vnrec!=null){const {d,o}=achar(ds.vnrec);if(!d||!o)return;await salvaDivida(d,{ofertas:ofs(d).map(x=>x.id===o.id?{...x,st:'recusada'}:x)});
+  await espera(()=>{const x=(S.debts||[]).find(y=>y.id===d.id);return !!(x&&ofs(x).some(y=>y.id===o.id&&y.st==='recusada'))});hap('leve');PG.ofVer(d.id,o.id);return}
+ if(ds.vnapaga!=null){if(!t.dataset.sure){t.dataset.sure='1';t.textContent='Toque de novo pra apagar';return}const {d,o}=achar(ds.vnapaga);if(!d||!o)return;
+  await salvaDivida(d,{ofertas:ofs(d).filter(x=>x.id!==o.id)});toast('Proposta apagada');back();return}
+ if(ds.vnnova!=null){OFF.on=false;PG.ofNova({d:ds.vnnova});return}
+ if(ds.vnagenda!=null){const {d,o}=achar(ds.vnagenda);if(!d||!o)return;const pl=planoDe(d,o);t.disabled=true;
+  const id=await put('agenda',null,{title:'Acordo · '+d.name,amount:+o.vista||0,kind:'pagar',date:pl.ate||o.vale||TODAY,until:'',recurring:'none',doneDates:[],done:false,updatedAt:Date.now()});
+  if(id){hap('ok');t.innerHTML=VI('check',18)+'Na agenda';toast('Na agenda: '+diaMes(pl.ate||o.vale||TODAY))}else t.disabled=false;return}
+ if(ds.vncopy!=null){const m=document.getElementById('vnMsg');if(!m)return;try{await navigator.clipboard.writeText(m.textContent);hap('ok');toast('Mensagem copiada')}catch(x){const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selecionei a mensagem: copie e mande')}return}
+ if(ds.vnneg!=null){const [dId,k]=par(ds.vnneg),d=(S.debts||[]).find(x=>x.id===dId);if(!d||(d.neg||'')===k)return;hap('sel');
+  t.closest('.vseg').querySelectorAll('.vchip').forEach(b=>{const on=b===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});await salvaDivida(d,{neg:k});return}
+ if(ds.vnemppor!=null){const l=((S.loans&&S.loans.items)||[]).find(x=>x.id===ds.vnemppor);if(!l)return;t.disabled=true;await emprPor(l);return}
+ if(ds.vnempig!=null){t.disabled=true;try{await root.update({emprIgn:ign().concat([ds.vnempig]).slice(-60)})}catch(x){}hap('leve');back();return}
+ if(ds.vnempld!=null){const l=((S.loans&&S.loans.items)||[]).find(x=>x.id===EMV.id);if(!l)return;await emprLiga(l,ds.vnempld);return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id)return;
+ if(t.id==='vnScore'||t.id==='vnsIn'){t.value=t.value.replace(/\D/g,'').slice(0,4);const b=document.getElementById(t.id==='vnScore'?'vnScoreGo':'vnsGo'),er=document.getElementById(t.id==='vnScore'?'vnScoreErr':'vnsErr');if(b)b.disabled=!scoreOk(t.value);if(er)er.textContent=''}
+ if(/^vnf/.test(t.id)){const er=document.getElementById('vnfErr');if(er)er.textContent=''}
+ if(/^vna/.test(t.id)){const er=document.getElementById('vnaErr');if(er)er.textContent=''}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(!t)return;
+ if(t.id==='vnScore'){e.preventDefault();const b=document.getElementById('vnScoreGo');if(b&&!b.disabled)b.click()}
+ if(t.id==='vnsIn'){e.preventDefault();const b=document.getElementById('vnsGo');if(b&&!b.disabled)b.click()}});
+
+/* ---------- o Dito no Início: proposta vencendo ---------- */
+function nomeRecado(){const t=tom(),L=todas().filter(x=>x.st==='aberta'&&x.o.vale&&NP.dias(TODAY,x.o.vale)<=3);if(!L.length)return null;const {d,o}=L[0],n=NP.dias(TODAY,o.vale),q=n===0?'hoje':n===1?'amanhã':`em ${n} dias`,v=HIDE?'••••':brl0(ofVal(o));
+ const txt={lata:`A proposta de ${d.name} vence ${q}: ${v}. Bora decidir?`,firme:`A proposta de ${d.name} vence ${q}: ${v}. Vamos ver se cabe?`,calmo:`Sem pressa, mas a proposta de ${d.name} vence ${q}. Quer ver o plano?`,pistola:`A proposta de ${d.name} vence ${q}, porra. ${v}. Decide hoje.`};
+ return {k:'vence',txt:txt[t]||txt.lata,go:'ofVer',at:d.id+':'+o.id,cta:'Ver o plano'}}
+if(typeof ditoRecado==='function'){const d0=ditoRecado;ditoRecado=function(){const r=d0();if(r&&r.k!=='noite')return r;return nomeRecado()||r}}
+
+/* ---------- troféus dos hábitos do score ---------- */
+if(typeof CQD!=='undefined'&&!CQD.some(x=>x.id==='scoreolho')){
+ const fxPrimeira=()=>{const h=scoreHist();return h.length?NP.faixa(h[0].v).i:0},fxAgora=()=>{const s=scoreAt();return s?NP.faixa(s.v).i:0};
+ const acs=()=>{const ds=S.debts||[];return {f:ds.filter(d=>d.acordo).length,c:ds.filter(d=>d.acordo&&d.status==='quitada').length}};
+ const novos=[
+  {id:'scoreolho',f:'nome',n:'De olho no score',m:c=>c.set?{v:scoreHist().length?1:0}:null,L:[
+   {v:1,t:'b',n:'De olho no score',d:'Anotou o score pela primeira vez. Agora dá pra ver ele mudar.'}]},
+  {id:'scorefaixa',f:'nome',n:'Subindo de faixa',m:c=>c.set?{v:scoreHist().length&&fxAgora()>fxPrimeira()?1:0,top:fxAgora()}:null,L:[
+   {v:1,t:'p',n:'Subiu de faixa',d:'O score passou pra uma faixa acima da primeira que você anotou.'},
+   {ok:m=>m.top>=3,t:'o',n:'Score excelente',d:'Chegou na faixa excelente: 701 pontos ou mais.'}]},
+  {id:'acordo',f:'nome',n:'Acordo',m:c=>c.debts?(x=>({v:x.f,c:x.c}))(acs()):null,L:[
+   {v:1,t:'b',n:'Acordo fechado',d:'Fechou um acordo de dívida que cabe no bolso.'},
+   {ok:m=>m.c>=1,t:'o',n:'Acordo cumprido',d:'Pagou um acordo até o fim. Nome limpo é assim.'}]},
+  {id:'nomelimpo',f:'nome',n:'Nome limpo',m:c=>c.debts?{v:(S.debts||[]).some(d=>d.neg==='negativada'||d.neg==='protesto')&&!negs().length?1:0}:null,L:[
+   {v:1,t:'o',n:'Nome limpo',d:'Quitou todas as dívidas que estavam negativadas ou protestadas.'}]},
+  {id:'faturas',f:'nome',bank:1,n:'Faturas inteiras',u:'n',m:c=>c.bills?{v:faturasSeguidas()}:null,L:[
+   {v:3,t:'p',n:'Três faturas inteiras',d:'Três faturas seguidas pagas inteiras. É o hábito que mais pesa no score.'},
+   {v:6,t:'o',n:'Seis faturas inteiras',d:'Seis faturas seguidas pagas inteiras.'}]}];
+ const i=CQD.findIndex(x=>x.id==='caminho');CQD.splice(i<0?CQD.length:i+1,0,...novos)}
+
+window.NOME={render:renderNome,emprLe,plano:(dId,oId)=>{const d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId);return d&&o?planoDe(d,o):null},contexto};
+if(window.GWdev)window.GWdev.nome={...window.NOME,scoreSet:a=>root.update({score:a})};
+})();
+
 /* ================= DESATOU · Movimento do símbolo (V4) =================
    Abertura pelo "d": a tela de lançamento é só o roxo #34116C; quando a primeira tela da sessão
    está montada (entrar, primeiro acesso ou Início), o "d" se desenha e abre pra ela. Uma vez por
@@ -5233,7 +5763,7 @@ body.vio[data-tab=gestor] .tabs,body.vio.onb .tabs{transform:translateY(130%);op
 .vdock nav a{flex:1;color:#d0ced9;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:11px;z-index:1;font-weight:540;text-decoration:none;border-radius:50px;transition:color var(--t-ui) var(--e-out);background:none!important;box-shadow:none!important;padding:0}
 .vdock nav a svg{width:23px;height:23px}
 .vdock nav a.on{color:#26133a}
-.vdock .vsel{position:absolute;left:5px;top:5px;bottom:5px;display:block;background:var(--v-act);border-radius:50px;box-shadow:0 1px 4px #0001,inset 0 1px 1px #fff8;width:calc((100% - 14px)/3);transition:transform .52s var(--spring),scale .2s var(--e-out)}
+.vdock .vsel{position:absolute;left:5px;top:5px;bottom:5px;display:block;background:var(--v-act);border-radius:50px;box-shadow:0 1px 4px #0001,inset 0 1px 1px #fff8;width:calc((100% - 16px)/4);transition:transform .52s var(--spring),scale .2s var(--e-out)}
 .vdock nav:active .vsel{scale:1.03 1.06}
 .vplus{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#dabfff,#b694ff);color:#1f0c33;box-shadow:inset 0 1px 3px #fff7}
 .vplus svg{width:29px;height:29px;transition:transform .5s var(--spring)}
@@ -6255,6 +6785,95 @@ label.vbtn:active{transform:scale(.98)}
 .vxbadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--v-coral);color:#2a0d0c;font-size:12px;font-weight:700}
 @media (max-width:349px){.vxa{padding:13px 12px 14px}.vxa .vico{display:none}.vxv b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.vspin{animation-duration:2.4s}}
+
+/* ---------- Meu nome: score, propostas de acordo e o que o banco sabe ---------- */
+.vnsc{margin-top:6px;padding:18px 18px 16px}
+.vnsc-h{display:flex;align-items:center;gap:8px;color:var(--v-dim);font-size:14px;font-weight:540}
+.vnsc-h svg{color:var(--v-act);flex:none}
+.vnsc-h .vlink{margin-left:auto;font-size:14px;display:inline-flex;align-items:center;gap:2px}
+.vnsc0 h2{margin:12px 0 6px;font-size:22px;letter-spacing:-.02em;line-height:1.15}
+.vnsc0 .vsmall{margin:0}
+.vnsc-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:16px}
+.vnsc-in .vin{margin:0;font-size:20px;font-weight:600;letter-spacing:.02em}
+.vnsc-in .vbtn{margin:0;min-width:112px;padding-inline:20px}
+.vnsc .verr:empty{display:none}
+.vnga{margin-top:4px}
+.vnnum{font-size:min(60px,15.5vw);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.vchip.vnf0{color:var(--v-coral);background:#ff928f1c}.vchip.vnf1{color:#ffd166;background:#ffd1661a}
+.vchip.vnf2{color:var(--v-act);background:#ceb7ff1f}.vchip.vnf3{color:var(--v-mint);background:#75e0bd1a}
+.vnsc-l,.vnsc-p{margin:2px 0 0;text-align:center;font-size:14px;color:var(--v-dim)}
+.vnsc-p{color:var(--v-tx);font-weight:560;margin-top:5px}
+.vnsc-p:empty{display:none}
+.vnsc .vnote{text-align:center}
+.vmint{color:var(--v-mint)}.vnc{color:var(--v-coral)}
+.vndito{margin-top:14px}
+.vnof0{display:grid;gap:12px;justify-items:start}
+.vnof0>svg{color:#ffd166}
+.vnof0 p{margin:0;color:var(--v-dim);font-size:15px;line-height:1.42}
+.vnof0 .vbtn,.vnacts .vbtn{margin:0;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.vnacts{display:grid;margin-top:10px}
+.vrow .val small.vnoff{display:block;color:var(--v-mint);font-size:12.5px;font-weight:620;text-align:right;margin-top:2px}
+.vnchk{align-items:flex-start}
+.vnchk .info small{white-space:normal}
+.vnchk .info .vchip{margin-top:10px;align-self:flex-start}
+.vnpeso{flex:none;align-self:flex-start;margin-top:1px;font-size:12.5px;font-weight:650;color:var(--v-dim);background:#ffffff0d;border-radius:99px;padding:4px 9px;font-variant-numeric:tabular-nums}
+.vnchk.c .vnpeso{color:var(--v-coral);background:#ff928f17}
+.vnpesos{padding:4px 18px 16px}
+.vnpd,.vnmd{border-bottom:1px solid var(--v-line)}
+.vnmd:last-child{border-bottom:0}
+.vnpd summary,.vnmd summary{cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.vnpd summary::-webkit-details-marker,.vnmd summary::-webkit-details-marker,.vnlig summary::-webkit-details-marker{display:none}
+.vnpd summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:14px 0 13px}
+.vnpn{font-size:15.5px;font-weight:560}
+.vnpd b{font-size:15px;font-variant-numeric:tabular-nums}
+.vnbar{grid-column:1/-1;height:6px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.vnbar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,#a56afb,#e6ccff)}
+.vnpd p,.vnmd p{margin:0 0 14px;color:var(--v-dim);font-size:14.5px;line-height:1.45}
+.vnpesos .vfine{margin:12px 0 0}
+.vnmitos{padding:4px 18px}
+.vnmd summary{display:flex;align-items:flex-start;gap:10px;padding:14px 0;font-size:15px;line-height:1.38;font-weight:520}
+.vnmd summary .vchip{flex:none;min-height:26px;padding:4px 10px;font-size:12.5px;margin-top:-2px}
+.vnmd[open] summary{color:var(--v-tx)}
+.vchip.vnm-v{color:var(--v-mint);background:#75e0bd17}.vchip.vnm-m{color:var(--v-coral);background:#ff928f1c}.vchip.vnm-s{color:#ffd166;background:#ffd1661a}
+.vnsonho{display:flex;gap:14px;align-items:flex-start;margin-top:22px}
+.vnsonho>svg{flex:none;color:#ff9fc7;margin-top:2px}
+.vnsonho strong{display:block;font-size:16px;margin-bottom:4px}
+.vnsonho .vsmall{margin:0}
+.vnrod{display:flex;gap:8px;align-items:flex-start;margin:22px 4px 6px}
+.vnrod svg{flex:none;margin-top:2px;width:14px;height:14px}
+/* páginas */
+.vnline{display:block;width:100%;height:auto;margin:2px 0 12px}
+.vn3col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vn3col .vfield{min-width:0}
+.vn3col .vin{min-width:0}
+.vnchips{margin-top:10px}
+.vnres{margin-top:6px;display:grid;gap:8px}
+.vnres-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.vnres-v .vmoney{margin:0}
+.vnres-c{display:flex;flex-wrap:wrap;gap:8px}
+.vnres .vfine{margin:2px 0 0}
+.vnverd{margin-top:14px}
+.vnls{margin:0;padding:0 18px 16px 36px;display:grid;gap:8px;color:var(--v-tx);font-size:15px;line-height:1.42}
+.vnpassos{margin:0;padding:16px 18px 16px 40px;display:grid;gap:10px;font-size:15px;line-height:1.42}
+.vnpassos li::marker{color:var(--v-act);font-weight:700}
+.vnmsg{margin-top:14px;display:grid;gap:10px;justify-items:start}
+.vnmsg p{margin:0;font-size:15px;line-height:1.45;-webkit-user-select:text;user-select:text}
+.vngolpe{display:flex;gap:14px;align-items:flex-start;margin-top:14px;background:#ffd1660f;box-shadow:inset 0 0 0 1px #ffd16624}
+.vngolpe>svg{flex:none;color:#ffd166;margin-top:2px}
+.vngolpe strong{display:block;font-size:16px}
+.vngolpe ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;color:var(--v-dim);font-size:14.5px;line-height:1.42}
+.vnwarn{margin:6px 0 0;color:#ffd166;font-size:14.5px;line-height:1.42}
+.vnfeito{display:flex;gap:14px;align-items:flex-start;margin-top:14px}
+.vnfeito>svg{flex:none;color:var(--v-mint)}.vnfeito.off>svg{color:var(--v-dim)}
+.vnfeito strong{display:block;font-size:16px;margin-bottom:2px}
+.vnfeito .vsmall{margin:0}
+.vrow.vnnegr{display:grid;gap:10px;align-items:start;justify-items:stretch}
+.vnnegr .vseg{margin:0}
+.vnlig{margin-top:12px}
+.vnlig summary{cursor:pointer;list-style:none;color:var(--v-act);font-size:15px;font-weight:560;padding:8px 2px}
+.vnhist .info strong{font-variant-numeric:tabular-nums}
+@media (max-width:359px){.vnsc-in{grid-template-columns:1fr}.vnsc-in .vbtn{width:100%}.vn3col{grid-template-columns:1fr 1fr}.vn3col .vfield:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.vnbar i{transition:none}}
 
 /* ================= movimento do símbolo (V4) ================= */
 /* tela de lançamento: só o roxo da marca, sem nome, halo ou gradiente */
