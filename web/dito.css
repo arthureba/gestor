@@ -11,17 +11,20 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 @keyframes vdpensa{0%,100%{transform:none}50%{transform:translateY(-2px) rotate(-3deg)}}
 .vdhead{display:inline-flex;align-items:center;gap:9px;min-width:0}
 .vdhead .vdav{width:34px;height:34px}
-.vdhero{display:block;width:136px;height:136px;margin:0 auto 6px;object-fit:contain;filter:drop-shadow(0 20px 34px #7b4fd955)}
-/* recado do dia no Início */
+.vdhero{display:block;width:136px;height:136px;margin:0 auto 6px;object-fit:contain}
+/* rosto do Dito: moldura de tamanho fixo (--head), cabeça transparente centrada, sem fundo, brilho nem toque */
+.vface{width:var(--head,88px);aspect-ratio:1;display:grid;place-items:center;align-self:center;flex:none;pointer-events:none;background:none;box-shadow:none;filter:none}
+.vface>img,.vface>canvas,.vface>video{display:block;width:100%;height:100%;object-fit:contain;background:transparent;filter:none;box-shadow:none;-webkit-user-select:none;user-select:none}
+/* recado do Dito no Início: rosto e fala na primeira linha, respostas na largura toda embaixo */
 #vDito:empty{display:none}
-.vdito{position:relative;display:flex;gap:13px;align-items:flex-start;margin-top:12px;padding:14px 46px 15px 13px;border-radius:24px;background:linear-gradient(120deg,#251e36 0,#18161e 78%);box-shadow:inset 0 0 0 1px #ffffff0e}
-.vdito-fw{flex:none;width:64px;height:64px;margin:-4px 0 -4px -2px}
-.vdito-f{display:block;width:100%;height:100%;object-fit:contain}
-.vdito-b{min-width:0;flex:1;padding-top:1px}
-.vdito-b small{display:block;font-size:12px;font-weight:620;letter-spacing:.06em;text-transform:uppercase;color:var(--v-act)}
-.vdito-b p{margin:4px 0 0;font-size:15px;line-height:1.4;color:var(--v-tx);text-wrap:pretty}
-.vdito-b .vlink{margin-top:7px;min-height:32px}
-.vdito-x{position:absolute;top:7px;right:7px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--v-dim);background:none}
+.vdito{--head:88px;position:relative;overflow:hidden;margin-top:12px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
+.vdito-row{display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;gap:9px;padding:13px 30px 13px 10px}
+.vdito-b{min-width:0;padding:2px 2px 2px 0}
+.vdito-by{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;font-weight:600;letter-spacing:.065em;text-transform:uppercase;color:var(--v-act)}
+.vdito-by svg{width:13px;height:13px;flex:none}
+.vdito-b p{margin:6px 0 0;font-size:15.7px;line-height:1.32;letter-spacing:-.02em;color:#e6e4ec;text-wrap:pretty;overflow-wrap:anywhere}
+.vdito-b p strong{color:#fff;font-weight:595}
+.vdito-x{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;color:#afacba;background:none;border-radius:0 25px 0 18px}
 .vdito-x svg{width:16px;height:16px}
 /* avisos */
 .vnotice .vdn-f{width:42px;height:42px;margin:-4px 0}
@@ -32,15 +35,15 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 .vdtw img{display:block;width:100%;height:100%;object-fit:contain}
 .vdtc{display:flex;flex-direction:column;flex:1;min-width:0;gap:4px}
 .ldorb.dito i,.ldorb.dito::before,.ldorb.dito::after{display:none}
-.ldorb.dito img{position:absolute;inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px);object-fit:contain;filter:drop-shadow(0 18px 30px #7b4fd966);animation:vdbob 2.6s ease-in-out infinite}
+.ldorb.dito img{position:absolute;inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px);object-fit:contain;animation:vdbob 2.6s ease-in-out infinite}
 @keyframes vdbob{0%,100%{transform:none}50%{transform:translateY(-4px) rotate(-2deg)}}
 /* "Dito e feito!" */
 .vdf{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));outline:none}
-.vdf-bg{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 38%,#3a2160f2 0,#120f1af5 62%,#09090dfa 100%)}
+.vdf-bg{position:absolute;inset:0;background:#09090df5}
 .vdf-in{position:relative;width:100%;max-width:360px;text-align:center}
 .vdf-face{position:relative;width:min(60vw,250px,34dvh);aspect-ratio:1;margin:0 auto 8px}
-.vdf-img{position:relative;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 26px 40px #8a5cf666)}
-.vdf-glow{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#b48cf6b0,#b48cf600 72%);filter:blur(16px);opacity:0}
+.vdf-img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+.vdf-glow{display:none}
 .vdf-ring{position:absolute;inset:4%;border-radius:50%;border:2px solid #d9c6ff8c;opacity:0}
 .vdf-k{margin:0;font-size:13px;font-weight:620;letter-spacing:.08em;text-transform:uppercase;color:var(--v-act)}
 .vdf h2{margin:6px 0 0;font-size:clamp(34px,10vw,42px);line-height:1.04;letter-spacing:-.04em;font-weight:650;color:#fff}
@@ -60,3 +63,16 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 #ob .obdito .odh p{margin:0;font-size:16.5px;line-height:1.45;color:#dcd7e6;text-wrap:pretty}
 #ob .obdito .foot{display:block;text-align:center;margin-top:12px;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){#ob .obdito .odc{transition:none}}
+
+/* pergunta do Dia Zero: duas respostas de mesmo peso, sem nenhuma marcada; empilham se não couberem lado a lado */
+.vdito-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2em),1fr));gap:9px;padding:0 14px 14px;font-size:14.4px}
+.vdito-a{min-height:46px;padding:8px 6px;border:1px solid #ffffff0b;border-radius:30px;font:inherit;font-weight:550;letter-spacing:-.015em;line-height:1.2;text-align:center;color:#efe7ff;background:#303039;cursor:pointer;transition:background-color .16s,color .16s,opacity .16s,transform .14s var(--e-out)}
+.vdito-a:active{transform:scale(.97)}
+.vdito-a.on{background:var(--v-act);color:#201332}
+.vdito-a[disabled]{cursor:default}.vdito-a[disabled]:not(.on){opacity:.45}
+@media (hover:hover) and (pointer:fine){.vdito-a:not([disabled]):hover{background:var(--v-act);color:#201332}}
+.vdito-a:focus-visible,.vdito-x:focus-visible,.vdito-go:focus-visible{outline:2px solid var(--v-act);outline-offset:2px}
+.vdito-err{margin:-4px 16px 14px;font-size:13.5px;line-height:1.35;color:var(--v-coral)}
+@media (max-width:374px){.vdito{--head:76px}.vdito-row{gap:8px;padding-left:7px}.vdito-b p{font-size:14.8px}.vdito-q{padding:0 10px 10px;gap:7px;font-size:13.3px}}
+@media (max-width:349px){.vdito{--head:68px}}
+@media (max-width:300px){.vdito-row{padding-right:20px}.vdito-b p{font-size:14.4px}}

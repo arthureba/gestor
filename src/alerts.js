@@ -6,6 +6,24 @@ export const brl0 = (v) => (v < 0 ? '-' : '') + 'R$ ' + thou(v);
 const val = (t) => Math.abs(Number(t.local_currency_amount ?? t.amount) || 0);
 
 const CAPS_DEF = { comida: 1200, transporte: 800, cuid: 1000 };
+
+// essencial: mercado pra cozinhar, remédio, contas da casa, transporte público, impostos e boletos (igual ao app)
+const ESS = /SUPERMERC|HIPERMERC|ATACAD|ASSAI|CARREFOUR|PAO DE ACUCAR|HORTIFRUT|SACOLAO|ACOUGUE|QUITANDA|FEIRA|FARMAC|DROGA|RAIA|PAGUE MENOS|PACHECO|PANVEL|NISSEI|HOSPITAL|CLINIC|LABORAT|ENEL|CEMIG|COPEL|CELESC|CPFL|ELETROPAULO|EQUATORIAL|NEOENERGIA|COELBA|ENERGISA|LIGHT S|SABESP|COPASA|SANEPAR|CEDAE|EMBASA|COMGAS|NATURGY|CLARO|\bVIVO\b|\bTIM\b|TELEFONICA|INTERNET|PROVEDOR|FIBRA|CONDOMIN|ALUGUEL|ENERGIA|\bAGUA\b|BOLETO|DARF|PGMEI|SIMPLES NAC|IPVA|IPTU|INSS|AUTOPASS|SPTRANS|BILHETE|\bMETRO\b|CPTM|ONIBUS|RIOCARD|\bBRT\b/;
+// dinheiro que entrou de verdade (não é resgate, estorno nem pagamento da fatura)
+export const entrada = (t) => t.type === 'INFLOW' && val(t) >= 100 && !/RESGATE|RDB|CAIXINHA|APLICA|ESTORNO|REEMBOLSO|CASHBACK|PAGAMENTO RECEBIDO|FATURA/.test(norm(t.description));
+// gasto livre: tudo que sai e não é essencial, nem entre contas, fatura ou guardar
+function livre(t, d, k) {
+  if (t.type !== 'OUTFLOW' || t.internal || k === 'cuid') return false;
+  if (/FATURA|APLICA|\bRDB\b|CAIXINHA|GUARDAD|INVESTIM|TESOURO|\bCDB\b/.test(d)) return false;
+  if (ESS.test(d) || (/MERCADO/.test(d) && !/MERCADO ?(LIVRE|PAGO)|MERCADOLIVRE|MERCADOPAGO|MERCPAGO/.test(d))) return false;
+  return true;
+}
+const ZERO = {
+  lata: 'Precisava?',
+  firme: 'Precisava mesmo?',
+  calmo: 'Se precisava, tudo bem: me conta no app.',
+  pistola: 'Precisava disso, porra?',
+};
 const LAB = { comida: 'comida', transporte: 'transporte' };
 
 export function kindOf(t, st) {
@@ -45,8 +63,9 @@ function monthSpent(monthTx, st, ym) {
   return o;
 }
 
-export function buildPushes(news, monthTx, st, ym) {
+export function buildPushes(news, monthTx, st, ym, ctx = {}) {
   const tom = st?.perfil?.tom || 'lata';
+  let zero = ctx.zero || null;
   const caps = { ...CAPS_DEF, ...(st?.budgets || {}) };
   const sp = monthSpent(monthTx, st, ym);
   const out = [];
@@ -54,6 +73,7 @@ export function buildPushes(news, monthTx, st, ym) {
     const v = val(t), d = norm(t.description), k = kindOf(t, st);
     if (t.type === 'INFLOW') {
       if (v < 100 || /RESGATE|RDB|CAIXINHA|APLICA|ESTORNO|REEMBOLSO|CASHBACK|PAGAMENTO RECEBIDO|FATURA/.test(d)) continue;
+      zero = null; // caiu dinheiro: o dia zero espera o app fazer a conta de novo
       out.push({ title: 'Caiu ' + brl0(v), body: 'Antes de gastar, abre o app e toca em Dividir.', tag: t.transaction_id });
       continue;
     }
@@ -62,6 +82,14 @@ export function buildPushes(news, monthTx, st, ym) {
     if (k === 'cuid') {
       const cap = +caps.cuid || 1000;
       out.push({ title: 'Um gasto que você está cuidando', body: `${brl0(v)}. No mês: ${brl0(sp.cuid)} de ${brl0(cap)}.`, tag: t.transaction_id, private: true });
+      continue;
+    }
+    // dia de gasto zero: gasto livre vira pergunta, na hora
+    if (zero && String(t.date || '') >= zero.desde && v >= 5 && livre(t, d, k)) {
+      const pix = /PIX|TRANSF/.test(d);
+      const hoje = !ctx.today || String(t.date).slice(0, 10) === ctx.today;
+      const head = tom === 'pistola' ? (hoje ? 'Hoje é zero, porra. ' : 'Era dia zero, porra. ') : hoje ? 'Hoje é dia de gasto zero. ' : 'Era dia de gasto zero. ';
+      out.push({ title: pix ? `Saiu ${brl0(v)} pra ${who(t)}` : `${brl0(v)} em ${who(t)}`, body: head + (tom === 'pistola' ? 'Precisava disso?' : ZERO[tom] || ZERO.lata), tag: t.transaction_id, zero: true });
       continue;
     }
     if ((k === 'comida' || k === 'transporte') && v >= 25) {

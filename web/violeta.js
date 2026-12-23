@@ -153,18 +153,67 @@ function txRow(t){const c=txCat(t),inn=txIn(t),tr=t.type==='TRANSFER',v=val(t),r
  const sub=r?txWhen(t)+' · '+(r.de&&r.pra&&r.de!==r.pra?r.de+' → '+r.pra:'Transferência'):txWhen(t)+' · '+c.lab+(multiBank()&&t.institution?' · '+t.institution:'');
  return row(`data-vtx="${esc(txKey(t))}"`,c.ic,esc(txName(t)),esc(sub),`<span class="${tr?'vneutral':inn?'vmint':''}">${signed(inn?v:-v)}</span>`,c.col,false)}
 
-/* ---------- teto do dia: o que ainda cabe hoje, pelo que sobra do mês ---------- */
-function teto(){const s=sett(),keys=['comida','transporte'].concat(cuidBusca()?['cuid']:[]),cap=keys.reduce((a,k)=>a+(+s.budgets[k]||0),0);
- let mes=0,hoje=0;for(const t of S.tx){const iso=String(t.date).slice(0,10);if(iso.slice(0,7)!==YM)continue;const k=kind(t);if(!k||!keys.includes(k))continue;const v=val(t);mes+=v;if(iso===TODAY)hoje+=v}
- const dim=new Date(NOW.getFullYear(),NOW.getMonth()+1,0).getDate(),left=dim-NOW.getDate()+1,antes=mes-hoje,base=Math.max(0,(cap-antes)/left);
+/* ---------- teto do dia: o que dá pra gastar livre hoje, pelo dinheiro que existe de verdade ----------
+   Gasto livre é tudo que não é essencial. Essencial: mercado pra cozinhar, remédio, contas da casa (luz, água,
+   gás, internet, telefone, aluguel), transporte público, impostos e boletos, e cada saída que a pessoa disse que
+   era essencial (só aquela saída, nunca uma regra pro favorecido). O teto nunca passa do que sobra do saldo depois
+   das contas vencidas e das que vencem até o dinheiro cair, dividido pelos dias até lá (30, se não tem entrada
+   prevista). Abaixo de R$ 5 por dia, é Dia Zero. */
+const nup=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const ESS=/SUPERMERC|HIPERMERC|ATACAD|ASSAI|CARREFOUR|PAO DE ACUCAR|HORTIFRUT|SACOLAO|ACOUGUE|QUITANDA|FEIRA|FARMAC|DROGA|RAIA|PAGUE MENOS|PACHECO|PANVEL|NISSEI|HOSPITAL|CLINIC|LABORAT|ENEL|CEMIG|COPEL|CELESC|CPFL|ELETROPAULO|EQUATORIAL|NEOENERGIA|COELBA|ENERGISA|LIGHT S|SABESP|COPASA|SANEPAR|CEDAE|EMBASA|COMGAS|NATURGY|CLARO|\bVIVO\b|\bTIM\b|TELEFONICA|INTERNET|PROVEDOR|FIBRA|CONDOMIN|ALUGUEL|ENERGIA|\bAGUA\b|BOLETO|DARF|PGMEI|SIMPLES NAC|IPVA|IPTU|INSS|AUTOPASS|SPTRANS|BILHETE|\bMETRO\b|CPTM|ONIBUS|RIOCARD|\bBRT\b/;
+const zId=t=>String(t&&(t.transaction_id||t.id)||'');
+/* 'fora' não é gasto (entre contas, fatura, guardar), 'cuid' é o gasto em cuidado, 'ess' essencial, 'livre' o resto */
+function gastoTipo(t){if(!t||t.type!=='OUTFLOW'||t.internal)return 'fora';const d=nup(t.description);
+ if(/FATURA|APLICA|\bRDB\b|CAIXINHA|GUARDAD|INVESTIM|TESOURO|\bCDB\b/.test(d))return 'fora';
+ if(kind(t)==='cuid')return 'cuid';
+ if(ESS.test(d)||(/MERCADO/.test(d)&&!/MERCADO ?(LIVRE|PAGO)|MERCADOLIVRE|MERCADOPAGO|MERCPAGO/.test(d)))return 'ess';
+ if((sett().zeroResp||{})[zId(t)]==='ess')return 'ess';
+ return 'livre'}
+const dIso=d=>ymd(d),somaDias=(iso,n)=>{const d=pd(iso);d.setDate(d.getDate()+n);return d};
+/* o dinheiro de verdade: saldo, o que já venceu, o que vence até a próxima entrada */
+function grana(){const b=S.bank;if(b.status!=='ok'||(!S.billsOk&&!b.velho))return null;const saldo=+b.conta||0;
+ const rec=itemsBetween(pd(TODAY),somaDias(TODAY,45)).filter(x=>x.kind==='receber'&&!x.done&&+x.amount>0).sort((x,y)=>x.on.localeCompare(y.on))[0]||null;
+ const ate=rec?rec.on:dIso(somaDias(TODAY,30)),dias=rec?Math.max(1,Math.round((pd(rec.on)-pd(TODAY))/864e5)):30;
+ const venc=[],prox=[],bl=typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean),many=bl.length>1;
+ for(const x of bl){if(!(x.open>.5)||!x.due)continue;const it={nome:many&&typeof billName==='function'?'Fatura '+billName(x):'Fatura do cartão',v:+x.open,on:x.due,fatura:true};if(x.due<TODAY)venc.push(it);else if(x.due<=ate)prox.push(it)}
+ /* contas da agenda: as que venceram nos últimos 15 dias e não foram marcadas como pagas, e as que vencem até a entrada */
+ for(const x of itemsBetween(somaDias(TODAY,-15),pd(ate))){if(x.bill||x.done||x.kind==='receber'||!(+x.amount>0))continue;const it={nome:x.title,v:+x.amount,on:x.on,ag:x.id||''};if(x.on<TODAY)venc.push(it);else prox.push(it)}
+ const deve=venc.concat(prox).reduce((a,x)=>a+x.v,0),livre=saldo-deve,porDia=livre/dias;
+ return {saldo,rec,ate,dias,venc,prox,deve,livre,porDia,cap:porDia>=5?Math.floor(porDia):0}}
+function teto(){const s=sett(),bud=s.budgets||{},keys=['comida','transporte'],cap=keys.reduce((a,k)=>a+(+bud[k]||0),0);
+ let mes=0,hojeCat=0,hoje=0;for(const t of S.tx){const iso=String(t.date).slice(0,10);
+  if(iso===TODAY&&gastoTipo(t)==='livre')hoje+=val(t);
+  if(iso.slice(0,7)!==YM)continue;const k=kind(t);if(!keys.includes(k))continue;const v=val(t);mes+=v;if(iso===TODAY)hojeCat+=v}
+ const dim=new Date(NOW.getFullYear(),NOW.getMonth()+1,0).getDate(),left=dim-NOW.getDate()+1,base=Math.max(0,(cap-(mes-hojeCat))/left);
  let adj=0;try{adj=+localStorage.getItem('vio-teto-'+TODAY)||0}catch{}
- const dia=Math.max(0,base+adj),livre=Math.max(0,dia-hoje),pace=NOW.getDate()/dim;
- const st=hoje>dia+.5?'over':mes>cap*(pace+.08)?'fast':'ok';
- return {cap,mes,hoje,dia,livre,adj,dim,dia0:NOW.getDate(),disp:Math.max(0,cap-mes),st,keys}}
-const tetoLab=t=>t.st==='over'?'Passou do teto':t.st==='fast'?'Acima do ritmo':'No ritmo';
+ const g=grana(),zero=!!g&&g.cap===0;
+ const dia=g?Math.min(Math.max(0,base+adj),g.cap):Math.max(0,base+adj),livre=Math.max(0,dia-hoje),pace=NOW.getDate()/dim;
+ const st=zero?'zero':hoje>dia+.5?'over':mes>cap*(pace+.08)?'fast':'ok';
+ return {cap,mes,hoje,dia,livre,adj,base,dim,dia0:NOW.getDate(),disp:Math.max(0,cap-mes),st,keys,g,zero,pronto:!!g}}
+const tetoLab=t=>t.st==='zero'?'Dia Zero':t.st==='over'?'Passou do teto':t.st==='fast'?'Acima do ritmo':'No ritmo';
+/* o dia zero fica guardado (com o começo e o fim), pro Dito perguntar depois do gasto e pro aviso no celular */
+let zeroW='';
+function marcaZero(t){if(!t.pronto||!root||!S.settingsFresh)return;const z=sett().zero||null,on=!!(z&&z.on);let patch=null;
+ if(t.zero&&!on)patch={zero:{on:true,desde:TODAY,at:Date.now()}};else if(!t.zero&&on)patch={zero:{on:false,desde:z.desde||TODAY,ate:TODAY,at:Date.now()}};
+ if(!patch)return;const k=JSON.stringify([patch.zero.on,patch.zero.desde]);if(zeroW===k)return;zeroW=k;
+ root.update(patch).catch(()=>{zeroW=''})}
+const diaCurto=iso=>{const r=relDay(iso);return r?r.toLowerCase():'dia '+pd(iso).getDate()};
+/* por que o dia é zero, pela causa real: o saldo não cobre o que venceu, não cobre as contas até a entrada,
+   ou sobra menos de R$ 5 por dia. "lead" abre o recado no Início, "nota" explica na página do teto */
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function zeroCausa(g){if(!g)return null;const vt=g.venc.reduce((a,x)=>a+x.v,0),ate=g.rec?diaCurto(g.rec.on):'';
+ if(g.venc.length&&g.saldo<vt-.004){const u=g.venc.length===1?g.venc[0]:null;
+  return {k:'venc',lead:u?(u.fatura?'A fatura venceu.':`“${u.nome}” venceu.`):`${g.venc.length} contas venceram.`,
+   nota:u?(u.fatura?'O saldo não cobre a fatura vencida.':'O saldo não cobre a conta vencida.'):'O saldo não cobre as contas vencidas.'}}
+ if(g.livre<0){const s=ate?`as contas até ${ate}`:'as contas dos próximos 30 dias';return {k:'contas',lead:`${cap1(s)} passam do saldo.`,nota:`O saldo não cobre ${s}.`}}
+ const s=HIDE?(ate?`Até ${ate}, não sobra dinheiro livre.`:'Sem entrada prevista, não sobra dinheiro livre.'):(ate?`Até ${ate}, sobra menos de R$ 5 por dia.`:'Sem entrada prevista, sobra menos de R$ 5 por dia.');
+ return {k:'pouco',lead:s,nota:s}}
+/* o Dito fala do Dia Zero no tom escolhido no primeiro acesso: a causa e, em destaque, o que fazer hoje */
+const ZB={lata:'Hoje, só o essencial.',firme:'Hoje, segura firme: só o essencial.',calmo:'Hoje, só o essencial. Amanhã a gente olha de novo.',pistola:'Hoje é zero, porra. Cozinha em casa.'};
+function zeroTexto(t){if(!t||!t.zero)return null;const c=zeroCausa(t.g);return c?{...c,bold:ZB[tom()]||ZB.lata}:null}
+const zeroFala=t=>{const x=zeroTexto(t);return x?x.lead+' '+x.bold:''};
 
-/* ---------- casca: luz, abas, botão de adicionar ---------- */
-const glow=document.createElement('div');glow.className='vglow';glow.setAttribute('aria-hidden','true');glow.innerHTML='<i class="g-def"></i><i class="g-ini"></i><i class="g-div"></i><i class="g-chat"></i>';document.body.prepend(glow);
+/* ---------- casca: abas e botão de adicionar (fundo liso, sem luz atrás) ---------- */
 const tabsEl=document.querySelector('nav.tabs');
 const TABI={inicio:0,agenda:1,dividas:2};
 if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
@@ -203,28 +252,36 @@ renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(
  const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte seu banco pra ver o saldo aqui.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
  let h;
  if(b.status==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
-  h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Cartão <b>${cash(used,true)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix,true)}</b></span></span>${lim?track(used/lim*100):''}`}
+  h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span></span>${lim?track(used/lim*100):''}`}
  else if(b.status==='loading'||b.status==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
  else {const noconn=b.status==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[b.status]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Conectar o banco${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
  const key=b.status+'|'+h;if(box._k===key)return;box._k=key;
  const act=b.status==='ok'||b.status==='loading'||b.status==='idle'?'data-vpage="saldo"':b.status==='noconn'?'data-vact="banco"':'data-vact="retry"';
  box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${b.status==='noconn'?'Conectar o banco':b.status==='ok'?'Saldo em conta. Abrir minha conta':'Banco. Tentar de novo'}">${h}</button>${b.warn&&b.status==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}`;
  V.roll(box);V.fill(box)};
-renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;const ok=S.bank.status==='ok',t=teto();
- const a=`<button type="button" class="vw today" data-vpage="teto"><span class="vinline">${VI('target',21)}Teto de hoje</span><strong>${ok?reais(t.livre):'—'}</strong><span class="tiny${t.st==='over'?' c':''}">${ok?tetoLab(t):'Aguardando o banco'}</span><span class="vring">${ring(ok&&t.dia?t.livre/t.dia*100:0,47,'#8e90ff','#d3b4ff')}</span></button>`;
+/* valor dos cartões do Início: exato, com R$ e centavos menores (o nome acessível vai no botão) */
+function vval(n){if(HIDE)return '<strong class="vwv">••••</strong>';const v=Number(n)||0,[p,q]=f2(Math.abs(v)).split(',');
+ return `<strong class="vwv${p.length>8?' w2':p.length>6?' w1':''}"><span class="u">${v<0?'−':''}R$</span>${p}<span class="c">,${q}</span></strong>`}
+const vlab=n=>HIDE?'valor oculto':brl(n);
+const vmeta=(ic,nome)=>`<span class="vwm">${VI(ic,19)}<span>${nome}</span>${VI('next',14)}</span>`;
+renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;const ok=S.bank.status==='ok',t=teto(),pr=ok&&t.pronto;marcaZero(t);
+ /* carregando não é Dia Zero: sem leitura do banco, o cartão fica neutro */
+ const lab=pr?tetoLab(t):ok?'Lendo o banco…':'Aguardando o banco',cor=!pr?'':t.zero||t.st==='over'?' c':t.st==='fast'?' k':' m';
+ const a=`<button type="button" class="vw today${pr&&t.zero?' zero':''}" data-vpage="teto" aria-label="${esc(`Teto de hoje: ${pr?vlab(t.livre):'ainda sem leitura'}. ${lab}`)}">${vmeta('target','Teto de hoje')}${pr?vval(t.livre):'<strong class="vwv">—</strong>'}<span class="vwl${cor}">${pr?'<i></i>':''}${lab}</span></button>`;
  const bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao');let b;
  if(bi&&bi.open>0){const art=deb?mArt(deb).src:'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
-  b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'}><span class="vinline">${VI('card',21)}Fatura</span><strong>${reais(bi.open,true)}</strong><span class="tiny${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
+  b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'} aria-label="${esc(`Fatura: ${vlab(bi.open)}. ${due}`)}">${vmeta('card','Fatura')}${vval(bi.open)}<span class="vwl${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
  else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber')[0];
-  b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}"><span class="vinline">${VI('calendar',21)}Próxima conta</span><strong>${reais(+nx.amount||0,true)}</strong><span class="tiny">${esc(nx.title)} · ${esc((relDay(nx.on)||dayLong(nx.on)).toLowerCase())}</span></button>`
-   :`<button type="button" class="vw due" data-act="ag"><span class="vinline">${VI('card',21)}Fatura</span><strong>—</strong><span class="tiny">${S.bank.status==='ok'?'Nada vencendo agora':'Sem fatura por enquanto'}</span></button>`}
+  const quando=nx?(relDay(nx.on)||dayLong(nx.on)).toLowerCase():'';
+  b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}" aria-label="${esc(`Próxima conta: ${vlab(+nx.amount||0)}. ${nx.title}, ${quando}`)}">${vmeta('calendar','Próxima conta')}${vval(+nx.amount||0)}<span class="vwl">${esc(nx.title)} · ${esc(quando)}</span></button>`
+   :`<button type="button" class="vw due" data-act="ag">${vmeta('card','Fatura')}<strong class="vwv">—</strong><span class="vwl">${S.bank.status==='ok'?'Nada vencendo agora':'Sem fatura por enquanto'}</span></button>`}
  if(setH(box,a+b)){V.fill(box)}};
 function dreamIcon(n){n=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /viag|passag|ferias|trip|japao|bahia|praia|europa|disney/.test(n)?'plane':/carro|moto|bike/.test(n)?'car':/casa|apart|ape|reforma|mudan/.test(n)?'home':/curso|facul|estud/.test(n)?'star':/presente|anivers|casament/.test(n)?'gift':'flag'}
 function dreamCard(d,attrs){const src=dImg(d),sv=+d.saved||0,ct=+d.cost||0,p=ct?Math.min(100,sv/ct*100):0,pl=plan(d);
  return `<button type="button" class="vdream${src?' vph':''}" ${attrs||`data-dream="${esc(d.id)}"`}>${src?`<img class="vph" src="${esc(src)}" alt="" loading="lazy">`:''}<span class="vbar"><span class="lab">${VI(dreamIcon(d.name),18)} ${pl?cash(Math.ceil(pl.pm),true)+' por mês':ct?'Meta de '+cash(ct,true):'Sem valor ainda'}</span>${VI('upRight',22)}</span><span class="nm">${esc(d.name)}</span>${ct?track(p):''}<span class="vbar"><span>${ct?cash(sv,true)+' de '+cash(ct,true):'Toque pra pôr o valor'}</span><b>${ct&&!HIDE?Math.round(p)+'%':''}</b></span></button>`}
 renderDreams=function(){const box=document.getElementById('vDreams');if(!box)return;const ds=S.dreams.filter(d=>!d.done).sort(dOrd);
  let h;if(!S.loaded.dreams)h=`<div class="vdream" style="opacity:.4"></div>`;
- else if(!ds.length)h=`<button type="button" class="vdream add" data-dnew>${VI('flag',26)}<span class="nm">Seu primeiro sonho</span><span class="vsmall" style="color:#d8d0e8">Vira uma meta por mês.</span></button>`;
+ else if(!ds.length)h=`<button type="button" class="vdream add" data-dnew><span class="vdi">${VI('flag',22)}</span><span class="vdt"><span class="nm">Seu primeiro sonho</span><small>O que você quer realizar?</small></span>${VI('plus',22)}</button>`;
  else h=ds.map(d=>dreamCard(d)).join('');
  box.classList.toggle('many',ds.length>1);if(setH(box,h))V.fill(box)};
 renderDsum=function(){};
@@ -297,7 +354,6 @@ renderDebts=function(){const box=document.getElementById('vDebts');if(!box)retur
  box.innerHTML=top+mid+foot;box._vh=null;
  if(oldImg&&oldR&&oldR.width){const st=box.querySelector('#vStage');if(st){const sr=st.getBoundingClientRect(),g=document.createElement('img');g.src=oldSrc;g.alt='';g.className='vmghost';g.style.cssText=`position:absolute;left:${oldR.left-sr.left}px;top:${oldR.top-sr.top}px;width:${oldR.width}px;height:${oldR.height}px;object-fit:contain;pointer-events:none;z-index:0`;st.style.position='relative';st.appendChild(g);
   g.animate([{transform:'none',opacity:1},{transform:`translateX(${-VD.dir*52}%) scale(.84)`,opacity:0}],{duration:340,easing:E_OUT,fill:'forwards'}).finished.then(()=>g.remove()).catch(()=>g.remove())}}
- document.documentElement.style.setProperty('--haze',d?({fogo:'#c449212b',lama:'#7a4a1d2e',ogro:'#2f8a4a26',sujeira:'#6b5b3a2a'}[mFam(d)[2]]||'#5d1e8338'):'#5d1e8338');
  if(prev&&VD.dir){const img=box.querySelector('.vmon img');if(img&&!calm())img.animate([{transform:`translateX(${VD.dir*46}%) scale(.86)`,opacity:0},{transform:'none',opacity:1}],{duration:520,easing:SPRING});
   const cd=box.querySelector('.vdcard');if(cd&&!calm())cd.animate([{opacity:.25,transform:`translateX(${VD.dir*18}px)`},{opacity:1,transform:'none'}],{duration:340,easing:E_OUT})}
  VD.dir=0;V.roll(box);V.fill(box)};
@@ -475,18 +531,50 @@ PG.bancoNovo=function(){if(isFree()&&(S.bank.bancos||[]).length>=(typeof BANK_FR
  <p class="verr" id="vbErr" role="alert"></p>
  <p class="vfine" style="margin:6px 2px 0">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p>
  <div class="vbottom">${B('id="vbAdd"','Conectar banco','vbtn p')}</div>`,{reopen:PG.bancoNovo})};
-PG.teto=function(){const t=teto(),ok=S.bank.status==='ok',N=53,on=ok&&t.dia?Math.round(N*t.livre/t.dia):0;
- const ticks=Array.from({length:N},(_,i)=>`<path d="M158 21v${i%4===0?18:12}" transform="rotate(${(i*4.9-127.4).toFixed(1)} 158 158)" stroke="${i<on&&!HIDE?'url(#varc)':'#373441'}" stroke-width="5" stroke-linecap="round"/>`).join('');
- const sp=spent(),cats=t.keys.map(k=>{const cap=+sett().budgets[k]||0,v=sp[k]||0,over=cap&&v>cap;return `<button type="button" class="vrow vcat" data-vcap="${k}">${icon({comida:'food',transporte:'car',cuid:'heart'}[k],{comida:'#ce9efb',transporte:'#9bafff',cuid:'#ffb3c7'}[k])}<span class="info"><strong>${esc(capLab(k))}</strong><small class="${over?'vcoral':''}">${cash(v,true)} de ${cash(cap,true)} no mês${over?' · passou':''}</small>${track(cap?v/cap*100:0,over?'over':'')}</span></button>`}).join('');
+/* mostrador do teto: 57 traços num arco de 244°, acesos até o que ainda dá pra gastar hoje, e um marcador nesse ponto.
+   Com os valores escondidos, nenhum traço acende e o marcador some */
+function tetoArc(ratio,on){const N=57,k=on&&!HIDE?Math.round((N-1)*Math.max(0,Math.min(1,ratio||0))):-1;let m='';
+ const pt=(i,r)=>{const a=(-122+i*244/(N-1))*Math.PI/180;return [(165+Math.sin(a)*r).toFixed(1),(154-Math.cos(a)*r).toFixed(1)]};
+ for(let j=0;j<N;j++){const big=j%7===0,a=pt(j,142),b=pt(j,142-(big?20:14));
+  m+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${j<k?`hsl(${(255+13*j/N).toFixed(1)} 99% ${(68+22*j/N).toFixed(1)}%)`:big?'#655e73':'#403b4c'}"/>`}
+ const p=k<0?null:pt(k,134);
+ return `<svg viewBox="0 0 330 240" aria-hidden="true"><g stroke-width="5.2" stroke-linecap="round">${m}</g>${p?`<g class="pin" transform="translate(${p[0]} ${p[1]})"><circle r="15" opacity=".17" fill="currentColor"/><circle r="8.8" fill="currentColor"/><circle r="4.4" fill="#221b30"/></g>`:''}</svg>`}
+const cashS=n=>(Number(n)||0)<0?(HIDE?'••••':'−'+cash(-n)):cash(n);
+const dCurta=iso=>{const d=pd(iso);return d.getDate()+' '+MES[d.getMonth()].slice(0,3)};
+PG.teto=function(o){const t=teto(),ok=S.bank.status==='ok',pr=ok&&t.pronto,g=t.g,x=pr?zeroTexto(t):null;
+ const lab=pr?tetoLab(t):ok?'Lendo o banco…':'Aguardando o banco';
+ const chip=!pr?`<span class="vchip n">${lab}</span>`:`<span class="vchip ${t.zero||t.st==='over'?'c':t.st==='fast'?'k':'m'}">${VI(t.zero?'shield':t.st==='ok'?'checkBadge':'info',16)}${lab}</span>`;
+ const gauge=`<div class="vgauge${pr&&(t.zero||t.st==='over')?' c':''}" role="img" aria-label="${esc(`Livre hoje: ${pr?vlab(t.livre):'ainda sem leitura'}. ${lab}`)}">${tetoArc(t.dia>0?t.livre/t.dia:0,pr)}<div class="vgm"><span class="vsmall">Livre hoje</span>${pr?money(t.livre,{k:'livre'}):'<div class="vmoney"><span class="n">—</span></div>'}${chip}</div></div>`;
+ const info=(ic,col,nome,sub,v)=>`<div class="vrow vinfo">${icon(ic,col)}<span class="info"><strong>${nome}</strong>${sub?`<small>${sub}</small>`:''}</span>${v?`<span class="val">${v}</span>`:''}</div>`;
+ let led='';
+ if(g){const rows=[info('wallet','var(--v-act)','Saldo em conta','Sem as caixinhas',cashS(g.saldo))];
+  for(const v of g.venc)rows.push(info(v.fatura?'card':'calendar','var(--v-coral)',esc(v.nome),'Venceu em '+esc(dCurta(v.on)),'−'+cash(v.v)));
+  for(const v of g.prox)rows.push(info(v.fatura?'card':'calendar','var(--v-act)',esc(v.nome),'Vence em '+esc(dCurta(v.on)),'−'+cash(v.v)));
+  rows.push(g.rec?info('downLeft','var(--v-mint)',esc(g.rec.title||'Entrada'),'Próxima entrada · '+esc(diaCurto(g.rec.on)),'+'+cash(+g.rec.amount))
+   :row('data-vagrec','downLeft','Sem entrada prevista','Anotar na Agenda','','#cfccd8'));
+  const tot=g.livre<0?`<div class="vztot c"><span>Falta cobrir</span><b>${cash(-g.livre)}</b></div>`
+   :`<div class="vztot${t.zero?'':' m'}"><span>Sobra pra ${g.dias} ${g.dias===1?'dia':'dias'}</span><b>${cash(g.livre)}</b></div><div class="vzmed"><span>Média diária projetada</span><b>${cash(Math.max(0,g.porDia))}</b></div>`;
+  led=`<section id="vtMath">${head(t.zero?'Por que o teto zerou?':'Dinheiro de verdade')}${panel(rows.join('')+tot,'vzled')}</section>`}
+ const nota=x?`<div class="vzn">${typeof ditoFace==='function'?ditoFace('teto'):''}<div class="vzn-b"><h3>${esc(x.bold)}</h3><p>${esc(x.nota)}</p><button type="button" class="vlink vzgo" data-vzcalc>Ver cálculo${VI('arrowRight',16)}</button></div></div>`:'';
+ const guia=pr&&t.zero?`<section>${head('Prioridades de hoje')}${panel(`<div class="vrow vguia">${icon('check','var(--v-mint)')}<span class="info"><strong>O essencial</strong><small>Mercado, remédios, contas básicas e transporte pro trabalho.</small></span></div><div class="vrow vguia">${icon('clock','#cfccd8')}<span class="info"><strong>O que pode esperar</strong><small>Delivery, lanches fora, compras e corridas que você pode adiar.</small></span></div>`)}</section>`:'';
+ const sp=spent(),cats=t.keys.concat(cuidBusca()?['cuid']:[]).map(k=>{const cap=+sett().budgets[k]||0,v=sp[k]||0,over=cap&&v>cap;return `<button type="button" class="vrow vcat" data-vcap="${k}">${icon({comida:'food',transporte:'car',cuid:'heart'}[k],{comida:'#ce9efb',transporte:'#9bafff',cuid:'#ffb3c7'}[k])}<span class="info"><strong>${esc(capLab(k))}</strong><small class="${over?'vcoral':''}">${cash(v)} de ${cash(cap)}${over?' · passou':''}</small>${track(cap?v/cap*100:0,over?'over':'')}</span></button>`}).join('');
  V_page('teto','Teto do mês',`<div class="vbar"><h1 class="vt">${MESL[NOW.getMonth()]}</h1><span class="vsmall">${t.dia0} de ${t.dim} dias</span></div>
- <div class="vgauge"><svg viewBox="0 0 316 259" aria-hidden="true"><defs><linearGradient id="varc" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="40"><stop stop-color="#dccaff"/><stop offset="1" stop-color="#9064fb"/></linearGradient></defs>${ticks}</svg><div><span class="vsmall">Livre hoje</span>${ok?money(t.livre,{k:'livre',short:true}):money(0)}<span class="vchip${t.st==='over'?' c':''}">${VI(t.st==='ok'?'checkBadge':'info',16)} ${ok?tetoLab(t):'Aguardando o banco'}</span></div></div>
- <div class="vadj">${B('data-vadj="-5"',VI('minus',22),'vr','Diminuir cinco reais')}<span>Ajustar limite de hoje</span>${B('data-vadj="5"',VI('plus',22),'vr','Aumentar cinco reais')}</div>
- <div class="vstats"><div><span>Disponível no mês</span><b>${cash(t.disp,true)}</b></div><div><span class="vmint">Gasto hoje</span><b>${cash(t.hoje)}</b></div></div>
+ ${gauge}
+ ${t.zero?'':`<div class="vadj">${B('data-vadj="-5"',VI('minus',22),'vr','Diminuir cinco reais')}<span>Ajustar limite de hoje</span>${B('data-vadj="5"',VI('plus',22),'vr','Aumentar cinco reais')}</div>`}
+ <div class="vtst"><div><span>${t.zero?'Saldo em conta':'Disponível no mês'}</span><b>${!pr?'—':t.zero?cashS(g.saldo):cash(t.disp)}</b></div><div><span>Gasto livre hoje</span><b>${pr?cash(t.hoje):'—'}</b></div></div>
+ ${nota}${led}${guia}
  ${head('Por categoria')}${panel(cats)}
  ${head('Ao longo da semana')}${seven()}
- <div class="vbottom">${B('id="splitBtn"','Caiu dinheiro? Divida aqui','vbtn p')}</div>`,{reopen:PG.teto})};
-function seven(){const t=teto(),out=[];for(let i=6;i>=0;i--){const d=new Date(NOW);d.setDate(d.getDate()-i);const iso=ymd(d);let v=0;for(const x of S.tx){if(String(x.date).slice(0,10)!==iso)continue;const k=kind(x);if(k&&t.keys.includes(k))v+=val(x)}
-  out.push(B(`data-day="${iso}" data-vgoag`,`<i class="${S.bank.status!=='ok'?'off':v>t.dia+.5?'rose':''}"></i><span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>`,i===0?'on':'',`${d.getDate()} de ${MES[d.getMonth()]}`))}
+ <div class="vbottom">${B('id="splitBtn"',VI('coins',20)+'Caiu dinheiro? Divida aqui','vbtn p')}</div>`,{reopen:PG.teto,right:eyeBtn()});
+ if(o&&o.at==='porque')tetoVai(false)};
+/* leva a explicação ("por que zerou" ou "dinheiro de verdade") pra logo abaixo do título da página */
+function tetoVai(suave){const el=document.getElementById('vtMath');if(!el)return;const n=sb.querySelector(':scope>.vnav'),top=sh.getBoundingClientRect().top;
+ const y=el.getBoundingClientRect().top-top+sh.scrollTop-((n?n.getBoundingClientRect().bottom:top)-top)-6;
+ if(suave&&!calm())sh.scrollTo({top:y,behavior:'smooth'});else sh.scrollTop=y}
+/* a semana: um ponto por dia (roxo dentro do teto, coral acima dele), com o estado também por escrito pra quem usa leitor de tela */
+function seven(){const t=teto(),ok=S.bank.status==='ok',out=[];for(let i=6;i>=0;i--){const d=new Date(NOW);d.setDate(d.getDate()-i);const iso=ymd(d);let v=0;for(const x of S.tx){if(String(x.date).slice(0,10)!==iso)continue;if(gastoTipo(x)==='livre')v+=val(x)}
+  const st=!ok||HIDE?'':v>t.dia+.5?'rose':'',txt=!ok?'':HIDE?'':st?', acima do teto':v>0?', dentro do teto':', sem gasto livre';
+  out.push(B(`data-day="${iso}" data-vgoag${i===0?' aria-current="date"':''}`,`<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><i class="${!ok?'off':st}"></i>`,i===0?'on':'',`${d.getDate()} de ${MES[d.getMonth()]}${i===0?', hoje':''}${txt}`))}
  return `<div class="vseven">${out.join('')}</div>`}
 const HF={f:0};
 PG.historico=function(){const all=txSorted(),list=all.filter(t=>HF.f===0||(HF.f===1?t.type==='INFLOW':t.type==='OUTFLOW'));
@@ -539,7 +627,7 @@ PG.tom=function(){const p=sett().perfil||{};TOMV.pick=p.tom||'lata';
  V_page('tom','Meu perfil',`<h1 class="vt">Tom de voz</h1><p class="vlead">A escolha vale no app inteiro até você mudar aqui.</p><div id="vTomBox">${vozes(TOMV.pick)}</div><div class="vbottom">${B('data-vtomsave','Salvar alterações','vbtn p')}</div>`,{reopen:PG.tom})};
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
- const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.role&&GW.role()==='owner'&&GW.vault?row('id="mwVault"','lock','Cofre','Trancar os dados no aparelho'):'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
+ const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
  V_page('perfil-menu','Meu perfil',`<div class="vprof">${ava()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
@@ -579,7 +667,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
   (async()=>{try{await GW.api(n>1?'bank/config/item/'+encodeURIComponent(id):'bank/config',{method:'DELETE'});closeSheet();toast(n>1?(y?y.inst:'O banco')+' saiu do app':'Banco desconectado');S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank()}
    catch{t.disabled=false;toast('Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vhf]')){e.stopImmediatePropagation();HF.f=+t.dataset.vhf;hap('sel');PG.historico();return}
- if(t.matches('[data-vadj]')){e.stopImmediatePropagation();const k='vio-teto-'+TODAY;let a=0;try{a=+localStorage.getItem(k)||0}catch{}a+= +t.dataset.vadj;const tt=teto();if(tt.dia+ +t.dataset.vadj<0)return;try{localStorage.setItem(k,String(a))}catch{}hap('sel');PG.teto();renderCaps();return}
+ if(t.matches('[data-vadj]')){e.stopImmediatePropagation();const k='vio-teto-'+TODAY;let a=0;try{a=+localStorage.getItem(k)||0}catch{}a+= +t.dataset.vadj;const tt=teto();if(tt.dia+ +t.dataset.vadj<0)return;if(+t.dataset.vadj>0&&tt.g&&tt.dia>=tt.g.cap){toast(tt.zero?'Hoje é dia de gasto zero.':'O teto já tá no limite do que sobra no saldo.');return}try{localStorage.setItem(k,String(a))}catch{}hap('sel');PG.teto();renderCaps();return}
  if(t.matches('[data-vtom]')){e.stopImmediatePropagation();TOMV.pick=t.dataset.vtom;hap('sel');setH(document.getElementById('vTomBox'),vozes(TOMV.pick));return}
  if(t.matches('[data-vtomsave]')){e.stopImmediatePropagation();const p=sett().perfil;if(!p){toast('Responda as perguntas de entrada primeiro');return}const np={...p,tom:TOMV.pick||p.tom};
   (async()=>{if(!root){S.settings={...(S.settings||DEF),perfil:np}}else await saveSettings({perfil:np});hap('ok');toast('Tom salvo · '+(OPC.tom.find(o=>o[0]===np.tom)||[,''])[1]);back()})();return}
@@ -588,6 +676,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.id==='vWeek'){e.stopImmediatePropagation();WEEK=!WEEK;hap('sel');const c=document.getElementById('vCal'),h0=c.offsetHeight;renderCal();V.height(c,h0);return}
  if(t.matches('[data-vtoday]')){e.stopImmediatePropagation();const m0=S.cal.m;Object.assign(S.cal,{y:NOW.getFullYear(),m:NOW.getMonth(),sel:TODAY});renderCal();if(m0!==NOW.getMonth())V.swap(document.getElementById('vCal'),NOW.getMonth()>m0?1:-1);return}
  if(t.matches('[data-vagnew]')){e.stopImmediatePropagation();agSheet(null,t.dataset.vagnew);return}
+ if(t.matches('[data-vagrec]')){e.stopImmediatePropagation();agSheet(null,TODAY);const r=document.querySelector('#afKind [data-k="receber"]');if(r)r.click();return}
+ if(t.matches('[data-vzcalc]')){e.stopImmediatePropagation();hap('sel');tetoVai(true);return}
  if(t.matches('[data-vgoag]')){e.stopImmediatePropagation();const d=t.dataset.day;closeSheet();const dd=pd(d);Object.assign(S.cal,{y:dd.getFullYear(),m:dd.getMonth(),sel:d});WEEK=true;location.hash='#agenda';renderCal();return}
  if(t.matches('[data-vdord]')){e.stopImmediatePropagation();VD.ord=+t.dataset.vdord;try{localStorage.setItem('vio-dord',VD.ord)}catch{}VD.id=null;VD.dir=1;hap('sel');renderDebts();return}
  if(t.matches('[data-vdnav]')){e.stopImmediatePropagation();dvGo(+t.dataset.vdnav);return}
@@ -736,5 +826,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE};
+window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();

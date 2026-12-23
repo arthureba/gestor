@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB } from './pluggy.js';
-import { buildPushes, norm } from './alerts.js';
+import { buildPushes, norm, entrada } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat } from './ai.js';
 
 // troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
@@ -205,7 +205,8 @@ export class UserDO extends DurableObject {
       if (!w || (w.t !== 'pk' && w.t !== 'rc') || typeof w.iv !== 'string' || typeof w.w !== 'string' || !B64U.test(w.iv + w.w) || w.iv.length > 32 || w.w.length > 200) return false;
       if (w.t === 'pk' && (typeof w.cred !== 'string' || !B64U.test(w.cred) || !w.cred.length || w.cred.length > 1400)) return false;
     }
-    return JSON.stringify(v).length < 20000 && v.wraps.some((w) => w.t === 'pk');
+    // o código de recuperação é obrigatório; a chave do aparelho (Face ID) entra quando o aparelho deixa
+    return JSON.stringify(v).length < 20000 && v.wraps.some((w) => w.t === 'rc');
   }
   vaultOn(b) {
     if (this.meta('vault')) return { error: 'exists' };
@@ -239,6 +240,9 @@ export class UserDO extends DurableObject {
     for (const [k, v] of Object.entries(c.budgets || {}).slice(0, 12)) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v) && +v >= 0 && +v <= 1e7) bud[k] = +v;
     out.budgets = bud;
     if (Array.isArray(c.cuidH) && c.cuidH.length && c.cuidH.length <= 8 && c.cuidH.every((h) => /^[0-9a-f]{64}$/.test(h))) out.cuidH = c.cuidH;
+    // dia de gasto zero: só se está ligado, desde quando e a hora (a resposta "era essencial" vale só pra aquela saída e fica no app)
+    const z = c.zero;
+    if (z && z.on === true && /^\d{4}-\d{2}-\d{2}$/.test(String(z.desde)) && Number.isFinite(+z.at)) out.zero = { on: true, desde: String(z.desde), at: +z.at };
     this.setMeta('pushcfg', JSON.stringify(out));
     return { ok: true };
   }
@@ -436,7 +440,7 @@ export class UserDO extends DurableObject {
     if (isEnv(st)) {
       // trancado: usa só o tom e os tetos; o "gasto em cuidado" é achado comparando palavras embaralhadas
       const pc = JSON.parse(this.meta('pushcfg') || 'null') || {};
-      st = { perfil: { tom: pc.tom }, budgets: pc.budgets || {} };
+      st = { perfil: { tom: pc.tom }, budgets: pc.budgets || {}, zero: pc.zero || null };
       const v = this.vaultGet();
       if (pc.cuidH && pc.cuidH.length && v) {
         const memo = new Map();
@@ -448,9 +452,17 @@ export class UserDO extends DurableObject {
         }
       }
     }
+    // dia de gasto zero: o app marca; uma entrada de dinheiro de verdade depois disso desliga até o app olhar de novo
+    let zero = st.zero && st.zero.on ? { desde: String(st.zero.desde || today), at: +st.zero.at || 0 } : null;
+    if (zero && tx.some((t) => entrada(t) && (Date.parse(t.transacted_at || t.date) || 0) > zero.at)) zero = null;
     news.sort((a, b) => String(a.transacted_at).localeCompare(String(b.transacted_at)));
-    let msgs = buildPushes(news, tx, st, ym).map((m) => ({ ...m, url: '/#inicio' }));
-    if (msgs.length > 3) msgs = [{ title: `${msgs.length} movimentações novas`, body: msgs.slice(0, 2).map((m) => m.title).join(' · ') + ' e mais. Abre o app pra ver.', tag: 'resumo', url: '/#inicio' }];
+    let msgs = buildPushes(news, tx, st, ym, { today, zero }).map((m) => ({ ...m, url: '/#inicio' }));
+    if (msgs.length > 3) {
+      // muita coisa junta: as perguntas do dia zero vêm separadas (até duas), o resto vira um resumo
+      const z = msgs.filter((m) => m.zero).slice(0, 2), resto = msgs.filter((m) => !z.includes(m));
+      msgs = resto.length > 1 ? [...z, { title: `${resto.length} movimentações novas`, body: resto.slice(0, 2).map((m) => m.title).join(' · ') + (resto.length > 2 ? ' e mais.' : '.') + ' Abre o app pra ver.', tag: 'resumo', url: '/#inicio' }] : [...z, ...resto];
+    }
+    msgs = msgs.map(({ zero: _z, ...m }) => m);
     if (!msgs.length) return { news: news.length, sent: 0 };
     return { news: news.length, ...(await this.sendPush(msgs)) };
   }

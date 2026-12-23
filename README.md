@@ -41,13 +41,15 @@ Os troféus da aba Conquistas usam os renders 3D de `public/trofeus/`: `bronze.w
 
 ## Cofre
 
-Com o cofre ligado (Menu › Cofre; por enquanto só a dona vê, pra testar), os dados saem do aparelho trancados. O que tranca é uma chave de dados aleatória (AES-256-GCM), e essa chave fica guardada de dois jeitos: embrulhada pela passkey do aparelho (WebAuthn com a extensão PRF, que entrega 32 bytes fixos da passkey depois do Face ID) e embrulhada pelo código de recuperação que a pessoa anota. O servidor guarda só os embrulhos e os documentos cifrados (`{"$c":1,"iv","ct"}`, com o lugar do documento junto como dado autenticado), e recusa documento aberto enquanto o cofre estiver ligado. No aparelho, a chave fica no IndexedDB sem poder ser exportada, e o cache local também vai cifrado.
+Todo mundo tem o cofre (Meu perfil › Cofre). Com ele ligado, os dados saem do aparelho trancados. O que tranca é uma chave de dados aleatória (AES-256-GCM), e essa chave fica guardada assim: neste aparelho, no IndexedDB, sem poder ser exportada; embrulhada pelo código de recuperação que a pessoa guarda (sempre); e embrulhada pela passkey do aparelho (WebAuthn com a extensão PRF, que entrega 32 bytes fixos da passkey depois do Face ID), quando o aparelho deixa. Sem passkey (celular antigo, ou o app do iPhone antes da conta de desenvolvedor da Apple), o cofre funciona só com o código; se o Face ID falhar na hora de ligar, aparece "Trancar sem Face ID". O servidor guarda só os embrulhos e os documentos cifrados (`{"$c":1,"iv","ct"}`, com o lugar do documento junto como dado autenticado), e recusa documento aberto enquanto o cofre estiver ligado. No aparelho, a chave fica no IndexedDB sem poder ser exportada, e o cache local também vai cifrado.
 
 Ligar e desligar trocam todos os documentos de uma vez (`/api/vault/on` e `/api/vault/off`), só se a lista de documentos for a mesma que está no servidor. Depois de ligar, o app relê tudo, abre com a chave nova e compara com o que mandou; se não bater, desfaz sozinho.
 
-Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. Pros avisos, o servidor recebe só o tom, os tetos e as palavras do "gasto em cuidado" embaralhadas com sha-256 (`/api/pushcfg`).
+Convite: quem ainda não ligou recebe, uma vez por abertura, a tela "Tranque seus dados" quando o app está parado no Início (nunca no meio do primeiro acesso, de uma página ou de uma comemoração). "Agora não" espera um dia (`gestor-cofre-depois`). O código de recuperação dá pra copiar, salvar ou mandar pra si mesmo (Compartilhar do celular) ou baixar em arquivo. "Seus dados são seus" diz se o cofre está ligado e, se não estiver, tem o botão pra trancar. Nos testes, o convite fica desligado pelo mesmo `gestor-cofre-depois`, menos em `test/ui_cofre_todos.py`.
 
-Testes: `node test/api_cofre.mjs` (servidor) e `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira), os dois depois de `./test/run.sh`.
+Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. Pros avisos, o servidor recebe só o tom, os tetos, as palavras do "gasto em cuidado" e o que a pessoa disse que é essencial, embaralhados com sha-256, e se o dia é de gasto zero (`/api/pushcfg`).
+
+Testes: `node test/api_cofre.mjs` (servidor), `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira) e `python3 test/ui_cofre_todos.py` (amiga sem passkey, convite, código em arquivo, celular novo, Face ID que falha), depois de `./test/run.sh`.
 
 ## Conversa com o gestor
 A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
@@ -120,6 +122,20 @@ No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que
 ## Conta principal (troca única por código)
 
 A dona é a primeira conta criada. Pra passar a dona pra outra conta que já existia (no caso, a do celular), o servidor aceita, uma vez só, um código passado à dona pelo chat; no código fica só o hash (`DONA_HASH` em `src/worker.js`). A conta comum que já existia antes de `DONA_CONTAS_ATE` vê, ao abrir o app, a tela "Conta principal" (`askDona` em `public/shim.js`) até `DONA_ATE`. Código certo: a conta vira a dona e a antiga vira comum. Dez erros travam a troca. Quem entra depois nunca vê a tela.
+
+## Teto de hoje e Dia Zero
+
+O teto de hoje é o gasto livre que cabe no dia (`teto()` e `grana()` em `web/violeta.js`).
+
+- Gasto livre é tudo que sai e não é essencial. Essencial: mercado pra cozinhar, remédio, contas da casa (luz, água, gás, internet, telefone, aluguel), transporte público, impostos e boletos, e cada saída que a pessoa respondeu que era essencial. Dinheiro entre as próprias contas, fatura e o que vai pra caixinha não contam.
+- O teto nunca passa do dinheiro de verdade: o saldo da conta (sem as caixinhas) menos as contas vencidas (fatura, e agenda dos últimos 15 dias que não foi marcada como paga) e as que vencem até a próxima entrada da agenda, dividido pelos dias até lá (30, se não tem entrada prevista). Dentro disso, segue o ritmo do orçamento de comida e transporte do mês.
+- Abaixo de R$ 5 por dia, é Dia Zero: o Início mostra R$ 0,00, a página do teto mostra o porquê pela causa real (o saldo não cobre o que venceu, não cobre as contas até a entrada, ou sobra menos de R$ 5 por dia), as prioridades de hoje (só exemplos, sem bloqueio) e não dá pra subir o teto na mão. Enquanto o banco carrega, não é Dia Zero.
+- O app guarda o começo e o fim do Dia Zero (`zero` no estado). Gasto livre feito num Dia Zero (até 3 dias atrás) vira pergunta do Dito no Início, no tom da pessoa, com valor e destinatário: "Era essencial" ou "Não precisava". A resposta vale só pra aquela saída (`zeroResp`, pelo id da transação): essencial fica no extrato e sai do teto; o favorecido não vira regra e nada é lançado de novo. Os botões travam enquanto grava; se falhar, a pergunta fica e dá pra tentar de novo. Depois de gravar, o mesmo cartão troca a cara e a frase.
+- O rosto do Dito é um componente (`ditoFace` em `web/dito.js`): moldura de tamanho fixo, cabeça parada e transparente, imagem de reserva; um renderizador 3D pode ocupar o mesmo lugar.
+- No celular, o servidor avisa na hora ("Hoje é dia de gasto zero. Precisava?") quando sai gasto livre. Com o cofre ligado, o app manda só se o dia é zero. Uma entrada de dinheiro de verdade desliga o aviso até o app fazer a conta de novo. O gasto em cuidado continua com o aviso cuidadoso de sempre.
+- Visual: fundo liso #09090D, cartões #18181E e a mensagem do Dito #1D1D24, sem luz roxa atrás de telas, páginas, avisos e imagens. O roxo fica no cartão do saldo, nas ações e nos indicadores.
+
+Teste: `python3 test/ui_zero.py`, `python3 test/ui_zero_telas.py` (320, 360, 390 e 430 de largura, texto ampliado, valores ocultos, nome comprido, milhares, saldo negativo e sem dados) e `node test/api_zero.mjs`, depois de `./test/run.sh`. O banco falso aceita `/_set?saldo=3&vence=5&fatura=1850.4` (saldo da conta, fatura vencida há 5 dias e o valor dela).
 
 ## Abertura e atualizar o Início (o "d")
 

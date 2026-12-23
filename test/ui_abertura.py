@@ -10,7 +10,7 @@ def ok(c,m):
     if not c: fails.append(m)
 def ctx_new(br,reduced=False):
     c=br.new_context(viewport={'width':390,'height':844},device_scale_factor=2,user_agent=UA,is_mobile=True,has_touch=True,locale='pt-BR',timezone_id='America/Sao_Paulo',reduced_motion='reduce' if reduced else 'no-preference')
-    c.add_init_script(FECHA);return c
+    c.add_init_script(FECHA);c.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}");return c
 def watch(p):
     p.on('pageerror',lambda e:errs.append('pageerror: '+str(e)));p.on('console',lambda m:m.type=='error' and 'status of 4' not in m.text and 'status of 5' not in m.text and errs.append('console: '+m.text))
 import time,urllib.request

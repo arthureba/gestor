@@ -17,7 +17,7 @@ Object.assign(MIC,{bank:'<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 10.5v7M9
  chat:'<path d="M4.5 5.5h15v10h-8.8l-6.2 4.2z"/>'});
 function webMenuRows(){if(!GW)return '';const r=(id,k,l)=>`<button class="mrow" id="${id}">${micon(k)}<span class="ml">${l}</span>${CHEV}</button>`;
  return `<div class="mgrp">${r('mwBank','bank','Banco')}${r('mwPush','push','Notificações')}${r('mwCuid','heart','Gasto em cuidado')}</div>
- <div class="mgrp">${GW.role()==='owner'?r('mwInv','gift','Convidar alguém'):''}${GW.role()==='owner'&&GW.vault?r('mwVault','lock','Cofre'):''}${r('mwKey','key','Chave de acesso')}${r('mwData','box','Cópia dos seus dados')}${S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?r('mwChat','chat','Conversar com o gestor no Claude'):''}</div>`}
+ <div class="mgrp">${GW.role()==='owner'?r('mwInv','gift','Convidar alguém'):''}${GW.vault?r('mwVault','lock','Cofre'):''}${r('mwKey','key','Chave de acesso')}${r('mwData','box','Cópia dos seus dados')}${S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?r('mwChat','chat','Conversar com o gestor no Claude'):''}</div>`}
 const wTop=(x)=>`<div class="shbar"><span></span><button class="cap glass" data-close>${x||'Fechar'}</button></div>`;
 
 /* banco */
@@ -469,8 +469,9 @@ html.t3on,html.t3on body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.t3-rays,.t3-orb,.t3-flash.go{animation:none}}
 `;document.head.appendChild(st)}
 
-/* "Seus dados são seus" conta a verdade sobre o cofre */
+/* "Seus dados são seus" conta a verdade sobre o cofre, e oferece trancar */
 if(GW&&typeof trustSheet==='function'){const _ts=trustSheet;trustSheet=function(){_ts();try{const v=GW.vault&&GW.vault.status(),ps=document.querySelectorAll('#sheet .dsub'),p=ps[ps.length-1];if(!p||!v)return;
- if(v.on)p.textContent='Seus dados estão no cofre: saem do aparelho trancados com a chave dos seus aparelhos (Face ID), e no servidor da Cloudflare só ficam embaralhados. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
- else if(GW.role()==='owner')p.textContent='Nesta versão de teste, os dados ficam num servidor da Cloudflare, separados por pessoa. O cofre, que tranca tudo com a chave do seu aparelho, já está em Menu › Cofre pra você testar.'}catch(x){console.warn('cofre na tela de privacidade',x)}}}
+ if(v.on)p.textContent='Seus dados estão no cofre: saem do seu celular trancados, com uma chave que só existe nos seus aparelhos, e no servidor só ficam embaralhados. Nem quem faz o app consegue ler. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
+ else{p.textContent='Hoje seus dados ficam num servidor da Cloudflare, separados por pessoa. Com o cofre, eles saem do seu celular trancados, e nem quem faz o app consegue ler.';
+  if(!document.getElementById('trustVault')){const b=document.createElement('button');b.type='button';b.id='trustVault';b.className='vbtn p';b.textContent='Trancar meus dados';b.style.marginTop='16px';b.onclick=()=>{closeSheet();GW.vault.open()};p.insertAdjacentElement('afterend',b)}}}catch(x){console.warn('cofre na tela de privacidade',x)}}}
 setTimeout(()=>{if(window.GWdev)window.GWdev.mon={put:(id,d)=>put('debts',id||null,d),arts:()=>mArts(),art:id=>mArt((S.debts||[]).find(x=>x.id===id)||{})}},0);

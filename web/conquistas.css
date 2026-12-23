@@ -167,7 +167,7 @@ body[data-moldura] .vprof .vava{padding:4px;border:0}
 html.cqvon,html.cqvon body{overflow:hidden}
 .cqv{position:fixed;inset:0;z-index:2147483000;background:var(--v-bg);color:var(--v-tx);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--side) max(16px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;overflow:hidden;font-family:var(--sf)}
 .cqv[hidden]{display:none}
-.cqv-bg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 225px at 0% 0%,#cca2ff82,#8c51fb48 48%,transparent 90%),radial-gradient(ellipse 180px 136px at 32% -18px,#ac3e985a,transparent)}
+.cqv-bg{position:absolute;inset:0;pointer-events:none}
 .cqv-bg:after{content:'';position:absolute;left:50%;top:40%;width:150vmin;height:150vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,color-mix(in srgb,var(--edgeC) 46%,transparent),transparent 60%);opacity:0;transition:opacity .9s var(--e-out)}
 .cqv.rev .cqv-bg:after{opacity:1}
 .cqv-flash{position:absolute;left:50%;top:40%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0,color-mix(in srgb,var(--hue) 70%,transparent) 18%,transparent 55%);opacity:0}

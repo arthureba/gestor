@@ -14,7 +14,7 @@ def ok(c, msg):
     if not c: falhas.append(msg)
 def novo(br, w=402, h=874, **kw):
     ctx = br.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo', storage_state='/tmp/ui/state.json', **kw)
-    ctx.add_init_script(FECHA)
+    ctx.add_init_script(FECHA);ctx.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'status of 401' not in m.text and errs.append('console: ' + m.text))

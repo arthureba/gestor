@@ -15,7 +15,7 @@ def swipe(cdp, x0, y0, x1, y1, steps=12, ms=16):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR')
-    ctx.add_init_script(FECHA)
+    ctx.add_init_script(FECHA);ctx.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")
     page = ctx.new_page(); cdp = ctx.new_cdp_session(page)
     page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))

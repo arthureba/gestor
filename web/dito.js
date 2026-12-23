@@ -20,10 +20,20 @@ function ditoCara(k,t){t=t||ditoTom();const M=ditoCara.M||(ditoCara.M={
  const v=M[k]||M.fala;return typeof v==='string'?v:(v[t]||v.lata)}
 function ditoSrc(k,big,t){return '/dito/'+(big?'':'p/')+ditoCara(k,t)+'.webp'}
 function ditoImg(k,o){o=o||{};return `<img class="${o.cls||'vdav'}" src="${ditoSrc(k,o.big,o.t)}" alt="${o.alt?esc(o.alt):''}"${o.alt?'':' aria-hidden="true"'} decoding="async" draggable="false">`}
+/* rosto do Dito: a moldura tem tamanho e lugar próprios, e a cabeça vai dentro (por enquanto a imagem parada,
+   sem mão, corpo, círculo ou brilho atrás). Um renderizador 3D pode ocupar o mesmo lugar sem empurrar o texto
+   nem pegar toque. k: a situação (vira a expressão pelo tom); o.size: o lado em px (senão vale o --head do lugar);
+   o.fb: a situação da imagem de reserva, se a da expressão não carregar */
+function ditoFace(k,o){o=o||{};const id=ditoCara(k,o.t),fb=ditoCara(o.fb||'fala',o.t);
+ return `<span class="vface${o.cls?' '+o.cls:''}" aria-hidden="true" data-expression="${id}"${o.size?` style="--head:${+o.size}px"`:''}><img src="/dito/m/${id}.webp" data-fb="/dito/m/${fb}.webp" alt="" decoding="async" draggable="false"></span>`}
+document.addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.dataset||!i.dataset.fb)return;
+ if(i.getAttribute('src')!==i.dataset.fb)i.src=i.dataset.fb;else delete i.dataset.fb},true);
+/* carrega a cara antes de trocar, pra não piscar vazio */
+function ditoPre(k){try{const i=new Image();i.src='/dito/m/'+ditoCara(k)+'.webp';return Promise.race([i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,700))])}catch(x){return Promise.resolve()}}
 /* etiqueta que o modelo manda no começo da resposta → situação */
 function ditoTag(c){return {oi:'oi',pensando:'pensa',ideia:'ideia',comemora:'boa',alerta:'teto',apoio:'apoio',confere:'confere',ok:'ok',quitou:'feito'}[c]||'fala'}
 /* cara de cada aviso do app */
-function ditoAviso(a){if(!a)return 'fala';if(a.kind==='in')return 'entrada';const c=a.cat,m=String(a.msg||'');
+function ditoAviso(a){if(!a)return 'fala';if(a.kind==='in')return 'entrada';if(a.zero)return 'teto';const c=a.cat,m=String(a.msg||'');
  if(c==='cuid')return 'apoio';if(c==='boa')return 'boa';
  if(c==='comida'||c==='transporte')return /passou do teto|combinados|já passou/i.test(m)?'teto':/no ritmo|tudo certo/i.test(m)?'ok':'confere';
  return 'confere'}
@@ -34,6 +44,9 @@ const DITO={busy:false,after:[],dk:null};
 
 /* ---------- recado do dia no Início: no máximo um por dia, e só quando vale ---------- */
 function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n=>HIDE?'••••':brl0(n);
+ const zq=zeroPend()[0];if(zq)return zeroPergunta(zq,t);
+ const V=window.VIO,Z=V&&V.teto?V.teto():null,x=Z&&Z.zero&&V.zeroTexto?V.zeroTexto(Z):null;
+ if(x)return {k:'teto',txt:x.lead+' '+x.bold,h:esc(x.lead)+'<br><strong>'+esc(x.bold)+'</strong>',go:'teto',at:'porque',cta:'Ver por quê'};
  const bl=(typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean)).filter(b=>b.open>.5),many=bl.length>1;
  for(const b of bl){const d=Math.round((pd(b.due)-pd(TODAY))/864e5);if(d>2)continue;
   const nf=many&&typeof billName==='function'?' do '+billName(b):'',v=dv(b.open),q=d===0?'hoje':d===1?'amanhã':'dia '+pd(b.due).getDate();
@@ -48,20 +61,82 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
   if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber')){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
    return {k:'noite',txt:txt[t]||txt.lata}}}
  return null}
+/* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto), o X no canto com toque de 44,
+   e as duas respostas, de mesmo peso, na largura toda embaixo. Durante a gravação, os botões travam; se falhar,
+   a pergunta fica e dá pra tentar de novo */
+const DITO_LER=4500;
 function ditoHome(){const box=document.getElementById('vDito');if(!box)return;let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
- const r=off===TODAY?null:ditoRecado(),key=r?r.k+'|'+r.txt+'|'+ditoTom():'';if(box._dk===key)return;const first=!box._dk&&!!r;box._dk=key;
- if(!r){box.innerHTML='';return}const VI=window.VIO&&window.VIO.VI;
- box.innerHTML=`<div class="vdito"><span class="vdito-fw">${ditoImg(r.k,{cls:'vdito-f'})}</span><div class="vdito-b"><small>Dito</small><p>${esc(r.txt)}</p>${r.go?`<button type="button" class="vlink" data-dito-go="${r.go}">${esc(r.cta)}${VI?VI('next',16):''}</button>`:''}</div><button type="button" class="vdito-x" data-dito-x aria-label="Dispensar o recado do Dito">${VI?VI('close',16):'×'}</button></div>`;
- if(first&&!(window.VIO&&window.VIO.calm())){const f=box.querySelector('.vdito-fw'),b=box.querySelector('.vdito-b'),P=window.VIO.POP;
-  f.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:900,easing:P,fill:'backwards',delay:120});
-  b.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,easing:window.VIO.E_OUT,fill:'backwards',delay:260})}}
+ let r=null;
+ if(off!==TODAY){
+  if(DITO.sv){const q=S.tx.find(t=>zId(t)===DITO.sv.id);if(q)r=zeroPergunta(q,ditoTom())}
+  const rs=DITO.resp;if(!r&&rs&&rs.dia===TODAY&&!(Date.now()-rs.at>DITO_LER&&zeroPend().length))r=rs;
+  if(!r)r=ditoRecado()}
+ const sv=DITO.sv&&r&&r.ask===DITO.sv.id?DITO.sv:null;
+ const key=r?[r.k,r.txt,ditoTom(),r.ask||'',sv?(sv.err?'erro':'salva')+sv.r:''].join('|'):'';if(box._dk===key)return;const first=!box._dk&&!!r;box._dk=key;
+ if(!r){box.innerHTML='';return}const VI=window.VIO&&window.VIO.VI,trava=sv&&!sv.err;
+ const acts=r.ask?`<div class="vdito-q" role="group" aria-label="Responder pro Dito"${trava?' aria-busy="true"':''}>${[['ess','Era essencial'],['nao','Não precisava']].map(([k,l])=>`<button type="button" class="vdito-a${sv&&sv.r===k?' on':''}" data-zr="${k}" data-zid="${esc(r.ask)}"${trava?' disabled':''}>${l}</button>`).join('')}</div>${sv&&sv.err?'<p class="vdito-err" role="alert">Não deu pra salvar agora. Tenta de novo.</p>':''}`:'';
+ const link=r.go&&!r.ask?`<button type="button" class="vlink vdito-go" data-dito-go="${r.go}"${r.at?` data-dito-at="${r.at}"`:''}>${esc(r.cta)}${VI?VI('arrowRight',16):''}</button>`:'';
+ box.innerHTML=`<article class="vdito${r.ask?' ask':''}" aria-label="Mensagem do Dito"><div class="vdito-row">${ditoFace(r.k)}<div class="vdito-b"><small class="vdito-by">${VI?VI('sparkle',13):''}Dito</small><p${r.resp?' role="status"':''}>${r.h||esc(r.txt)}</p>${link}</div><button type="button" class="vdito-x" data-dito-x aria-label="Fechar mensagem do Dito">${VI?VI('close',16):'×'}</button></div>${acts}</article>`;
+ if(r.ask){ditoPre('ok');ditoPre('teto')}
+ if(first&&!(window.VIO&&window.VIO.calm()))box.firstElementChild.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:window.VIO.E_OUT,fill:'backwards',delay:80})}
+/* troca o que o cartão diz sem trocar de lugar: a altura acompanha e o texto novo aparece */
+function ditoTroca(){const box=document.getElementById('vDito');if(!box)return;const c0=box.firstElementChild,h0=c0?c0.offsetHeight:0;ditoHome();
+ const c1=box.firstElementChild;if(!c0||!c1||c1===c0||(window.VIO&&window.VIO.calm()))return;const h1=c1.offsetHeight;
+ if(Math.abs(h1-h0)>1)c1.animate([{height:h0+'px'},{height:h1+'px'}],{duration:280,easing:window.VIO.E_IO});
+ const b=c1.querySelector('.vdito-b');if(b)b.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})}
 {const ru0=renderUpcoming;renderUpcoming=function(){ru0();try{ditoHome()}catch(x){console.warn('dito',x)}}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dito-x],[data-dito-go]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
- if(t.hasAttribute('data-dito-go')){const P=window.VIO&&window.VIO.PG,k=t.dataset.ditoGo;if(P&&P[k])P[k]();return}
- try{localStorage.setItem('vio-dito-x',TODAY)}catch(x){}const box=document.getElementById('vDito'),c=box&&box.firstElementChild;
+ if(t.hasAttribute('data-dito-go')){const P=window.VIO&&window.VIO.PG,k=t.dataset.ditoGo;if(P&&P[k])P[k](t.dataset.ditoAt?{at:t.dataset.ditoAt}:undefined);return}
+ try{localStorage.setItem('vio-dito-x',TODAY)}catch(x){}DITO.resp=null;if(DITO.sv&&DITO.sv.err)DITO.sv=null;const box=document.getElementById('vDito'),c=box&&box.firstElementChild;
  const fim=()=>{if(box){box.innerHTML='';box._dk=''}};
  if(!c||(window.VIO&&window.VIO.calm())){fim();return}const h=c.offsetHeight;
  c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.97)'}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(()=>box.animate([{height:h+12+'px'},{height:'0px'}],{duration:260,easing:'cubic-bezier(.65,0,.35,1)'}).finished).then(fim,fim)},true);
+
+/* ---------- Dia Zero: o Dito pergunta do gasto livre que saiu ----------
+   Vale pros gastos dos últimos 3 dias feitos num Dia Zero (do começo ao fim guardados em settings.zero).
+   A resposta vale só pra aquela saída: "Era essencial" deixa o lançamento no extrato, fora do teto, e encerra a
+   pergunta sobre ela; "Não precisava" deixa como gasto livre. Nada é lançado de novo e o favorecido não vira regra. */
+const zId=t=>String(t&&(t.transaction_id||t.id)||'');
+function zeroPend(){const V=window.VIO;if(!V||!V.gastoTipo||S.bank.status!=='ok'||!S.txOk)return [];const s=sett(),z=s.zero;if(!z||!z.desde)return [];
+ const resp=s.zeroResp||{},d2=new Date(NOW);d2.setDate(d2.getDate()-2);const de=z.desde>ymd(d2)?z.desde:ymd(d2);
+ return S.tx.filter(t=>{const iso=String(t.date).slice(0,10),id=zId(t);if(!id||iso<de||iso>TODAY)return false;if(!z.on&&z.ate&&iso>=z.ate)return false;
+  return V.gastoTipo(t)==='livre'&&val(t)>=5&&!resp[id]}).sort((a,b)=>val(b)-val(a))}
+/* a pergunta: valor e destinatário de verdade, numa frase, no tom da pessoa */
+function zeroPergunta(q,T){const V=window.VIO,v=V&&V.cash?V.cash(val(q)):(HIDE?'••••':brl(val(q))),iso=String(q.date).slice(0,10),nome=V&&V.txName?V.txName(q):pretty(nameOf(q));
+ const n=Math.round((pd(TODAY)-pd(iso))/864e5),qd=n===0?'':n===1?'Ontem':'Dia '+pd(iso).getDate();
+ const em=/PIX|TRANSF/i.test(String(q.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''))?'pra':'em',x=`<strong>${esc(v)}</strong> ${em} ${esc(nome)}`;
+ const h={lata:qd?`${qd} era Dia Zero e saiu ${x}. Era essencial?`:`${x}. Era essencial?`,
+  firme:qd?`${qd} era Dia Zero e saiu ${x}. Era essencial mesmo?`:`Saiu ${x}. Era essencial mesmo?`,
+  calmo:qd?`${qd} era Dia Zero e saiu ${x}. Me conta: era essencial?`:`Saiu ${x}. Me conta: era essencial?`,
+  pistola:qd?`${qd} era Dia Zero, porra, e saiu ${x}. Era essencial?`:`${x}, porra. Era essencial?`}[T]||`${x}. Era essencial?`;
+ return {k:'escuta',h,txt:h.replace(/<[^>]+>/g,''),ask:zId(q)}}
+/* o que o Dito responde, depois que a resposta ficou guardada */
+const ZR={ess:{lata:['Ficou fora do teto.','Não vou perguntar de novo sobre essa saída.'],firme:['Beleza, ficou fora do teto.','Dessa saída eu não pergunto mais.'],
+  calmo:['Tudo certo, ficou fora do teto.','Não pergunto de novo sobre essa saída.'],pistola:['Essencial pode, porra.','Ficou fora do teto. Dessa saída eu não pergunto mais.']},
+ nao:{lata:['Entrou no teto.','Se der, deixa a próxima compra pra depois.'],firme:['Valeu pela sinceridade.','Entrou no teto. A próxima a gente segura junto.'],
+  calmo:['Acontece.','Entrou no teto. Você notou, e isso já é metade do caminho.'],pistola:['Entrou no teto, caralho.','Segura a próxima compra.']}};
+async function zeroResponde(id,r){if(DITO.sv&&!DITO.sv.err)return; /* um toque por vez enquanto grava */
+ const s=sett(),resp={...(s.zeroResp||{}),[id]:r},ks=Object.keys(resp);if(ks.length>150)for(const k of ks.slice(0,ks.length-150))delete resp[k];
+ const patch={zeroResp:resp},box=()=>document.getElementById('vDito');DITO.sv={id,r};ditoHome();
+ try{if(!root)throw new Error('sem dados');await root.update(patch)}
+ catch(x){DITO.sv={id,r,err:true};const b=box();if(b)b._dk=null;ditoHome();window.GWhap&&GWhap('warn');return}
+ S.settings={...(S.settings||{}),...patch};DITO.sv=null;
+ const T=ditoTom(),R=ZR[r]||ZR.nao,[a,b]=R[T]||R.lata;
+ DITO.resp={k:r==='ess'?'ok':'teto',txt:a+' '+b,h:`<strong>${esc(a)}</strong><br>${esc(b)}`,dia:TODAY,at:Date.now(),resp:true};
+ await ditoPre(DITO.resp.k);ditoTroca();try{renderCaps()}catch(x){}
+ if(zeroPend().length)setTimeout(ditoTroca,DITO_LER+80)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-zr]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+ if(t.disabled||(DITO.sv&&!DITO.sv.err))return;window.GWhap&&GWhap('sel');zeroResponde(t.dataset.zid,t.dataset.zr)},true);
+/* aviso do app: no dia zero, gasto livre vira a mesma pergunta */
+{const ta0=txAlert;txAlert=function(t){const a=ta0(t);if(!a||t.type!=='OUTFLOW'||a.kind==='in'||a.cat==='cuid'||a.cat==='divida')return a;
+ const V=window.VIO,z=sett().zero;if(!V||!V.gastoTipo||!z||!z.on||String(t.date).slice(0,10)<String(z.desde||'')||V.gastoTipo(t)!=='livre')return a;
+ const msg={lata:'Hoje é dia de gasto zero. Precisava?',firme:'Hoje é dia de gasto zero. Precisava mesmo? Responde pro Dito no Início.',calmo:'Hoje é dia de gasto zero. Se precisava, tudo bem: me conta no Início.',pistola:'Hoje é zero, porra. Precisava disso? Responde no Início.'}[ditoTom()]||'Hoje é dia de gasto zero. Precisava?';
+ return {...a,msg,zero:true}}}
+/* conversa: o gestor sabe do dia zero */
+{const sn0=snapshot;snapshot=function(){const o=sn0();try{const Z=window.VIO.teto();if(Z&&Z.pronto){const g=Z.g;o.teto_de_hoje={teto_do_dia:Math.round(Z.dia),gasto_livre_hoje:Math.round(Z.hoje),livre_agora:Math.round(Z.livre),dia_de_gasto_zero:Z.zero,
+  saldo_conta:g.saldo,contas_vencidas:g.venc.map(x=>({o_que:x.nome,valor:x.v,venceu:x.on})),contas_ate_a_proxima_entrada:g.prox.map(x=>({o_que:x.nome,valor:x.v,vence:x.on})),
+  proxima_entrada:g.rec?{o_que:g.rec.title,valor:+g.rec.amount||0,data:g.rec.on}:null,sobra_por_dia_ate_la:Math.max(0,Math.floor(g.porDia)),
+  regra:'Dia de gasto zero: nada de gasto livre (delivery, lanche na rua, compras, Uber). Só o essencial: mercado pra cozinhar, contas da casa, remédio e transporte pro trabalho.'}}}catch(x){}return o}}
 
 /* ---------- "Dito e feito!": quando uma dívida é quitada ---------- */
 function ditoFeito(d){const t=ditoTom(),nome=String(d&&d.name||'essa dívida').trim();
@@ -88,7 +163,7 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
  if(ok&&d&&+d.total&&r0>0&&v>=r0-0.005)ditoFeito(d);return ok}}
 /* troféu grande espera o Dito terminar */
 {const ts0=trofeuShow;trofeuShow=function(o){if(!DITO.busy)return ts0(o);return new Promise(res=>DITO.after.push(()=>Promise.resolve(ts0(o)).then(res,res)))}}
-if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()}}}
+if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()},zero:{pend:()=>zeroPend().map(t=>({id:zId(t),v:val(t),d:t.description})),responde:(id,r)=>zeroResponde(id,r)}}}
 
 /* ---- o Dito se apresenta no fim do primeiro acesso (antes de entrar no app) ---- */
 function ditoOiVez(){if(!OB||!OB.on)return false;if(!OB.redo)return true;try{return !localStorage.getItem('vio-dito-oi')}catch(x){return false}}

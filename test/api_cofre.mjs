@@ -53,8 +53,8 @@ const vault = { v: 1, salt, wraps: [{ t: 'pk', cred: b64u(crypto.randomBytes(16)
 const envDocs = { debts: [{ ...enc({ name: 'Cartão', total: 900, paid: 100 }, 'debts/divida0001'), id: 'divida0001' }], alerts: [{ ...enc({ title: 'Oi', at: 1 }, 'alerts/aviso00001'), id: 'aviso00001' }] };
 r = await call('/api/vault/on', { tok: A, body: { vault, state: enc(state, '/state'), cols: { debts: envDocs.debts } } });
 ok(r.s === 409 && r.j.error.code === 'changed', 'faltou documento: recusa e nada muda');
-r = await call('/api/vault/on', { tok: A, body: { vault: { ...vault, wraps: vault.wraps.filter((w) => w.t === 'rc') }, state: enc(state, '/state'), cols: envDocs } });
-ok(r.s === 400, 'sem a chave do aparelho: recusa');
+r = await call('/api/vault/on', { tok: A, body: { vault: { ...vault, wraps: vault.wraps.filter((w) => w.t === 'pk') }, state: enc(state, '/state'), cols: envDocs } });
+ok(r.s === 400, 'sem o código de recuperação: recusa (sem Face ID pode, sem código não)');
 r = await call('/api/vault/on', { tok: A, body: { vault, state, cols: envDocs } });
 ok(r.s === 400, 'documento aberto no meio: recusa');
 r = await call('/api/data', { tok: A }); ok(r.j.state.cuidado.busca === 'FULANO', 'depois das recusas, tudo como estava');
@@ -102,6 +102,22 @@ for (const m of msgs) console.log('       ↳', m.title, '·', m.body);
 ok(msgs.some((m) => m.title === 'Um gasto que você está cuidando' && !/fulano/i.test(m.title + m.body)), 'gasto em cuidado achado pelas palavras embaralhadas, sem nome');
 ok(msgs.some((m) => /R\$ 62/.test(m.title) && /porra/.test(m.body)), 'tom e teto valem com o cofre ligado');
 ok(msgs.some((m) => /Saiu R\$ 300/.test(m.title) && /Beltrano/.test(m.body)), 'outra pessoa não vira gasto em cuidado');
+
+console.log('— dia de gasto zero com o cofre');
+{
+  const hojeZ = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), agoraZ = new Date().toISOString();
+  r = await call('/api/pushcfg', { tok: A, method: 'PUT', body: { cfg: { tom: 'pistola', budgets: { comida: 50, transporte: 800, cuid: 1000 }, cuidH: [h('FULANO')], zero: { on: true, desde: hojeZ, at: Date.now() - 60000 } } } });
+  ok(r.s === 200, 'dia zero guardado (só ligado, desde e a hora)');
+  await fetch(M + '/_pushes');
+  await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-cof-zero1', accountId: 'acc-cc', type: 'DEBIT', amount: 27, description: 'IFD*ESFIHARIA', date: agoraZ, category: 'Food delivery' }) });
+  await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-cof-zero2', accountId: 'acc-bank', type: 'DEBIT', amount: 250, description: 'Transferência enviada', paymentData: { receiver: { name: 'Dono do Ap' } }, date: agoraZ, category: 'Transfers' }) });
+  r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news === 2, 'duas novidades: ' + JSON.stringify(r.j));
+  const pz = await (await fetch(M + '/_pushes')).json(), mz = await Promise.all(pz.map((q) => decrypt(q.body, sub)));
+  for (const m of mz) console.log('       ↳', m.title, '·', m.body);
+  ok(mz.some((m) => /R\$ 27/.test(m.title) && /Hoje é zero, porra\. Precisava disso\?/.test(m.body)), 'com o cofre ligado, o dia zero também pergunta, no tom');
+  ok(mz.some((m) => /R\$ 250/.test(m.title) && /zero/.test(m.body)), 'Pix pra outra pessoa também pergunta (resposta não vira regra pro favorecido)');
+  await call('/api/pushcfg', { tok: A, method: 'PUT', body: { cfg: { tom: 'pistola', budgets: { comida: 50, transporte: 800, cuid: 1000 }, cuidH: [h('FULANO')] } } });
+}
 
 console.log('— desligar');
 r = await call('/api/data', { tok: A });

@@ -383,8 +383,9 @@
 
   /* ---------- entrada ---------- */
   const CSS = `
-.gw-ov{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.gw-box{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:stretch;animation:gwIn .5s ease both}
+.gw-ov{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.gw-box{width:100%;max-width:400px;margin:auto 0;flex-shrink:0;display:flex;flex-direction:column;align-items:stretch;animation:gwIn .5s ease both}
+  .gw-box>*{flex-shrink:0}
 @keyframes gwIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .gw-orb{width:92px;height:92px;border-radius:50%;margin:0 auto 26px;background:radial-gradient(circle at 50% 120%,#ffb86b 0,#ff7a8a 28%,#7a2a6e 55%,#0b0b14 72%);box-shadow:0 0 60px rgba(255,122,138,.35),inset 0 -6px 20px rgba(255,184,107,.5)}
 .gw-ov h1{margin:0;text-align:center;font-size:34px;font-weight:700;letter-spacing:-.02em}
@@ -462,7 +463,7 @@
   function done(r) {
     if (ov) { ov.style.transition = 'opacity .35s'; ov.style.opacity = '0'; const o = ov; setTimeout(() => o.remove(), 380); ov = null; }
     becomeAuthed(r);
-    loadVault().then(() => refresh(true));
+    loadVault().then(() => refresh(true)).then(() => setTimeout(askCofre, 4000));
   }
 
   /* ---------- cofre: aviso do banco, ligar, destrancar, desligar ---------- */
@@ -480,7 +481,8 @@
     const cuidH = await Promise.all(words.map((w) => hexHash(V.meta.salt + ':' + w)));
     const budgets = {};
     for (const [k, v] of Object.entries(st.budgets || {})) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v)) budgets[k] = +v;
-    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH };
+    const z = st.zero && st.zero.on ? { on: true, desde: st.zero.desde, at: +st.zero.at || 0 } : null;
+    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH, zero: z };
     const s = JSON.stringify(cfg);
     if (s === V.push) return;
     V.push = s;
@@ -493,16 +495,22 @@
   const anyEnc = (j) => isEnv(j.state) || Object.values(j.cols || {}).some((a) => (a || []).some(isEnv));
   function setStore(j, o) { store.rev = j.rev; store.state = o.state; store.cols = o.cols || {}; store.fresh = true; saveCache(); emitAll(false); }
 
+  // a chave dos dados nasce aqui; fica guardada neste aparelho e embrulhada pelo código de recuperação
+  // (e pela chave de acesso com Face ID, quando o aparelho deixa)
   async function vaultKeys(salt, cred, out) {
     const dk0 = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-    const rc = rcMake();
-    const wpk = await wrapDk(dk0, await kekFrom(out, 'kek-pk'));
-    const wrc = await wrapDk(dk0, await kekFrom(rc.bytes, 'kek-rc'));
+    const rc = rcMake(), wraps = [], pk = !!(cred && out);
+    if (pk) { wraps.push({ t: 'pk', cred: b64u(cred), ...(await wrapDk(dk0, await kekFrom(out, 'kek-pk'))) }); out.fill(0); }
+    wraps.push({ t: 'rc', ...(await wrapDk(dk0, await kekFrom(rc.bytes, 'kek-rc'))) });
     const raw = new Uint8Array(await crypto.subtle.exportKey('raw', dk0));
     const dk = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    raw.fill(0); out.fill(0); rc.bytes.fill(0);
-    return { dk, rc: rc.text, vault: { v: 1, salt: b64u(salt), wraps: [{ t: 'pk', cred: b64u(cred), ...wpk }, { t: 'rc', ...wrc }] } };
+    raw.fill(0); rc.bytes.fill(0);
+    return { dk, rc: rc.text, pk, vault: { v: 1, salt: b64u(salt), wraps } };
   }
+  const cofreOk = () => !!(window.crypto && crypto.subtle && window.indexedDB);
+  // no app do iPhone, o Face ID no cofre só funciona depois da conta de desenvolvedor da Apple (domínio associado); até lá, só o código
+  const pkUsa = () => pkOk() && !isNative();
+  const temPk = () => !!(V.meta && (V.meta.wraps || []).some((w) => w.t === 'pk'));
   async function vaultActivate(k) {
     for (let tent = 0; ; tent++) {
       await idle();
@@ -606,7 +614,7 @@
     return (id) => V.ui.querySelector('#' + id);
   }
   function vaultClose() { if (!V.ui) return; const o = V.ui; V.ui = null; V.locked = false; o.style.transition = 'opacity .3s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 320); }
-  const pkErr = (e) => (e && e.code === 'prf' ? 'Esse aparelho ainda não consegue usar o cofre. No iPhone, precisa do iOS 18 ou mais novo.'
+  const pkErr = (e) => (e && e.code === 'prf' ? 'Este aparelho não deixa usar o Face ID no cofre. Dá pra usar só o código de recuperação.'
     : e && e.name === 'NotAllowedError' ? 'Cancelado. Quando quiser, é só tentar de novo.'
     : e && e.name === 'InvalidStateError' ? 'Esse aparelho já tem uma chave do cofre. Tenta de novo.'
     : e && e.code === 'offline' ? 'Sem internet agora. Tenta de novo.'
@@ -629,35 +637,59 @@
       };
       return;
     }
-    const ok = pkOk();
-    const $ = vaultOv(`${LOCK}<h1>Cofre</h1><p class="gw-sub">Tranque seus dados com a chave do seu aparelho.</p>
-<div class="gw-card"><b>Como funciona</b><ol><li>O iPhone cria uma chave que só abre com o seu Face ID. Ela fica nos seus aparelhos (Chaves do iCloud), nunca aqui.</li><li>Dívidas, agenda, sonhos, anotações, conversas e configurações saem do aparelho trancados com ela.</li><li>No servidor fica tudo embaralhado. Quem cuida do app não consegue ler.</li></ol></div>${OUTSIDE}
-<button class="gw-btn" id="vgOn"${ok ? '' : ' disabled'}>Ligar o cofre</button><button class="gw-link" id="vgX">Agora não</button>
-<p class="gw-err" id="vgErr" role="alert">${ok ? '' : 'Esse navegador não tem chave de acesso (passkey). No iPhone, precisa do iOS 18 ou mais novo.'}</p>`);
-    $('vgX').onclick = vaultClose;
+    vaultOffer({ auto: false });
+  }
+  const CX = 'gestor-cofre-depois';
+  function vaultOffer(o) {
+    const pk = pkUsa(), pode = cofreOk();
+    const $ = vaultOv(`${LOCK}<h1>Tranque seus dados</h1><p class="gw-sub">Dívidas, agenda, sonhos, conversas e configurações passam a sair do seu celular trancados. No servidor fica tudo embaralhado: nem quem faz o app consegue ler.</p>
+<div class="gw-card"><b>Como funciona</b><ol><li>Seu celular cria uma chave que só existe com você.</li><li>Neste celular, o cofre abre sozinho.${pk ? ' Num celular novo, o Face ID abre também.' : ''}</li><li>Você ganha um código de recuperação. Guarde bem: num celular novo, ele abre seus dados${pk ? ' se o Face ID não der' : ''}. Sem ele, ninguém abre, nem a gente.</li></ol></div>${OUTSIDE}
+<button class="gw-btn" id="vgOn"${pode ? '' : ' disabled'}>Trancar meus dados</button><button class="gw-link" id="vgNoPk" hidden>Trancar sem Face ID</button><button class="gw-link" id="vgX">${o.auto ? 'Agora não' : 'Fechar'}</button>
+<p class="gw-err" id="vgErr" role="alert">${pode ? '' : 'Esse navegador não consegue trancar os dados. Atualize o celular e abra pelo Safari.'}</p>`, 'Cofre');
+    $('vgX').onclick = () => { if (o.auto) ls.set(CX, String(Date.now() + 864e5)); vaultClose(); };
+    const semPk = async (b) => { b.disabled = true; try { vaultCode(await vaultKeys(rnd(32), null, null)); } catch (x) { $('vgErr').textContent = pkErr(x); b.disabled = false; } };
+    $('vgNoPk').onclick = (e) => semPk(e.currentTarget);
     $('vgOn').onclick = async (e) => {
       const b = e.currentTarget, salt = rnd(32);
       b.disabled = true; b.textContent = 'Criando a chave…'; $('vgErr').textContent = '';
-      let pk;
-      try { pk = await pkCreate(salt); }
-      catch (x) { $('vgErr').textContent = pkErr(x); b.disabled = false; b.textContent = 'Ligar o cofre'; return; }
-      if (pk.out) { vaultCode(await vaultKeys(salt, pk.id, pk.out)); return; }
+      if (!pk) { await semPk(b); return; }
+      let r;
+      try { r = await pkCreate(salt); }
+      catch (x) {
+        // cancelou ou o aparelho não deixou usar a chave de acesso: dá pra tentar de novo ou trancar só com o código
+        $('vgErr').textContent = pkErr(x); $('vgNoPk').hidden = false;
+        b.disabled = false; b.textContent = 'Tentar com Face ID de novo'; return;
+      }
+      if (r.out) { vaultCode(await vaultKeys(salt, r.id, r.out)); return; }
       // alguns aparelhos só entregam o cadeado num segundo toque
       const $2 = vaultOv(`${LOCK}<h1>Falta um toque</h1><p class="gw-sub">A chave foi criada. Agora confirme com o Face ID pra fazer o cadeado.</p>
-<button class="gw-btn" id="vgConf">Confirmar com Face ID</button><button class="gw-link" id="vgX2">Cancelar</button><p class="gw-err" id="vgErr2" role="alert"></p>`);
+<button class="gw-btn" id="vgConf">Confirmar com Face ID</button><button class="gw-link" id="vgNoPk2">Trancar sem Face ID</button><button class="gw-link" id="vgX2">Cancelar</button><p class="gw-err" id="vgErr2" role="alert"></p>`);
       $2('vgX2').onclick = vaultClose;
+      $2('vgNoPk2').onclick = async (ev) => { ev.currentTarget.disabled = true; vaultCode(await vaultKeys(rnd(32), null, null)); };
       $2('vgConf').onclick = async (ev) => {
         const b2 = ev.currentTarget; b2.disabled = true; $2('vgErr2').textContent = '';
-        try { const r = await pkGet(salt, [pk.id]); vaultCode(await vaultKeys(salt, pk.id, r.out)); }
+        try { const r2 = await pkGet(salt, [r.id]); vaultCode(await vaultKeys(salt, r.id, r2.out)); }
         catch (x) { $2('vgErr2').textContent = pkErr(x); b2.disabled = false; }
       };
     };
   }
+  // todo mundo é convidado a trancar: uma vez por abertura, quando o app está parado no Início; "Agora não" espera um dia
+  let cofreAsked = false;
+  function askCofre(n = 0) {
+    if (cofreAsked || !authed || !token || V.meta !== null || !cofreOk()) return;
+    if ((+ls.get(CX) || 0) > Date.now()) return;
+    const sh = document.getElementById('sheet');
+    const busy = !document.body || V.ui || V.locked || document.hidden || !store.fresh || document.body.classList.contains('onb') || (sh && sh.classList.contains('on'))
+      || document.querySelector('.gw-ov,.ds-abre,#vDitoF,#t3:not([hidden]),#cqv:not([hidden])');
+    if (busy) { if (n < 400) setTimeout(() => askCofre(n + 1), 3000); return; }
+    cofreAsked = true; vaultOffer({ auto: true });
+  }
   function vaultCode(k) {
-    const $ = vaultOv(`${LOCK}<h1>Código de recuperação</h1><p class="gw-sub">Se você perder o aparelho, é com ele que você abre o cofre. Guarde fora do app: num gerenciador de senhas ou num papel.</p>
+    const share = typeof navigator.share === 'function';
+    const $ = vaultOv(`${LOCK}<h1>Código de recuperação</h1><p class="gw-sub">${k.pk ? 'Num celular novo, o Face ID abre o cofre. Se ele não der, é com este código.' : 'Neste celular o cofre abre sozinho. Num celular novo, só este código abre.'} Guarde fora do app: nas Notas, num gerenciador de senhas ou num papel.</p>
 <div class="gw-code" id="vgCode">${esc(k.rc)}</div>
-<button class="gw-btn" id="vgCopy">Copiar o código</button><button class="gw-btn gw-sec" id="vgSaved" disabled>Já guardei, pode trancar</button>
-<p class="gw-err" id="vgErr" role="alert"></p><p class="gw-fine">Sem o aparelho e sem esse código, ninguém consegue abrir seus dados. Nem a gente.</p>`, 'Código de recuperação');
+<button class="gw-btn" id="vgCopy">Copiar o código</button><button class="gw-btn gw-sec" id="vgShare">${share ? 'Salvar ou mandar pra mim' : 'Baixar em arquivo'}</button><button class="gw-btn gw-sec" id="vgSaved" disabled>Já guardei, pode trancar</button>
+<p class="gw-err" id="vgErr" role="alert"></p><p class="gw-fine">Sem ${k.pk ? 'o Face ID, sem ' : ''}este celular e sem esse código, ninguém consegue abrir seus dados. Nem a gente.</p>`, 'Código de recuperação');
     const saved = $('vgSaved');
     setTimeout(() => { if (saved) saved.disabled = false; }, 6000);
     $('vgCopy').onclick = async (e) => {
@@ -667,10 +699,17 @@
       btn.textContent = ok ? 'Copiado' : 'Copie à mão, segurando o código';
       saved.disabled = false;
     };
+    const texto = 'Código de recuperação do cofre da Desatou:\n' + k.rc + '\n\nGuarde em segurança. Sem ele, ninguém abre seus dados num celular novo.';
+    $('vgShare').onclick = async (e) => {
+      const btn = e.currentTarget;
+      if (share) { try { await navigator.share({ title: 'Código do cofre da Desatou', text: texto }); btn.textContent = 'Salvo'; saved.disabled = false; } catch { /* desistiu */ } return; }
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: 'text/plain' })); a.download = 'codigo-cofre-desatou.txt'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); btn.textContent = 'Baixado'; } catch { btn.textContent = 'Copie à mão, segurando o código'; }
+      saved.disabled = false;
+    };
     saved.onclick = async () => {
       saved.disabled = true; $('vgCopy').disabled = true;
       vaultOv(`${LOCK}<h1>Trancando…</h1><p class="gw-sub">Não feche o app. Leva só uns segundos.</p>`, 'Trancando');
-      try { await vaultActivate(k); vaultDone('Cofre ligado', 'Seus dados agora saem do aparelho trancados. Neste aparelho ele abre sozinho; num aparelho novo, use o Face ID ou o código.'); }
+      try { await vaultActivate(k); vaultDone('Cofre ligado', k.pk ? 'Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use o Face ID ou o código.' : 'Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use o código de recuperação.'); }
       catch (x) {
         const $e = vaultOv(`${LOCK}<h1>Não trancou</h1><p class="gw-sub">${esc(pkErr(x))} Seus dados continuam como estavam.</p><button class="gw-btn" id="vgAgain">Tentar de novo</button><button class="gw-link" id="vgX3">Fechar</button>`);
         $e('vgAgain').onclick = () => vaultCode(k);
@@ -686,14 +725,15 @@
     if (V.locked) return;
     V.locked = true;
     if (V.meta === undefined) { try { V.meta = (await api('vault', { noLogout: true })).vault || null; } catch { /* segue */ } }
-    const $ = vaultOv(`${LOCK}<h1>Seus dados estão no cofre</h1><p class="gw-sub">Pra abrir neste aparelho, use a sua chave (Face ID) ou o código de recuperação.</p>
-<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com Face ID</button>
-<button class="gw-link" id="vlRc">Usar o código de recuperação</button>
-<form id="vlForm" hidden><label for="vlCode">Código de recuperação<textarea class="gw-in" id="vlCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…"></textarea></label><button class="gw-btn" id="vlRcB">Abrir</button></form>
+    const pk = temPk() && pkUsa();
+    const $ = vaultOv(`${LOCK}<h1>Seus dados estão no cofre</h1><p class="gw-sub">${pk ? 'Pra abrir neste aparelho, use a sua chave (Face ID) ou o código de recuperação.' : 'Pra abrir neste aparelho, use o seu código de recuperação.'}</p>
+${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com Face ID</button>
+<button class="gw-link" id="vlRc">Usar o código de recuperação</button>` : '<button class="gw-link" id="vlRc" hidden>Usar o código de recuperação</button>'}
+<form id="vlForm"${pk ? ' hidden' : ''}><label for="vlCode">Código de recuperação<textarea class="gw-in" id="vlCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…"></textarea></label><button class="gw-btn" id="vlRcB">Abrir</button></form>
 <p class="gw-err" id="vlErr" role="alert"></p><button class="gw-link" id="vlOut">Sair da conta</button>`, 'Destrancar');
     const err = (t) => { $('vlErr').textContent = t || ''; };
     const ok = () => vaultClose();
-    $('vlPk').onclick = async (e) => {
+    if ($('vlPk')) $('vlPk').onclick = async (e) => {
       const b = e.currentTarget; b.disabled = true; err('');
       try { await vaultUnlock('pk'); ok(); } catch (x) { err(pkErr(x)); b.disabled = false; }
     };
@@ -764,6 +804,7 @@
     await loadVault();
     refresh();
     if (dona) setTimeout(askDona, 1800);
+    setTimeout(askCofre, 4000);
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; refresh(); if (token && !role) retryMe(); });

@@ -18,7 +18,7 @@ SET = """(async([t,b])=>{const tok=localStorage.getItem('gestor-token'),h={autho
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo')
-    ctx.add_init_script(FECHA)
+    ctx.add_init_script(FECHA);ctx.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")
     page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     page.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
@@ -70,6 +70,9 @@ with sync_playwright() as p:
     fecha(page)
 
     print('— recado do dia')
+    # com o saldo do banco falso (R$ 1.234) e a fatura de R$ 1.850 vencendo, o dia seria de gasto zero; aqui o teste é o recado do orçamento
+    import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/_set?saldo=6000', timeout=5).read()
+    page.evaluate("document.getElementById('dsAtualizar').click()"); page.wait_for_timeout(3500)
     page.evaluate(SET, ['firme', {'comida': 10}]); page.evaluate("GWdev.dito.home()"); page.wait_for_timeout(1300); shot(page, '06-recado')
     r = page.evaluate("(document.querySelector('#vDito')||{}).innerText||''")
     ok('Comida passou' in r and 'Ver gastos' in r and caras(page, '#vDito img') == ['12-vamos-ver'], 'recado do teto no Firme e gentil: ' + r.replace('\n', ' | '))
@@ -122,7 +125,7 @@ with sync_playwright() as p:
     page.click('#vDitoF [data-dito-ok]'); page.wait_for_timeout(600)
     ok(page.evaluate("!document.getElementById('vDitoF')"), 'botão fecha')
     ctx2 = br.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, user_agent=UA, is_mobile=True, has_touch=True, locale='pt-BR', reduced_motion='reduce', storage_state=ctx.storage_state())
-    ctx2.add_init_script(FECHA)
+    ctx2.add_init_script(FECHA);ctx2.add_init_script("try{localStorage.setItem('gestor-cofre-depois','9999999999999')}catch(e){}")
     p2 = ctx2.new_page(); p2.on('pageerror', lambda e: errs.append('pageerror2: ' + str(e)))
     p2.goto(B + '/#inicio'); p2.wait_for_timeout(4500)
     p2.evaluate("GWdev.dito.feito()"); p2.wait_for_timeout(500); p2.screenshot(path='/tmp/ui/dt-12-calmo-375.png')

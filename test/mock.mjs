@@ -38,6 +38,7 @@ const ACC = {
 };
 const ACC_ITEM = Object.fromEntries(Object.entries(ACC).flatMap(([it, as]) => as.map((a) => [a.id, it])));
 const pushes = [];
+let billDue = -7, billAmt = 1850.4;
 let authCalls = 0, patchCalls = 0;
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 http.createServer(async (req, res) => {
@@ -49,6 +50,8 @@ http.createServer(async (req, res) => {
   if (p === '/_pushes') return send(res, 200, pushes.splice(0));
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
   if (p === '/_stats') return send(res, 200, { authCalls, patchCalls });
+  // saldo da conta e vencimento da fatura (dias atrás; negativo = no futuro), pra testar o dia de gasto zero
+  if (p === '/_set') { if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
   if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
   if (p === '/auth' && req.method === 'POST') { authCalls++; const j = JSON.parse(body.toString() || '{}'); if (String(j.clientSecret).startsWith('bad')) return send(res, 401, { message: 'invalid' }); return send(res, 200, { apiKey: 'k-' + Date.now() }); }
   if (!req.headers['x-api-key']) return send(res, 403, { message: 'no key' });
@@ -71,7 +74,7 @@ http.createServer(async (req, res) => {
   if (p === '/bills') {
     const a = u.searchParams.get('accountId');
     if (a === 'acc-itau-cc') return send(res, 200, { results: [{ id: 'bill-it', dueDate: day(-3) + 'T03:00:00.000Z', totalAmount: 420, minimumPaymentAmount: 60, payments: [] }], totalPages: 1 });
-    return send(res, 200, { results: [{ id: 'bill-1', dueDate: day(-7) + 'T03:00:00.000Z', totalAmount: 1850.4, minimumPaymentAmount: 280, payments: [] }], totalPages: 1 });
+    return send(res, 200, { results: [{ id: 'bill-1', dueDate: day(billDue) + 'T03:00:00.000Z', totalAmount: billAmt, minimumPaymentAmount: 280, payments: [] }], totalPages: 1 });
   }
   if (p === '/investments') {
     if (u.searchParams.get('itemId') === 'item-456') return send(res, 200, { results: [{ id: 'inv-it', name: 'CDB', type: 'FIXED_INCOME', balance: 1000 }], totalPages: 1 });
