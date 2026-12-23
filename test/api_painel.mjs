@@ -1,0 +1,27 @@
+// Painel de convites: quem abriu o link, quem entrou, quanto usa. Só a dona lê, e nenhum dado sai.
+const B = 'http://127.0.0.1:8787'; let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL') + ' ' + m); if (!c) fails++; };
+const call = async (p, { tok, method, body } = {}) => { const r = await fetch(B + p, { method: method || (body ? 'POST' : 'GET'), headers: { ...(tok ? { authorization: 'Bearer ' + tok } : {}), 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { s: r.status, j: await r.json() }; };
+const A = (await call('/api/register', { body: {} })).j.token;
+const conv = async () => (await call('/api/invite', { tok: A, method: 'POST' })).j.code;
+const c1 = await conv(), c2 = await conv(), c3 = await conv();
+const painel = async () => (await call('/api/painel', { tok: A })).j, acha = (r, k) => r.lista.find((x) => x.k === k);
+let r = await painel(); ok(r.lista.length === 3 && !acha(r, c1).visto && !acha(r, c1).entrou, 'convites aparecem sem ninguém dentro');
+r = await call('/api/convite/visto', { body: { code: c1.toLowerCase() } }); const r2 = await call('/api/convite/visto', { body: { code: 'ZZZZZZ' } });
+ok(r.s === 200 && JSON.stringify(r.j) === JSON.stringify(r2.j), 'código certo e errado respondem igual');
+r = await painel(); ok(acha(r, c1).visto > 0 && !acha(r, c2).visto, 'marcou só o link aberto');
+const F = (await call('/api/register', { body: { invite: c1 } })).j.token;
+r = await painel(); ok(acha(r, c1).entrou > 0 && acha(r, c1).last === null && !acha(r, c1).mexeu, 'entrou, ainda sem uso');
+await call('/api/uso', { tok: F, body: { s: 60, t: 12, o: 1, inst: true, perfil: true } }); await call('/api/uso', { tok: F, body: { s: 45, t: 3, o: 0 } });
+await call('/api/state', { tok: F, method: 'PUT', body: { data: { perfil: { nome: 'SEGREDO-X', renda: 98765 } } } });
+r = await painel(); let x = acha(r, c1);
+ok(x.s === 105 && x.toques === 15 && x.aberturas === 1 && x.dias.at(-1).s === 105 && x.dias.length === 14, 'soma tempo, toques e aberturas');
+ok(x.inst && x.perfil && x.mexeu && !x.banco && !x.avisos && !x.cofre, 'etapas certas');
+ok(!/SEGREDO|98765|"uid"/.test(JSON.stringify(r)), 'nenhum dado da pessoa no painel');
+await call('/api/uso', { tok: F, body: { s: 1e9, t: -5, o: 'x' } }); x = acha(await painel(), c1); ok(x.s === 3705 && x.toques === 15, 'número absurdo é cortado');
+await call('/api/uso', { tok: A, body: { s: 60, t: 1, o: 1 } }); ok((await painel()).lista.length === 3, 'a dona não entra na conta');
+ok((await call('/api/painel', { tok: F })).s === 403 && (await call('/api/painel/' + c1, { tok: F, method: 'PATCH', body: { nome: 'x' } })).s === 403 && (await call('/api/painel')).s === 401, 'convidado e estranho não abrem o painel');
+await call('/api/painel/' + c1, { tok: A, method: 'PATCH', body: { nome: '  Bia ' } }); await call('/api/painel/' + c3, { tok: A, method: 'PATCH', body: { teste: true } });
+r = await painel(); ok(acha(r, c1).nome === 'Bia' && acha(r, c3).teste === true && acha(r, c1).teste === false, 'nome e conta de teste');
+await call('/api/convite/visto', { body: { code: c1 } }); ok((await call('/api/uso', { body: { s: 5 } })).s === 401, 'uso sem chave é recusado');
+console.log(fails ? fails + ' falhas' : 'tudo certo'); process.exit(fails ? 1 : 0);

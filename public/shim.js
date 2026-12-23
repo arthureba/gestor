@@ -426,7 +426,7 @@
 <form id="gwKey" hidden><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M8.05 11.28A6.87 6.87 0 1 1 12.72 16l-1.78 1.78H8.47v2.46l-1.29 1.29H2.49v-4.69Z" fill="currentColor" fill-opacity=".24"/><circle cx="16.17" cy="7.81" r="1.73" stroke="none" fill="currentColor"/></svg>Chave de acesso</span><label for="gwTok"><span class="gw-vh">Sua chave de acesso</span><textarea class="gw-in" id="gwTok" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave aqui"></textarea></label><div class="gw-perf"></div><div class="gw-foot"><span>Só sua</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi de novo.</h1><p>Use a sua chave de acesso pra voltar à sua conta.</p></div><button class="gw-btn" id="gwKeyB">Entrar</button></form>
 <button class="gw-link" id="gwHave" type="button">Já tenho uma chave de acesso</button>
 <p class="gw-err" id="gwErr" role="alert"></p></div>
-<p class="gw-fine">Leitura do banco só com a sua permissão. O app não faz Pix, pagamento nem transferência.</p></div>`;
+<p class="gw-fine">Leitura do banco só com a sua permissão. O app não faz Pix, pagamento nem transferência. No teste, quem te convidou vê se você entrou, o que já ligou e quanto usa o app, nunca os seus dados.</p></div>`;
     document.body.appendChild(ov);
     const $ = (id) => ov.querySelector('#' + id), err = (t) => { $('gwErr').textContent = t || ''; };
     $('gwGo').onclick = () => { $('gwInstall').hidden = true; $('gwForms').hidden = false; };
@@ -791,11 +791,33 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
 
+  /* ---------- uso: conta aberturas, toques e o tempo com o app na tela e a pessoa mexendo.
+     Parou de mexer por 1 minuto, para de contar. Não manda o que ela vê, digita ou toca. ---------- */
+  const U = { s: 0, t: 0, o: 1, mexeu: Date.now(), saiu: 0, env: 0 };
+  function mandaUso() {
+    if (!token || !authed || role === 'owner' || !(U.s || U.t || U.o)) return;
+    const b = { s: U.s, t: U.t, o: U.o, inst: isStandalone(), perfil: !!(store.state && store.state.perfil) };
+    U.s = U.t = U.o = 0; U.env = Date.now();
+    const volta = () => { U.s += b.s; U.t += b.t; U.o += b.o; };
+    fetch('/api/uso', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(b) }).then((r) => { if (r.status >= 500) volta(); }, volta);
+  }
+  document.addEventListener('pointerdown', () => { U.mexeu = Date.now(); U.t++; }, { capture: true, passive: true });
+  for (const ev of ['scroll', 'keydown', 'touchmove']) document.addEventListener(ev, () => { U.mexeu = Date.now(); }, { capture: true, passive: true });
+  setInterval(() => {
+    if (document.hidden || !authed) return;
+    if (Date.now() - U.mexeu < 60000) U.s += 5;
+    if (Date.now() - U.env > 60000 || (U.o && store.fresh)) mandaUso();
+  }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { U.saiu = Date.now(); mandaUso(); return; }
+    U.mexeu = Date.now(); if (U.saiu && Date.now() - U.saiu > 30000) U.o++;
+  });
+
   async function start() {
     registerSW();
     try {
       const u = new URL(location.href), c = u.searchParams.get('convite');
-      if (c) { ls.set(IK, c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+      if (c) { ls.set(IK, c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); if (!token) api('convite/visto', { body: { code: ls.get(IK) || c }, noLogout: true }).catch(() => {}); }
     } catch { /* ok */ }
     if (!token) { showAuth(); return; }
     await loadCache();

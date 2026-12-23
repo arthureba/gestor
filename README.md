@@ -205,3 +205,14 @@ Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lid
 ### Troféus d (visual Violeta)
 
 Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac de desenvolvimento). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.
+
+## Seus convites (só a conta principal)
+
+Meu perfil › Seus convites (`web/painel.js`, `web/painel.css`): quem abriu o link, quem entrou, quem está usando (abriu nos últimos 3 dias) e, por pessoa, tempo por dia, aberturas, toques e as etapas (instalou, respondeu as perguntas, banco, notificações, cofre). Dá pra pôr nome em cada convite e marcar conta de teste, que sai da contagem.
+
+- Medição (`public/shim.js`): o app manda `POST /api/uso` a cada minuto e ao sair, com segundos na tela, toques e aberturas. O tempo para de contar depois de 1 minuto sem mexer. Não manda qual tela nem o que foi tocado. A conta principal não é medida. Guarda 90 dias.
+- `POST /api/convite/visto` marca o link aberto (sem chave; responde igual pra qualquer código). `GET /api/painel` e `PATCH /api/painel/<convite>` são só da dona.
+- O painel nunca devolve dado da pessoa. Quem entra é avisado na tela do convite e em "Seus dados são seus".
+- Página nova não pode ter "Carregando…" no texto: o `openSheet` trata como tela passageira e tira do voltar.
+
+Testes: `node test/api_painel.mjs` e `python3 test/ui_painel.py`, cada um com o servidor zerado.

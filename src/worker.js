@@ -39,6 +39,12 @@ export class Registry extends DurableObject {
     s.exec('CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, th TEXT UNIQUE, role TEXT, created INTEGER)');
     s.exec('CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, created INTEGER, by TEXT, used_by TEXT)');
     s.exec('CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)');
+    // painel de convites: só sinais de uso (quando abriu, por quanto tempo, quantos toques). Nunca o conteúdo.
+    s.exec('CREATE TABLE IF NOT EXISTS uso(uid TEXT, day TEXT, s INTEGER, t INTEGER, o INTEGER, PRIMARY KEY(uid,day))');
+    const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
+    falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER']]);
+    falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER']]);
+    if (!this.kv('uso-desde')) this.setKv('uso-desde', String(Date.now()));
   }
   kv(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k=?', k).toArray(); return r.length ? r[0].v : null; }
   setKv(k, v) { this.sql.exec('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v); }
@@ -79,6 +85,44 @@ export class Registry extends DurableObject {
     this.sql.exec('INSERT INTO invites(code,created,by) VALUES(?,?,?)', code, Date.now(), uid);
     return code;
   }
+  /* ---- painel de convites (só a dona lê) ---- */
+  isOwner(uid) { const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0]; return !!u && u.role === 'owner'; }
+  conviteVisto(code) { this.sql.exec('UPDATE invites SET visto=? WHERE code=? AND visto IS NULL AND used_by IS NULL', Date.now(), code); }
+  usar(uid, b) {
+    if (this.isOwner(uid)) return;
+    const n = (v, max) => Math.max(0, Math.min(max, Math.round(+v || 0)));
+    const now = Date.now(), day = spDate(new Date(now).toISOString()), s = n(b.s, 3600), t = n(b.t, 5000), o = n(b.o, 20);
+    this.sql.exec('INSERT INTO uso(uid,day,s,t,o) VALUES(?,?,?,?,?) ON CONFLICT(uid,day) DO UPDATE SET s=MIN(86400,s+excluded.s), t=t+excluded.t, o=o+excluded.o', uid, day, s, t, o);
+    this.sql.exec('UPDATE users SET last=?, inst=MAX(COALESCE(inst,0),?), perfil=MAX(COALESCE(perfil,0),?) WHERE id=?', now, b.inst === true ? 1 : 0, b.perfil === true ? 1 : 0, uid);
+    this.sql.exec('DELETE FROM uso WHERE uid=? AND day<?', uid, spDate(new Date(now - 90 * 864e5).toISOString()));
+  }
+  painel(uid) {
+    if (!this.isOwner(uid)) return null;
+    const now = Date.now(), dias = [...Array(14)].map((_, i) => spDate(new Date(now - (13 - i) * 864e5).toISOString()));
+    const uso = {};
+    for (const r of this.sql.exec('SELECT uid, day, s, t, o FROM uso').toArray()) (uso[r.uid] ||= []).push(r);
+    const us = Object.fromEntries(this.sql.exec("SELECT id, created, nome, last, inst, perfil, teste FROM users WHERE role<>'owner'").toArray().map((r) => [r.id, r]));
+    const lista = [], usados = new Set();
+    const pessoa = (u) => {
+      const l = uso[u.id] || [], d = Object.fromEntries(l.map((x) => [x.day, x])), soma = (a, k) => a.reduce((n, x) => n + x[k], 0), sem = l.filter((x) => x.day >= dias[7]);
+      return { uid: u.id, entrou: u.created, last: u.last || null, inst: !!u.inst, perfil: !!u.perfil, s7: soma(sem, 's'), s: soma(l, 's'), toques: soma(l, 't'), aberturas: soma(l, 'o'), diasAtivos: l.length, dias: dias.map((x) => ({ d: x, s: d[x] ? d[x].s : 0 })) };
+    };
+    for (const i of this.sql.exec('SELECT code, created, used_by, nome, visto, teste FROM invites ORDER BY created DESC').toArray()) {
+      const u = i.used_by && us[i.used_by];
+      if (i.used_by && !u) continue; // convite de quem hoje é a conta principal
+      if (u) usados.add(u.id);
+      lista.push({ k: i.code, code: i.code, criado: i.created, nome: i.nome || '', visto: i.visto || null, teste: !!i.teste, ...(u ? pessoa(u) : {}) });
+    }
+    for (const u of Object.values(us)) if (!usados.has(u.id)) lista.push({ k: u.id, code: null, criado: u.created, nome: u.nome || '', visto: null, teste: !!u.teste, ...pessoa(u) });
+    return { agora: now, desde: +this.kv('uso-desde'), lista };
+  }
+  marcar(uid, k, b) {
+    if (!this.isOwner(uid)) return null;
+    const tab = this.sql.exec('SELECT code FROM invites WHERE code=?', k).toArray().length ? ['invites', 'code'] : ['users', 'id'];
+    if (typeof b.nome === 'string') this.sql.exec(`UPDATE ${tab[0]} SET nome=? WHERE ${tab[1]}=?`, b.nome.trim().slice(0, 40), k);
+    if (typeof b.teste === 'boolean') this.sql.exec(`UPDATE ${tab[0]} SET teste=? WHERE ${tab[1]}=?`, b.teste ? 1 : 0, k);
+    return { ok: true };
+  }
   listUsers() { return this.sql.exec('SELECT id FROM users').toArray().map((r) => r.id); }
   setOrigin(o) { if (o && /^https:\/\//.test(o)) this.setKv('origin', o); }
   origin() { return this.kv('origin'); }
@@ -116,6 +160,8 @@ export class UserDO extends DurableObject {
     return true;
   }
   rev() { return +(this.meta('rev') || 0); }
+  // pro painel de convites: só se já guardou algo, se ligou banco, aviso e cofre. Nenhum dado sai daqui.
+  sinais() { return { mexeu: this.rev() > 0, banco: !!this.bankCfg(), avisos: this.subs().length > 0, cofre: !!this.meta('vault') }; }
   bump() { const r = this.rev() + 1; this.setMeta('rev', String(r)); return r; }
   readDoc(col, id) { const r = this.sql.exec('SELECT data FROM docs WHERE col=? AND id=?', col, id).toArray(); return r.length ? JSON.parse(r[0].data) : null; }
   writeDoc(col, id, data) {
@@ -508,6 +554,12 @@ async function api(req, env, url) {
     await R.setOrigin(url.origin);
     return json({ ok: true, role: u.role }, 200, { 'set-cookie': cookie(tok) });
   }
+  // o link do convite foi aberto. Responde igual pra qualquer código, pra não servir de teste de convite
+  if (p[0] === 'convite' && p[1] === 'visto' && m === 'POST') {
+    const c = String((await readBody(req, 1e3)).code || '').toUpperCase();
+    if (/^[A-Z0-9]{6}$/.test(c)) await R.conviteVisto(c);
+    return json({ ok: true });
+  }
   if (p[0] === 'push' && p[1] === 'key' && m === 'GET') return json({ key: (await R.vapid()).publicKey });
 
   const isImg = p[0] === 'a' && m === 'GET';
@@ -538,6 +590,17 @@ async function api(req, env, url) {
       return json(await U.resetAll(b && b.bank !== false));
     }
     case 'invite': if (m === 'POST') { const code = await R.createInvite(u.id); return code ? json({ code }) : fail('forbidden', 'Só quem criou o app pode convidar.', 403); } break;
+    case 'uso': if (m === 'POST') { await R.usar(u.id, (await readBody(req, 1e3)) || {}); return json({ ok: true }); } break;
+    case 'painel': {
+      if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal vê os convites.', 403);
+      if (m === 'GET') {
+        const r = await R.painel(u.id);
+        await Promise.all(r.lista.filter((x) => x.uid).map(async (x) => { Object.assign(x, await userStub(env, x.uid).sinais().catch(() => ({}))); delete x.uid; }));
+        return json(r);
+      }
+      if (m === 'PATCH' && p[1]) return json(await R.marcar(u.id, decodeURIComponent(p[1]), (await readBody(req, 1e3)) || {}));
+      break;
+    }
     case 'data': if (m === 'GET') return json(await U.getAll(url.searchParams.get('rev'))); break;
     case 'state': {
       const b = await readBody(req);

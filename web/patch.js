@@ -62,7 +62,8 @@ async function webPushSync(){try{if(!('Notification' in window)||Notification.pe
 /* convite (só quem criou o app) */
 async function webInviteSheet(){openSheet(wTop()+`<h2 class="ftitle">Convidar alguém</h2><p class="dsub">Criando o convite…</p>`,'rgba(255,196,60,.2)');
  try{const {code}=await GW.api('invite',{method:'POST'}),link=location.origin+'/?convite='+code;
-  openSheet(wTop()+`<h2 class="ftitle">Convidar alguém</h2><p class="dsub">Cada convite vale pra uma pessoa. Ela entra com um espaço só dela: você não vê nada dela, e ela não vê nada seu.</p>
+  openSheet(wTop()+`<h2 class="ftitle">Convidar alguém</h2><p class="dsub">Cada convite vale pra uma pessoa. Ela entra com um espaço só dela. Você vê se ela entrou, o que já ligou e quanto usa o app; os dados dela, não.</p>
+  <label class="vfield">Pra quem é?<input class="vin" id="wiNome" data-pnk="${esc(code)}" maxlength="40" autocomplete="off" placeholder="Nome da pessoa" enterkeyhint="done"></label>
   <div class="wcode" aria-label="Código do convite">${esc(code)}</div>
   <button class="bigbtn yel" id="wiShare" data-code="${esc(code)}" data-link="${esc(link)}">Mandar o convite</button><button class="bigbtn glass" id="wiCopy" data-link="${esc(link)}">Copiar o link</button>`,'rgba(255,196,60,.2)')}
  catch(x){closeSheet();toast(x.message||'Não deu pra criar o convite')}}
@@ -473,5 +474,6 @@ html.t3on,html.t3on body{overflow:hidden}
 if(GW&&typeof trustSheet==='function'){const _ts=trustSheet;trustSheet=function(){_ts();try{const v=GW.vault&&GW.vault.status(),ps=document.querySelectorAll('#sheet .dsub'),p=ps[ps.length-1];if(!p||!v)return;
  if(v.on)p.textContent='Seus dados estão no cofre: saem do seu celular trancados, com uma chave que só existe nos seus aparelhos, e no servidor só ficam embaralhados. Nem quem faz o app consegue ler. A conexão com o banco e as fotos dos sonhos ainda ficam de fora do cofre.';
  else{p.textContent='Hoje seus dados ficam num servidor da Cloudflare, separados por pessoa. Com o cofre, eles saem do seu celular trancados, e nem quem faz o app consegue ler.';
-  if(!document.getElementById('trustVault')){const b=document.createElement('button');b.type='button';b.id='trustVault';b.className='vbtn p';b.textContent='Trancar meus dados';b.style.marginTop='16px';b.onclick=()=>{closeSheet();GW.vault.open()};p.insertAdjacentElement('afterend',b)}}}catch(x){console.warn('cofre na tela de privacidade',x)}}}
+  if(!document.getElementById('trustVault')){const b=document.createElement('button');b.type='button';b.id='trustVault';b.className='vbtn p';b.textContent='Trancar meus dados';b.style.marginTop='16px';b.onclick=()=>{closeSheet();GW.vault.open()};p.insertAdjacentElement('afterend',b)}}
+ if(GW.role()!=='owner'){const u=document.createElement('p');u.className='dsub';u.textContent='Nesta fase de teste, quem te convidou vê se você entrou, se já ligou banco, avisos e cofre, e quanto tempo usa o app. Não vê valores, dívidas, sonhos nem conversas.';p.insertAdjacentElement('afterend',u)}}catch(x){console.warn('cofre na tela de privacidade',x)}}}
 setTimeout(()=>{if(window.GWdev)window.GWdev.mon={put:(id,d)=>put('debts',id||null,d),arts:()=>mArts(),art:id=>mArt((S.debts||[]).find(x=>x.id===id)||{})}},0);

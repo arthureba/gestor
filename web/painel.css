@@ -1,0 +1,20 @@
+/* ---------- seus convites ---------- */
+.vpn-n{display:flex;margin:8px 0 4px}
+.vpn-n>div{flex:1;text-align:center;position:relative}
+.vpn-n>div+div:before{content:'';position:absolute;left:0;top:18%;height:64%;border-left:1px solid var(--v-edge)}
+.vpn-n b{display:block;font-size:32px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.vpn-n small{color:var(--v-dim);font-size:14px}
+.vpn-l>.vchip{flex:none}
+.vchip.n{color:var(--v-dim)}
+.vpn-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 2px 0}
+.vpn-h p{margin:0}
+.vpn-g{padding:18px 16px 14px;margin-bottom:12px}
+.vpn-b{display:flex;align-items:flex-end;gap:5px;height:96px;margin-bottom:10px}
+.vpn-b i{flex:1;border-radius:5px 5px 2px 2px;background:var(--v-act)}
+.vpn-b i.z{background:#ffffff1a}
+.vpn-g .vsmall{font-size:13px}
+.vrow.vpn-t{min-height:52px;padding-block:10px}
+.vrow.vpn-t+.vrow.vpn-t:before{left:16px}
+.vrow.vpn-t .info strong{font-weight:450}
+.vrow.vpn-p{min-height:58px;padding-block:9px}
+.vpn-p.off .info strong,.vpn-p.off .val{color:var(--v-dim)}
