@@ -159,3 +159,7 @@ Página do perfil mais a fundo (`web/plano.js` e `web/plano.css`): o perfil e os
 - E se: R$ 100 a mais por mês e um dinheiro extra do tamanho da renda, calculados com a mesma conta.
 
 Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lidar com o dinheiro, e o empate fica com o perfil de comportamento. Antes, quase todo mundo com dívida saía Recomeço.
+
+### Troféus d (visual Violeta)
+
+Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac do Arthur). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.

@@ -3995,7 +3995,7 @@ function detHTML(E){
 function detalhe(){const E=cqEval();CQ.st=E;const d=detHTML(E);
  V_page('conqd',d.topo,d.html,{reopen:detalhe,right:eyeBtn()});
  const n=sb.querySelector(':scope>.vnav');if(n){n.classList.add('cqd');const b=n.querySelector('[data-vback]');if(b){b.innerHTML=VI('close',22);b.setAttribute('aria-label','Fechar')}}
- const sec=sb.querySelector('.vq-det');if(sec&&!calm()){const im=sec.querySelector('.vq-show .vq-d');if(im)im.animate([{opacity:.45,transform:'translateY(6px) scale(.96)'},{opacity:sec.classList.contains('busca')?.5:1,transform:'none'}],{duration:420,easing:E_OUT})}
+ const sec=sb.querySelector('.vq-det');if(sec&&!calm()){const im=sec.querySelector('.vq-show .vq-d');if(im&&sec.classList.contains('ganhou'))giro(im,sec.dataset.m,1,true);if(im)im.animate([{opacity:.45,transform:'translateY(6px) scale(.96)'},{opacity:sec.classList.contains('busca')?.5:1,transform:'none'}],{duration:420,easing:E_OUT})}
  if(VT.kbd)requestAnimationFrame(()=>{const b=sb.querySelector('.vnav [data-vback]');if(b)b.focus({preventScroll:true})})}
 function abreDet(id,modo,lv,foco){VT.id=id;VT.modo=modo;VT.lv=lv==null?-1:+lv;VT.foco=foco||'';detalhe()}
 
@@ -4024,6 +4024,34 @@ const rc=renderConq;renderConq=function(){rc();try{if(sh.classList.contains('on'
 /* ---------- aviso de bronze e prata: o d compacto no lugar da taça ---------- */
 {const pop=document.getElementById('cqPop');if(pop)new MutationObserver(()=>{const md=pop.querySelector('.cq-md');if(!md)return;const k=(/--tg:var\(--t([bpol])\)/.exec(md.getAttribute('style')||'')||[])[1]||'o';
  const ic=document.createElement('span');ic.className='cqp-ic';ic.dataset.m=MET[k];ic.innerHTML=VI('trophy',25);md.replaceWith(ic)}).observe(pop,{childList:true})}
+
+/* ---------- o giro 3D: 96 quadros feitos no Blender, um a cada 3,75° ----------
+   Os quadros chegam do grosso pro fino, então o giro já funciona com poucos. Se faltar
+   internet, fica a imagem parada. Com "Reduzir movimento" não gira nem baixa nada. */
+const GN=96,GQ={};
+function giroCarga(m){if(GQ[m])return GQ[m];const g=GQ[m]={f:new Array(GN),n:0,base:null},ord=[],vis=new Set();
+ for(const p of [8,4,2,1])for(let i=0;i<GN;i+=p)if(!vis.has(i)){vis.add(i);ord.push(i)}
+ let at=0,vivos=0;let ok;g.base=new Promise(r=>ok=r);
+ const mais=()=>{while(vivos<6&&at<ord.length){const i=ord[at++],im=new Image();vivos++;
+  const fim=bom=>{vivos--;if(bom){g.f[i]=im;g.n++}if(g.n>=24)ok(true);if(at>=ord.length&&!vivos){ok(g.n>=24);if(g.n<24)delete GQ[m]}mais()};
+  im.onload=()=>(im.decode?im.decode():Promise.resolve()).then(()=>fim(true),()=>fim(true));im.onerror=()=>fim(false);
+  im.src=`/marca/trofeus/giro/${m}/${String(i).padStart(2,'0')}.webp`}};
+ mais();return g}
+/* im: a imagem parada; voltas: quantas dá ao entrar; segue: continua girando devagar */
+function giro(im,m,voltas,segue){if(calm()||!im)return()=>{};let vivo=true,raf=0,cv=null;const g=giroCarga(m);
+ const para=()=>{vivo=false;cancelAnimationFrame(raf);if(cv){cv.remove();cv=null}im.style.visibility=''};
+ g.base.then(bom=>{if(!bom||!vivo||!im.isConnected)return;
+  cv=document.createElement('canvas');cv.className='cq-giro';cv.width=cv.height=600;cv.setAttribute('aria-hidden','true');
+  const x=cv.getContext('2d');x.imageSmoothingQuality='high';let t0=0,foi=-1;const E=1500+voltas*350,VOLTA=5200;
+  const pinta=a=>{let i=((Math.round(a*GN)%GN)+GN)%GN,k=0;while(!g.f[i]&&k<8){i=(i+GN-1)%GN;k++}if(!g.f[i]||i===foi)return;foi=i;x.clearRect(0,0,600,600);x.drawImage(g.f[i],0,0,600,600)};
+  pinta(0);if(foi<0)return;im.after(cv);im.style.visibility='hidden';
+  /* a entrada desacelera até a velocidade do giro lento, sem tranco */
+  const v=segue?E/VOLTA:0,tot=voltas;
+  const passo=now=>{if(!vivo)return;if(!im.isConnected){para();return}t0=t0||now;const t=now-t0,u=Math.min(1,t/E);
+   let a;if(t<E){const q=1-Math.pow(1-u,3);a=q*(tot-v)+u*v}else a=tot+(segue?(t-E)/VOLTA:0);
+   pinta(a);if(t<E||segue)raf=requestAnimationFrame(passo);else{raf=0;para()}};
+  raf=requestAnimationFrame(passo)});
+ return para}
 
 /* ---------- a comemoração: o troféu entra sozinho, como um filme curto ---------- */
 const CV={on:false,el:null,tm:[],raf:0,P:[],o:null,row:null,fase:'',dpr:1,last:0,amb:0,cx:0,cy:0};
@@ -4060,7 +4088,7 @@ function cvLoop(now){if(!CV.on){CV.raf=0;return}const c=CV.el.querySelector('.cq
 function cvShow(o){const r=cvEl();limpa();cancelAnimationFrame(CV.raf);CV.raf=0;CV.P=[];
  let E=null;try{E=CQ.st||cqEval()}catch{}
  const row=E?E.rows.find(x=>x.lv.some(l=>l.L.n===o.n)):null,t=o.t in MET?o.t:'o',m=MET[t],pv=priv(row),sec=!!(row&&row.d.sec);
- Object.assign(CV,{on:true,o,row,fase:'intro'});r.dataset.m=m;r.classList.remove('rev','sai','float','up');r.classList.toggle('calma',pv);
+ if(CV.giro){CV.giro();CV.giro=null}Object.assign(CV,{on:true,o,row,fase:'intro',m,calma:pv});if(!calm())giroCarga(m);r.dataset.m=m;r.classList.remove('rev','sai','float','up');r.classList.toggle('calma',pv);
  const im=r.querySelector('.cqv-d');im.src=TROF(t);r.querySelector('.cqv-sheen').style.setProperty('--msk',`url(${TROF(t)})`);
  r.querySelector('.cqv-chip').innerHTML=VI('checkBadge',17)+' '+esc(o.tierLabel||((sec?'Troféu secreto de ':'Troféu de ')+m));
  r.querySelector('#cqvT').textContent=mask(o.n||'');r.querySelector('.cqv-lead').textContent=mask(o.d||'');
@@ -4086,6 +4114,7 @@ function cvRevela(){if(!CV.on||CV.fase!=='intro')return;CV.fase='show';limpa();c
  if(calm()){if(o.lv){const i=r.querySelector('.cqv-lv .vtrack i');i.style.setProperty('--w',(o.lv.to*100).toFixed(1)+'%');if(o.lv.up)r.querySelector('.cqv-lv b').textContent='Nível '+o.lv.n}hap('ok');fim();return}
  const fl=r.querySelector('.cqv-flash');fl.animate([{opacity:0},{opacity:pv?.45:1,offset:.14},{opacity:0}],{duration:620,easing:'ease-out'});
  show.animate([{opacity:0,transform:'translateY(44px) scale(.58) rotate(-9deg)'},{opacity:1,offset:.3},{opacity:1,transform:'none'}],{duration:960,easing:POP,fill:'backwards'});
+ CV.giro=giro(r.querySelector('.cqv-d'),CV.m,pv?1:2,true);r.classList.toggle('gira',!!CV.giro);
  cvBurst(pv?40:150,pv?7:13);
  later(()=>{hap('ok');if(!pv){const st=r.querySelector('.cqv-stage');st.animate([{transform:'none'},{transform:'translate(4px,-3px)'},{transform:'translate(-4px,2px)'},{transform:'translate(3px,3px)'},{transform:'translate(-2px,-2px)'},{transform:'none'}],{duration:300,easing:'linear'});cvBurst(70,7);CV.amb=performance.now()+3200}},230);
  info.forEach((el,j)=>el.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:560,delay:420+j*70,easing:E_OUT,fill:'backwards'}));
@@ -4096,7 +4125,7 @@ function cvRevela(){if(!CV.on||CV.fase!=='intro')return;CV.fase='show';limpa();c
    r.querySelector('.cqv-lv').animate([{transform:'none'},{transform:'scale(1.05)'},{transform:'none'}],{duration:460,easing:E_OUT});try{t3Som('level')}catch{}hap('sel')},2000)}
  later(fim,700)}
 function cvFecha(then){if(!CV.on)return;CV.on=false;limpa();cancelAnimationFrame(CV.raf);CV.raf=0;CV.P=[];CV.amb=0;const r=CV.el;let a=null;
- const done=()=>{r.hidden=true;if(a)a.cancel();r.classList.remove('rev','sai','float','up');document.documentElement.classList.remove('cqvon');try{T3S.on=false}catch{}
+ const done=()=>{if(CV.giro){CV.giro();CV.giro=null}r.classList.remove('gira');r.hidden=true;if(a)a.cancel();r.classList.remove('rev','sai','float','up');document.documentElement.classList.remove('cqvon');try{T3S.on=false}catch{}
   const cb=CV.o&&CV.o.onClose,prev=CV.prev;CV.o=null;CV.prev=null;try{cb&&cb()}catch(x){console.warn(x)}
   if(then){try{then()}catch(x){console.warn(x)}}else if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true})};
  if(calm())done();else{a=r.animate([{opacity:1},{opacity:0}],{duration:220,easing:E_OUT,fill:'forwards'});a.finished.then(done,done)}}
@@ -5503,6 +5532,11 @@ html.cqvon,html.cqvon body{overflow:hidden}
 .cqv-show{--sz:clamp(180px,calc(100dvh - 450px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(84vw,340px));position:relative;width:var(--sz);aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
 .cqv-show:before{content:'';position:absolute;inset:-18%;background:radial-gradient(ellipse,color-mix(in srgb,var(--edgeC) 62%,transparent),transparent 66%);z-index:-1}
 .cqv-d{width:86%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 18px 24px #0007)}
+/* o giro ocupa o lugar exato da imagem parada */
+.cq-giro{position:absolute;pointer-events:none;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cqv-show .cq-giro{width:86%;filter:drop-shadow(0 18px 24px #0007)}
+.vq-show .cq-giro{width:80%}
+.cqv.gira .cqv-sheen{display:none}
 .cqv-sheen{position:absolute;left:7%;top:7%;width:86%;aspect-ratio:1;pointer-events:none;-webkit-mask:var(--msk) center/contain no-repeat;mask:var(--msk) center/contain no-repeat;
  background:linear-gradient(105deg,transparent 40%,#ffffffb0 50%,transparent 60%) 120% 0/300% 100% no-repeat;mix-blend-mode:screen;opacity:.85}
 .cqv.float .cqv-sheen{animation:cqvsh 4.4s var(--e-out) .1s infinite}

@@ -186,6 +186,11 @@ html.cqvon,html.cqvon body{overflow:hidden}
 .cqv-show{--sz:clamp(180px,calc(100dvh - 450px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(84vw,340px));position:relative;width:var(--sz);aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
 .cqv-show:before{content:'';position:absolute;inset:-18%;background:radial-gradient(ellipse,color-mix(in srgb,var(--edgeC) 62%,transparent),transparent 66%);z-index:-1}
 .cqv-d{width:86%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 18px 24px #0007)}
+/* o giro ocupa o lugar exato da imagem parada */
+.cq-giro{position:absolute;pointer-events:none;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cqv-show .cq-giro{width:86%;filter:drop-shadow(0 18px 24px #0007)}
+.vq-show .cq-giro{width:80%}
+.cqv.gira .cqv-sheen{display:none}
 .cqv-sheen{position:absolute;left:7%;top:7%;width:86%;aspect-ratio:1;pointer-events:none;-webkit-mask:var(--msk) center/contain no-repeat;mask:var(--msk) center/contain no-repeat;
  background:linear-gradient(105deg,transparent 40%,#ffffffb0 50%,transparent 60%) 120% 0/300% 100% no-repeat;mix-blend-mode:screen;opacity:.85}
 .cqv.float .cqv-sheen{animation:cqvsh 4.4s var(--e-out) .1s infinite}
