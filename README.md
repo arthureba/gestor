@@ -19,6 +19,7 @@ npm install
 ./test/run.sh                 # sobe a Pluggy de mentira e o servidor local
 node test/api.mjs             # teste de ponta a ponta
 python3 test/ui.py            # passa pelo app num navegador de celular
+node test/extrato.mjs         # leitor de extrato OFX e CSV (não precisa do servidor)
 ```
 
 ## Atualizar o app
@@ -90,12 +91,38 @@ Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conqui
 Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 pra todo mundo, porque o plano pago ainda não existe de verdade: quando o Plus for cobrado, o limite do grátis tem que ir pro servidor também).
 
 - Todos usam o mesmo acesso da Pluggy (Client ID e Client Secret). Cada banco é uma conexão própria, com o seu Item ID: em meu.pluggy.ai, conecte o banco e inclua essa conexão em Acesso à API. No app: Menu › Banco › Adicionar outro banco, só com o Item ID.
-- Servidor (`src/pluggy.js`): `meta 'bank'` guarda `{clientId, clientSecret, items:[{itemId, institution}]}` (quem tinha um banco só continua igual). Contas, cartões, faturas, caixinhas e movimentações de todos os bancos vêm juntos, cada um com `connection_id` e `institution`. Se um banco não responde, os outros chegam mesmo assim e o banco com problema vem em `avisos`. Atualiza cada banco no máximo a cada 4 h. Banco novo entra marcado, pra primeira olhada não mandar enxurrada de notificação.
+- Servidor (`src/pluggy.js`): `meta 'bank'` guarda `{clientId, clientSecret, items:[{itemId, institution}]}` (quem tinha um banco só continua igual). Contas, cartões, faturas, caixinhas e movimentações de todos os bancos vêm juntos, cada um com `connection_id` e `institution`. Se um banco não responde, os outros chegam mesmo assim e o banco com problema vem em `avisos`. Banco novo entra marcado, pra primeira olhada não mandar enxurrada de notificação.
+- Dado em dia (`maybeRefresh`): quando a Pluggy está há mais de 4 h sem dado novo de um banco, o servidor pede dado novo (`PATCH /items/<id>`), no máximo uma vez por hora por banco; "Atualizar" no app (`list_connections` com `{atualizar:true}`) baixa isso pra 30 min de dado e 10 min entre pedidos. Se a Pluggy recusa o pedido, espera 24 h. `list_connections` devolve `updating` (a Pluggy está buscando) e `next_sync_at`; o app lê de novo depois de 40 s e de 70 s, até 3 vezes. O item lido duas vezes no mesmo pedido vai uma vez só na Pluggy.
 - Rotas: `POST /api/bank/config/item {itemId}` junta um banco; `DELETE /api/bank/config/item/<itemId>` tira um. Reconectar com os mesmos códigos mantém os outros bancos.
 - Nada conta duas vezes (`marcaInternas`): o pagamento que chega no cartão vira `TRANSFER` (não é entrada); Pix ou TED entre contas da pessoa (mesmo valor, até 1 dia, mesmo dono pelo CPF ou pelo nome) vira `TRANSFER` com `internal:'contas'` nos dois lados; a saída que pagou a fatura continua saída (o aviso "Fatura paga" segue), mas com `internal:'fatura'`, só quando o cartão pago está conectado. Na dúvida, não marca. O CPF e o nome usados na comparação não saem do servidor.
 - App (`web/bancos.js` e `web/violeta.js`): saldo somado, cada banco na Minha conta e na página do banco, um cartão por bloco, uma fatura por cartão na agenda, a fatura que vence primeiro no Início, "Entre suas contas" com de onde pra onde, e os gastos do mês sem transferência, sem pagamento de fatura e sem o que foi pra caixinha.
 
 Testes: `node test/api.mjs` e `python3 test/ui_bancos.py`.
+
+## Começar sem banco: extrato em arquivo e saldo contado
+
+Ninguém fica preso no banco. No primeiro acesso há três jeitos (`web/onboard.js`): conectar pelo Meu Pluggy, mandar o extrato ou só contar o saldo. Depois, pelo cartão do Início ou por Minha conta › Adicionar banco ou extrato (`PG.conectar` em `web/caca.js`).
+
+- Extrato (`web/extrato_ler.js`): lê OFX (SGML 1.x e XML 2.x, UTF-8 ou Latin-1) e CSV (vírgula, ponto e vírgula, tab; cabeçalho no meio; valor com sinal, colunas de débito e crédito, coluna D/C, linhas de saldo; data dd/mm/aaaa, aaaa-mm-dd e afins). Acha o banco pelo nome no arquivo, pelo código do banco, pelo nome do arquivo ou pelo jeito do cabeçalho. Conta ou cartão (no cartão, compra é saída mesmo quando o arquivo manda positiva). Recusa PDF e Excel com recado claro. Guarda o último ano, até 2000 movimentações por conta. Roda no aparelho: o arquivo não sai do celular.
+- Guarda (`web/extrato.js`): um documento por conta na coleção `extrato` (`{inst, tipo, final, saldo, saldoEm, de, ate, em, arq, t:[[id, data, valor, descrição]]}`), que entra no cofre quando ele está ligado. Mandar de novo a mesma conta junta sem repetir (o id é o FITID do OFX ou um hash da linha). Sem saldo no arquivo, o app pede o saldo de hoje.
+- O arquivo vira banco no mesmo formato da Pluggy (`extBancos`, `extTxDe`), então teto, Dia Zero, gastos, conquistas e o Dito funcionam igual. Cada movimentação vai pra janela certa: mês atual em `S.tx`, mês passado em `S.txPrev`, o resto em `S.txHist`. Dinheiro que só muda de lugar segue a regra do servidor (na dúvida, não marca): pagamento que chega no cartão do arquivo, saída que paga fatura quando tem cartão na lista, e Pix entre contas da pessoa só quando o banco escreveu que é entre contas da mesma pessoa.
+- Junto com banco conectado, o extrato soma no saldo e não conta no limite de bancos. Sem banco conectado, `S.bank.fonte` é `arquivo`.
+- Saldo contado: `settings.saldoManual = {v, at}`; `S.bank.fonte` é `manual`, o teto usa esse saldo e a agenda. O Início mostra "Saldo que você contou", e o Dito pergunta o saldo de novo depois de 20 h.
+- Frescor (`frescor()` em `web/violeta.js`): embaixo do cartão do Início e na Minha conta, há quanto tempo o dado chegou ("Atualizado há 3 h", "ontem às 22h", "Extrato até 20 dez", "Você contou hoje às 10h"). Fica vermelho com uma ação quando o banco está há mais de 30 h sem dado novo (Atualizar), o extrato tem 3 dias ou mais (Mandar o novo) ou o saldo contado tem mais de 20 h (Atualizar). Nunca mais "Atualizado às 14h32" sem o dia.
+
+Testes: `node test/extrato.mjs` (sem servidor; arquivos em `test/extratos/`), `node test/api_dia.mjs` e `python3 test/ui_sembanco.py`, depois de `./test/run.sh`. O banco falso aceita `/_set?velho=30` (horas sem dado novo) e `/_set?recusa=item-789`.
+
+## Caça-assinatura
+
+`PG.assinaturas` em `web/caca.js`, pela Minha conta (Gastos que se repetem) e pelo recado do Dito.
+
+- Assinatura: a mesma loja, o mesmo valor (até 12% de diferença, por causa do dólar), de 24 a 38 dias entre uma cobrança e outra, e cobrou nos últimos 45 dias. Serviço conhecido (streaming, música, nuvem, academia, apps) entra com uma cobrança só, como "Parece assinatura". Cobrança em dobro: mesma loja, mesmo valor, mesmo dia, a partir de R$ 15, nos últimos 35 dias.
+- Ficam de fora: gasto em cuidado, essencial, Pix e TED pra pessoas, boleto, saque, tarifa, investimento, pagamento de fatura e parcela.
+- Com o banco conectado, a caça busca os últimos 4 meses uma vez por sessão (`S.txHist`); o resto do app continua com o mês atual e o passado.
+- Respostas em `settings.assin` (entra no cofre): Ainda uso, Vou cortar (e depois Já cancelei ou Vou manter), Não é assinatura; em dobro: Foi em dobro (com a dica do estorno) ou Tá certo. Se uma cortada cobra de novo, a página avisa. O topo mostra o total por mês e por ano e quanto sobra por ano pra dívida com o que vai ser cortado.
+- O Dito avisa no Início, no tom da pessoa: primeiro a cobrança em dobro, depois assinaturas novas, sempre abaixo do Dia Zero e da fatura vencendo.
+
+Teste: `python3 test/ui_dia.py` (banco conectado, 4 meses, cobrança em dobro) e `python3 test/ui_sembanco.py` (com extrato). O banco falso aceita `/_set?assin=1`.
 
 ## Dito, o gestor
 
@@ -162,4 +189,4 @@ Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lid
 
 ### Troféus d (visual Violeta)
 
-Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac do Arthur). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.
+Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac de desenvolvimento). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.

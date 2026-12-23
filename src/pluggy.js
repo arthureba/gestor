@@ -171,8 +171,12 @@ function mapAccount(a, item, ref) {
 
 const itemStatus = (it) => (it && ['LOGIN_ERROR', 'OUTDATED'].includes(it.status) ? 'invalid' : 'valid');
 
+// o mesmo item lido há pouco (no mesmo pedido) não vai de novo na Pluggy
 async function getItem(cfg, store, id) {
+  const c = store._itens && store._itens.get(id);
+  if (c && Date.now() - c.at < 20000) return c.it;
   const it = await get(cfg, store, 'items/' + encodeURIComponent(id));
+  (store._itens ||= new Map()).set(id, { at: Date.now(), it });
   return it;
 }
 
@@ -192,14 +196,30 @@ export async function validate(cfg, store) {
 export const MAXB = 3;
 export const itemsOf = (cfg) => (Array.isArray(cfg?.items) && cfg.items.length ? cfg.items : cfg?.itemId ? [{ itemId: cfg.itemId, institution: cfg.institution || '' }] : []);
 
-// pede pra Pluggy atualizar cada banco (no máximo a cada 4 h); se recusar, segue com o que tem
-export async function maybeRefresh(cfg, store) {
+/* dado em dia: quando o banco está há mais de 4 h sem dado novo na Pluggy, pede pra ela buscar de novo.
+   No máximo um pedido por hora por banco (10 min quando a pessoa toca em "Atualizar agora"); se a Pluggy
+   recusar o pedido, espera um dia pra tentar de novo. Nunca trava a leitura: segue com o que tem. */
+const PARADO = 4 * 3600e3, PARADO_JA = 30 * 60e3, ESPERA = 3600e3, ESPERA_JA = 10 * 60e3, RECUSOU = 24 * 3600e3;
+const OCUPADO = new Set(['UPDATING', 'LOGIN_ERROR', 'WAITING_USER_INPUT', 'WAITING_USER_ACTION', 'MERGING']);
+export async function maybeRefresh(cfg, store, ja = false) {
+  const pediu = new Set();
   for (const it of itemsOf(cfg)) {
-    const k = 'refreshAt:' + it.itemId, last = +(store.meta(k) || 0);
-    if (Date.now() - last < 4 * 3600e3) continue;
-    store.setMeta(k, String(Date.now()));
-    try { await req(cfg, store, 'PATCH', 'items/' + encodeURIComponent(it.itemId), null, {}); } catch (e) { /* ok */ }
+    const id = it.itemId, last = +(store.meta('refreshAt:' + id) || 0), nao = +(store.meta('refreshNo:' + id) || 0);
+    if (Date.now() - last < (ja ? ESPERA_JA : ESPERA) || Date.now() - nao < RECUSOU) continue;
+    let item;
+    try { item = await getItem(cfg, store, id); } catch (e) { continue; }
+    const upd = Date.parse(item.lastUpdatedAt || '') || 0;
+    if (Date.now() - upd < (ja ? PARADO_JA : PARADO) || OCUPADO.has(item.status)) continue;
+    store.setMeta('refreshAt:' + id, String(Date.now()));
+    try {
+      await req(cfg, store, 'PATCH', 'items/' + encodeURIComponent(id), null, {});
+      pediu.add(id);
+      store._itens && store._itens.delete(id);
+    } catch (e) {
+      if (!e.retryable) store.setMeta('refreshNo:' + id, String(Date.now()));
+    }
   }
+  return pediu;
 }
 
 // roda o mesmo pedido em cada banco; se um falhar, os outros seguem (e o app fica sabendo qual falhou)
@@ -286,6 +306,8 @@ export async function bankCall(cfg, store, tool, input = {}) {
           error_code: r.value.error?.code || null,
           last_synced_at: r.value.lastUpdatedAt || r.value.updatedAt || null,
           consent_expires_at: r.value.consentExpiresAt || null,
+          updating: r.value.status === 'UPDATING' || (input.pediu instanceof Set && input.pediu.has(its[i].itemId)),
+          next_sync_at: r.value.nextAutoSyncAt || null,
         } : {
           connection_id: its[i].itemId,
           institution: { display_name: its[i].institution || 'Banco', name: its[i].institution || '' },

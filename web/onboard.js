@@ -6,8 +6,8 @@ const brlN=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',ma
 const iM=OBQ.findIndex(q=>q.k==='motivo');
 OBQ.splice(iM<0?OBQ.length-1:iM,0,{k:'dividas',ty:'debts',t:'Me conta suas {card} dívidas e o dinheiro que vai cair',s:'Grava um áudio ou escreve, do seu jeito e fora de ordem mesmo. Com valor e dia, se souber. Eu separo cada coisa e deixo tudo montado.'});
 const iF=OBQ.findIndex(q=>q.ty==='result');
-OBQ.splice(iF,0,{k:'banco',ty:'bank',t:'Agora conecta seu {lock} banco',s:'É com ele que eu vejo pra onde o dinheiro vai, de verdade. Só leitura: não faço Pix, pagamento nem transferência.'},{k:'carga',ty:'load'});
-const OBX={dv:null,dvBusy:false,rec:null,bank:null,bankTry:0};
+OBQ.splice(iF,0,{k:'banco',ty:'bank',t:'Como eu vejo seu {lock} dinheiro?',s:'Com o banco conectado, eu acompanho sozinho. Mas dá pra começar sem ele e conectar depois.'},{k:'carga',ty:'load'});
+const OBX={dv:null,dvBusy:false,rec:null,bank:null,bankTry:0,bankModo:null,ext:null};
 
 const css=`
 .ob .dvbox{position:relative}
@@ -52,6 +52,16 @@ const css=`
 .ob .bkok{display:flex;align-items:center;gap:12px;padding:16px;border-radius:20px;background:rgba(48,209,88,.12);border:1px solid rgba(48,209,88,.3);font-size:17px;font-weight:600}
 .ob .bkok i{width:30px;height:30px;border-radius:50%;background:#30d158;display:grid;place-items:center;color:#000;font-style:normal;font-weight:800}
 body.obload #obBack,body.obload #obBars,body.obload #obSkip{visibility:hidden}
+body.vio #ob .opts.tone .opt.bkop,.ob .bkops .opt.bkop{flex-direction:row;align-items:center;gap:14px;padding:14px 16px}
+body.vio #ob .opts.tone .opt.bkop .bkic,.ob .bkop .bkic{width:46px;height:46px;flex:none;border-radius:15px;display:grid;place-items:center;background:#ffffff12;color:#d7c4ff}
+body.vio #ob .opts.tone .opt.bkop .bkic svg,.ob .bkop .bkic svg{width:25px;height:25px}
+body.vio #ob .opts.tone .opt.bkop .bkt,.ob .bkop .bkt{display:flex;flex-direction:column;min-width:0;flex:1}
+.ob .money.bkm{margin:4px 0 14px}
+.ob .dvl+.dvhint,.ob .dvl~.dvhint{margin-top:14px}
+.ob label.go,.ob label.later,body.vio #ob label.go,body.vio #ob label.later{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ob label.go svg,body.vio #ob label.go svg{width:20px;height:20px;margin:0}
+body.vio #ob .dvi.bkx{grid-template-columns:40px minmax(0,1fr) auto;padding-right:16px}
+body.vio #ob .dvi.bkx b{white-space:normal}
 .ob .ldw{min-height:calc(100dvh - 160px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .ob .ldorb{position:relative;width:120px;height:120px;margin-bottom:44px}
 .ob .ldorb i{position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,#0b0b16 0 20%,#3a1d5c 38%,#8a3d8f 58%,#ff8a72 86%,#ffb27a);box-shadow:0 0 60px 10px rgba(215,146,255,.25);animation:ldb 2.4s ease-in-out infinite}
@@ -120,14 +130,50 @@ async function micStop(){const R=OBX.rec;if(!R)return;OBX.rec=null;clearTimeout(
  OBX.dvTr=false;obRender()}
 function keepText(){const t=$('#dvTxt');if(t)OBX.dv={...(OBX.dv||{}),text:t.value}}
 
-/* ---- banco ---- */
-function bankHtml(q){const b=OBX.bank;
- if(b&&b.ok)return `${hd({...q,t:'Banco {check} conectado'})}<div class="ans"><div class="bkok"><i>✓</i>${esc(b.inst||'Seu banco')}</div></div><button class="go" data-obgo>Continuar</button>`;
+/* ---- banco: três jeitos de começar. Conectar é o melhor, mas ninguém fica preso aqui ----
+   conectar pelo Meu Pluggy · mandar o extrato (OFX ou CSV, serve conta de empresa) · só contar o saldo */
+const MESC=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const dMes=iso=>{const d=new Date(String(iso)+'T12:00:00');return isNaN(d)?'':d.getDate()+' '+MESC[d.getMonth()]};
+const vi=(k,n)=>window.VIO&&VIO.VI?VIO.VI(k,n||24):'';
+const BKM=[['pluggy','bank','Conectar o banco','Pelo Meu Pluggy, só leitura. Eu vejo tudo sozinho.'],['arquivo','doc','Mandar o extrato','Arquivo OFX ou CSV do app do banco. Serve conta de empresa.'],['manual','coins','Só contar o saldo','Você me diz quanto tem. O banco vem depois, se quiser.']];
+const extMoney=(id,lab)=>`<label class="money sm bkm"><small>R$</small><input id="${id}" inputmode="decimal" enterkeyhint="done" placeholder="0" aria-label="${esc(lab)}"></label>`;
+function extResumo(c){return c.tipo==='cartao'?`Cartão${c.final?' final '+c.final:''}`:`${c.inst||'Conta'}${c.final?' final '+c.final:''}`}
+function bankHtml(q){const b=OBX.bank,m=OBX.bankModo;
+ if(b&&b.ok&&!b.later&&b.via!=='manual')return `${hd({...q,t:b.via==='arquivo'?'Extrato {check} lido':'Banco {check} conectado',s:b.via==='arquivo'?'Quando quiser números novos, é só mandar o próximo extrato pelo menu.':''})}<div class="ans"><div class="bkok"><i>✓</i>${esc(b.inst||'Seu banco')}</div></div><button class="go" data-obgo>Continuar</button>`;
  if(b&&b.checking)return `${hd(q)}<div class="ans"><p class="sub" style="color:var(--l1)"><span class="spin"></span>Conferindo…</p></div>`;
- return `${hd(q)}<div class="ans"><ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui.</li></ol>
+ const volta='<button class="later" data-bkm="">Escolher outro jeito</button>';
+ if(m==='pluggy')return `${hd({...q,t:'Conecta seu {lock} banco',s:'Pelo Meu Pluggy, que é grátis pra uso pessoal. Só leitura: não faço Pix, pagamento nem transferência.'})}<div class="ans"><ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui.</li></ol>
   <form class="bkf" id="obBk" autocomplete="off"><input class="fld" id="obBkId" required autocapitalize="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID"><input class="fld" id="obBkSec" type="password" required autocapitalize="off" spellcheck="false" placeholder="Client Secret" aria-label="Client Secret"><input class="fld" id="obBkItem" required autocapitalize="off" spellcheck="false" placeholder="Item ID" aria-label="Item ID"></form>
   <p class="err" id="bkErr">${esc(b&&b.err||'')}</p></div>
-  <button class="go" id="bkGo">Conectar</button>${OBX.bankTry?'<button class="later" id="bkLater">Conectar depois, pelo menu</button>':''}`}
+  <button class="go" id="bkGo">Conectar</button>${volta}`;
+ if(m==='arquivo'){const x=OBX.ext;
+  if(x&&x.busy)return `${hd({...q,t:'Lendo o {chart} extrato',s:''})}<div class="ans"><div class="dvst">${dito('pensa')}<span><b>Lendo o arquivo…</b><small>Separando entradas, saídas e o saldo.</small></span></div></div>`;
+  if(x&&x.res){const cs=x.res.contas,falta=cs.map((c,i)=>c.tipo==='conta'&&c.saldo==null?i:-1).filter(i=>i>=0);
+   const ic=window.VIO&&VIO.icon?VIO.icon('doc','#d7c4ff'):'';
+   return `${hd({...q,t:'Achei {chart} isso aqui',s:falta.length?'Falta só o saldo de hoje pra eu fazer as contas.':'Confere se é esse mesmo.'})}<div class="ans"><div class="dvl">${cs.map((c,i)=>`<div class="dvi bkx">${ic}<div class="t"><b>${esc(extResumo(c))}</b><small>${esc(dMes(c.de)+' a '+dMes(c.ate)+' · '+c.t.length+(c.t.length===1?' movimentação':' movimentações'))}</small></div><span class="v">${c.saldo==null?'':esc(brlN(c.saldo))}</span></div>${c.tipo==='conta'&&c.saldo==null?`<p class="dvh">Quanto tem nessa conta hoje?</p>${extMoney('obExtS'+i,'Saldo de hoje nessa conta')}`:''}`).join('')}</div>
+    <p class="dvhint">Eu leio o arquivo aqui no celular e guardo só as movimentações, junto com o resto dos seus dados.</p><p class="err" id="bkErr">${esc(x.err||'')}</p></div>
+    <button class="go" id="extUsa"${falta.length?' disabled':''}>Usar esse extrato</button><label class="later" for="obExt" role="button">Escolher outro arquivo</label><input type="file" id="obExt" class="vh" accept=".ofx,.csv,.txt,application/x-ofx,application/ofx,text/csv,text/plain" tabindex="-1">`}
+  return `${hd({...q,t:'Manda o {chart} extrato',s:'No app do seu banco, abra o extrato e procure Exportar ou Compartilhar. Escolha OFX (ou CSV). Serve conta de empresa também.'})}<div class="ans"><ol class="wsteps"><li>Exporte o extrato dos últimos 3 meses, se der.</li><li>Salve em Arquivos ou mande pra você mesmo.</li><li>Toque em escolher e pegue o arquivo.</li></ol><p class="err" id="bkErr">${esc(x&&x.err||'')}</p></div>
+   <label class="go" for="obExt" role="button">${vi('doc',20)}Escolher o arquivo</label><input type="file" id="obExt" class="vh" accept=".ofx,.csv,.txt,application/x-ofx,application/ofx,text/csv,text/plain" tabindex="-1">${volta}`}
+ if(m==='manual')return `${hd({...q,t:'Quanto tem na {cash} conta hoje?',s:'Eu uso esse saldo pro teto do dia. Sem o banco, eu não vejo os gastos sozinho: dá pra mandar o extrato ou conectar depois, pelo menu.'})}<div class="ans">${extMoney('obSaldo','Saldo de hoje')}<p class="err" id="bkErr"></p></div>
+  <button class="go" id="bkSaldo" disabled>Continuar</button><button class="later" id="bkLater">Agora não</button>`;
+ return `${hd(q)}<div class="ans"><div class="opts tone bkops">${BKM.map(([k,ic,t,d])=>`<button class="opt bkop" data-bkm="${k}"><span class="bkic">${vi(ic,24)}</span><span class="bkt"><strong>${esc(t)}</strong><span class="ex">${esc(d)}</span></span></button>`).join('')}</div></div>`}
+/* lê o arquivo no aparelho e mostra o que achou antes de guardar */
+async function extEscolhe(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+ OBX.ext={busy:true};obRender();
+ try{const r=await EXT.ler(f);OBX.ext={res:r,nome:f.name}}
+ catch(x){OBX.ext={err:x&&x.amigavel?x.message:'Não consegui ler esse arquivo. Tente o OFX do app do banco.'}}
+ obRender()}
+async function extUsa(){const x=OBX.ext;if(!x||!x.res)return;const extra=x.res.contas.map((c,i)=>{const el=$('#obExtS'+i);if(!el)return {};const v=num(el.value);return Number.isFinite(v)?{saldo:v,saldoEm:TODAY}:{}});
+ if(extra.some((e,i)=>x.res.contas[i].tipo==='conta'&&x.res.contas[i].saldo==null&&e.saldo==null)){$('#bkErr').textContent='Coloca o saldo de hoje.';return}
+ const btn=$('#extUsa');if(btn){btn.disabled=true;btn.textContent='Guardando…'}
+ try{await EXT.salvar(x.res,extra);const c=x.res.contas[0];OBX.bank={ok:true,via:'arquivo',inst:x.res.contas.length>1?x.res.contas.length+' contas':extResumo(c)};window.GWhap&&GWhap('ok')}
+ catch(e){OBX.ext={...x,err:e&&e.message||'Não deu pra guardar agora. Tenta de novo.'}}
+ obRender()}
+async function saldoGo(){const v=num(($('#obSaldo')||{}).value);if(!Number.isFinite(v)){$('#bkErr').textContent='Coloca quanto tem na conta.';return}
+ const btn=$('#bkSaldo');if(btn){btn.disabled=true;btn.textContent='Guardando…'}
+ try{await EXT.saldo(v)}catch(e){OB.a.saldoManual=v}
+ OBX.bank={ok:true,via:'manual'};window.GWhap&&GWhap('ok');OB.i++;obRender()}
 async function bankCheck(){try{const i=await GW.api('bank/config');if(i&&i.connected){OBX.bank={ok:true,inst:i.institution};return true}}catch{}return false}
 async function bankGo(){const id=$('#obBkId').value.trim(),sec=$('#obBkSec').value.trim(),item=$('#obBkItem').value.trim();
  if(!id||!sec||!item){$('#bkErr').textContent='Cola os três códigos.';return}
@@ -158,7 +204,9 @@ async function loadRun(){if(LD)return;LD={t0:Date.now(),fi:0};document.body.clas
  const RC=(OB.a.receber||[]).filter(r=>!S.agenda.some(a=>a.kind==='receber'&&String(a.title).toLowerCase()===String(r.nome).toLowerCase()));
  for(const r of RC)await put('agenda',null,{title:r.nome,amount:+r.valor||0,kind:'receber',date:recOn(r),recurring:r.mensal&&r.dia?'monthly':'none',until:'',doneDates:[],done:false,updatedAt:Date.now()});
  OB.a.receberN=(OB.a.receber||[]).length;delete OB.a.receber;setP(.3);
- /* 2. espera o banco chegar (até 45 s) */
+ /* 1c. o saldo contado, se não deu pra guardar na hora */
+ if(OB.a.saldoManual!=null){try{await EXT.saldo(+OB.a.saldoManual);delete OB.a.saldoManual}catch(e){}}
+ /* 2. espera o banco chegar (até 45 s): conectado, extrato ou saldo contado */
  const bank=!!(OBX.bank&&OBX.bank.ok&&!OBX.bank.later);if(bank&&S.bank.status!=='loading'&&!S.txOk)loadBank();
  const fim=Date.now()+45000;
  while(bank&&Date.now()<fim){const s=S.bank.status;if(S.txOk||['noconn','off','err','error'].includes(s))break;
@@ -182,12 +230,18 @@ const r0=obRender;obRender=function(){const st=obSteps(),q=st[Math.max(0,Math.mi
  if(q.ty==='bank'&&!OBX.bank&&!OBX.bankAsk){OBX.bankAsk=1;bankCheck().then(ok=>ok&&obRender())}
  if(q.ty==='load')setTimeout(loadRun,50)};
 const s0=obSave;obSave=function(q){if(q.ty==='debts'){if(!(OBX.dv&&OBX.dv.list))return false;OB.a.dividas=OBX.dv.list;OB.a.receber=OBX.dv.rec||[];return true}
+ if(q.ty==='bank'&&OBX.bankModo==='manual'&&!(OBX.bank&&OBX.bank.ok)){saldoGo();return false}
  if(q.ty==='bank')return !!(OBX.bank&&OBX.bank.ok);return s0(q)};
 const sk0=document.getElementById('obSkip');
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!OB.on)return;
  const q=obSteps()[OB.i];if(!q)return;
  if(t.id==='obSkip'&&q.ty==='debts'){OB.a.dividas=[];OB.a.receber=[];return}
+ if(t.id==='obBack'&&q.ty==='bank'&&OBX.bankModo&&!(OBX.bank&&OBX.bank.ok)){e.preventDefault();e.stopPropagation();OBX.bankModo=null;OBX.ext=null;obRender();return}
  if(t.id==='obBack'&&q.ty==='bank'){OBX.bankAsk=0}
+ if(t.dataset.bkm!=null&&q.ty==='bank'){e.stopPropagation();OBX.bankModo=t.dataset.bkm||null;OBX.ext=null;if(OBX.bank&&!OBX.bank.ok)OBX.bank=null;window.GWhap&&GWhap('leve');obRender();
+  if(OBX.bankModo==='manual')setTimeout(()=>{const i=$('#obSaldo');i&&i.focus()},120);return}
+ if(t.id==='extUsa'){e.stopPropagation();extUsa();return}
+ if(t.id==='bkSaldo'){e.stopPropagation();saldoGo();return}
  if(t.id==='dvMic'){e.stopPropagation();if(OBX.rec)micStop();else micStart();return}
  if(t.id==='dvGo'){e.stopPropagation();keepText();dvParse();return}
  if(t.id==='dvNone'){e.stopPropagation();if(OBX.rec)return;OBX.dv={text:'',list:[],rec:[]};OB.a.dividas=[];OB.a.receber=[];OB.i++;obRender();return}
@@ -196,6 +250,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(t.dataset.rcx!=null){e.stopPropagation();(OBX.dv.rec||[]).splice(+t.dataset.rcx,1);obRender();return}
  if(t.id==='bkGo'){e.stopPropagation();bankGo();return}
  if(t.id==='bkLater'){e.stopPropagation();OBX.bank={ok:true,later:true};OB.i++;obRender();return}},true);
+document.addEventListener('change',e=>{if(e.target.id==='obExt'&&OB.on)extEscolhe(e.target)});
+document.addEventListener('input',e=>{const id=e.target.id||'';
+ if(id==='obSaldo'){const b=$('#bkSaldo');if(b)b.disabled=!Number.isFinite(num(e.target.value))}
+ if(/^obExtS\d+$/.test(id)){const b=$('#extUsa'),x=OBX.ext;if(b&&x&&x.res)b.disabled=x.res.contas.some((c,i)=>c.tipo==='conta'&&c.saldo==null&&!Number.isFinite(num(($('#obExtS'+i)||{}).value)))}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='obSaldo'&&OB.on){e.preventDefault();saldoGo()}});
 document.addEventListener('input',e=>{if(e.target.id==='dvTxt'){OBX.dv={text:e.target.value};e.target.style.height='auto';e.target.style.height=Math.min(320,e.target.scrollHeight+2)+'px';dvSync(e.target.value)}});
 document.addEventListener('submit',e=>{if(e.target.id==='obBk'){e.preventDefault();bankGo()}});
 })();

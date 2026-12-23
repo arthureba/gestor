@@ -1,0 +1,41 @@
+/* ================= DESATOU · sem banco, extrato, frescor e caça-assinatura ================= */
+/* frescor do dado embaixo do cartão do banco e na página da conta */
+.vnote.vfresh{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin:11px 4px 0}
+.vnote.vfresh .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--v-mint);flex:none}
+.vnote.vfresh .vlink{min-height:30px;font-size:13px;margin-left:auto;padding-left:6px}
+.vnote.vfresh.warn .vlink{color:var(--v-coral);font-weight:600}
+.vspin{display:inline-block;flex:none;width:13px;height:13px;border-radius:50%;border:2px solid #ffffff2b;border-top-color:var(--v-act);animation:vxspin .9s linear infinite}
+@keyframes vxspin{to{transform:rotate(360deg)}}
+.vacts{display:grid;gap:10px;margin-top:14px}
+label.vbtn{display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+label.vbtn:active{transform:scale(.98)}
+/* mandar o extrato */
+.vxsteps{margin:18px 0 0;padding-left:20px;line-height:1.5;color:#dcd9e6;font-size:15px}
+.vxsteps li+li{margin-top:4px}
+.vxbusy{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:15px;color:var(--v-tx)}
+.vxbusy .vspin{width:18px;height:18px}
+/* caça-assinatura */
+.vxsum{margin-top:16px;display:flex;flex-direction:column;gap:2px}
+.vxsum>small{color:var(--v-dim);font-size:14px}
+.vxsum .vbig{margin:6px 0 2px}
+.vxsum .vbig small{font-size:17px;letter-spacing:-.01em;color:var(--v-dim);font-weight:500}
+.vxsum>span{color:var(--v-dim);font-size:14px;font-variant-numeric:tabular-nums}
+.vxsum p{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--v-line);font-size:14px;line-height:1.42;color:#e9e4f5}
+.vxsum p b{color:var(--v-mint);font-weight:600;font-variant-numeric:tabular-nums}
+.vxa{padding:15px 16px 16px;margin-top:10px}
+.vxa>.vbar{gap:12px;align-items:center}
+.vxa .info{min-width:0;flex:1;line-height:1.22}
+.vxa .info strong{display:block;font-weight:560;font-size:16px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vxa .info small{display:block;color:var(--v-dim);font-size:13px;margin-top:3px;line-height:1.3}
+.vxa .vico{width:40px;height:40px;border-radius:14px}
+.vxv{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.vxv b{font-size:16px;font-weight:600;white-space:nowrap}
+.vxv small{font-size:12px;color:var(--v-dim);margin-top:2px;white-space:nowrap}
+.vxas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:8px;margin-top:14px}
+.vxas .vbtn{min-height:46px;font-size:15px;padding:8px 14px}
+.vxa .vxno{display:flex;margin:6px auto 0;min-height:36px;font-size:13px;color:var(--v-dim)}
+.vxtip{margin:12px 0 0;font-size:14px;line-height:1.42;color:#e9e4f5}
+.vxtip+.vxas{margin-top:12px}
+.vxbadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--v-coral);color:#2a0d0c;font-size:12px;font-weight:700}
+@media (max-width:349px){.vxa{padding:13px 12px 14px}.vxa .vico{display:none}.vxv b{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.vspin{animation-duration:2.4s}}

@@ -20,6 +20,7 @@ with sync_playwright() as p:
     page.screenshot(path='/tmp/ui/20-importado.png')
     page.click('[data-vact=banco]') if page.is_visible('[data-vact=banco]') else None
     page.wait_for_timeout(600)
+    page.click('[data-vcx=pluggy]'); page.wait_for_timeout(700)
     page.fill('#wbId', 'client-abc-123'); page.fill('#wbSec', 'segredo-bom-123'); page.fill('#wbItem', 'item-123')
     page.click('#wbForm .cap.yel'); page.wait_for_timeout(3500)
     page.screenshot(path='/tmp/ui/21-com-banco.png')

@@ -40,10 +40,11 @@ with sync_playwright() as p:
             page.click('#dvGo'); page.wait_for_selector('#obCard .dvi', timeout=15000); page.wait_for_timeout(300); shot('ob-debts-lista'); page.click('#obCard [data-obgo]')
         elif t == 'bank':
             page.wait_for_timeout(500)
+            page.click('#obCard [data-bkm=pluggy]'); page.wait_for_timeout(500)
             page.fill('#obBkId', 'client-abc-123'); page.fill('#obBkSec', 'segredo-bom-123'); page.fill('#obBkItem', 'item-123')
             page.click('#bkGo'); page.wait_for_selector('#obCard .bkok', timeout=15000); page.click('#obCard [data-obgo]')
         elif t == 'load': until(page, "document.getElementById('ob').dataset.ty!=='load'", 60000)
-        elif t == 'result': page.click('#obCard [data-obfim]'); page.wait_for_timeout(2500); break
+        elif t == 'result': page.click('#obCard [data-obdito]'); page.wait_for_timeout(1200); page.click('#obCard [data-obfim]'); page.wait_for_timeout(3500); page.evaluate("(document.getElementById('scrim')||{click(){}}).click()"); page.wait_for_timeout(900); break
     page.wait_for_timeout(2500)
     page.evaluate("""(()=>{const A=[{id:'a1',title:'Entrou R$ 2.400',msg:'Salário caiu. Separa 10% pros sonhos antes de qualquer coisa.',kind:'in',at:Date.now()-120000,read:false},{id:'a2',title:'Saiu R$ 86',msg:'iFood de novo. Ainda cabe na comida do mês, mas tá no limite.',kind:'out',cat:'comida',at:Date.now()-3600000,read:false}];Object.defineProperty(GWdev.S,"alerts",{get:()=>A,set:()=>{},configurable:true});GWdev.renderAlerts()})()""")
     page.wait_for_timeout(800)

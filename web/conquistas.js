@@ -229,16 +229,16 @@ function giroCarga(m){if(GQ[m])return GQ[m];const g=GQ[m]={f:new Array(GN),n:0,b
   im.src=`/marca/trofeus/giro/${m}/${String(i).padStart(2,'0')}.webp`}};
  mais();return g}
 /* im: a imagem parada; voltas: quantas dá ao entrar; segue: continua girando devagar */
-function giro(im,m,voltas,segue){if(calm()||!im)return()=>{};let vivo=true,raf=0,cv=null;const g=giroCarga(m);
- const para=()=>{vivo=false;cancelAnimationFrame(raf);if(cv){cv.remove();cv=null}im.style.visibility=''};
- g.base.then(bom=>{if(!bom||!vivo||!im.isConnected)return;
+function giro(im,m,voltas,segue){if(calm()||!im)return()=>{};let ativo=true,raf=0,cv=null;const g=giroCarga(m);
+ const para=()=>{ativo=false;cancelAnimationFrame(raf);if(cv){cv.remove();cv=null}im.style.visibility=''};
+ g.base.then(bom=>{if(!bom||!ativo||!im.isConnected)return;
   cv=document.createElement('canvas');cv.className='cq-giro';cv.width=cv.height=600;cv.setAttribute('aria-hidden','true');
   const x=cv.getContext('2d');x.imageSmoothingQuality='high';let t0=0,foi=-1;const E=1500+voltas*350,VOLTA=5200;
   const pinta=a=>{let i=((Math.round(a*GN)%GN)+GN)%GN,k=0;while(!g.f[i]&&k<8){i=(i+GN-1)%GN;k++}if(!g.f[i]||i===foi)return;foi=i;x.clearRect(0,0,600,600);x.drawImage(g.f[i],0,0,600,600)};
   pinta(0);if(foi<0)return;im.after(cv);im.style.visibility='hidden';
   /* a entrada desacelera até a velocidade do giro lento, sem tranco */
   const v=segue?E/VOLTA:0,tot=voltas;
-  const passo=now=>{if(!vivo)return;if(!im.isConnected){para();return}t0=t0||now;const t=now-t0,u=Math.min(1,t/E);
+  const passo=now=>{if(!ativo)return;if(!im.isConnected){para();return}t0=t0||now;const t=now-t0,u=Math.min(1,t/E);
    let a;if(t<E){const q=1-Math.pow(1-u,3);a=q*(tot-v)+u*v}else a=tot+(segue?(t-E)/VOLTA:0);
    pinta(a);if(t<E||segue)raf=requestAnimationFrame(passo);else{raf=0;para()}};
   raf=requestAnimationFrame(passo)});

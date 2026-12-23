@@ -25,30 +25,39 @@ itemsBetween=function(from,to){let r=[];for(const a of S.agenda)r=r.concat(occ(a
 /* lê todos os bancos de uma vez; um banco fora do ar não derruba os outros */
 loadBank=async function(retried){if(S.bank.status==='loading')return;const keep={...S.bank};S.bank={...keep,status:'loading'};renderBank();
  try{mcp=mcp||await claude.use('mcp');if(!mcp){S.bank={status:'off'};return renderAll()}
-  const con=await call('list_connections',{}),items=con.items||[];
-  if(!items.length){S.bank={status:'noconn'};S.tx=[];S.bills=[];return renderAll()}
+  const force=!!S.bankForce;S.bankForce=false;
+  const con=await call('list_connections',force?{atualizar:true}:{}),items=con.items||[],xb=extBancos();
+  if(!items.length){extSemBanco(xb);return renderAll()}
   const acc=await call('open_finance_list_accounts',{page_size:50}),A=acc.items||[],fora=new Set((acc.avisos||[]).map(x=>x.connection_id)),um=items.length===1;
   const bancos=items.map(c=>{const id=c.connection_id,as=A.filter(a=>(a.connection_id||(um?id:''))===id),soma=l=>l.reduce((s,a)=>s+(+a.balance?.current||0),0);
    const contas=as.filter(a=>a.category==='CHECKING_ACCOUNT'),poup=as.filter(a=>a.category==='SAVINGS_ACCOUNT'),cards=as.filter(a=>a.category==='CREDIT_CARD');
    const dados=as.length>0&&!fora.has(id),caiu=fora.has(id)||['pluggy','network','server'].includes(c.error_code);
    return {id,inst:bankInst(c),dados,problema:c.status==='valid'&&dados?'':caiu?'fora':'expirou',conta:soma(contas),poup:soma(poup),contaAt:contas.map(a=>a.collected_at).filter(Boolean).sort().pop()||null,
-    cartoes:cards.map(a=>({id:a.account_id,nome:a.name||'Cartão',used:+a.balance?.current||0,limit:+a.credit_data?.credit_limit||0,inst:bankInst(c)})),syncedAt:c.last_synced_at||null,caix:null}});
+    cartoes:cards.map(a=>({id:a.account_id,nome:a.name||'Cartão',used:+a.balance?.current||0,limit:+a.credit_data?.credit_limit||0,inst:bankInst(c)})),syncedAt:c.last_synced_at||null,caix:null,
+    atualizando:!!c.updating,proxSync:c.next_sync_at||null}}).concat(xb);
   const vivos=bancos.filter(b=>b.dados),cards=vivos.flatMap(b=>b.cartoes),n=bancos.length,sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   if(!vivos.length)throw Object.assign(new Error('sem dados'),{code:bancos.some(b=>b.problema==='expirou')?'needs_reauth':'pluggy'});
   const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte em meu.pluggy.ai.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
-  const sync=vivos.map(b=>b.syncedAt).filter(Boolean).sort();
-  S.bank={status:'ok',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
-   cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn};renderAll();
-  S.tx=await pages('open_finance_list_transactions',{start_date:TXFROM,end_date:TODAY,page_size:20});S.txOk=true;renderAll();
+  const sync=vivos.filter(b=>!b.arquivo).map(b=>b.syncedAt).filter(Boolean).sort(),atu=bancos.some(b=>b.atualizando);
+  S.bank={status:'ok',fonte:'pluggy',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
+   cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn,
+   atualizando:atu,proxSync:bancos.map(b=>b.proxSync).filter(Boolean).sort()[0]||null,lidoEm:Date.now()};renderAll();
+  S.tx=extPoe(await pages('open_finance_list_transactions',{start_date:TXFROM,end_date:TODAY,page_size:20}),'tx');S.txOk=true;renderAll();
   S.bills=await pages('open_finance_list_bills',{page_size:4},8);S.billsOk=true;renderAll();
   const inv=await pages('open_finance_list_investments',{page_size:16},12);
-  for(const b of bancos)b.caix=b.poup+inv.filter(i=>(i.connection_id||(um?b.id:''))===b.id).reduce((a,i)=>a+Math.max(0,+i.balance?.gross_value||0),0);
-  S.bank.caix=sum(vivos,b=>b.caix);S.invOk=true;renderAll();loadPrev();
+  for(const b of bancos)if(!b.arquivo)b.caix=b.poup+inv.filter(i=>(i.connection_id||(um?b.id:''))===b.id).reduce((a,i)=>a+Math.max(0,+i.balance?.gross_value||0),0);
+  S.bank.caix=sum(vivos,b=>b.caix||0);S.invOk=true;renderAll();loadPrev();bankDepois(atu);
  }catch(e){if(e&&e.retryable&&!retried){S.bank={...keep,tenta:true};setTimeout(()=>loadBank(true),(e.retryAfterMs||1500)+Math.random()*800);return}
+  const xb=extBancos();
+  if(xb.length&&!(S.bank.status==='ok'||keep.status==='ok')){extSemBanco(xb,e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte em meu.pluggy.ai. O extrato continua aqui.':'O banco conectado não respondeu agora. O extrato continua aqui.');return renderAll()}
   if(e&&['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(e.code)){S.bank={status:'err',code:e.code};S.tx=[];S.bills=[]}
   else if(S.bank.status==='ok'||keep.status==='ok')S.bank={...keep,...S.bank,status:'ok',velho:true,tenta:false,warn:'Parte dos dados do banco não carregou agora.'};
   else S.bank={status:'err',code:e&&e.code};
   renderAll()}};
+/* a Pluggy foi buscar dado novo no banco: lê de novo daqui a pouco, até 3 vezes, sem travar nada */
+let bankVolta=0,bankVoltaT=0;
+function bankDepois(atu){clearTimeout(bankVoltaT);if(!atu){bankVolta=0;return}if(bankVolta>=3)return;bankVolta++;
+ bankVoltaT=setTimeout(()=>{if(document.hidden||S.bank.status==='loading'){bankVolta--;return}loadBank()},bankVolta===1?40000:70000)}
 /* o gestor da conversa vê cada banco e cada fatura, não só a soma */
 {const snap0=snapshot;snapshot=function(){const o=snap0();
  if(o&&o.banco&&typeof o.banco==='object'&&(S.bank.bancos||[]).length>1){

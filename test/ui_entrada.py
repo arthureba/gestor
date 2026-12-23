@@ -64,6 +64,7 @@ with sync_playwright() as p:
             page.click('#obCard [data-obgo]')
         elif t == 'bank':
             page.wait_for_timeout(600); shot(page, 'banco')
+            page.click('#obCard [data-bkm=pluggy]'); page.wait_for_timeout(500)
             page.fill('#obBkId', 'client-abc-123'); page.fill('#obBkSec', 'segredo-bom-123'); page.fill('#obBkItem', 'item-123')
             page.click('#bkGo'); page.wait_for_selector('#obCard .bkok', timeout=15000); shot(page, 'banco-ok')
             page.click('#obCard [data-obgo]')

@@ -10,7 +10,7 @@ const DONA_ATE = Date.parse('2026-12-24T03:00:00Z');
 const DONA_MAX = 10;
 const DONA_CONTAS_ATE = Date.parse('2026-12-22T14:53:22Z'); // só contas que já existiam hoje; quem entrar depois nunca vê o pedido
 const donaCorte = (env) => (env.DEV_DONA_ATE ? +env.DEV_DONA_ATE : DONA_CONTAS_ATE);
-const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat']);
+const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
 const B64U = /^[A-Za-z0-9_-]*$/;
@@ -359,10 +359,14 @@ export class UserDO extends DurableObject {
     return { ok: true, banks: items.length };
   }
   async bank(tool, input) {
+    this._itens = new Map(); // o mesmo item, lido duas vezes no mesmo pedido, vai uma vez só na Pluggy
     const c = this.bankCfg();
     if (!c) return tool === 'list_connections' ? { payload: { items: [], next_cursor: null } } : { error: { code: 'not_configured', message: 'Banco não conectado' } };
     try {
-      if (tool === 'list_connections') await maybeRefresh(c, this);
+      if (tool === 'list_connections') {
+        const pediu = await maybeRefresh(c, this, !!(input && input.atualizar));
+        return { payload: await bankCall(c, this, tool, { pediu }) };
+      }
       return { payload: await bankCall(c, this, tool, input || {}) };
     } catch (e) {
       return { error: { code: e.code || 'server', message: String(e.message || e), retryable: !!e.retryable } };
@@ -413,6 +417,7 @@ export class UserDO extends DurableObject {
 
   /* olha o banco e avisa do que entrou ou saiu (roda de 2 em 2 horas) */
   async checkin() {
+    this._itens = new Map();
     const c = this.bankCfg();
     if (!c) return { skip: 'sem banco' };
     if (!this.subs().length) return { skip: 'sem notificação' };

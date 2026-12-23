@@ -21,6 +21,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx, page = novo(br)
     page.click('[data-vact=banco]'); page.wait_for_timeout(900)
+    page.click('[data-vcx=pluggy]'); page.wait_for_timeout(700)
     page.fill('#wbId', 'client-abc-123'); page.fill('#wbSec', 'segredo-bom-123'); page.fill('#wbItem', 'item-123')
     page.click('#wbForm .cap.yel'); page.wait_for_timeout(4000)
     tok = page.evaluate("localStorage.getItem('gestor-token')")

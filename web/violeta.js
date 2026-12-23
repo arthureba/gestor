@@ -25,6 +25,7 @@ function VI(name,size=24){
    eye:body(lens,.2)+ring(12,12,3.1)+dot(13.18,10.68,.8),
    eyeOff:tone(lens,.2)+line('M3.15 3.06 20.85 20.94M9.32 5.16Q10.58 4.8 12 4.8c4.68 0 8.1 2.63 9.94 6.58.18.4.18.84 0 1.24q-.9 1.92-2.33 3.36M5.55 6.95Q3.29 8.7 2.06 11.38a1.5 1.5 0 0 0 0 1.24C3.9 16.57 7.32 19.2 12 19.2q3.03 0 5.42-1.39M9.82 9.8a3.1 3.1 0 0 0 4.36 4.4'),
    bell:body('M5.05 10.05C5.12 5.74 7.7 3.32 12 3.32s6.88 2.42 6.95 6.73c.04 2 .33 3.08 1.37 4.67.87 1.34.32 2.58-1.16 2.88a39.35 39.35 0 0 1-14.32 0c-1.48-.3-2.03-1.54-1.16-2.88 1.04-1.59 1.33-2.67 1.37-4.67Z')+line('M12 2v1.3M9.97 21.07q2.03 1.62 4.06 0M8.82 9.84q.04-1.8 1.6-2.49'),
+   doc:body('M6.4 2.8h6.9l4.6 4.6v12c0 1.24-.62 1.86-1.86 1.86H6.4c-1.24 0-1.86-.62-1.86-1.86V4.66c0-1.24.62-1.86 1.86-1.86Z',.22)+line('M13.2 2.9v3.25c0 .86.43 1.3 1.3 1.3h3.3M8.3 12.3h7.4M8.3 16h4.9'),
    plus:line('M12 4v16M4 12h16'),minus:line('M5 12h14'),
    back:line('M14.95 5.16 9 10.77q-1.3 1.23 0 2.46l5.95 5.61'),next:line('M9.05 5.16 15 10.77q1.3 1.23 0 2.46l-5.95 5.61'),
    down:line('m5.16 9.05 5.61 5.95q1.23 1.3 2.46 0l5.61-5.95'),close:line('M5.65 5.65l12.7 12.7m0-12.7-12.7 12.7'),
@@ -99,6 +100,23 @@ const MESL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agost
 const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const dayLong=(iso,y)=>{const d=pd(iso);return d.getDate()+' de '+MES[d.getMonth()]+(y?' de '+d.getFullYear():'')};
 const relDay=iso=>{const n=Math.round((pd(iso)-pd(TODAY))/864e5);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':null};
+/* há quanto tempo, sem esconder o dia: agora · há 12 min · há 3 h · hoje às 9h12 · ontem às 22h · há 3 dias · em 12 dez */
+const hhmm=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h').replace(/^0/,'').replace(/h00$/,'h');
+function quando(x){const d=new Date(x);if(isNaN(d))return '';const ms=Date.now()-d,min=Math.round(ms/6e4),iso=ymd(d),dd=Math.round((pd(TODAY)-pd(iso))/864e5);
+ if(min<2)return 'agora';if(min<60)return 'há '+min+' min';if(dd===0)return min<6*60?'há '+Math.round(min/60)+' h':'hoje às '+hhmm(d);
+ if(dd===1)return 'ontem às '+hhmm(d);if(dd<7)return 'há '+dd+' dias';return 'em '+d.getDate()+' '+MES[d.getMonth()].slice(0,3).toLowerCase()}
+const diaMes=iso=>{const d=pd(iso);return d.getDate()+' '+MES[d.getMonth()].slice(0,3).toLowerCase()};
+/* frescor do dado do banco, pro Início e pra página da conta: o que a pessoa precisa saber pra confiar no número */
+function frescor(){const b=S.bank;if(!b||b.status!=='ok')return null;
+ if(b.fonte==='manual'){const h=(Date.now()-new Date(b.manualAt))/36e5;return {txt:'Você contou '+quando(b.manualAt),warn:h>20,acao:'contar',lab:'Atualizar'}}
+ if(b.fonte==='arquivo'){const a=b.arquivoAte,dd=a?Math.round((pd(TODAY)-pd(a))/864e5):0;
+  if(b.semSaldo)return {txt:'Falta o saldo de hoje pro teto.',warn:true,acao:'contar',lab:'Contar o saldo'};
+  return {txt:dd<=0?'Extrato de hoje':dd===1?'Extrato até ontem':'Extrato até '+diaMes(a),warn:dd>=3,acao:'extrato',lab:'Mandar o novo'}}
+ if(b.atualizando)return {txt:'Buscando dado novo no banco…',warn:false,busy:true};
+ if(!b.syncedAt)return null;const h=(Date.now()-new Date(b.syncedAt))/36e5;
+ if(h>30){const dd=Math.max(1,Math.round(h/24));return {txt:'Sem dado novo do banco há '+(dd===1?'1 dia':dd+' dias')+'.',warn:true,acao:'atualizar',lab:'Atualizar'}}
+ return {txt:'Atualizado '+quando(b.syncedAt),warn:false}}
+const frescoHtml=f=>f?`<p class="vnote vfresh${f.warn?' warn':''}">${f.busy?'<i class="vspin" aria-hidden="true"></i>':f.warn?'':'<span class="dot" aria-hidden="true"></span>'}<span>${esc(f.txt)}</span>${f.acao?`<button type="button" class="vlink" data-vact="${f.acao}">${esc(f.lab)}</button>`:''}</p>`:'';
 const dueLabel=iso=>{if(!iso)return '';const n=Math.round((pd(iso)-pd(TODAY))/864e5);return n===0?'Vence hoje':n===1?'Vence amanhã':n<0?(n===-1?'Venceu ontem':'Venceu há '+(-n)+' dias'):dayLong(iso)};
 const firstName=()=>{const p=sett().perfil;return String((p&&p.nome)||'').trim().split(/\s+/)[0]||''};
 
@@ -140,6 +158,8 @@ function prettyName(raw){let n=String(raw||'').replace(/\s+/g,' ').trim();if(!n)
  const parts=n.split('*').map(x=>x.trim()).filter(Boolean);
  if(parts.length>1)n=PRE.test(parts[0].replace(/\s+/g,''))?parts.slice(1).join(' '):parts[0];
  n=n.replace(/^(PIX (ENVIADO|RECEBIDO|TRANSF\.?|QRS)\s*-?\s*)/i,'').replace(/\s{2,}/g,' ').trim()||n;
+ /* prefixo de extrato ("Compra no débito - Padaria") e documento no fim ("- 12.345.678/0001-90") */
+ n=n.replace(/^(compra (no |na |com )?(d[eé]bito|cr[eé]dito|cart[aã]o)( internacional)?|transfer[eê]ncia (enviada|recebida)( pelo pix)?|pagamento (de boleto|efetuado)|pix (enviado|recebido))\s+[-–]\s+/i,'').replace(/\s+[-–]\s+[\d•*.\/-]{6,}$/,'').trim()||n;
  if(n===n.toUpperCase()&&/[A-ZÀ-Ý]{2}/.test(n))n=n.toLowerCase().split(' ').map((w,i)=>i&&LOW.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
  return n}
 const txName=t=>t.internal==='contas'?'Entre suas contas':prettyName(nameOf(t));
@@ -171,7 +191,7 @@ function gastoTipo(t){if(!t||t.type!=='OUTFLOW'||t.internal)return 'fora';const 
  return 'livre'}
 const dIso=d=>ymd(d),somaDias=(iso,n)=>{const d=pd(iso);d.setDate(d.getDate()+n);return d};
 /* o dinheiro de verdade: saldo, o que já venceu, o que vence até a próxima entrada */
-function grana(){const b=S.bank;if(b.status!=='ok'||(!S.billsOk&&!b.velho))return null;const saldo=+b.conta||0;
+function grana(){const b=S.bank;if(b.status!=='ok'||b.semSaldo||(!S.billsOk&&!b.velho))return null;const saldo=+b.conta||0;
  const rec=itemsBetween(pd(TODAY),somaDias(TODAY,45)).filter(x=>x.kind==='receber'&&!x.done&&+x.amount>0).sort((x,y)=>x.on.localeCompare(y.on))[0]||null;
  const ate=rec?rec.on:dIso(somaDias(TODAY,30)),dias=rec?Math.max(1,Math.round((pd(rec.on)-pd(TODAY))/864e5)):30;
  const venc=[],prox=[],bl=typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean),many=bl.length>1;
@@ -249,15 +269,17 @@ renderHero=function(){renderDreams()};
 renderWx=function(){};
 renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null;
  const chip=`<span class="vchip">${esc(b.inst||'Banco')} ${VI('down',15)}</span>`;
- const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte seu banco pra ver o saldo aqui.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
+ const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
  let h;
  if(b.status==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
-  h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span></span>${lim?track(used/lim*100):''}`}
+  const so=b.fonte==='manual'||b.fonte==='arquivo',ch=b.fonte==='manual'?'':chip;
+  h=b.fonte==='manual'?`<span class="vbar"><span class="lbl">Saldo que você contou</span></span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Sem banco conectado</span><span><b>Conectar ou mandar extrato</b></span></span>`
+   :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${so?(used?`<span>Cartão <b>${cash(used)}</b></span>`:`<span>Pelo extrato</span>`)+`<span>${esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'')}</span>`:`<span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span>`}</span>${lim?track(used/lim*100):''}`}
  else if(b.status==='loading'||b.status==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
- else {const noconn=b.status==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[b.status]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Conectar o banco${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
- const key=b.status+'|'+h;if(box._k===key)return;box._k=key;
+ else {const noconn=b.status==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[b.status]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
+ const fr=frescoHtml(frescor()),key=b.status+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
  const act=b.status==='ok'||b.status==='loading'||b.status==='idle'?'data-vpage="saldo"':b.status==='noconn'?'data-vact="banco"':'data-vact="retry"';
- box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${b.status==='noconn'?'Conectar o banco':b.status==='ok'?'Saldo em conta. Abrir minha conta':'Banco. Tentar de novo'}">${h}</button>${b.warn&&b.status==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}`;
+ box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${b.status==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':b.status==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&b.status==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${b.status==='ok'?fr:''}`;
  V.roll(box);V.fill(box)};
 /* valor dos cartões do Início: exato, com R$ e centavos menores (o nome acessível vai no botão) */
 function vval(n){if(HIDE)return '<strong class="vwv">••••</strong>';const v=Number(n)||0,[p,q]=f2(Math.abs(v)).split(',');
@@ -481,33 +503,38 @@ function V_page(key,title,html,o={}){P.next={title,key,reopen:o.reopen||null,rig
 const PG={};
 const cardBox=(c,bi,nome)=>`<div class="vcard">${nome?`<small class="vsmall" style="display:block;margin-bottom:8px">${esc(nome)}</small>`:''}<div class="vbar"><h3 style="margin:0;font-size:18px;font-weight:590">${cash(c.used)}</h3><span class="vsmall">de ${cash(c.limit,true)}</span></div>${track(c.limit?c.used/c.limit*100:0)}<small class="vsmall" style="display:block;margin-top:10px">Limite disponível de ${cash(Math.max(0,c.limit-c.used))}</small>${bi&&bi.open>0?`<small class="vsmall" style="display:block;margin-top:4px">Fatura de ${cash(bi.open)} · ${esc(dueLabel(bi.due).toLowerCase())}</small>`:''}</div>`;
 const cardNome=c=>(!/^cart[aã]o/i.test(c.nome||'')&&c.nome?c.nome:'Cartão')+(multiBank()&&c.inst&&!(c.nome||'').toLowerCase().includes(String(c.inst).toLowerCase())?' · '+c.inst:'');
-const bankSub=y=>y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte em meu.pluggy.ai</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
-PG.saldo=function(){const b=S.bank,ok=b.status==='ok',at=b.syncedAt?new Date(b.syncedAt):null,used=+b.cardUsed||0,lim=+b.cardLimit||0,bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao'),multi=multiBank(),cards=b.cards||[],bills=typeof billsInfo==='function'?billsInfo():[];
- const hora=at?at.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h'):'';
+const bankSub=y=>y.arquivo?esc((y.tipo==='cartao'?'Cartão · ':'')+'Extrato até '+(y.ate?diaMes(y.ate):'—')):y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte em meu.pluggy.ai</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
+PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b.cardLimit||0,bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao'),multi=multiBank(),cards=b.cards||[],bills=typeof billsInfo==='function'?billsInfo():[];
+ if(ok&&b.fonte==='manual'&&PG.manual){PG.manual();return}
+ const f=frescor(),so=b.fonte==='arquivo';
  const cartao=cards.length>1?head('Cartões de crédito',deb?`data-debt="${esc(deb.id)}"`:bi?`data-vpage="historico"`:'','Ver fatura')+cards.map(c=>cardBox(c,bills.find(x=>x.acc===c.id),cardNome(c))).join('')
   :lim||used?head('Cartão de crédito',deb?`data-debt="${esc(deb.id)}"`:bi?`data-vpage="historico"`:'','Ver fatura')+cardBox({used,limit:lim},bi):'';
- V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?'Seus bancos':esc(b.inst||'Banco')}</b>${VI('bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"></span>${ok?(hora?'Atualizado às '+hora:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
- ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}
- ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,'bank',esc(y.inst),bankSub(y),y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
+ V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?(so?'Seus extratos':'Seus bancos'):esc(b.inst||'Banco')}</b>${VI(so?'doc':'bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${ok?esc(f?f.txt:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
+ ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${ok&&f&&f.acao?`<div class="vacts">${B(`data-vact="${f.acao}"`,(f.acao==='extrato'?VI('doc',20):VI('repeat',20))+esc(f.acao==='extrato'?'Mandar extrato novo':f.lab),'vbtn s')}</div>`:''}
+ ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
  ${cartao}
- ${panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')+''}
+ ${so?panel(row('data-vpage="bancos"','doc','Extratos',esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'Extrato'),''),''):panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')}
+ ${PG.assinRow?PG.assinRow():''}
  ${head('Últimas movimentações','data-vpage="historico"','Ver todas')}${panel(txSorted().slice(0,3).map(txRow).join('')||'<p class="vempty">Sem movimentações ainda.</p>')}`,{reopen:PG.saldo,right:eyeBtn()})};
 /* bancos conectados: até 3 (1 no grátis), só leitura */
 PG.bancos=function(){if(!GW){PG.saldo();return}const b=S.bank,list=b.bancos||[];
  if(!list.length){(async()=>{let info=null;try{info=await GW.api('bank/config')}catch(x){toast(x.code==='offline'?'Sem internet agora.':'Não deu pra conferir agora.');return}
-  if(!info||!info.connected){webBankForm();return}
+  if(!info||!info.connected){PG.conectar?PG.conectar():webBankForm();return}
   bancosPage(info.banks.map(x=>({id:x.itemId,inst:x.institution||'Banco',dados:false,problema:'',cartoes:[],conta:0,caix:null,soNome:true})))})();return}
  bancosPage(list)};
-function bancosPage(list){const n=list.length,max=typeof BANK_MAX!=='undefined'?BANK_MAX:3,free=isFree(),cheio=n>=max;
- V_page('bancos',n>1?'Bancos conectados':'Banco conectado',`<p class="vsmall" style="margin:2px 2px 0">${n} de ${max} bancos${free?' · no grátis cabe 1':''}</p>
- ${panel(list.map(y=>row(y.soNome?'':`data-vbanco="${esc(y.id)}"`,'bank',esc(y.inst),y.soNome?(S.bank.status==='loading'?'Atualizando…':'Sem leitura agora'):bankSub(y),y.dados?cash(y.conta,true):'',y.problema?'var(--v-coral)':'var(--v-mint)',!y.soNome)).join(''),'').replace('class="vpanel "','class="vpanel" style="margin-top:16px"')}
+function bancosPage(list){const pl=list.filter(y=>!y.arquivo),ar=list.filter(y=>y.arquivo),n=pl.length,max=typeof BANK_MAX!=='undefined'?BANK_MAX:3,free=isFree(),cheio=n>=max;
+ const linha=y=>row(y.soNome?'':`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),y.soNome?(S.bank.status==='loading'?'Atualizando…':'Sem leitura agora'):bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados&&!y.semSaldo?cash(y.conta,true):'',y.problema?'var(--v-coral)':'var(--v-mint)',!y.soNome);
+ const topo=x=>x.replace('class="vpanel "','class="vpanel" style="margin-top:16px"');
+ V_page('bancos',n&&ar.length?'Bancos e extratos':n>1?'Bancos conectados':n?'Banco conectado':ar.length>1?'Extratos':'Extrato',`${n?`<p class="vsmall" style="margin:2px 2px 0">${n} de ${max} bancos conectados${free?' · no grátis cabe 1':''}</p>${topo(panel(pl.map(linha).join(''),''))}`:''}
+ ${ar.length?`${n?head('Extratos'):''}${n?panel(ar.map(linha).join(''),''):topo(panel(ar.map(linha).join(''),''))}<p class="vfine" style="margin:10px 2px 0">Extrato em arquivo não conta no limite de bancos.</p>`:''}
  ${cheio?`<p class="vfine" style="margin:14px 2px 0">Você já conectou ${max} bancos, o máximo.</p>`:''}
- <div class="vnotice"><p style="margin:0">Só leitura, pela Pluggy. Eu leio saldo, cartão, fatura, caixinhas e movimentações. Não faço Pix, pagamento nem transferência.</p></div>
+ <div class="vnotice"><p style="margin:0">${n?'Só leitura, pela Pluggy. Eu leio saldo, cartão, fatura, caixinhas e movimentações. ':'Eu leio o extrato aqui no celular e guardo só as movimentações. '}Não faço Pix, pagamento nem transferência.</p></div>
  <p class="vfine" style="margin:12px 2px 0">Pix entre contas suas e pagamento de fatura não contam como gasto nem como entrada.</p>
- ${head('Acesso da Pluggy')}${panel(row('id="wbSwap"','key','Trocar os códigos','Client ID e Client Secret'))}
- <button type="button" class="del red" id="wbOff">${n>1?'Desconectar todos os bancos':'Desconectar o banco'}</button>
- ${cheio?'':`<div class="vbottom">${B('data-vbnovo',VI('plus',20)+'Adicionar outro banco','vbtn p')}</div>`}`,{reopen:PG.bancos,right:R('id="wbRef"','repeat','Atualizar agora')})}
+ ${n?`${head('Acesso da Pluggy')}${panel(row('id="wbSwap"','key','Trocar os códigos','Client ID e Client Secret'))}
+ <button type="button" class="del red" id="wbOff">${n>1?'Desconectar todos os bancos':'Desconectar o banco'}</button>`:''}
+ <div class="vbottom">${B('data-vpage="conectar"',VI('plus',20)+(n?'Adicionar banco ou extrato':'Conectar banco ou mandar extrato'),'vbtn p')}</div>`,{reopen:PG.bancos,right:n?R('id="wbRef"','repeat','Atualizar agora'):''})}
 PG.banco=function(id){const y=(S.bank.bancos||[]).find(x=>x.id===id);if(!y){PG.bancos();return}
+ if(y.arquivo&&PG.extratoConta){PG.extratoConta(y);return}
  const bills=typeof billsInfo==='function'?billsInfo():[],tx=txSorted().filter(t=>t.connection_id===id).slice(0,3),n=(S.bank.bancos||[]).length;
  V_page('banco:'+id,y.inst,`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${esc(y.inst)}</b>${VI('bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${y.dados?money(y.conta,{k:'bk'+id}):'<span class="vsmall">Sem leitura agora</span>'}</div>
  ${y.problema?`<p class="vnote warn">${y.problema==='expirou'?'A conexão expirou. Reconecte em meu.pluggy.ai.':'Não respondeu agora. Tenta atualizar daqui a pouco.'}</p>`:''}
@@ -524,7 +551,8 @@ PG.reiniciar=function(){if(!GW||!(GW.role&&GW.role()==='owner'))return;
  ${panel(row('id="wdExp"','download','Baixar uma cópia antes','O que tem hoje, num arquivo'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"')}
  <p class="vfine" style="margin:14px 2px 0">A chave de acesso e as notificações continuam. Não dá pra desfazer.</p>
  <div class="vbottom"><button type="button" class="del red" data-vreset style="margin:0">Reiniciar do zero</button></div>`,{reopen:PG.reiniciar})};
-PG.bancoNovo=function(){if(isFree()&&(S.bank.bancos||[]).length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
+PG.bancoNovo=function(){const pl=(S.bank.bancos||[]).filter(x=>!x.arquivo);if(!pl.length&&typeof webBankForm==='function'){webBankForm();return}
+ if(isFree()&&pl.length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
  V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 0">Use o mesmo acesso da Pluggy que você já conectou. Cada banco precisa da sua própria autorização.</p>
  <ol class="wsteps" style="margin:18px 0 0;padding-left:20px;line-height:1.5"><li>Em <b>meu.pluggy.ai</b>, conecte o outro banco.</li><li>Em <b>Acesso à API</b>, inclua essa conexão nas que você compartilha.</li><li>Copie o <b>Item ID</b> dela e cole aqui.</li></ol>
  <label class="vfield">Item ID<input class="vin" id="vbItem" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="cole aqui" enterkeyhint="done"></label>
@@ -663,7 +691,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
   (async()=>{try{const r=await GW.api('bank/config/item',{body:{itemId:v}});hap('ok');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
    catch(x){if(err)err.textContent=x.code==='limit'?'Você já tem o máximo de bancos.':x.message||'Não conectou. Tenta de novo.';t.disabled=false;t.textContent='Conectar banco'}})();return}
  if(t.matches('[data-vbtirar]')){e.preventDefault();e.stopImmediatePropagation();if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra confirmar';return}
-  const id=t.dataset.vbtirar,y=(S.bank.bancos||[]).find(x=>x.id===id),n=(S.bank.bancos||[]).length;t.disabled=true;
+  const id=t.dataset.vbtirar,y=(S.bank.bancos||[]).find(x=>x.id===id),n=(S.bank.bancos||[]).filter(x=>!x.arquivo).length;t.disabled=true;
   (async()=>{try{await GW.api(n>1?'bank/config/item/'+encodeURIComponent(id):'bank/config',{method:'DELETE'});closeSheet();toast(n>1?(y?y.inst:'O banco')+' saiu do app':'Banco desconectado');S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank()}
    catch{t.disabled=false;toast('Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vhf]')){e.stopImmediatePropagation();HF.f=+t.dataset.vhf;hap('sel');PG.historico();return}
@@ -682,7 +710,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vdord]')){e.stopImmediatePropagation();VD.ord=+t.dataset.vdord;try{localStorage.setItem('vio-dord',VD.ord)}catch{}VD.id=null;VD.dir=1;hap('sel');renderDebts();return}
  if(t.matches('[data-vdnav]')){e.stopImmediatePropagation();dvGo(+t.dataset.vdnav);return}
  if(t.matches('[data-vdix]')){e.stopImmediatePropagation();const list=dvList(),i0=list.findIndex(d=>d.id===VD.id),i1=list.findIndex(d=>d.id===t.dataset.vdix);VD.id=t.dataset.vdix;VD.dir=i1>i0?1:-1;hap('sel');renderDebts();return}
- if(t.matches('[data-vact]')){e.stopImmediatePropagation();if(t.dataset.vact==='retry'){S.bank={status:'idle'};loadBank()}else{GW&&typeof webBankForm==='function'?webBankForm():loadBank()}return}
+ if(t.matches('[data-vact]')){e.stopImmediatePropagation();const a=t.dataset.vact;
+  if(a==='retry'){S.bank={status:'idle'};loadBank()}
+  else if(a==='atualizar'){hap('leve');S.bankForce=true;if(S.bank.status!=='loading')loadBank();toast('Pedindo dado novo pro banco…')}
+  else if(a==='extrato'&&PG.extrato){hap('leve');PG.extrato()}
+  else if(a==='contar'&&PG.contar){hap('leve');PG.contar()}
+  else if(GW&&PG.conectar){hap('leve');PG.conectar()}
+  else GW&&typeof webBankForm==='function'?webBankForm():loadBank();return}
  if(t.matches('[data-vcap]')){e.stopImmediatePropagation();S.cap=t.dataset.vcap;try{localStorage.setItem('fin-cap',S.cap)}catch{}toast(capLab(S.cap)+': '+cash(spent()[S.cap]||0,true)+' de '+cash(+sett().budgets[S.cap]||0,true));return}
 },true);
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('input.sw'))hap('leve')});
@@ -826,5 +860,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();

@@ -1,0 +1,9 @@
+Extrato Conta Corrente 
+Conta ;12345678
+Período ;01/12/2026 a 20/12/2026
+Saldo ;980,10
+
+Data Lançamento;Histórico;Descrição;Valor;Saldo
+20/12/2026;Pix enviado ;Maria Costureira;-50,00;980,10
+18/12/2026;Pix recebido;Cliente Beta Ltda;1.030,10;1.030,10
+10/12/2026;Compra no debito;Mercado Bom Preço;-200,00;0,00
