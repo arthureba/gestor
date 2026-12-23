@@ -197,7 +197,7 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vstats span svg{width:18px;height:18px}
 .vstats span.vmint{color:var(--v-mint)}
 .vstats b{font-size:22px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.vcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.vcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-content:start}
 .vcal small{text-align:center;font-size:12px;margin:3px 0 7px;color:var(--v-dim)}
 .vcal button{position:relative;min-height:49px;border-radius:15px;background:#16151c;font-size:16px;font-weight:500;text-align:center;padding-bottom:4px;color:var(--v-tx);font-variant-numeric:tabular-nums;transition:background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out),box-shadow var(--t-ui) var(--e-out),transform var(--t-tap) var(--e-out)}
 .vcal button.past{color:#a7a1b4}
@@ -219,9 +219,17 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vstage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center;margin-top:17px;touch-action:pan-y;position:relative}
 .vmon{display:block;position:relative;width:100%;padding:0;background:none}
 .vmon .fr{position:relative;display:block;height:222px}
-.vmon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 27px #0b021a77);animation:vsway 5s ease-in-out infinite;will-change:transform}
+.vmon .fr{will-change:transform}
+/* o nó respira (estica pra cima, com os pés no chão) e flutua de leve; quanto mais bravo, mais rápido.
+   São duas animações em propriedades separadas (scale e translate/rotate), pra uma não apagar a outra. */
+.vmon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 27px #0b021a77);transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite;will-change:transform}
+.vmon[data-fu="0"] img{animation-duration:6.4s,10s}
+.vmon[data-fu="2"] img{animation-duration:3.8s,6.2s}
+.vmon[data-fu="3"] img{animation-duration:3s,5s}
+.vmon[data-fu="4"] img{animation-duration:2.4s,4s}
 .vmon:after{content:'';display:block;height:14px;width:64%;margin:-4px auto 0;background:radial-gradient(ellipse closest-side,#0000004d,transparent)}
-@keyframes vsway{50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes vresp{50%{scale:.984 1.03}}
+@keyframes vflut{50%{translate:0 -4px;rotate:.9deg}}
 .vdots{display:flex;justify-content:center;align-items:center;margin-bottom:9px;flex-wrap:wrap}
 .vdots button{height:31px;min-width:18px;flex-shrink:1;padding:0 4px;display:grid;place-items:center}
 .vdots i{display:block;width:6px;height:6px;background:#ffffff3b;border-radius:14px;transition:width .45s var(--spring),background-color .3s var(--e-out)}
@@ -719,7 +727,10 @@ body.vio #ob .nl li i svg{width:22px;height:22px}
 .vchip.ok{background:#75e0bd17}
 
 /* aviso de troféu (o desenho novo vem na próxima etapa; por enquanto no visual Violeta) */
-body.vio .cqpop{background:#1d1d24!important;border:1px solid #ffffff12;box-shadow:inset 0 1px #ffffff12,0 18px 40px #00000080;color:#fff;border-radius:26px;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .7s var(--spring),opacity .3s var(--e-out)}
+body.vio .cqpop{background:#1d1d24!important;border:1px solid #ffffff12;box-shadow:inset 0 1px #ffffff12,0 18px 40px #00000080;color:#fff;border-radius:26px;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .7s var(--spring),opacity .3s var(--e-out),visibility 0s .6s}
+/* parado, ele some de verdade: vazio, sobrava uma pílula atrás do relógio no iPhone (a área segura empurrava ele pra dentro da tela) */
+body.vio .cqpop:not(.on){opacity:0;visibility:hidden;transform:translate(-50%,calc(-100% - 40px - env(safe-area-inset-top,0px)))}
+body.vio .cqpop.on{visibility:visible;transition:transform .7s var(--spring),opacity .3s var(--e-out),visibility 0s}
 body.vio .cqpop .cq-pt small{color:var(--v-dim)}
 body.vio .cqpop>em{color:var(--v-act)}
 
@@ -773,7 +784,7 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 }
 /* o aviso de troféu passa por baixo do título da página: não cobre o Voltar */
 body.vio.vpaged .cqpop{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
-body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
+body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px - env(safe-area-inset-top,0px)))}
 /* Face ID pra abrir: o cartão de estado não é botão */
 .vtr-st{cursor:default}
 .vtr-fine{display:block;margin:14px 4px 0;color:var(--v-dim);font-size:13px;line-height:1.42}
@@ -784,3 +795,52 @@ body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
 .gw-tr form label{color:#cac6d4;font-size:14px}
 .gw-tr form .gw-in{margin-top:8px}
 .gw-ov.gw-capa{justify-content:center!important;padding:0!important}
+
+/* ================= ACABAMENTO: costuras de interação e movimento =================
+   O desenho é o mesmo (cores, formas, medidas). Aqui fecham as costuras entre uma tela e outra. */
+
+/* rolagem por baixo da barra de status (ilha, relógio): o conteúdo some antes de encostar nela.
+   Só existe onde tem área segura em cima (app instalado no iPhone); no navegador, a altura dá zero. */
+.vedge{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px)*1.3);z-index:12;pointer-events:none;background:linear-gradient(180deg,#09090d 0,#09090df5 50%,#09090d00)}
+body.vio.onb .vedge{display:none}
+
+/* troca de aba: a tela que sai fica por cima, no lugar, e some; a que entra nunca começa de um quadro vazio */
+body.vio .view.on{animation:none}
+body.vio .view.vsai{display:block!important;position:absolute;left:var(--side);right:var(--side);z-index:2;pointer-events:none}
+body.vio .view.vsai.fx{position:fixed;right:auto}
+
+/* nada vaza pros lados: o nó que entra e sai da arena não alarga a página (a barra de abas pulava no Android).
+   Só no celular, onde o app ocupa a largura toda; em tela larga sobra margem e o nó pode passar por ela. */
+@media (max-width:500px){body.vio .app{overflow-x:clip}}
+
+/* olhinho: os valores entram desfocados e focam; o ícone troca com um pulinho */
+body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vstats b,body.vio.vveu .vdcard .vbar b,body.vio.vveu .vrow .val{animation:vveu .36s var(--e-out) both}
+body.vio.vveu .eye svg{animation:vtick .45s var(--pop) both}
+@keyframes vveu{from{filter:blur(8px);opacity:.25}}
+
+/* agenda: a cópia dos dias que saem (semana ↔ mês) não recebe toque nem foco */
+.vcalg button{transition:none}
+
+/* golpe: o pagamento acerta o nó (o movimento está no violeta.js; aqui, as peças) */
+body.vio .dv-arena{overflow-x:clip}
+body.vio .dv-arena .mon img{transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite}
+.vfx{position:absolute;z-index:2;border-radius:9px;pointer-events:none;will-change:transform,opacity}
+.vfx.po{border-radius:50%;background:radial-gradient(closest-side,#d8cfe866,#d8cfe800)}
+/* o número do golpe e o "Derrotado!" na paleta Violeta (saem o brilho vermelho e o amarelo antigos) */
+body.vio .dmg{top:13%;font:800 34px/1 var(--sf);letter-spacing:-.04em;color:#fff;text-shadow:0 2px 22px #9a63f5,0 0 2px #1b0c32;font-variant-numeric:tabular-nums;animation:vdmg 1.5s both}
+body.vio .dmg.forte{font-size:42px}
+body.vio .dmg.fim{animation-duration:1.15s}
+@keyframes vdmg{0%{opacity:0;transform:translate(-50%,18px) scale(.5);animation-timing-function:var(--pop)}24%{opacity:1;transform:translate(-50%,0) scale(1);animation-timing-function:linear}60%{opacity:1;transform:translate(-50%,-8px) scale(1);animation-timing-function:var(--e-in)}100%{opacity:0;transform:translate(-50%,-62px) scale(.94)}}
+body.vio .dv-win{top:37%;font:800 40px/1 var(--sf);letter-spacing:-.045em;color:#fff;text-shadow:0 0 30px #a56afbd9,0 2px 0 #1b0c3266;animation:vwin .9s var(--pop) both}
+@keyframes vwin{from{opacity:0;transform:scale(.5)}}
+@media (prefers-reduced-motion:no-preference){body.vio .mon.caiu{animation:none}}
+@media (prefers-reduced-motion:reduce){body.vio .dmg,body.vio .dv-win{animation:none}}
+
+/* conversa: o título fica preso abaixo da barra de status, com fundo (antes subia pra baixo do relógio e o Voltar
+   ficava fora de alcance); a última mensagem para acima da caixa de escrever; sugestões em uma fileira só */
+body.vio #v-gestor .vnav{top:env(safe-area-inset-top,0px);--nb:1}
+body.vio[data-tab=gestor] .vedge{display:none}
+body.vio[data-tab=gestor] #chatArea{padding-bottom:calc(var(--vcomp,190px) + 10px)}
+body.vio .vprompts.row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(var(--side)*-1);padding-inline:var(--side);scroll-padding-inline:var(--side);margin-bottom:12px}
+body.vio .vprompts.row::-webkit-scrollbar{display:none}
+body.vio .vprompts.row .vpill{flex:none}

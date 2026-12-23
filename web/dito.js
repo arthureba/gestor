@@ -65,7 +65,9 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
    e as duas respostas, de mesmo peso, na largura toda embaixo. Durante a gravação, os botões travam; se falhar,
    a pergunta fica e dá pra tentar de novo */
 const DITO_LER=4500;
-function ditoHome(){const box=document.getElementById('vDito');if(!box)return;let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
+function ditoHome(){const box=document.getElementById('vDito');if(!box)return;
+ if(box._dk&&window.VIO&&window.VIO.relendo&&window.VIO.relendo())return; // o banco está sendo lido de novo: o recado fica onde está
+ let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
  let r=null;
  if(off!==TODAY){
   if(DITO.sv){const q=S.tx.find(t=>zId(t)===DITO.sv.id);if(q)r=zeroPergunta(q,ditoTom())}

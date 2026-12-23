@@ -1,0 +1,5 @@
+/* Primeira pintura. Este trecho vai no <head> (style id="v-critico"), antes de tudo: o resto do visual só chega
+   no fim do arquivo, depois do script, e até lá a tela de lançamento antiga (preta, com anel e dois textos)
+   aparecia por um instante antes do roxo. Aqui ela já nasce no roxo da marca, vazia, pronta pro "d". */
+html .launch{background:#34116C!important}
+html .launch>*{display:none!important}

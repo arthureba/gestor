@@ -4,6 +4,9 @@
    banco lido pela Pluggy (só leitura) e a entrada com chave de acesso. */
 (() => {
   'use strict';
+  /* primeira pintura: a tela de lançamento nasce no roxo, vazia (o visual completo só chega no fim do index.html).
+     O index já traz isso no <head> (web/critico.css); aqui é a garantia, caso um build novo deixe o trecho de fora. */
+  try { if (!document.getElementById('v-critico')) { const s = document.createElement('style'); s.id = 'v-critico'; s.textContent = 'html .launch{background:#34116C!important}html .launch>*{display:none!important}'; document.head.appendChild(s); } } catch { /* segue sem */ }
   const TK = 'gestor-token', CK = 'gestor-cache-v1', IK = 'gestor-invite';
   const ls = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },

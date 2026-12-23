@@ -13,6 +13,13 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <title>Desatou</title>
+<style id="v-critico">
+/* Primeira pintura. Este trecho vai no <head> (style id="v-critico"), antes de tudo: o resto do visual só chega
+   no fim do arquivo, depois do script, e até lá a tela de lançamento antiga (preta, com anel e dois textos)
+   aparecia por um instante antes do roxo. Aqui ela já nasce no roxo da marca, vazia, pronta pro "d". */
+html .launch{background:#34116C!important}
+html .launch>*{display:none!important}
+</style>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -2237,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='23/12 às 16h41';
+const APP_VER='23/12 às 20h46';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3322,6 +3329,8 @@ const E_OUT='cubic-bezier(.22,1,.36,1)',E_IO='cubic-bezier(.65,0,.35,1)',E_IN='c
 const SPRING='linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1)';
 const POP='linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1)';
 const T={tap:140,micro:200,ui:240,page:460};
+/* animar sem risco: num Safari que não entende as molas (linear()), a animação só não acontece; o resto segue */
+const an=(el,kf,o)=>{try{return el&&el.animate?el.animate(kf,o):null}catch{return null}};
 
 /* ---------- ícones da Desatou (grade de 24, traço 1,8, preenchimento em dois tons) ---------- */
 function VI(name,size=24){
@@ -3423,7 +3432,7 @@ function quando(x){const d=new Date(x);if(isNaN(d))return '';const ms=Date.now()
  if(dd===1)return 'ontem às '+hhmm(d);if(dd<7)return 'há '+dd+' dias';return 'em '+d.getDate()+' '+MES[d.getMonth()].slice(0,3).toLowerCase()}
 const diaMes=iso=>{const d=pd(iso);return d.getDate()+' '+MES[d.getMonth()].slice(0,3).toLowerCase()};
 /* frescor do dado do banco, pro Início e pra página da conta: o que a pessoa precisa saber pra confiar no número */
-function frescor(){const b=S.bank;if(!b||b.status!=='ok')return null;
+function frescor(relido){const b=S.bank;if(!b||(b.status!=='ok'&&!relido))return null;
  if(b.fonte==='manual'){const h=(Date.now()-new Date(b.manualAt))/36e5;return {txt:'Você contou '+quando(b.manualAt),warn:h>20,acao:'contar',lab:'Atualizar'}}
  if(b.fonte==='arquivo'){const a=b.arquivoAte,dd=a?Math.round((pd(TODAY)-pd(a))/864e5):0;
   if(b.semSaldo)return {txt:'Falta o saldo de hoje pro teto.',warn:true,acao:'contar',lab:'Contar o saldo'};
@@ -3553,6 +3562,8 @@ const zeroFala=t=>{const x=zeroTexto(t);return x?x.lead+' '+x.bold:''};
 const tabsEl=document.querySelector('nav.tabs');
 const TABI={inicio:0,agenda:1,dividas:2,nome:3};
 if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a><a href="#nome" data-t="nome">${VI('gauge',23)}Score</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
+/* rolagem por baixo da barra de status (ilha, relógio): o conteúdo some antes de encostar nela */
+{const ed=document.createElement('div');ed.className='vedge';ed.setAttribute('aria-hidden','true');document.body.appendChild(ed)}
 function dockPill(anim){const sel=document.querySelector('.vdock .vsel');if(!sel)return;const i=TABI[document.body.dataset.tab];if(i==null)return;
  if(!anim)sel.style.transition='none';sel.style.transform=`translateX(calc(${i*100}% + ${i*2}px))`;if(!anim){void sel.offsetWidth;sel.style.transition=''}
  document.querySelectorAll('.vdock nav a').forEach(a=>a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
@@ -3583,26 +3594,29 @@ function renderTops(){const un=S.alerts.some(a=>!a.read);
 /* ---------- Início ---------- */
 renderHero=function(){renderDreams()};
 renderWx=function(){};
-renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null;
+/* já teve uma leitura boa e o banco está sendo lido de novo (rotina, puxar pra atualizar): o que está na tela
+   fica onde está. Antes, o saldo virava esqueleto, o teto virava traço e o recado do Dito sumia e voltava. */
+const relendo=()=>S.bank.status==='loading'&&!!S.bank.lidoEm&&S.bank.conta!=null;
+renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null,lendo=relendo(),st=lendo?'ok':b.status;
  const chip=`<span class="vchip">${esc(b.inst||'Banco')} ${VI('down',15)}</span>`;
  const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
  let h;
- if(b.status==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
+ if(st==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
   const so=b.fonte==='manual'||b.fonte==='arquivo',ch=b.fonte==='manual'?'':chip;
   h=b.fonte==='manual'?`<span class="vbar"><span class="lbl">Saldo que você contou</span></span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Sem banco conectado</span><span><b>Conectar ou mandar extrato</b></span></span>`
    :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${so?(used?`<span>Cartão <b>${cash(used)}</b></span>`:`<span>Pelo extrato</span>`)+`<span>${esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'')}</span>`:`<span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span>`}</span>${lim?track(used/lim*100):''}`}
- else if(b.status==='loading'||b.status==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
- else {const noconn=b.status==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[b.status]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
- const fr=frescoHtml(frescor()),key=b.status+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
- const act=b.status==='ok'||b.status==='loading'||b.status==='idle'?'data-vpage="saldo"':b.status==='noconn'?'data-vact="banco"':'data-vact="retry"';
- box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${b.status==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':b.status==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&b.status==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${b.status==='ok'?fr:''}`;
+ else if(st==='loading'||st==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
+ else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[st]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
+ const fr=frescoHtml(frescor(lendo)),key=st+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
+ const act=st==='ok'||st==='loading'||st==='idle'?'data-vpage="saldo"':st==='noconn'?'data-vact="banco"':'data-vact="retry"';
+ box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${st==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':st==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&st==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${st==='ok'?fr:''}`;
  V.roll(box);V.fill(box)};
 /* valor dos cartões do Início: exato, com R$ e centavos menores (o nome acessível vai no botão) */
 function vval(n){if(HIDE)return '<strong class="vwv">••••</strong>';const v=Number(n)||0,[p,q]=f2(Math.abs(v)).split(',');
  return `<strong class="vwv${p.length>8?' w2':p.length>6?' w1':''}"><span class="u">${v<0?'−':''}R$</span>${p}<span class="c">,${q}</span></strong>`}
 const vlab=n=>HIDE?'valor oculto':brl(n);
 const vmeta=(ic,nome)=>`<span class="vwm">${VI(ic,19)}<span>${nome}</span>${VI('next',14)}</span>`;
-renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;const ok=S.bank.status==='ok',t=teto(),pr=ok&&t.pronto;marcaZero(t);
+renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;if(relendo()&&box._vh)return;const ok=S.bank.status==='ok',t=teto(),pr=ok&&t.pronto;marcaZero(t);
  /* carregando não é Dia Zero: sem leitura do banco, o cartão fica neutro */
  const lab=pr?tetoLab(t):ok?'Lendo o banco…':'Aguardando o banco',cor=!pr?'':t.zero||t.st==='over'?' c':t.st==='fast'?' k':' m';
  const a=`<button type="button" class="vw today${pr&&t.zero?' zero':''}" data-vpage="teto" aria-label="${esc(`Teto de hoje: ${pr?vlab(t.livre):'ainda sem leitura'}. ${lab}`)}">${vmeta('target','Teto de hoje')}${pr?vval(t.livre):'<strong class="vwv">—</strong>'}<span class="vwl${cor}">${pr?'<i></i>':''}${lab}</span></button>`;
@@ -3655,6 +3669,21 @@ renderCal=function(){const {y,m}=S.cal,first=new Date(y,m,1),dim=new Date(y,m+1,
  setH(document.getElementById('vDayHead'),`<h2>${esc(dayLong(S.cal.sel))}</h2>${S.cal.sel===TODAY?'<small>Hoje</small>':`<button type="button" class="vlink" data-vtoday>Hoje</button>`}`);
  setH(document.getElementById('vDay'),panel(sel.length?sel.map(itemRow).join(''):row(`data-vagnew="${esc(S.cal.sel)}"`,'calendar','Dia livre','Adicionar à agenda','','var(--v-act)')))};
 
+/* semana ↔ mês: os dias que continuam na tela deslizam de onde estavam até o lugar novo; os que chegam
+   aparecem depois, e os que saem somem por baixo. A altura acompanha, sem esticar as linhas. */
+function calFoto(c){const tops={};c.querySelectorAll('button[data-day]').forEach(b=>{tops[b.dataset.day]=b.offsetTop});return {h:c.offsetHeight,tops,html:c.innerHTML,l:c.offsetLeft,t:c.offsetTop,w:c.offsetWidth}}
+function calDobra(c,a){if(calm()||!a)return;const h1=c.offsetHeight;if(a.h===h1)return;const D=440,o={duration:D,easing:E_IO};
+ const novos=new Set();c.querySelectorAll('button[data-day]').forEach(b=>{const y0=a.tops[b.dataset.day];
+  if(y0==null){b.animate([{opacity:0},{opacity:1}],{duration:240,delay:150,easing:'ease-out',fill:'backwards'})}
+  else{novos.add(b.dataset.day);if(y0!==b.offsetTop)b.animate([{transform:`translate3d(0,${y0-b.offsetTop}px,0)`},{transform:'none'}],o)}});
+ c.style.overflow='hidden';c.animate([{height:a.h+'px'},{height:h1+'px'}],o).finished.catch(()=>{}).then(()=>{c.style.overflow=''});
+ if(h1<a.h){/* encolhendo: os dias que saem ficam um instante numa cópia, por baixo, e somem */
+  const g=document.createElement('div');g.className='vcal vcalg';g.setAttribute('aria-hidden','true');g.innerHTML=a.html;
+  g.querySelectorAll('button[data-day]').forEach(b=>{if(novos.has(b.dataset.day))b.style.visibility='hidden'});g.querySelectorAll('small').forEach(x=>{x.style.visibility='hidden'});
+  g.style.cssText=`position:absolute;left:${a.l}px;top:${a.t}px;width:${a.w}px;height:${a.h}px;overflow:hidden;pointer-events:none;z-index:0`;
+  c.parentNode.insertBefore(g,c);const fim=()=>g.remove();
+  g.animate([{height:a.h+'px'},{height:h1+'px'}],o);g.animate([{opacity:1},{opacity:0}],{duration:190,easing:'ease-out',fill:'forwards'}).finished.then(fim,fim)}}
+
 /* ---------- Dívidas: um personagem por vez ---------- */
 const VD={ord:0,id:null,dir:0};
 try{VD.ord=+localStorage.getItem('vio-dord')||0}catch{}
@@ -3676,7 +3705,7 @@ renderDebts=function(){const box=document.getElementById('vDebts');if(!box)retur
   <div class="vseg" role="group" aria-label="Ordem">${['Mais perigoso','Mais perto de cair'].map((l,j)=>B(`data-vdord="${j}" aria-pressed="${VD.ord===j}"`,l,'vpill'+(VD.ord===j?' on':''))).join('')}</div>`;
  let mid='';
  if(d){const f=mFam(d),fo=mForma(d),r=remDv(d),t=+d.total||0,j=mJuros(d),due=dueOf(d),late=mLate(d),hp=t?r/t*100:100,pg=Math.min(+d.paid||0,t);
-  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mArt(d).src}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
+  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-fu="${mFuria(d)}" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mArt(d).src}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
   ${list.length>1?`<div class="vdots" role="tablist">${list.map((x,k)=>B(`data-vdix="${esc(x.id)}" role="tab" aria-selected="${k===i}"`,'<i></i>',k===i?'on':'','Dívida '+(k+1)+' de '+list.length)).join('')}</div>`:'<div style="height:12px"></div>'}
   <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(mArt(d).nome)}<span class="vdlv">${esc(MFORMA[fo])}</span></h2>${VI('upRight',21)}</span>
   <span class="vbar" style="margin-top:12px"><span class="nm">${esc(d.name)}</span><b>${cash(r)}</b></span>${track(hp)}
@@ -3688,12 +3717,20 @@ renderDebts=function(){const box=document.getElementById('vDebts');if(!box)retur
   +(done.length?head('Desatadas')+panel(done.map(x=>row(`data-debt="${esc(x.id)}"`,'checkBadge',esc(x.name),'Quitada',cash(+x.total||0,true),'var(--v-mint)')).join(''),'vpaid'):'');
  const k=[HIDE,VD.ord,d&&d.id,d&&mArt(d).key,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
  if(box._k===k)return;const prev=box._k;box._k=k;
- const oldImg=VD.dir&&!calm()?box.querySelector('.vmon .fr img'):null,oldR=oldImg&&oldImg.getBoundingClientRect(),oldSrc=oldImg&&oldImg.src;
+ /* o nó que sai parte de onde estava (inclusive no meio do arrasto) e o que entra chega pelo outro lado.
+    O movimento da troca fica na moldura (.fr); o respirar fica na imagem, então um não atropela o outro. */
+ const oldFr=VD.dir&&!calm()?box.querySelector('.vmon .fr'):null,oldIm=oldFr&&oldFr.querySelector('img');let sai=null;
+ if(oldIm){const st0=box.querySelector('#vStage'),tr=oldFr.style.transform;oldFr.style.transform='none';const r=oldFr.getBoundingClientRect(),sr=st0.getBoundingClientRect();oldFr.style.transform=tr;
+  if(r.width)sai={l:r.left-sr.left,t:r.top-sr.top,w:r.width,h:r.height,src:oldIm.src,tr:tr&&tr!=='none'?tr:'translate3d(0,0,0)'}}
+ const oldOn=VD.dir&&!calm()?[...box.querySelectorAll('.vdots button')].findIndex(b=>b.classList.contains('on')):-1;
  box.innerHTML=top+mid+foot;box._vh=null;
- if(oldImg&&oldR&&oldR.width){const st=box.querySelector('#vStage');if(st){const sr=st.getBoundingClientRect(),g=document.createElement('img');g.src=oldSrc;g.alt='';g.className='vmghost';g.style.cssText=`position:absolute;left:${oldR.left-sr.left}px;top:${oldR.top-sr.top}px;width:${oldR.width}px;height:${oldR.height}px;object-fit:contain;pointer-events:none;z-index:0`;st.style.position='relative';st.appendChild(g);
-  g.animate([{transform:'none',opacity:1},{transform:`translateX(${-VD.dir*52}%) scale(.84)`,opacity:0}],{duration:340,easing:E_OUT,fill:'forwards'}).finished.then(()=>g.remove()).catch(()=>g.remove())}}
- if(prev&&VD.dir){const img=box.querySelector('.vmon img');if(img&&!calm())img.animate([{transform:`translateX(${VD.dir*46}%) scale(.86)`,opacity:0},{transform:'none',opacity:1}],{duration:520,easing:SPRING});
-  const cd=box.querySelector('.vdcard');if(cd&&!calm())cd.animate([{opacity:.25,transform:`translateX(${VD.dir*18}px)`},{opacity:1,transform:'none'}],{duration:340,easing:E_OUT})}
+ if(sai){const st=box.querySelector('#vStage');if(st){const g=document.createElement('img');g.src=sai.src;g.alt='';g.className='vmghost';g.style.cssText=`position:absolute;left:${sai.l}px;top:${sai.t}px;width:${sai.w}px;height:${sai.h}px;object-fit:contain;pointer-events:none;z-index:0`;st.appendChild(g);
+  const a=an(g,[{transform:sai.tr,opacity:1},{transform:`translate3d(${-VD.dir*58}%,0,0) scale(.8)`,opacity:0}],{duration:300,easing:E_OUT,fill:'forwards'}),fim=()=>g.remove();if(a)a.finished.then(fim,fim);else fim()}}
+ if(prev&&VD.dir&&!calm()){const fr=box.querySelector('.vmon .fr');an(fr,[{transform:`translate3d(${VD.dir*52}%,0,0) scale(.84)`},{transform:'none'}],{duration:560,easing:SPRING});an(fr,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
+  an(box.querySelector('.vdcard'),[{opacity:.25,transform:`translate3d(${VD.dir*18}px,0,0)`},{opacity:1,transform:'none'}],{duration:340,easing:E_OUT});
+  /* a bolinha da vez estica; a de antes encolhe */
+  const ds=[...box.querySelectorAll('.vdots button')],on=ds.findIndex(b=>b.classList.contains('on'));
+  if(on>=0&&on!==oldOn){an(ds[on].firstElementChild,[{width:'6px',backgroundColor:'#ffffff3b'},{width:'18px',backgroundColor:'#ceb7ff'}],{duration:450,easing:SPRING});an(ds[oldOn]&&ds[oldOn].firstElementChild,[{width:'18px',backgroundColor:'#ceb7ff'},{width:'6px',backgroundColor:'#ffffff3b'}],{duration:320,easing:E_OUT})}}
  VD.dir=0;V.roll(box);V.fill(box)};
 renderArena=function(){};
 function dvGo(step){const list=dvList();if(list.length<2)return;let i=list.findIndex(d=>d.id===VD.id);i=(i+step+list.length)%list.length;VD.id=list[i].id;VD.dir=step>0?1:-1;hap('sel');renderDebts()}
@@ -4034,8 +4071,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vtomsave]')){e.stopImmediatePropagation();const p=sett().perfil;if(!p){toast('Responda as perguntas de entrada primeiro');return}const np={...p,tom:TOMV.pick||p.tom};
   (async()=>{if(!root){S.settings={...(S.settings||DEF),perfil:np}}else await saveSettings({perfil:np});hap('ok');toast('Tom salvo · '+(OPC.tom.find(o=>o[0]===np.tom)||[,''])[1]);back()})();return}
  if(t.matches('[data-vhide]')){e.stopImmediatePropagation();HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch{}applyHide();toast(HIDE?'Valores escondidos':'Valores à mostra');menuSheet();return}
+ /* escolher o dia: o dia marcado dá um pulinho e a lista dele chega do lado certo (dia depois vem da direita) */
+ if(t.matches('#vCal [data-day]')){e.stopImmediatePropagation();const d=t.dataset.day,de=S.cal.sel;if(d===de)return;S.cal.sel=d;hap('sel');renderCal();
+  if(!calm()){an(document.querySelector('#vCal .chosen'),[{transform:'scale(.8)'},{transform:'none'}],{duration:520,easing:POP});
+   const dir=d>de?1:-1;V.swap(document.getElementById('vDayHead'),dir);V.swap(document.getElementById('vDay'),dir)}return}
  if(t.matches('[data-vmo]')){e.stopImmediatePropagation();let {y,m}=S.cal;m+= +t.dataset.vmo;if(m<0){m=11;y--}if(m>11){m=0;y++}const keepD=Math.min(pd(S.cal.sel).getDate(),new Date(y,m+1,0).getDate());Object.assign(S.cal,{y,m,sel:y+'-'+pad(m+1)+'-'+pad(keepD)});hap('sel');renderCal();V.swap(document.getElementById('vCal'),+t.dataset.vmo);return}
- if(t.id==='vWeek'){e.stopImmediatePropagation();WEEK=!WEEK;hap('sel');const c=document.getElementById('vCal'),h0=c.offsetHeight;renderCal();V.height(c,h0);return}
+ if(t.id==='vWeek'){e.stopImmediatePropagation();const c=document.getElementById('vCal'),antes=calFoto(c);WEEK=!WEEK;hap('sel');renderCal();calDobra(c,antes);return}
  if(t.matches('[data-vtoday]')){e.stopImmediatePropagation();const m0=S.cal.m;Object.assign(S.cal,{y:NOW.getFullYear(),m:NOW.getMonth(),sel:TODAY});renderCal();if(m0!==NOW.getMonth())V.swap(document.getElementById('vCal'),NOW.getMonth()>m0?1:-1);return}
  if(t.matches('[data-vagnew]')){e.stopImmediatePropagation();agSheet(null,t.dataset.vagnew);return}
  if(t.matches('[data-vagrec]')){e.stopImmediatePropagation();agSheet(null,TODAY);const r=document.querySelector('#afKind [data-k="receber"]');if(r)r.click();return}
@@ -4056,29 +4097,59 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('input.sw'))hap('leve')});
 
 /* olhinho: re-desenha tudo com os valores escondidos */
-applyHide=function(){document.body.classList.toggle('hide',HIDE);document.querySelectorAll('.eye').forEach(b=>{b.innerHTML=VI(HIDE?'eyeOff':'eye',22);b.setAttribute('aria-label',HIDE?'Mostrar valores':'Ocultar valores');b.setAttribute('aria-pressed',String(HIDE))});
+let hide0=HIDE,veuT=0;
+applyHide=function(){const mudou=hide0!==HIDE;hide0=HIDE;
+ /* quando é a pessoa que toca no olhinho, os números grandes entram desfocados e focam (não é troca seca) */
+ if(mudou&&!calm()){document.body.classList.add('vveu');clearTimeout(veuT);veuT=setTimeout(()=>document.body.classList.remove('vveu'),420)}
+ document.body.classList.toggle('hide',HIDE);document.querySelectorAll('.eye').forEach(b=>{b.innerHTML=VI(HIDE?'eyeOff':'eye',22);b.setAttribute('aria-label',HIDE?'Mostrar valores':'Ocultar valores');b.setAttribute('aria-pressed',String(HIDE))});
  document.querySelectorAll('.vv [id]').forEach(el=>{el._vh=null;el._k=null});const bb=document.getElementById('vBankBox');if(bb)bb._k=null;const dv=document.getElementById('vDebts');if(dv)dv._k=null;
  if(typeof renderAll==='function')renderAll();
  if(sh.classList.contains('on')&&P.reopen&&['saldo','teto','historico','resumo','avisos','perfil-menu'].includes(P.key)||(P.key&&P.key.startsWith('mov:'))){P.replay=true;P.next={title:P.title,key:P.key,reopen:P.reopen};try{const y=sh.scrollTop;P.reopen();sh.scrollTop=y}catch{P.replay=false}}};
 
-/* ---------- abas: a pílula desliza, a tela nova sobe ---------- */
+/* ---------- abas: a pílula desliza; a tela que sai some por cima da que entra ----------
+   A troca acontece dezenas de vezes por dia, então é curta: a tela antiga fica 110 ms por cima, no lugar
+   onde estava, e a nova chega do lado da aba tocada. Nunca tem quadro vazio entre uma e outra. */
 const route0=route;let lastTab=document.body.dataset.tab;
-route=function(){route0();const t=document.body.dataset.tab;dockPill(lastTab!==undefined);
- if(t!==lastTab){const v=document.getElementById('v-'+t);if(v&&lastTab!==undefined&&!calm()){v.animate([{opacity:.25},{opacity:1}],{duration:220,easing:E_OUT});v.animate([{transform:'translateY(8px)'},{transform:'none'}],{duration:420,easing:E_OUT})}
-  if(lastTab!==undefined)hap('sel');lastTab=t}};
+const TABO=['inicio','agenda','dividas','nome','gestor'];
+function tabSai(el,y,r){if(el._vsai)el._vsai();el.classList.add('vsai');let a=null;
+ /* presa na tela (r) quando dá: a aba nova pode rolar logo em seguida (a conversa desce pro fim) sem levar a antiga junto */
+ if(r){el.classList.add('fx');el.style.top=r.top+'px';el.style.left=r.left+'px';el.style.width=r.width+'px'}else el.style.top=y+'px';
+ const fim=()=>{if(el._vsai!==fim)return;el._vsai=null;el.classList.remove('vsai','fx');el.style.top=el.style.left=el.style.width='';try{a&&a.cancel()}catch{}};
+ el._vsai=fim;
+ try{a=el.animate([{opacity:1},{opacity:0}],{duration:110,easing:'ease-out',fill:'forwards'});a.finished.then(fim,fim)}catch{fim()}}
+route=function(){const de=lastTab,mexe=de!==undefined&&!calm(),velha=mexe?document.getElementById('v-'+de):null,
+  y=velha&&velha.classList.contains('on')?velha.offsetTop-(scrollY||0):null,
+  solta=y!=null&&velha.parentNode&&getComputedStyle(velha.parentNode).transform==='none',r=solta?velha.getBoundingClientRect():null;
+ route0();const t=document.body.dataset.tab;dockPill(de!==undefined);
+ if(t!==de){const v=document.getElementById('v-'+t);if(v&&v._vsai)v._vsai(); // voltou pra aba que ainda estava saindo
+  if(v&&mexe){const dir=TABO.indexOf(t)>TABO.indexOf(de)?1:-1;
+   if(velha&&y!=null&&velha!==v)tabSai(velha,y,r);
+   an(v,[{opacity:0},{opacity:1}],{duration:150,easing:'ease-out'});
+   an(v,[{transform:`translate3d(${dir*10}px,0,0)`},{transform:'none'}],{duration:340,easing:E_OUT});
+   an(document.querySelector(`.vdock nav a[data-t="${t}"] svg`),[{transform:'scale(.76)'},{transform:'none'}],{duration:560,easing:POP})}
+  if(de!==undefined)hap('sel');lastTab=t}};
 removeEventListener('hashchange',route0);addEventListener('hashchange',()=>route());
+/* tocar na aba em que você já está leva pro topo (como no iPhone) */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.vdock nav a[data-t]');if(!a||a.dataset.t!==document.body.dataset.tab)return;
+ e.preventDefault();if((scrollY||0)<2)return;hap('leve');try{scrollTo({top:0,behavior:calm()?'auto':'smooth'})}catch{scrollTo(0,0)}});
 
 /* ---------- conversa ---------- */
 const VG=shell('v-gestor');
 if(VG){const lg=document.querySelector('#v-gestor .vlegacy'),area=lg&&lg.querySelector('#chatArea');VG.innerHTML=`<div class="vnav"><a class="vr" href="#inicio" aria-label="Voltar">${VI('back',22)}</a><span class="vdhead">${ditoImg('oi')}<strong>Dito</strong></span>${eyeBtn()}</div>`;if(area)VG.appendChild(area)}
 const PR=[['chart','Como tá meu mês?','Como tá meu mês até agora?'],['calendar','O que vence hoje?','O que vence hoje e nos próximos dias?'],['wallet','Quanto posso gastar hoje?','Quanto posso gastar hoje?'],['arrows','Como dividir o salário?','Caiu um dinheiro, me ajuda a dividir.'],['knot','Qual dívida ataco primeiro?','Qual dívida eu ataco primeiro agora?']];
-const _rch=renderChat;renderChat=function(){_rch();const box=document.getElementById('chatArea');if(!box)return;
+const _rch=renderChat;let CHN=-1,CHT=-1e9;renderChat=function(){_rch();const box=document.getElementById('chatArea');if(!box)return;
  if(isFree())return;
+ /* a resposta que acabou de chegar aparece no lugar, de leve (a tela é redesenhada mais de uma vez nesse instante, então o tempo continua de onde estava) */
+ if(!S.busy){const n=S.chat.length,u=S.chat[n-1];if(CHN>=0&&n>CHN&&u&&u.role!=='user')CHT=performance.now();CHN=n;
+  const dt=performance.now()-CHT;if(dt<300&&!calm()){const el=box.querySelector('#msgs>:last-child');const x=an(el,[{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:300,easing:E_OUT});try{if(x)x.currentTime=dt}catch{}}}
  const nm=firstName();
  if(!S.chat.length){box.innerHTML=`<div class="cstage vthread">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'. ':'Oi. '}Eu sou o Dito.</h1><p>Por onde a gente começa?</p></div>`}
  let pr=document.getElementById('vPrompts');const comp=document.getElementById('composer');
  if(comp&&!pr){pr=document.createElement('div');pr.id='vPrompts';pr.className='vprompts';comp.prepend(pr);const f=document.createElement('p');f.className='vsim';f.textContent='O Dito lê só o que você deixou. Não faz Pix nem pagamento.';comp.appendChild(f)}
- if(pr)setH(pr,PR.map(([ic,l,q])=>B(`data-sug="${esc(q)}"`,VI(ic,19)+esc(l),'vpill')).join(''))};
+ /* com a conversa andando, as sugestões viram uma fileira só, de arrastar pro lado (empilhadas, cobriam as últimas mensagens) */
+ if(pr){pr.classList.toggle('row',S.chat.length>0);setH(pr,PR.map(([ic,l,q])=>B(`data-sug="${esc(q)}"`,VI(ic,19)+esc(l),'vpill')).join(''))}};
+/* o fim da conversa respeita a altura de verdade da caixa de escrever (sugestões, foto anexada, texto em várias linhas) */
+{const comp=document.getElementById('composer');if(comp&&'ResizeObserver' in window)new ResizeObserver(()=>{const h=comp.offsetHeight;if(h)document.documentElement.style.setProperty('--vcomp',h+'px')}).observe(comp)}
 {const ci=document.getElementById('chatIn');if(ci)ci.placeholder='Escreva uma pergunta'}
 {const sbn=document.getElementById('sendBtn');if(sbn)sbn.innerHTML=VI('send',20)}
 {const mic=document.getElementById('mic');if(mic)mic.innerHTML=VI('mic',20)}
@@ -4118,10 +4189,20 @@ addEventListener('touchstart',()=>{},{passive:true});
 
 /* puxar pra atualizar o Início: agora é o "d" (web/movimento.js) */
 
-/* gesto lateral na arena */
-{let W=null;VDV.addEventListener('pointerdown',e=>{if(e.target.closest('#vStage .vmon'))W={x:e.clientX,y:e.clientY,t:performance.now()}});
- VDV.addEventListener('pointerup',e=>{if(!W)return;const dx=e.clientX-W.x,dy=e.clientY-W.y,w=W;W=null;if(Math.abs(dx)>43&&Math.abs(dy)<64){e.preventDefault();VDV._sw=performance.now();dvGo(dx<0?1:-1)}});
- VDV.addEventListener('pointercancel',()=>{W=null});
+/* gesto lateral na arena: o nó acompanha o dedo. Soltou depois do limite (ou num peteleco), troca de dívida;
+   antes disso, volta na mola. Com uma dívida só, ele estica um pouco e volta (não tem pra onde ir). */
+{let W=null;const moldura=()=>VDV.querySelector('#vStage .vmon .fr');
+ const volta=()=>{const f=moldura();if(!f)return;const de=f.style.transform;f.style.transform='';if(de&&!calm())an(f,[{transform:de},{transform:'none'}],{duration:520,easing:SPRING})};
+ VDV.addEventListener('pointerdown',e=>{if(!e.target.closest('#vStage .vmon')||(e.pointerType==='mouse'&&e.button))return;
+  W={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,lt:performance.now(),v:0,on:false,n:dvList().length}});
+ VDV.addEventListener('pointermove',e=>{if(!W||e.pointerId!==W.id)return;const dx=e.clientX-W.x,dy=e.clientY-W.y;
+  if(!W.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){W=null;return}if(Math.abs(dx)<8)return;W.on=true}
+  const now=performance.now();if(now>W.lt){W.v=.6*W.v+.4*(e.clientX-W.lx)/(now-W.lt);W.lx=e.clientX;W.lt=now}
+  const f=moldura();if(!f||calm())return;const x=W.n>1?dx:dx*.3;
+  f.style.transform=`translate3d(${x.toFixed(1)}px,0,0) scale(${(1-Math.min(.1,Math.abs(x)/1800)).toFixed(3)})`});
+ const solta=e=>{if(!W||e.pointerId!==W.id)return;const w=W;W=null;if(!w.on)return;const dx=e.clientX-w.x;VDV._sw=performance.now();
+  if(e.type==='pointerup'&&w.n>1&&(Math.abs(dx)>70||(Math.abs(w.v)>.45&&Math.abs(dx)>20&&Math.sign(w.v)===Math.sign(dx))))dvGo(dx<0?1:-1);else volta()};
+ VDV.addEventListener('pointerup',solta);VDV.addEventListener('pointercancel',solta);
  VDV.addEventListener('click',e=>{if(VDV._sw&&performance.now()-VDV._sw<350&&e.target.closest('.vmon')){e.preventDefault();e.stopImmediatePropagation()}},true)}
 
 /* ---------- o que era do visual antigo e só gasta bateria ---------- */
@@ -4139,7 +4220,19 @@ const OBI={entra:{salario:'wallet',freela:'bolt',empresa:'bank',familia:'heart',
 const TRI=['eye','key','shield','eyeOff'];
 const dvIcon=n=>{n=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /cart|fatura|credito/.test(n)?'card':/luz|agua|energia|internet|celular|telefone|gas|conta /.test(n+' ')?'bolt':/emprest|banco|consign|cheque/.test(n)?'bank':/moto|carro|financ|veiculo/.test(n)?'car':/irma|mae|pai|tio|tia|amig|primo|prima|vo |pessoa/.test(n+' ')?'user':/imposto|ipva|iptu|receita/.test(n)?'bank':'knot'};
 const OBV={i:-1};
-const ob0=obRender;obRender=function(){const i0=OBV.i;ob0();try{vOb(i0)}catch(x){console.warn('entrada violeta',x)}};
+const ob0=obRender;obRender=function(){const i0=OBV.i;let g=null;
+ /* o passo que sai fica um instante por cima, indo embora pro lado, enquanto o novo chega (antes era um corte seco) */
+ if(i0>=0&&i0!==OB.i&&!calm()){const card=document.getElementById('obCard'),old=card&&card.querySelector('.step');
+  if(old&&old.offsetHeight){g=old.cloneNode(true);g._r=[old.offsetLeft,old.offsetTop-card.scrollTop,old.offsetWidth,old.offsetHeight];
+   const a=old.querySelectorAll('input,textarea,select'),b=g.querySelectorAll('input,textarea,select');a.forEach((x,i)=>{try{b[i].value=x.value}catch{}})}}
+ OBV.saiu=false;ob0();try{if(g&&i0!==OB.i&&OB.on)obSai(g,OB.i>i0?1:-1)}catch(x){console.warn('entrada violeta',x)}
+ try{vOb(i0)}catch(x){console.warn('entrada violeta',x)}};
+function obSai(g,dir){const card=document.getElementById('obCard');if(!card||!card.querySelector('.step'))return;const [l,t,w,h]=g._r;
+ g.classList.add('vobg');g.setAttribute('aria-hidden','true');g.inert=true;g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+ g.style.cssText=`position:absolute;left:${l}px;top:${t}px;width:${w}px;height:${h}px;margin:0;pointer-events:none;z-index:3`;
+ card.appendChild(g);OBV.saiu=!!g.querySelector('.go');const fim=()=>g.remove();
+ const go=g.querySelector('.go');[...g.children].forEach(el=>{el.animate(el===go?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:`translate3d(${-dir*24}px,0,0)`}],{duration:150,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'})});
+ setTimeout(fim,170)}
 function vOb(i0){const ob=document.getElementById('ob');if(!ob)return;const st=obSteps(),q=st[Math.max(0,Math.min(OB.i,st.length-1))];if(!q)return;OBV.i=OB.i;
  const back=document.getElementById('obBack');if(back&&!back._v){back._v=1;back.classList.remove('glass');back.innerHTML=VI('back',22)}
  const skip=document.getElementById('obSkip');let cnt=document.getElementById('vObN');
@@ -4168,8 +4261,9 @@ function vOb(i0){const ob=document.getElementById('ob');if(!ob)return;const st=o
  if(q.ty==='load'){const sub=document.getElementById('ldS');if(sub&&S.bank&&S.bank.status==='ok')sub.innerHTML=VI('checkBadge',15)+'Banco conectado'}
  /* passo novo entra do lado certo: pra frente vem da direita, pra trás vem da esquerda */
  if(i0>=0&&i0!==OB.i&&!calm()){const dir=OB.i>i0?1:-1,kids=[...step.children].filter(x=>!x.classList.contains('go'));
-  kids.forEach((el,j)=>{if(j>7)return;el.animate([{opacity:0,transform:`translateX(${dir*26}px)`},{opacity:1,transform:'none'}],{duration:440,delay:j*32,easing:E_OUT,fill:'backwards'})});
-  const go=step.querySelector('.go');if(go)go.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380,delay:120,easing:E_OUT,fill:'backwards'});
+  kids.forEach((el,j)=>{if(j>7)return;el.animate([{opacity:0,transform:`translateX(${dir*26}px)`},{opacity:1,transform:'none'}],{duration:440,delay:80+j*32,easing:E_OUT,fill:'backwards'})});
+  /* o botão de baixo: se o passo anterior também tinha, só troca no lugar (não some e volta); senão, sobe */
+  const go=step.querySelector('.go');if(go)go.animate(OBV.saiu?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],OBV.saiu?{duration:160,easing:'ease-out'}:{duration:380,delay:120,easing:E_OUT,fill:'backwards'});
   if(dir>0)hap('leve')}
  if(i0<0&&!calm())[...step.children].forEach((el,j)=>{if(j>7)return;el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:520,delay:90+j*40,easing:E_OUT,fill:'backwards'})})}
 {const oc0=obClose;obClose=function(later){OBV.i=-1;return oc0(later)}}
@@ -4184,6 +4278,66 @@ try{for(const k in PERFIS)PERFIS[k].c=['#e2ccff','#8a55e8']}catch{}
 try{LVC.splice(0,4,'#75e0bd','#ceb7ff','#ffb38f','#ff928f')}catch{}
 try{MFURIA[2][1]='#ffb38f'}catch{}
 
+/* ---------- golpe: o pagamento acerta o nó ----------
+   Impacto com clarão e faíscas, uma parada curtinha no pico, recuo que volta na mola e o número do golpe.
+   Golpe que leva 20% ou mais do que falta treme o palco. Quitou: ele treme, desaba, some em poeira e só
+   então vem o "Derrotado!" (tudo antes de 1,5 s, que é quando o Dito entra). Com Reduzir movimento, fica
+   o jeito antigo: número e texto, sem pulo. */
+function golpeFx(st,n,cy,po,k=1){const r=st.getBoundingClientRect(),cx=r.width/2,y=r.height*cy;
+ for(let i=0;i<n;i++){const s=document.createElement('i'),a=po?Math.PI*(1+Math.random()):Math.random()*Math.PI*2,d=po?30+Math.random()*80:(56+Math.random()*96)*k,w=po?20+Math.random()*22:(3+Math.random()*3)*k;
+  s.className='vfx'+(po?' po':'');s.setAttribute('aria-hidden','true');
+  s.style.cssText=po?`left:${cx-w/2}px;top:${y-w/2}px;width:${w}px;height:${w}px`:`left:${cx-w/2}px;top:${y-w*1.3}px;width:${w}px;height:${w*2.6}px;rotate:${(a+Math.PI/2).toFixed(2)}rad;background:${['#fff','#e9dcff','#ceb7ff'][i%3]}`;
+  st.appendChild(s);const fim=()=>s.remove();
+  const x=an(s,po?[{translate:'0 0',scale:'.4',opacity:.55},{translate:`${(Math.cos(a)*d).toFixed(0)}px ${(Math.sin(a)*d*.45).toFixed(0)}px`,scale:'1.5',opacity:0}]
+   :[{translate:'0 0',scale:'1',opacity:1},{translate:`${(Math.cos(a)*d).toFixed(0)}px ${(Math.sin(a)*d+24).toFixed(0)}px`,scale:'.3',opacity:0}],
+   {duration:(po?620:440)+Math.random()*320,easing:'cubic-bezier(.15,.8,.3,1)',fill:'forwards'});if(x)x.finished.then(fim,fim);else fim()}}
+let GOLPE=0; // até quando a cena do golpe é dona da tela (o aviso de troféu espera, mais abaixo)
+if(typeof mEvento==='function'){const ev0=mEvento;
+ mEvento=function(mon,nome,v,fim){if(mon)GOLPE=Date.now()+(nome==='derrotado'?1750:1050);
+  if(!mon||calm()||!mon.animate)return ev0(mon,nome,v,fim);
+  const st=mon.parentNode,im=mon.querySelector('img'),forte=nome!=='apanhando',caiu=nome==='derrotado',dir=Math.random()<.5?-1:1;
+  /* o "Derrotado!" e a marca de caído não dependem de nenhuma animação dar certo */
+  if(caiu){mon.classList.add('caiu');if(fim)setTimeout(fim,900)}
+  try{if(typeof mDano==='function')mDano(st,v);if(forte){const n=st.querySelector('.dmg:last-of-type');if(n){n.classList.add('forte');if(caiu)n.classList.add('fim')}}
+   golpeFx(st,forte?18:10,.56,false,forte?1.35:1)}catch(x){console.warn('golpe',x)}
+  hap(forte?'forte':'leve');
+  an(im,[{filter:'brightness(1) saturate(1)'},{filter:'brightness(2.3) saturate(1.5)',offset:.1},{filter:'brightness(1.2) saturate(1.1)',offset:.42},{filter:'brightness(1) saturate(1)'}],{duration:540,easing:'ease-out'});
+  /* recuo: bate rápido, segura uns 70 ms no pico (dá peso) e volta na mola */
+  const pico={translate:`${dir*(forte?17:10)}px 3px`,rotate:`${dir*(forte?5:3)}deg`,scale:'.92 1.06'},zero={translate:'0 0',rotate:'0deg',scale:'1 1'};
+  an(mon,[{...zero,easing:'cubic-bezier(.2,.9,.3,1)'},{...pico,offset:.12},{...pico,offset:.22,easing:POP},zero],{duration:forte?780:640})
+   ||an(mon,[zero,{...pico,offset:.14},zero],{duration:520,easing:'ease-out'});
+  if(forte)an(st,[{translate:'0 0'},{translate:'-5px 2px'},{translate:'4px -2px'},{translate:'-3px 1px'},{translate:'2px 0'},{translate:'0 0'}],{duration:230,easing:'linear'});
+  if(!caiu)return;
+  setTimeout(()=>{if(mon.isConnected)an(mon,[{translate:'0 0'},{translate:'-4px 0'},{translate:'4px 0'},{translate:'-4px 0'},{translate:'3px 0'},{translate:'-2px 0'},{translate:'0 0'}],{duration:300,easing:'linear'})},280);
+  setTimeout(()=>{if(!mon.isConnected)return;hap('forte');
+   /* desaba no chão e some; se a animação não rodar, some do mesmo jeito */
+   an(mon,[{scale:'1 1',translate:'0 0',opacity:1,filter:'grayscale(0) brightness(1)'},{scale:'1.2 .1',translate:'0 4%',opacity:0,filter:'grayscale(1) brightness(.5)'}],{duration:340,easing:'cubic-bezier(.55,0,1,.45)',fill:'forwards'})||(mon.style.opacity='0');
+   const luz=st.querySelector('.arn-glow');if(luz)an(luz,[{opacity:getComputedStyle(luz).opacity},{opacity:0}],{duration:340,easing:'ease-in',fill:'forwards'});
+   setTimeout(()=>{if(st.isConnected)try{golpeFx(st,11,.86,true);golpeFx(st,12,.8,false)}catch(x){}},250)},590)}}
+
+/* O troféu espera a vez dele: primeiro o nó apanha, depois vem o prêmio. A tela se atualiza antes de o
+   servidor responder, então a fila de troféus andava na hora do toque: o aviso descia por cima do número do
+   golpe e, na quitação, o troféu grande abria antes do nó cair e do "Dito e feito!". Agora a fila espera o
+   golpe acabar e, quando a dívida é quitada, o Dito fechar. Nada se perde: é a mesma fila, só anda depois. */
+if(typeof payDebt==='function'&&typeof cqPump==='function'&&typeof CQ==='object'){const pd0=payDebt,pump0=cqPump;
+ payDebt=async function(id,v){GOLPE=Date.now()+8000;let ok=false;
+  try{ok=await pd0(id,v)}finally{GOLPE=ok?Date.now()+700:0;try{cqPump()}catch(x){}}
+  return ok};
+ cqPump=function(){let f=GOLPE-Date.now();try{if(f<=0&&DITO.busy)f=500}catch(x){}
+  if(f>0&&!CQ.busy&&CQ.q.length){clearTimeout(CQ.wt);CQ.wt=setTimeout(cqPump,Math.min(f,8000)+60);return}
+  return pump0.apply(this,arguments)}}
+
+/* teclado do "Caiu dinheiro": o valor responde a cada tecla; tecla que não cabe (limite ou 3ª casa) balança */
+if(typeof kpKey==='function'&&typeof kp==='object'){const k0=kpKey;kpKey=function(k){const antes=kp.s;k0(k);const v=document.getElementById('kpv');if(!v)return;
+ if(kp.s===antes){if(k==='<'||k===',')return;hap('warn');if(!calm())v.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:260,easing:'ease-out'});return}
+ hap('sel');if(!calm())v.animate([{transform:`scale(${k==='<'?.95:1.07})`},{transform:'none'}],{duration:300,easing:E_OUT})}}
+
+/* conversa: a mensagem nova sobe do campo de escrever; a resposta do Dito chega no lugar do "Fazendo as contas…" */
+{const area=document.getElementById('chatArea');
+ if(area&&'MutationObserver' in window)new MutationObserver(ms=>{if(calm())return;for(const m of ms){if(!m.target||m.target.id!=='msgs'||!m.previousSibling&&m.addedNodes.length>2)continue;
+  m.addedNodes.forEach((n,i)=>{if(n.nodeType!==1||!n.animate)return;const eu=n.classList.contains('mu');
+   n.animate([{opacity:0,transform:`translate3d(0,${eu?16:8}px,0) scale(${eu?.94:.98})`},{opacity:1,transform:'none'}],{duration:eu?360:300,delay:eu?0:140,easing:E_OUT,fill:'backwards'})})}}).observe(area,{childList:true,subtree:true})}
+
 /* troféu: vibração de sucesso no impacto (vinha da camada de movimento antiga) */
 if(typeof trofeuShow==='function'){const t0=trofeuShow;trofeuShow=function(o){setTimeout(()=>hap('ok'),650);return t0(o)}}
 /* ajuste do teto de outros dias não serve mais */
@@ -4194,7 +4348,7 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();
 
 /* ================= DESATOU · VIOLETA: Conquistas, detalhe da meta e comemoração =================
@@ -4595,7 +4749,9 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
    e as duas respostas, de mesmo peso, na largura toda embaixo. Durante a gravação, os botões travam; se falhar,
    a pergunta fica e dá pra tentar de novo */
 const DITO_LER=4500;
-function ditoHome(){const box=document.getElementById('vDito');if(!box)return;let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
+function ditoHome(){const box=document.getElementById('vDito');if(!box)return;
+ if(box._dk&&window.VIO&&window.VIO.relendo&&window.VIO.relendo())return; // o banco está sendo lido de novo: o recado fica onde está
+ let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
  let r=null;
  if(off!==TODAY){
   if(DITO.sv){const q=S.tx.find(t=>zId(t)===DITO.sv.id);if(q)r=zeroPergunta(q,ditoTom())}
@@ -5940,7 +6096,7 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vstats span svg{width:18px;height:18px}
 .vstats span.vmint{color:var(--v-mint)}
 .vstats b{font-size:22px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.vcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.vcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-content:start}
 .vcal small{text-align:center;font-size:12px;margin:3px 0 7px;color:var(--v-dim)}
 .vcal button{position:relative;min-height:49px;border-radius:15px;background:#16151c;font-size:16px;font-weight:500;text-align:center;padding-bottom:4px;color:var(--v-tx);font-variant-numeric:tabular-nums;transition:background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out),box-shadow var(--t-ui) var(--e-out),transform var(--t-tap) var(--e-out)}
 .vcal button.past{color:#a7a1b4}
@@ -5962,9 +6118,17 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vstage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center;margin-top:17px;touch-action:pan-y;position:relative}
 .vmon{display:block;position:relative;width:100%;padding:0;background:none}
 .vmon .fr{position:relative;display:block;height:222px}
-.vmon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 27px #0b021a77);animation:vsway 5s ease-in-out infinite;will-change:transform}
+.vmon .fr{will-change:transform}
+/* o nó respira (estica pra cima, com os pés no chão) e flutua de leve; quanto mais bravo, mais rápido.
+   São duas animações em propriedades separadas (scale e translate/rotate), pra uma não apagar a outra. */
+.vmon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 27px #0b021a77);transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite;will-change:transform}
+.vmon[data-fu="0"] img{animation-duration:6.4s,10s}
+.vmon[data-fu="2"] img{animation-duration:3.8s,6.2s}
+.vmon[data-fu="3"] img{animation-duration:3s,5s}
+.vmon[data-fu="4"] img{animation-duration:2.4s,4s}
 .vmon:after{content:'';display:block;height:14px;width:64%;margin:-4px auto 0;background:radial-gradient(ellipse closest-side,#0000004d,transparent)}
-@keyframes vsway{50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes vresp{50%{scale:.984 1.03}}
+@keyframes vflut{50%{translate:0 -4px;rotate:.9deg}}
 .vdots{display:flex;justify-content:center;align-items:center;margin-bottom:9px;flex-wrap:wrap}
 .vdots button{height:31px;min-width:18px;flex-shrink:1;padding:0 4px;display:grid;place-items:center}
 .vdots i{display:block;width:6px;height:6px;background:#ffffff3b;border-radius:14px;transition:width .45s var(--spring),background-color .3s var(--e-out)}
@@ -6462,7 +6626,10 @@ body.vio #ob .nl li i svg{width:22px;height:22px}
 .vchip.ok{background:#75e0bd17}
 
 /* aviso de troféu (o desenho novo vem na próxima etapa; por enquanto no visual Violeta) */
-body.vio .cqpop{background:#1d1d24!important;border:1px solid #ffffff12;box-shadow:inset 0 1px #ffffff12,0 18px 40px #00000080;color:#fff;border-radius:26px;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .7s var(--spring),opacity .3s var(--e-out)}
+body.vio .cqpop{background:#1d1d24!important;border:1px solid #ffffff12;box-shadow:inset 0 1px #ffffff12,0 18px 40px #00000080;color:#fff;border-radius:26px;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .7s var(--spring),opacity .3s var(--e-out),visibility 0s .6s}
+/* parado, ele some de verdade: vazio, sobrava uma pílula atrás do relógio no iPhone (a área segura empurrava ele pra dentro da tela) */
+body.vio .cqpop:not(.on){opacity:0;visibility:hidden;transform:translate(-50%,calc(-100% - 40px - env(safe-area-inset-top,0px)))}
+body.vio .cqpop.on{visibility:visible;transition:transform .7s var(--spring),opacity .3s var(--e-out),visibility 0s}
 body.vio .cqpop .cq-pt small{color:var(--v-dim)}
 body.vio .cqpop>em{color:var(--v-act)}
 
@@ -6516,7 +6683,7 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 }
 /* o aviso de troféu passa por baixo do título da página: não cobre o Voltar */
 body.vio.vpaged .cqpop{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
-body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
+body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px - env(safe-area-inset-top,0px)))}
 /* Face ID pra abrir: o cartão de estado não é botão */
 .vtr-st{cursor:default}
 .vtr-fine{display:block;margin:14px 4px 0;color:var(--v-dim);font-size:13px;line-height:1.42}
@@ -6527,6 +6694,55 @@ body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px))}
 .gw-tr form label{color:#cac6d4;font-size:14px}
 .gw-tr form .gw-in{margin-top:8px}
 .gw-ov.gw-capa{justify-content:center!important;padding:0!important}
+
+/* ================= ACABAMENTO: costuras de interação e movimento =================
+   O desenho é o mesmo (cores, formas, medidas). Aqui fecham as costuras entre uma tela e outra. */
+
+/* rolagem por baixo da barra de status (ilha, relógio): o conteúdo some antes de encostar nela.
+   Só existe onde tem área segura em cima (app instalado no iPhone); no navegador, a altura dá zero. */
+.vedge{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px)*1.3);z-index:12;pointer-events:none;background:linear-gradient(180deg,#09090d 0,#09090df5 50%,#09090d00)}
+body.vio.onb .vedge{display:none}
+
+/* troca de aba: a tela que sai fica por cima, no lugar, e some; a que entra nunca começa de um quadro vazio */
+body.vio .view.on{animation:none}
+body.vio .view.vsai{display:block!important;position:absolute;left:var(--side);right:var(--side);z-index:2;pointer-events:none}
+body.vio .view.vsai.fx{position:fixed;right:auto}
+
+/* nada vaza pros lados: o nó que entra e sai da arena não alarga a página (a barra de abas pulava no Android).
+   Só no celular, onde o app ocupa a largura toda; em tela larga sobra margem e o nó pode passar por ela. */
+@media (max-width:500px){body.vio .app{overflow-x:clip}}
+
+/* olhinho: os valores entram desfocados e focam; o ícone troca com um pulinho */
+body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vstats b,body.vio.vveu .vdcard .vbar b,body.vio.vveu .vrow .val{animation:vveu .36s var(--e-out) both}
+body.vio.vveu .eye svg{animation:vtick .45s var(--pop) both}
+@keyframes vveu{from{filter:blur(8px);opacity:.25}}
+
+/* agenda: a cópia dos dias que saem (semana ↔ mês) não recebe toque nem foco */
+.vcalg button{transition:none}
+
+/* golpe: o pagamento acerta o nó (o movimento está no violeta.js; aqui, as peças) */
+body.vio .dv-arena{overflow-x:clip}
+body.vio .dv-arena .mon img{transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite}
+.vfx{position:absolute;z-index:2;border-radius:9px;pointer-events:none;will-change:transform,opacity}
+.vfx.po{border-radius:50%;background:radial-gradient(closest-side,#d8cfe866,#d8cfe800)}
+/* o número do golpe e o "Derrotado!" na paleta Violeta (saem o brilho vermelho e o amarelo antigos) */
+body.vio .dmg{top:13%;font:800 34px/1 var(--sf);letter-spacing:-.04em;color:#fff;text-shadow:0 2px 22px #9a63f5,0 0 2px #1b0c32;font-variant-numeric:tabular-nums;animation:vdmg 1.5s both}
+body.vio .dmg.forte{font-size:42px}
+body.vio .dmg.fim{animation-duration:1.15s}
+@keyframes vdmg{0%{opacity:0;transform:translate(-50%,18px) scale(.5);animation-timing-function:var(--pop)}24%{opacity:1;transform:translate(-50%,0) scale(1);animation-timing-function:linear}60%{opacity:1;transform:translate(-50%,-8px) scale(1);animation-timing-function:var(--e-in)}100%{opacity:0;transform:translate(-50%,-62px) scale(.94)}}
+body.vio .dv-win{top:37%;font:800 40px/1 var(--sf);letter-spacing:-.045em;color:#fff;text-shadow:0 0 30px #a56afbd9,0 2px 0 #1b0c3266;animation:vwin .9s var(--pop) both}
+@keyframes vwin{from{opacity:0;transform:scale(.5)}}
+@media (prefers-reduced-motion:no-preference){body.vio .mon.caiu{animation:none}}
+@media (prefers-reduced-motion:reduce){body.vio .dmg,body.vio .dv-win{animation:none}}
+
+/* conversa: o título fica preso abaixo da barra de status, com fundo (antes subia pra baixo do relógio e o Voltar
+   ficava fora de alcance); a última mensagem para acima da caixa de escrever; sugestões em uma fileira só */
+body.vio #v-gestor .vnav{top:env(safe-area-inset-top,0px);--nb:1}
+body.vio[data-tab=gestor] .vedge{display:none}
+body.vio[data-tab=gestor] #chatArea{padding-bottom:calc(var(--vcomp,190px) + 10px)}
+body.vio .vprompts.row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(var(--side)*-1);padding-inline:var(--side);scroll-padding-inline:var(--side);margin-bottom:12px}
+body.vio .vprompts.row::-webkit-scrollbar{display:none}
+body.vio .vprompts.row .vpill{flex:none}
 
 /* ================= Violeta · Conquistas, detalhe e comemoração ================= */
 [data-m=platina]{--hue:#cebbff;--edgeC:#8f5dff}

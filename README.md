@@ -27,6 +27,8 @@ node test/nome.mjs            # plano das propostas de acordo e faixas do score 
 
 `public/index.html` é gerado a partir do app original, sem nenhum dado pessoal: banco trocado pela Pluggy, conversa escondida e as telas novas do site (`web/patch.js`) ligadas.
 
+Sem o build completo à mão, `python3 test/monta.py` remonta o `index.html` só com o que mudou em `web/`: parte do `index.html` do último commit, troca o texto de cada arquivo pelo que está no disco e carimba a versão. Serve pra mudança em arquivo que já existe; arquivo novo em `web/` precisa do build completo. O `web/critico.css` é o único que vai no `<head>` (veja Acabamento).
+
 ## Arena
 
 Cada dívida vira um monstro na aba Dívidas (`web/patch.js`, parte "arena"). O tipo da dívida escolhe o bicho, os juros decidem a fúria e o que falta pagar, dividido pela renda do perfil, decide o tamanho. Pagamento é golpe; quitou, ele cai.
@@ -79,7 +81,7 @@ O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfíc
 - Marca: `public/marca/` (o "d" 3D, a marca horizontal e a vertical, o troféu e o letreiro em vetor).
 - Abas: Início, Agenda e Dívidas com o + ao lado. A Conversa abre pela esfera colorida.
 - Páginas: tudo o que era folha de baixo virou página inteira, com voltar, título no meio e botão principal embaixo. Abrir uma página por cima de outra empilha; voltar (botão, Esc ou puxar da borda esquerda) desempilha. Uma página antiga sem título que se abre por cima da mesma página só atualiza no lugar, e tela de "Conferindo…" não fica no histórico.
-- Movimento: toque afunda rápido (140 ms) e volta na mola; páginas entram em 460 ms na curva de navegação do iOS; abas trocam em 220 ms com a pílula deslizando; listas entram em cascata; números contam até o valor novo; barras enchem; o nó da arena sai pro lado enquanto o próximo entra; aviso sai arrastando pro lado. Com "Reduzir movimento" ligado, tudo vira troca simples; com "Reduzir transparência", o vidro vira cor sólida.
+- Movimento: toque afunda rápido (140 ms) e volta na mola; páginas entram em 460 ms na curva de navegação do iOS; abas trocam com a pílula deslizando (a tela que sai some em 110 ms por cima da que entra); listas entram em cascata; números contam até o valor novo; barras enchem; o nó da arena acompanha o dedo e sai pro lado enquanto o próximo entra; aviso sai arrastando pro lado. O que foi fechado depois está em Acabamento. Com "Reduzir movimento" ligado, tudo vira troca simples; com "Reduzir transparência", o vidro vira cor sólida.
 - Primeiro acesso: o fluxo é o mesmo; o `violeta.js` só redesenha cada passo depois do `obRender` (contador, esfera com o assunto, opções com ícone e marcação, tons na ordem Na lata, Firme e gentil, Calmo, Pistola).
 - Entrar: o convite virou um bilhete ("Convite pessoal"); a chave de acesso usa o mesmo bilhete.
 
@@ -201,6 +203,28 @@ Pacote de movimento V4: `public/movimento/` (`desatou.js` e as três folhas de q
 - App do iPhone (Capacitor): a tela de abertura nativa precisa ser do mesmo roxo `#34116C`, pra não piscar outra cor antes do "d".
 
 Teste: `python3 test/ui_abertura.py`, depois de `./test/run.sh`.
+
+## Acabamento: interação e movimento
+
+Uma passada no app inteiro, filmando cada transição quadro a quadro e simulando a área segura do iPhone (ilha em cima, barra embaixo). O desenho não mudou (cores, formas, medidas, textos); fecharam as costuras. Tudo em `web/violeta.css` e `web/violeta.js`, mais uma linha em `web/dito.js`.
+
+- **Primeira pintura.** O visual completo só chega no fim do `index.html`, depois do script. Até lá, a tela de lançamento antiga (preta, com anel e dois textos) aparecia por um instante antes do roxo. Agora `web/critico.css` vai no `<head>` (`<style id="v-critico">`) e ela já nasce roxa e vazia. O `public/shim.js` põe o mesmo estilo se um build deixar o trecho de fora.
+- **Atrás do relógio.** O aviso de troféu (`#cqPop`), vazio e parado, ficava visível atrás da barra de status no app instalado (a área segura empurrava ele pra dentro da tela): agora fica invisível e fora da tela até entrar. E o conteúdo que rola some antes de encostar no relógio (`.vedge`, só onde existe área segura).
+- **Abas.** A base ainda tocava a animação antiga (`rise`, começando do transparente) por baixo da nova, e a troca passava por dois quadros vazios. Agora a tela que sai fica 110 ms por cima, no lugar, e a que entra chega do lado da aba tocada; o ícone da aba dá um pulinho. Tocar na aba em que você já está leva pro topo.
+- **Arena.** O nó acompanha o dedo; soltou depois de 70 px (ou num peteleco), troca de dívida a partir de onde estava, senão volta na mola. Com uma dívida só, estica e volta. O nó respira (estica pra cima, pés no chão) e respira mais rápido quanto mais bravo (`data-fu`, de Dormindo a Em chamas). A troca não alarga mais a página (no Android a barra de abas pulava).
+- **Golpe.** O pagamento acerta o nó (`mEvento` no `violeta.js`): clarão, faíscas, parada curtinha no pico, recuo que volta na mola e o número do golpe. A partir de 20% do que falta, o palco treme e o número cresce. Quitou: treme, desaba, vira poeira e só então vem o "Derrotado!", tudo antes do Dito entrar (1,7 s). O número e o "Derrotado!" saíram do brilho vermelho e amarelo antigos pra paleta Violeta. Com Reduzir movimento, fica o jeito antigo (número e texto). O troféu espera a vez dele (`cqPump` no `violeta.js`): como a tela se atualiza antes de o servidor responder, a fila de troféus andava na hora do toque, o aviso descia por cima do número do golpe e, na quitação, o troféu grande abria antes do nó cair. Agora vem depois do golpe e, quando a dívida é quitada, depois do "Dito e feito!" fechar. Isso só aparece com demora de rede de verdade: no teste local o servidor responde em 10 ms.
+- **Agenda.** O dia escolhido dá um pulinho e a lista dele chega do lado certo. Semana ↔ mês: os dias que continuam deslizam de onde estavam até o lugar novo e a altura acompanha (antes as linhas esticavam no meio do caminho).
+- **Olhinho.** Os valores grandes entram desfocados e focam; o ícone troca com um pulinho.
+- **Banco lido de novo.** Com uma leitura boa na tela, reler o banco (rotina de 40 e 70 s, puxar pra atualizar) não troca mais o saldo por esqueleto, o teto por traço, nem faz o recado do Dito sumir e voltar: fica tudo onde está (`relendo()`), e o número rola pro valor novo quando chega. Na primeira leitura, o esqueleto continua.
+- **Conversa.** O título fica preso abaixo da barra de status, com fundo (antes subia pra baixo do relógio e o Voltar ficava fora de alcance). Com a conversa andando, as sugestões viram uma fileira de arrastar pro lado (empilhadas, cobriam as últimas mensagens) e o fim da conversa respeita a altura de verdade da caixa de escrever (`--vcomp`). Mensagem nova sobe do campo; a resposta chega de leve.
+- **Primeiro acesso.** O passo que sai vai embora pro lado enquanto o novo chega (antes era corte seco), e o botão de baixo só troca no lugar quando os dois passos têm botão.
+- **Caiu dinheiro.** O valor responde a cada tecla; tecla que não cabe (limite, terceira casa) balança.
+
+Toda animação nova passa por `an()`, que nunca derruba o que vem depois: num Safari que não entende as molas (`linear()`, antes do 17.2), ela só não acontece.
+
+Pra ver como no iPhone instalado: `python3 test/olhar.py /tmp/x/o 393 --ilha shot:inicio` (a área segura só aparece assim; foi como a pílula atrás do relógio e o título da conversa apareceram).
+
+Teste da ordem do troféu: `python3 test/ui_fila.py`, depois de `./test/run.sh`. Ele põe 150 ms de demora de rede, paga uma parte de uma dívida e quita outra, e confere que o aviso só desce depois do golpe e, na quitação, depois do "Dito e feito!" fechar.
 
 ## Seu perfil e roteiro
 
