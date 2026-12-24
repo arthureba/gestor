@@ -649,7 +649,7 @@
   const CX = 'gestor-cofre-depois';
   function vaultOffer(o) {
     const pk = pkUsa(), pode = cofreOk();
-    const $ = vaultOv(`${LOCK}<h1>Tranque seus dados</h1><p class="gw-sub">Dívidas, agenda, sonhos, extratos, conversas e configurações passam a sair do seu celular trancados. No servidor fica tudo embaralhado: nem quem faz o app consegue ler.</p>
+    const $ = vaultOv(`${LOCK}<h1>Tranque seus dados</h1><p class="gw-sub">Dívidas, agenda, sonhos, extratos, conversas, foto do perfil e configurações passam a sair do seu celular trancados. No servidor fica tudo embaralhado: nem quem faz o app consegue ler.</p>
 <div class="gw-card"><b>Como funciona</b><ol><li>Seu celular cria uma chave que só existe com você.</li><li>Neste celular, o cofre abre sozinho.${pk ? ' Num celular novo, o Face ID abre também.' : ''}</li><li>Você ganha um código de recuperação. Guarde bem: num celular novo, ele abre seus dados${pk ? ' se o Face ID não der' : ''}. Sem ele, ninguém abre, nem a gente.</li></ol></div>${OUTSIDE}
 <button class="gw-btn" id="vgOn"${pode ? '' : ' disabled'}>Trancar meus dados</button><button class="gw-link" id="vgNoPk" hidden>Trancar sem Face ID</button><button class="gw-link" id="vgX">${o.auto ? 'Agora não' : 'Fechar'}</button>
 <p class="gw-err" id="vgErr" role="alert">${pode ? '' : 'Esse navegador não consegue trancar os dados. Atualize o celular e abra pelo Safari.'}</p>`, 'Cofre');

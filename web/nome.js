@@ -173,7 +173,7 @@ function secSonho(){const d=(S.dreams||[]).find(x=>!x.done&&/\b(casa|ap(e|ê|art
  return `<div class="vcard vnsonho">${VI('flag',22)}<div><strong>Pro sonho: ${esc(d.name)}</strong><p class="vsmall">Pra financiar, o banco olha o score, a renda e quanto dela já vai pra parcela. Nome limpo e score na faixa Bom (501 ou mais) ajudam a abrir a porta.</p></div></div>`}
 
 function renderNome(){const box=document.getElementById('vNome');if(!box)return;
- setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${R('data-vprofile','user','Meu perfil')}</div>`);
+ setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${V.perfilBtn?V.perfilBtn():R('data-vprofile','user','Meu perfil')}</div>`);
  if(S.bank.status==='ok')emprLe();
  const c=contexto(null),s=scoreAt();
  const k=[HIDE,TODAY,tom(),JSON.stringify(scoreHist().slice(-2)),JSON.stringify((sett()||{}).nomeChk||{}),ign().join(),

@@ -844,3 +844,34 @@ body.vio[data-tab=gestor] #chatArea{padding-bottom:calc(var(--vcomp,190px) + 10p
 body.vio .vprompts.row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(var(--side)*-1);padding-inline:var(--side);scroll-padding-inline:var(--side);margin-bottom:12px}
 body.vio .vprompts.row::-webkit-scrollbar{display:none}
 body.vio .vprompts.row .vpill{flex:none}
+/* ---------- foto de perfil ---------- */
+.vava>img{display:block;width:44px;height:44px;border-radius:100%;object-fit:cover}
+.vprof .vava>img{width:90px;height:90px}
+.vprof .vava-f{border-style:solid}
+.vprof-ava{position:relative;display:block;padding:0;margin:0 0 7px;border:0;background:none;border-radius:50%;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--t-tap) cubic-bezier(.23,1,.32,1)}
+.vprof-ava:active{transform:scale(.96)}
+.vprof .vprof-ava .vava{margin-bottom:0}
+.vprof-ava:focus-visible{outline:2px solid var(--v-act);outline-offset:4px}
+.vprof-cam{position:absolute;right:0;bottom:2px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--v-ink);background:linear-gradient(113deg,#ddcaff 0,#c8acff 82%);box-shadow:0 0 0 3px var(--v-bg),inset 0 1px 0 #fff7}
+.vprof-cam svg{width:17px;height:17px}
+.vr-foto{padding:0;overflow:hidden}
+.vr-foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.vfoto-in{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+/* ajustar a foto: o mesmo recorte do sonho, num círculo */
+.cr-ava .cr-frame{border-radius:50%}
+.cr-ava .cr-frame::before{content:none}
+/* folha de ações (trocar ou remover a foto) */
+.vas{position:fixed;inset:0;z-index:57;display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px max(10px,env(safe-area-inset-bottom));background:#0000;transition:background .24s ease}
+.vas.on{background:#000000a6}
+.vas-c{width:100%;max-width:440px;margin:0 auto;display:grid;gap:8px;transform:translate3d(0,110%,0);transition:transform .34s cubic-bezier(.23,1,.32,1)}
+.vas.on .vas-c{transform:none}
+.vas.sai .vas-c{transition-duration:.24s}
+.vas-g,.vas-x{border-radius:20px;background:var(--v-panel2);overflow:hidden}
+.vas-t{margin:0;padding:14px 16px 12px;text-align:center;color:var(--v-dim2);font-size:13px;border-bottom:1px solid #ffffff12}
+.vas-g button,.vas-x{display:block;width:100%;min-height:57px;border:0;background:none;color:var(--v-act);font:inherit;font-size:18px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vas-g button+button{border-top:1px solid #ffffff12}
+.vas-g button.neg{color:var(--v-coral)}
+.vas-x{font-weight:600;color:var(--v-tx);background:var(--v-panel2)}
+.vas-g button:active{background:#ffffff0d}
+.vas-x:active{background:#2a2734}
+@media (prefers-reduced-motion:reduce){.vas-c{transform:none;opacity:0;transition:opacity .15s}.vas.on .vas-c{opacity:1}}

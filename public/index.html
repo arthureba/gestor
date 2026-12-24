@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='23/12 às 20h46';
+const APP_VER='23/12 às 23h25';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3455,7 +3455,11 @@ const facts=rows=>panel(rows.map(([n,v])=>`<div class="vline"><span>${n}</span><
 const track=(p,cls='')=>`<span class="vtrack ${cls}"><i style="--w:${HIDE?0:Math.max(0,Math.min(100,p)).toFixed(1)}%"></i></span>`;
 const head=(name,attrs='',cta='')=>`<div class="vhead"><h2>${name}</h2>${attrs?B(attrs,cta+VI('next',16),'vlink'):''}</div>`;
 const orb=sz=>`<span class="vorb" style="width:${sz}px;height:${sz}px"></span>`;
-const ava=()=>{const n=firstName();return `<span class="vava"><span>${n?esc(n[0].toUpperCase()):VI('user',24)}</span></span>`};
+/* foto de perfil: fica nos dados da pessoa (coleção perfil, documento foto), trancada junto quando o cofre está ligado */
+const FOTO={url:''};
+const ava=()=>{if(FOTO.url)return `<span class="vava vava-f"><img src="${FOTO.url}" alt=""></span>`;const n=firstName();return `<span class="vava"><span>${n?esc(n[0].toUpperCase()):VI('user',24)}</span></span>`};
+const perfilBtn=()=>FOTO.url?B('data-vprofile',`<img src="${FOTO.url}" alt="">`,'vr vr-foto','Meu perfil'):R('data-vprofile','user','Meu perfil');
+const fotoBtn=()=>`<button type="button" class="vprof-ava" data-vfoto aria-label="${FOTO.url?'Trocar ou remover a foto de perfil':'Pôr foto de perfil'}">${ava()}<span class="vprof-cam" aria-hidden="true">${VI('camera',17)}</span></button>`;
 const eyeBtn=()=>`<button type="button" class="vr eye" aria-pressed="${HIDE}" aria-label="${HIDE?'Mostrar valores':'Ocultar valores'}">${VI(HIDE?'eyeOff':'eye',22)}</button>`;
 function ring(p,size=80,from='#aa89ff',to='#e5c5ff'){const id='g'+Math.random().toString(36).slice(2,8);
  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".95" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><g fill="none" stroke-width="9"><circle cx="50" cy="50" r="42" stroke="#ffffff17"/><circle class="fg" cx="50" cy="50" r="42" stroke="url(#${id})" stroke-linecap="round" stroke-dasharray="${HIDE?0:(2.639*Math.max(0,Math.min(100,p))).toFixed(1)} 265" transform="rotate(-90 50 50)"/></g></svg>`}
@@ -3584,7 +3588,7 @@ VDV.innerHTML=`<div class="vtop" id="vTopD"></div><div id="vDebts"></div>`;
 {const pb=document.getElementById('planBanner');if(pb)document.getElementById('vPlanBox').appendChild(pb)}
 {const old=document.querySelector('#v-inicio .vlegacy #trustBtn');if(old)old.id='trustBtnOld'}
 
-function topTab(title){return `<h1>${title}</h1><div class="vinline">${eyeBtn()}${R('data-vprofile','user','Meu perfil')}</div>`}
+function topTab(title){return `<h1>${title}</h1><div class="vinline">${eyeBtn()}${perfilBtn()}</div>`}
 function renderTops(){const un=S.alerts.some(a=>!a.read);
  setH(document.getElementById('vTopI'),`<button type="button" class="vavab" data-vprofile aria-label="Meu perfil" style="padding:0;background:none;border-radius:50%">${ava()}</button><div class="vinline">${eyeBtn()}<button type="button" class="vr${un?' notify':''}" data-vavisos aria-label="${un?'Avisos novos':'Avisos'}">${VI('bell',22)}</button><a class="vr vorbb vdtop" href="#gestor" aria-label="Conversar com o Dito">${ditoImg('oi',{cls:'vdav vdtop-f'})}</a></div>`);
  const nm=firstName(),dt=NOW.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
@@ -4027,7 +4031,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
  const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
- V_page('perfil-menu','Meu perfil',`<div class="vprof">${ava()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
+ V_page('perfil-menu','Meu perfil',`<div class="vprof">${fotoBtn()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
  ${panel(row('data-vpage="plano"','chart','Seu perfil e roteiro',Pf?esc(Pf.n)+' · de 3 meses a 5 anos':'De 3 meses a 5 anos','','var(--v-mint)')+row('data-vpage="tom"','sound','Tom de voz','',esc(tomL))+row(p?'id="mPerfil"':'id="mDados"','user','Dados e respostas')+row('data-vavisos','bell','Avisos'),'').replace('class="vpanel "','class="vpanel" style="margin-top:20px"')}
@@ -4037,6 +4041,63 @@ menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{t
  ${GW&&GW.role&&GW.role()==='owner'?panel(row('data-vpage="reiniciar"','repeat','Reiniciar o app','Só você vê · começa do zero','','var(--v-coral)'),'').replace('class="vpanel "','class="vpanel" style="margin-top:12px"'):''}
  <div class="vsig"><img src="/marca/marca.webp" alt="Desatou"></div><p class="vver">${typeof APP_VER!=='undefined'?'Versão de '+esc(APP_VER):''}</p>`,{reopen:menuSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
 menuSheet=nav(menuSheet,'Meu perfil',()=>'perfil-menu');
+/* ---------- foto de perfil ---------- */
+const FOTO_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/,FOTO_LADO=320;
+function fotoRender(){try{renderTops()}catch{}try{window.NOME&&window.NOME.render&&window.NOME.render()}catch{}
+ const b=document.querySelector('#sheetBody [data-vfoto]');if(b)b.outerHTML=fotoBtn()}
+(function fotoSub(n=0){if(!root){if(n<300)setTimeout(()=>fotoSub(n+1),400);return}
+ try{root.collection('perfil').onSnapshot(q=>{const d=q.docs.find(x=>x.id==='foto'),o=d&&d.data(),u=o&&typeof o.img==='string'&&FOTO_OK.test(o.img)?o.img:'';if(u!==FOTO.url){FOTO.url=u;fotoRender()}},()=>{})}catch{}})();
+function fotoIn(){let i=document.getElementById('vFotoIn');if(i)return i;
+ i=document.createElement('input');i.type='file';i.accept='image/*';i.id='vFotoIn';i.className='vfoto-in';i.tabIndex=-1;i.setAttribute('aria-hidden','true');document.body.appendChild(i);
+ i.addEventListener('change',async()=>{const f=i.files&&i.files[0];i.value='';if(!f)return;if(f.type&&!/^image\//.test(f.type)){toast('Isso não é uma foto');return}
+  const url=await fotoAjusta(f);if(url)fotoGuarda(url)});return i}
+/* ajustar no círculo: arrastar, pinça, barra e rodinha; sai um quadrado de 320 px em JPEG */
+function fotoAjusta(file){return new Promise(async done=>{let url;try{url=URL.createObjectURL(await shrink(file,2000,.92))}catch{toast('Não consegui abrir essa foto');done(null);return}
+ const img=new Image();img.alt='';img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa foto');done(null)};
+ img.onload=()=>{const el=document.createElement('div');el.className='crop cr-ava';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Ajustar foto de perfil');
+  el.innerHTML=`<div class="cr-top"><button type="button" class="cr-x">Cancelar</button><b>Ajustar foto</b><button type="button" class="cr-ok">Usar</button></div><div class="cr-stage"></div><div class="cr-bot"><p>Arraste pra posicionar. Use dois dedos ou a barra pra dar zoom.</p><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div>`;
+  const stage=el.querySelector('.cr-stage'),zoom=el.querySelector('input'),fr=document.createElement('div');fr.className='cr-frame';stage.appendChild(img);stage.appendChild(fr);
+  document.body.appendChild(el);document.body.classList.add('cropon');
+  const C={iw:img.naturalWidth,ih:img.naturalHeight,z:1,tx:0,ty:0,f:1,s0:1},P=new Map();let base=null;
+  const draw=()=>{const s=C.s0*C.z,mx=Math.max(0,(C.iw*s-C.f)/2),my=Math.max(0,(C.ih*s-C.f)/2);C.tx=Math.max(-mx,Math.min(mx,C.tx));C.ty=Math.max(-my,Math.min(my,C.ty));img.style.transform=`translate(-50%,-50%) translate(${C.tx.toFixed(1)}px,${C.ty.toFixed(1)}px) scale(${s.toFixed(5)})`;zoom.value=C.z};
+  const fit=()=>{const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;C.f=Math.max(140,Math.min(W-48,H-48,340));fr.style.width=fr.style.height=C.f+'px';C.s0=Math.max(C.f/C.iw,C.f/C.ih);img.style.width=C.iw+'px';img.style.height=C.ih+'px';draw()};
+  const setZ=(z,cx=0,cy=0)=>{const z2=Math.max(1,Math.min(4,z)),k=z2/C.z;C.tx=cx+(C.tx-cx)*k;C.ty=cy+(C.ty-cy)*k;C.z=z2;draw()};
+  const mid=()=>{const a=[...P.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{x:a[0].x,y:a[0].y,d:0}};
+  const reset=()=>{base=P.size?{...mid(),tx:C.tx,ty:C.ty,z:C.z}:null;el.classList.toggle('drag',P.size>0)};
+  stage.addEventListener('pointerdown',e=>{try{stage.setPointerCapture(e.pointerId)}catch{}P.set(e.pointerId,{x:e.clientX,y:e.clientY});reset()});
+  stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!base)return;const m=mid();
+   if(P.size>1&&base.d>0){const r=stage.getBoundingClientRect(),cx=base.x-(r.left+r.width/2),cy=base.y-(r.top+r.height/2),z2=Math.max(1,Math.min(4,base.z*m.d/base.d)),k=z2/base.z;C.z=z2;C.tx=cx+(base.tx-cx)*k+(m.x-base.x);C.ty=cy+(base.ty-cy)*k+(m.y-base.y)}
+   else{C.tx=base.tx+(m.x-base.x);C.ty=base.ty+(m.y-base.y)}draw()});
+  const up=e=>{P.delete(e.pointerId);reset()};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();setZ(C.z*Math.exp(-e.deltaY*.002),e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))},{passive:false});
+  stage.addEventListener('dblclick',()=>{C.z=1;C.tx=0;C.ty=0;draw()});
+  zoom.addEventListener('input',()=>setZ(+zoom.value));
+  const key=e=>{if(e.key==='Escape')close(null);else if(e.key==='Enter'){e.preventDefault();ok()}};
+  const close=v=>{removeEventListener('resize',fit);document.removeEventListener('keydown',key);el.remove();document.body.classList.remove('cropon');URL.revokeObjectURL(url);done(v)};
+  const ok=()=>{const s=C.s0*C.z,lado=C.f/s,sx=C.iw/2-C.tx/s-lado/2,sy=C.ih/2-C.ty/s-lado/2,cv=document.createElement('canvas');cv.width=cv.height=FOTO_LADO;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#18181e';x.fillRect(0,0,FOTO_LADO,FOTO_LADO);x.drawImage(img,sx,sy,lado,lado,0,0,FOTO_LADO,FOTO_LADO);
+   let u='';try{u=cv.toDataURL('image/jpeg',.86)}catch{}close(FOTO_OK.test(u)?u:null);if(!FOTO_OK.test(u))toast('Não consegui usar essa foto')};
+  el.querySelector('.cr-x').addEventListener('click',()=>close(null));el.querySelector('.cr-ok').addEventListener('click',ok);
+  addEventListener('resize',fit);document.addEventListener('keydown',key);requestAnimationFrame(fit);setTimeout(()=>{try{el.querySelector('.cr-ok').focus({preventScroll:true})}catch{}},60)};
+ img.src=url})}
+async function fotoGuarda(url){if(!root){toast('Sem conexão com os dados');return}const antes=FOTO.url;FOTO.url=url;fotoRender();hap('ok');
+ try{await root.collection('perfil').doc('foto').set({img:url,at:Date.now()});toast('Foto no perfil')}
+ catch(x){FOTO.url=antes;fotoRender();toast(x&&x.code==='quota_exceeded'?'Espaço cheio':x&&x.code==='locked'?'Destranque o cofre primeiro':'Não salvou a foto. Tenta de novo')}}
+async function fotoFora(){if(!root)return;const antes=FOTO.url;FOTO.url='';fotoRender();hap('sel');
+ try{await root.collection('perfil').doc('foto').delete();toast('Foto removida')}catch{FOTO.url=antes;fotoRender();toast('Não removeu. Tenta de novo')}}
+/* com foto: folha de ações no estilo do iPhone (trocar, remover, cancelar) */
+function fotoMenu(){if(document.getElementById('vFotoAs'))return;const el=document.createElement('div'),volta=document.activeElement;el.id='vFotoAs';el.className='vas';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Foto de perfil');
+ el.innerHTML=`<div class="vas-c"><div class="vas-g"><p class="vas-t">Foto de perfil</p><button type="button" data-vfotonova>Escolher outra foto</button><button type="button" class="neg" data-vfotofora>Remover foto</button></div><button type="button" class="vas-x" data-vasx>Cancelar</button></div>`;
+ const fecha=()=>{if(!el.isConnected||el.classList.contains('sai'))return;el.classList.add('sai');el.classList.remove('on');document.removeEventListener('keydown',key);setTimeout(()=>el.remove(),260);try{volta&&volta.focus&&volta.focus({preventScroll:true})}catch{}};
+ const key=e=>{if(e.key==='Escape')fecha()};el._fecha=fecha;
+ el.addEventListener('click',e=>{if(e.target===el)fecha()});document.addEventListener('keydown',key);document.body.appendChild(el);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));setTimeout(()=>{try{el.querySelector('[data-vfotonova]').focus({preventScroll:true})}catch{}},60)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-vfoto],[data-vfotonova],[data-vfotofora],[data-vasx]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+ const as=document.getElementById('vFotoAs'),fecha=()=>as&&as._fecha&&as._fecha();
+ if(t.matches('[data-vfoto]')){hap('leve');if(FOTO.url)fotoMenu();else fotoIn().click();return}
+ if(t.matches('[data-vfotonova]')){fotoIn().click();fecha();return}
+ if(t.matches('[data-vfotofora]')){fecha();fotoFora();return}
+ fecha()},true);
+
 alertsSheet=nav(alertsSheet,'Avisos',()=>'avisos');
 
 /* ---------- toques ---------- */
@@ -4348,7 +4409,7 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();
 
 /* ================= DESATOU · VIOLETA: Conquistas, detalhe da meta e comemoração =================
@@ -5554,7 +5615,7 @@ function secSonho(){const d=(S.dreams||[]).find(x=>!x.done&&/\b(casa|ap(e|ê|art
  return `<div class="vcard vnsonho">${VI('flag',22)}<div><strong>Pro sonho: ${esc(d.name)}</strong><p class="vsmall">Pra financiar, o banco olha o score, a renda e quanto dela já vai pra parcela. Nome limpo e score na faixa Bom (501 ou mais) ajudam a abrir a porta.</p></div></div>`}
 
 function renderNome(){const box=document.getElementById('vNome');if(!box)return;
- setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${R('data-vprofile','user','Meu perfil')}</div>`);
+ setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${V.perfilBtn?V.perfilBtn():R('data-vprofile','user','Meu perfil')}</div>`);
  if(S.bank.status==='ok')emprLe();
  const c=contexto(null),s=scoreAt();
  const k=[HIDE,TODAY,tom(),JSON.stringify(scoreHist().slice(-2)),JSON.stringify((sett()||{}).nomeChk||{}),ign().join(),
@@ -6743,6 +6804,37 @@ body.vio[data-tab=gestor] #chatArea{padding-bottom:calc(var(--vcomp,190px) + 10p
 body.vio .vprompts.row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:calc(var(--side)*-1);padding-inline:var(--side);scroll-padding-inline:var(--side);margin-bottom:12px}
 body.vio .vprompts.row::-webkit-scrollbar{display:none}
 body.vio .vprompts.row .vpill{flex:none}
+/* ---------- foto de perfil ---------- */
+.vava>img{display:block;width:44px;height:44px;border-radius:100%;object-fit:cover}
+.vprof .vava>img{width:90px;height:90px}
+.vprof .vava-f{border-style:solid}
+.vprof-ava{position:relative;display:block;padding:0;margin:0 0 7px;border:0;background:none;border-radius:50%;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--t-tap) cubic-bezier(.23,1,.32,1)}
+.vprof-ava:active{transform:scale(.96)}
+.vprof .vprof-ava .vava{margin-bottom:0}
+.vprof-ava:focus-visible{outline:2px solid var(--v-act);outline-offset:4px}
+.vprof-cam{position:absolute;right:0;bottom:2px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--v-ink);background:linear-gradient(113deg,#ddcaff 0,#c8acff 82%);box-shadow:0 0 0 3px var(--v-bg),inset 0 1px 0 #fff7}
+.vprof-cam svg{width:17px;height:17px}
+.vr-foto{padding:0;overflow:hidden}
+.vr-foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.vfoto-in{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+/* ajustar a foto: o mesmo recorte do sonho, num círculo */
+.cr-ava .cr-frame{border-radius:50%}
+.cr-ava .cr-frame::before{content:none}
+/* folha de ações (trocar ou remover a foto) */
+.vas{position:fixed;inset:0;z-index:57;display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px max(10px,env(safe-area-inset-bottom));background:#0000;transition:background .24s ease}
+.vas.on{background:#000000a6}
+.vas-c{width:100%;max-width:440px;margin:0 auto;display:grid;gap:8px;transform:translate3d(0,110%,0);transition:transform .34s cubic-bezier(.23,1,.32,1)}
+.vas.on .vas-c{transform:none}
+.vas.sai .vas-c{transition-duration:.24s}
+.vas-g,.vas-x{border-radius:20px;background:var(--v-panel2);overflow:hidden}
+.vas-t{margin:0;padding:14px 16px 12px;text-align:center;color:var(--v-dim2);font-size:13px;border-bottom:1px solid #ffffff12}
+.vas-g button,.vas-x{display:block;width:100%;min-height:57px;border:0;background:none;color:var(--v-act);font:inherit;font-size:18px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vas-g button+button{border-top:1px solid #ffffff12}
+.vas-g button.neg{color:var(--v-coral)}
+.vas-x{font-weight:600;color:var(--v-tx);background:var(--v-panel2)}
+.vas-g button:active{background:#ffffff0d}
+.vas-x:active{background:#2a2734}
+@media (prefers-reduced-motion:reduce){.vas-c{transform:none;opacity:0;transition:opacity .15s}.vas.on .vas-c{opacity:1}}
 
 /* ================= Violeta · Conquistas, detalhe e comemoração ================= */
 [data-m=platina]{--hue:#cebbff;--edgeC:#8f5dff}

@@ -10,7 +10,7 @@ const DONA_ATE = Date.parse('2026-12-24T03:00:00Z');
 const DONA_MAX = 10;
 const DONA_CONTAS_ATE = Date.parse('2026-12-22T14:53:22Z'); // só contas que já existiam hoje; quem entrar depois nunca vê o pedido
 const donaCorte = (env) => (env.DEV_DONA_ATE ? +env.DEV_DONA_ATE : DONA_CONTAS_ATE);
-const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato']);
+const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
 const B64U = /^[A-Za-z0-9_-]*$/;

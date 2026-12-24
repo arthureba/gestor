@@ -51,9 +51,20 @@ Ligar e desligar trocam todos os documentos de uma vez (`/api/vault/on` e `/api/
 
 Convite: quem ainda não ligou recebe, uma vez por abertura, a tela "Tranque seus dados" quando o app está parado no Início (nunca no meio do primeiro acesso, de uma página ou de uma comemoração). "Agora não" espera um dia (`gestor-cofre-depois`). O código de recuperação dá pra copiar, salvar ou mandar pra si mesmo (Compartilhar do celular) ou baixar em arquivo. "Seus dados são seus" diz se o cofre está ligado e, se não estiver, tem o botão pra trancar. Nos testes, o convite fica desligado pelo mesmo `gestor-cofre-depois`, menos em `test/ui_cofre_todos.py`.
 
-Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. Pros avisos, o servidor recebe só o tom, os tetos, as palavras do "gasto em cuidado" e o que a pessoa disse que é essencial, embaralhados com sha-256, e se o dia é de gasto zero (`/api/pushcfg`).
+Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. A foto de perfil entra: fica nos dados da pessoa e vai trancada junto. Pros avisos, o servidor recebe só o tom, os tetos, as palavras do "gasto em cuidado" e o que a pessoa disse que é essencial, embaralhados com sha-256, e se o dia é de gasto zero (`/api/pushcfg`).
 
 Testes: `node test/api_cofre.mjs` (servidor), `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira) e `python3 test/ui_cofre_todos.py` (amiga sem passkey, convite, código em arquivo, celular novo, Face ID que falha), depois de `./test/run.sh`.
+
+## Foto de perfil
+
+Meu perfil › toque na foto (o botão da câmera). Sem foto, abre direto a escolha do iPhone (fototeca ou câmera). Com foto, abre uma folha no estilo do iPhone: escolher outra, remover ou cancelar. Depois de escolher, a pessoa ajusta a foto num círculo (arrastar, pinça, barra de zoom ou rodinha) e toca em Usar.
+
+- **O que fica guardado:** um quadrado de 320 px em JPEG (uns 20 a 40 KB), como `data:` URL, na coleção `perfil`, documento `foto` (`{ img, at }`). Fica nos dados da pessoa, junto com o resto: com o cofre ligado, vai trancada como os outros documentos, e o servidor só vê embaralhado. Não usa o guardador de fotos dos sonhos, que fica de fora do cofre.
+- **Onde aparece:** no botão de perfil do Início, no de cada aba (Agenda, Dívidas e Score) e no topo de Meu perfil. Sem foto, continua a inicial do nome.
+- **Segurança:** só entra na tela uma imagem que passe no formato `data:image/(jpeg|png|webp);base64,...`; o resto é ignorado.
+- **App do iPhone:** o `Info.plist` precisa de `NSCameraUsageDescription` pra opção de tirar foto (sem ela, o app fecha ao abrir a câmera). Já está no projeto; vale depois de rodar de novo pelo Xcode.
+
+Teste: `python3 test/ui_foto.py` (escolher, ajustar, conferir o recorte, trocar, remover e o cofre ligado), depois de `./test/run.sh`.
 
 ## Face ID pra abrir
 
