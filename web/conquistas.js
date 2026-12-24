@@ -11,7 +11,7 @@ const TROF=(t,p)=>`/marca/trofeus/d-${MET[t]||'platina'}${p?'-p':''}.webp`;
 const est=(t,cls='',p)=>`<img class="vq-d${cls?' '+cls:''}" src="${TROF(t,p)}" alt="" draggable="false">`;
 const pra=t=>(t==='p'||t==='l'?'pra ':'pro ')+MET[t];
 const art=t=>(t==='p'||t==='l'?'a ':'o ')+MET[t];
-const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',platina:'Platina',secretos:'Secretos'};
+const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',platina:'Platina',secretos:'Secretos'};
 const SIMB={semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
  firme:'clock',limite:'heart',devolta:'repeat',quitou:'checkBadge',caminho:'flag',teste_ouro3d:'knot',teste_verde3d:'magic',
  scoreolho:'gauge',scorefaixa:'chart',acordo:'tag',nomelimpo:'shield',faturas:'card',invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};

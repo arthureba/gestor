@@ -87,7 +87,7 @@
     return { id: new Uint8Array(a.rawId), out: r.out };
   }
 
-  let token = ls.get(TK), role = null, dona = false, authed = false, justJoined = false;
+  let token = ls.get(TK), role = null, dona = false, authed = false, justJoined = false, ia = null;
   let authResolve;
   const authP = new Promise((r) => (authResolve = r));
   const waiters = [];
@@ -376,7 +376,7 @@
     authed: () => authed,
     whenAuthed,
     web: {
-      api, refresh: () => refresh(true), role: () => role, token: () => token, fresh: () => store.fresh,
+      api, refresh: () => refresh(true), role: () => role, ia: () => ia, token: () => token, fresh: () => store.fresh,
       isIOS, isStandalone, isNative, justJoined: () => justJoined,
       logout: () => lostAuth(),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
@@ -868,7 +868,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
   });
 
   /* quem é esta conta (principal ou não). Se a internet falhar na abertura, tenta de novo sem travar o app */
-  function setMe(me) { role = (me && me.role) || role; dona = !!(me && me.dona); }
+  function setMe(me) { role = (me && me.role) || role; dona = !!(me && me.dona); if (me && typeof me.ia === 'boolean' && me.ia !== ia) { ia = me.ia; try { dispatchEvent(new Event('gw-ia')); } catch { /* ok */ } } }
   let meTry = null;
   function retryMe() {
     if (meTry) return;

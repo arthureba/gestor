@@ -10,6 +10,14 @@ const DONA_ATE = Date.parse('2026-12-24T03:00:00Z');
 const DONA_MAX = 10;
 const DONA_CONTAS_ATE = Date.parse('2026-12-22T14:53:22Z'); // só contas que já existiam hoje; quem entrar depois nunca vê o pedido
 const donaCorte = (env) => (env.DEV_DONA_ATE ? +env.DEV_DONA_ATE : DONA_CONTAS_ATE);
+/* Fundadores da Desatou (beta): quem entrou por convite da conta principal e faz as etapas até 31/01/2027
+   (23h59 em São Paulo) vira fundador: 12 meses de Plus e 3 convites. Quem entra por convite de fundador ganha 6 meses.
+   O Plus ainda não é cobrado: os meses começam a contar em PLUS_DESDE (variável da Cloudflare, data ISO), ou
+   no dia do presente, se for depois. Sem PLUS_DESDE, o presente fica guardado. */
+const FUND_ATE = Date.parse('2027-02-01T03:00:00Z');
+const FUND_CONVITES = 3, FUND_MESES = 12, CONV_MESES = 6, FUND_DIAS = 7;
+const plusDesde = (env) => { const t = Date.parse((env && env.PLUS_DESDE) || ''); return Number.isFinite(t) ? t : 0; };
+const maisMeses = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return +d; };
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
@@ -42,8 +50,8 @@ export class Registry extends DurableObject {
     // painel de convites: só sinais de uso (quando abriu, por quanto tempo, quantos toques). Nunca o conteúdo.
     s.exec('CREATE TABLE IF NOT EXISTS uso(uid TEXT, day TEXT, s INTEGER, t INTEGER, o INTEGER, PRIMARY KEY(uid,day))');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
-    falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER']]);
-    falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER']]);
+    falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
+    falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
     if (!this.kv('uso-desde')) this.setKv('uso-desde', String(Date.now()));
   }
   kv(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k=?', k).toArray(); return r.length ? r[0].v : null; }
@@ -51,14 +59,17 @@ export class Registry extends DurableObject {
   async register(invite, origin) {
     const token = b64u(rand(32)), th = await sha256(token), id = crypto.randomUUID();
     const n = this.sql.exec('SELECT COUNT(*) AS n FROM users').one().n;
-    let role = 'user', code = '';
+    let role = 'user', code = '', presente = false;
     if (n > 0) {
       code = String(invite || '').trim().toUpperCase();
-      const inv = this.sql.exec('SELECT used_by FROM invites WHERE code=?', code).toArray()[0];
+      const inv = this.sql.exec('SELECT used_by, tipo FROM invites WHERE code=?', code).toArray()[0];
       if (!inv || inv.used_by) return { error: 'invite' };
+      presente = inv.tipo === 'fundador';
     } else role = 'owner';
-    this.sql.exec('INSERT INTO users(id,th,role,created) VALUES(?,?,?,?)', id, th, role, Date.now());
-    if (code) this.sql.exec('UPDATE invites SET used_by=? WHERE code=?', id, code);
+    const agora = Date.now();
+    this.sql.exec('INSERT INTO users(id,th,role,created) VALUES(?,?,?,?)', id, th, role, agora);
+    if (code) this.sql.exec('UPDATE invites SET used_by=?, usado=? WHERE code=?', id, agora, code);
+    if (presente) this.sql.exec("UPDATE users SET plus_meses=?, plus_em=?, plus_por='convite' WHERE id=?", CONV_MESES, agora, id);
     this.setOrigin(origin);
     return { id, token, role };
   }
@@ -77,13 +88,80 @@ export class Registry extends DurableObject {
     return 'ok';
   }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
+  // a conta principal convida sem limite; fundador, até 3 (cada um vale 6 meses de Plus pra quem entra)
   createInvite(uid) {
-    const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0];
-    if (!u || u.role !== 'owner') return null;
+    const u = this.sql.exec('SELECT role, fund_em FROM users WHERE id=?', uid).toArray()[0];
+    if (!u) return { error: 'forbidden' };
+    let tipo = null;
+    if (u.role !== 'owner') {
+      if (!u.fund_em) return { error: 'nao_fundador' };
+      if (this.sql.exec('SELECT COUNT(*) AS n FROM invites WHERE by=?', uid).one().n >= FUND_CONVITES) return { error: 'sem_convites' };
+      tipo = 'fundador';
+    }
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const code = [...rand(6)].map((b) => A[b % A.length]).join('');
-    this.sql.exec('INSERT INTO invites(code,created,by) VALUES(?,?,?)', code, Date.now(), uid);
-    return code;
+    let code = '';
+    do code = [...rand(6)].map((b) => A[b % A.length]).join('');
+    while (this.sql.exec('SELECT code FROM invites WHERE code=?', code).toArray().length);
+    this.sql.exec('INSERT INTO invites(code,created,by,tipo) VALUES(?,?,?,?)', code, Date.now(), uid, tipo);
+    return { code };
+  }
+  /* ---- fundadores ---- */
+  diasDeUso(uid) { return this.sql.exec('SELECT COUNT(*) AS n FROM uso WHERE uid=? AND (o>0 OR s>=20)', uid).one().n; }
+  // quem é quem no programa: dona, candidato (entrou pelo convite da dona), fundador, convidado (por fundador), encerrado ou fora
+  fundStatus(u) {
+    if (u.role === 'owner') return 'dona';
+    const inv = this.sql.exec('SELECT tipo FROM invites WHERE used_by=?', u.id).toArray()[0];
+    if (!inv) return 'fora';
+    if (inv.tipo === 'fundador') return 'convidado';
+    if (u.fund_em) return 'fundador';
+    return Date.now() < this.fundAte() ? 'candidato' : 'encerrado';
+  }
+  dev() { return !!(this.env && this.env.DEV_PUSH === '1'); }
+  fundAte() { const t = this.dev() && +this.kv('dev-fund-ate'); return t || FUND_ATE; }
+  devAjusta(uid, b) {
+    if (!this.dev()) return null;
+    if (b.dias) for (let i = 0; i < Math.min(30, +b.dias); i++) this.sql.exec('INSERT INTO uso(uid,day,s,t,o) VALUES(?,?,60,1,1) ON CONFLICT(uid,day) DO UPDATE SET o=o+1', uid, spDate(new Date(Date.now() - i * 864e5).toISOString()));
+    if ('prazo' in b) this.setKv('dev-fund-ate', String(+b.prazo || 0));
+    if ('desde' in b) this.setKv('dev-plus-desde', String(+b.desde || 0));
+    return { ok: true };
+  }
+  fundPendente(uid) { const u = this.sql.exec('SELECT id, role, fund_em FROM users WHERE id=?', uid).toArray()[0]; return !!u && this.fundStatus(u) === 'candidato'; }
+  plano(u, desde) {
+    if (u.role === 'owner') return { tipo: 'plus', dona: true };
+    if (!u.plus_meses) return { tipo: 'gratis' };
+    const base = { tipo: 'plus', meses: u.plus_meses, por: u.plus_por, em: u.plus_em };
+    if (!desde) return { ...base, garantido: true };
+    const ini = Math.max(u.plus_em, desde), ate = maisMeses(ini, u.plus_meses);
+    return Date.now() < ate ? { ...base, ini, ate } : { tipo: 'gratis', venceu: ate };
+  }
+  // sinais = o que o espaço da própria pessoa diz (banco, extrato, notificações, cofre); nada de conteúdo
+  fundador(uid, sinais, desde) {
+    let u = this.sql.exec('SELECT id, role, created, inst, perfil, fund_em, plus_meses, plus_em, plus_por FROM users WHERE id=?', uid).toArray()[0];
+    if (!u) return null;
+    if (this.dev() && +this.kv('dev-plus-desde')) desde = +this.kv('dev-plus-desde');
+    let status = this.fundStatus(u);
+    const out = { status, prazo: this.fundAte(), convitesMax: FUND_CONVITES, meses: { fundador: FUND_MESES, convidado: CONV_MESES } };
+    if (status === 'candidato' || status === 'fundador' || status === 'encerrado') {
+      const s = sinais || {}, dias = this.diasDeUso(uid);
+      out.etapas = [
+        { id: 'inst', ok: !!u.inst }, { id: 'perfil', ok: !!u.perfil }, { id: 'banco', ok: !!(s.banco || s.extrato) },
+        { id: 'avisos', ok: !!s.avisos }, { id: 'cofre', ok: !!s.cofre }, { id: 'dias', ok: dias >= FUND_DIAS, n: Math.min(dias, FUND_DIAS), de: FUND_DIAS },
+      ];
+      if (status === 'candidato' && sinais && out.etapas.every((e) => e.ok)) {
+        const agora = Date.now();
+        this.sql.exec("UPDATE users SET fund_em=?, plus_meses=?, plus_em=?, plus_por='fundador' WHERE id=? AND fund_em IS NULL", agora, FUND_MESES, agora, uid);
+        u = { ...u, fund_em: agora, plus_meses: FUND_MESES, plus_em: agora, plus_por: 'fundador' };
+        out.status = status = 'fundador';
+        out.agora = true;
+      }
+    }
+    if (status === 'fundador') {
+      out.fundEm = u.fund_em;
+      out.convites = this.sql.exec("SELECT code, created, used_by, usado FROM invites WHERE by=? AND tipo='fundador' ORDER BY created", uid).toArray()
+        .map((r) => ({ code: r.code, criado: r.created, usado: r.used_by ? r.usado || r.created : null }));
+    }
+    out.plano = this.plano(u, desde);
+    return out;
   }
   /* ---- painel de convites (só a dona lê) ---- */
   isOwner(uid) { const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0]; return !!u && u.role === 'owner'; }
@@ -107,14 +185,16 @@ export class Registry extends DurableObject {
       const l = uso[u.id] || [], d = Object.fromEntries(l.map((x) => [x.day, x])), soma = (a, k) => a.reduce((n, x) => n + x[k], 0), sem = l.filter((x) => x.day >= dias[7]);
       return { uid: u.id, entrou: u.created, last: u.last || null, inst: !!u.inst, perfil: !!u.perfil, s7: soma(sem, 's'), s: soma(l, 's'), toques: soma(l, 't'), aberturas: soma(l, 'o'), diasAtivos: l.length, dias: dias.map((x) => ({ d: x, s: d[x] ? d[x].s : 0 })) };
     };
-    for (const i of this.sql.exec('SELECT code, created, used_by, nome, visto, teste FROM invites ORDER BY created DESC').toArray()) {
+    const fc = { criados: 0, usados: 0 };
+    for (const i of this.sql.exec('SELECT code, created, used_by, nome, visto, teste, tipo FROM invites ORDER BY created DESC').toArray()) {
+      if (i.tipo === 'fundador') { fc.criados++; if (i.used_by) { fc.usados++; usados.add(i.used_by); } continue; }
       const u = i.used_by && us[i.used_by];
       if (i.used_by && !u) continue; // convite de quem hoje é a conta principal
       if (u) usados.add(u.id);
       lista.push({ k: i.code, code: i.code, criado: i.created, nome: i.nome || '', visto: i.visto || null, teste: !!i.teste, ...(u ? pessoa(u) : {}) });
     }
     for (const u of Object.values(us)) if (!usados.has(u.id)) lista.push({ k: u.id, code: null, criado: u.created, nome: u.nome || '', visto: null, teste: !!u.teste, ...pessoa(u) });
-    return { agora: now, desde: +this.kv('uso-desde'), lista };
+    return { agora: now, desde: +this.kv('uso-desde'), lista, fundadores: { prazo: FUND_ATE, convites: fc } };
   }
   marcar(uid, k, b) {
     if (!this.isOwner(uid)) return null;
@@ -161,7 +241,7 @@ export class UserDO extends DurableObject {
   }
   rev() { return +(this.meta('rev') || 0); }
   // pro painel de convites: só se já guardou algo, se ligou banco, aviso e cofre. Nenhum dado sai daqui.
-  sinais() { return { mexeu: this.rev() > 0, banco: !!this.bankCfg(), avisos: this.subs().length > 0, cofre: !!this.meta('vault') }; }
+  sinais() { return { mexeu: this.rev() > 0, banco: !!this.bankCfg(), extrato: this.sql.exec("SELECT COUNT(*) AS n FROM docs WHERE col='extrato'").one().n > 0, avisos: this.subs().length > 0, cofre: !!this.meta('vault') }; }
   bump() { const r = this.rev() + 1; this.setMeta('rev', String(r)); return r; }
   readDoc(col, id) { const r = this.sql.exec('SELECT data FROM docs WHERE col=? AND id=?', col, id).toArray(); return r.length ? JSON.parse(r[0].data) : null; }
   writeDoc(col, id, data) {
@@ -575,7 +655,7 @@ async function api(req, env, url) {
   switch (p[0]) {
     case 'me': {
       const dona = u.role !== 'owner' && Date.now() < DONA_ATE && (await R.donaAberta(u.id, donaCorte(env)));
-      return json({ role: u.role, ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
+      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI), ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
     }
     case 'dona': {
       if (m !== 'POST') break;
@@ -595,13 +675,30 @@ async function api(req, env, url) {
       const b = await readBody(req);
       return json(await U.resetAll(b && b.bank !== false));
     }
-    case 'invite': if (m === 'POST') { const code = await R.createInvite(u.id); return code ? json({ code }) : fail('forbidden', 'Só quem criou o app pode convidar.', 403); } break;
-    case 'uso': if (m === 'POST') { await R.usar(u.id, (await readBody(req, 1e3)) || {}); return json({ ok: true }); } break;
+    case 'invite': if (m === 'POST') {
+      const r = await R.createInvite(u.id);
+      if (r.code) return json({ code: r.code });
+      return fail('forbidden', r.error === 'sem_convites' ? 'Seus 3 convites já foram criados.' : 'Só a conta principal e os fundadores podem convidar.', 403);
+    } break;
+    case 'uso': if (m === 'POST') {
+      await R.usar(u.id, (await readBody(req, 1e3)) || {});
+      // quem está nas etapas de fundador vira fundador na hora em que completa, mesmo sem abrir a página
+      if (await R.fundPendente(u.id)) await R.fundador(u.id, await U.sinais(), plusDesde(env));
+      return json({ ok: true });
+    } break;
+    case 'fundador': if (m === 'GET') return json(await R.fundador(u.id, await U.sinais(), plusDesde(env))); break;
+    case '_dev': if (env.DEV_PUSH === '1' && m === 'POST') return json(await R.devAjusta(u.id, (await readBody(req, 1e3)) || {})); break;
     case 'painel': {
       if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal vê os convites.', 403);
       if (m === 'GET') {
         const r = await R.painel(u.id);
-        await Promise.all(r.lista.filter((x) => x.uid).map(async (x) => { Object.assign(x, await userStub(env, x.uid).sinais().catch(() => ({}))); delete x.uid; }));
+        await Promise.all(r.lista.filter((x) => x.uid).map(async (x) => {
+          const s = await userStub(env, x.uid).sinais().catch(() => null);
+          Object.assign(x, s || {});
+          const f = await R.fundador(x.uid, s, plusDesde(env)).catch(() => null);
+          if (f && f.etapas) { x.fund = { status: f.status, etapas: f.etapas, em: f.fundEm || null, max: f.convitesMax, convites: (f.convites || []).length, usados: (f.convites || []).filter((c) => c.usado).length }; }
+          delete x.uid;
+        }));
         return json(r);
       }
       if (m === 'PATCH' && p[1]) return json(await R.marcar(u.id, decodeURIComponent(p[1]), (await readBody(req, 1e3)) || {}));
@@ -688,7 +785,7 @@ async function api(req, env, url) {
         if (!(await U.aiTick('chat', 150))) return fail('limit', 'Chegou no limite de conversa de hoje. Amanhã a gente continua.', 429);
         try { return json(await chat(env, c)); }
         catch (e) {
-          if (e.code === 'no_key') return fail('no_key', 'O gestor ainda está sendo ligado. Logo ele responde por aqui.', 503);
+          if (e.code === 'no_key') return fail('no_key', 'Ainda não tô ligado aqui na conversa. Logo eu chego e respondo isso direitinho.', 503);
           return fail('ai', 'Não consegui responder agora. Tenta de novo.', 503);
         }
       }

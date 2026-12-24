@@ -19,7 +19,8 @@ function sit(x){const a=D.r.agora;
  if(h<.05)return {g:1,c:'ok',t:'No app agora',f:'Usando neste momento'};
  return h<72?{g:1,c:'ok',t:'Usando',f:'Abriu '+quando(x.last)}:{g:1,c:'c',t:'Sumiu',f:'Última vez '+quando(x.last)}}
 const chip=s=>`<span class="vchip ${s.c}">${s.t}</span>`;
-const linha=x=>{const s=sit(x);return B(`data-pn="${esc(x.k)}"`,`${icon(x.entrou?'user':'gift',s.c==='ok'?'var(--v-mint)':s.c==='c'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(nome(x))}</strong><small>${x.last?(s.t==='No app agora'?'':esc(s.f)+'<br>')+tempo(x.s7)+' em 7 dias':esc(s.f)}</small></span>${chip(s)}`,'vrow vpn-l')};
+const fundTxt=x=>!x.fund?'':x.fund.status==='fundador'?'Time fundador':x.fund.status==='candidato'?x.fund.etapas.filter(e=>e.ok).length+' de 6 etapas':'';
+const linha=x=>{const s=sit(x),f=fundTxt(x);return B(`data-pn="${esc(x.k)}"`,`${icon(x.entrou?'user':'gift',s.c==='ok'?'var(--v-mint)':s.c==='c'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(nome(x))}</strong><small>${x.last?(s.t==='No app agora'?'':esc(s.f)+'<br>')+tempo(x.s7)+' em 7 dias':esc(s.f)}${f?'<br>'+(f==='Time fundador'?'<b class="vpn-fd">Time fundador</b>':f):''}</small></span>${chip(s)}`,'vrow vpn-l')};
 async function carrega(){try{D.r=await GW.api('painel');D.at=Date.now();D.erro=''}catch(e){D.erro=e.code==='offline'?'Sem internet agora.':'Não deu pra carregar agora.'}}
 const na=k=>{const el=document.querySelector('#sheetBody [data-pnpg]');return !!el&&el.dataset.pnpg===k&&document.getElementById('sheet').classList.contains('on')};
 function lista(){const r=D.r;
@@ -28,6 +29,8 @@ function lista(){const r=D.r;
  const n=(q,l)=>`<div><b>${q}</b><small>${l}</small></div>`;
  return `<div class="vpn-n">${n(v.filter(x=>x.code).length,'Convites')}${n(dentro.length,dentro.length===1?'Entrou':'Entraram')}${n(us,'Usando')}</div>
  ${D.erro?`<p class="vsmall" role="status">${D.erro} Mostrando a última leitura.</p>`:''}
+ ${r.fundadores?(()=>{const fd=v.filter(x=>x.fund),fs=fd.filter(x=>x.fund.status==='fundador').length,fc=r.fundadores.convites,ab=Date.now()<r.fundadores.prazo;
+  return panel(`<div class="vrow vinfo">${icon('trophy','#ffd98a')}<span class="info"><strong>Time fundador: ${fs} de ${fd.length}</strong><small>${ab?'Fazem as 6 etapas até 31 de janeiro: 1 ano de Plus e 3 convites':'Fechou em 31 de janeiro'}${fc.criados?`<br>Convites dos fundadores: ${fc.usados} ${fc.usados===1?'usado':'usados'} de ${fc.criados}`:''}</small></span></div>`,'vpn-fund')})():''}
  ${dentro.length?head('Entraram')+panel(dentro.map(linha).join('')):''}
  ${fora.length?head('Ainda não entraram')+panel(fora.map(linha).join('')):''}
  ${v.length?'':'<p class="vempty">Nenhum convite ainda. Quando você convidar alguém, aparece aqui.</p>'}
@@ -44,7 +47,8 @@ PG.convite=function(k){const x=D.r&&D.r.lista.find(y=>y.k===k);if(!dona()||!x)re
  V_page('convite:'+k,nome(x),`<div data-pnpg="convite" class="vpn-h">${chip(s)}<p class="vsmall">${esc(s.f)}</p></div>
  <label class="vfield">Nome<input class="vin" id="pnNome" data-pnk="${esc(k)}" value="${esc(x.nome)}" maxlength="40" autocomplete="off" placeholder="Quem é essa pessoa?" enterkeyhint="done"></label>
  ${graf}
- ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco,'Conectou o banco')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre'))}
+ ${x.fund&&x.fund.status==='fundador'?panel(`<div class="vrow vinfo">${icon('trophy','#ffd98a')}<span class="info"><strong>Time fundador desde ${quando(x.fund.em)}</strong><small>1 ano de Plus garantido · ${x.fund.usados===1?'1 convite usado':x.fund.usados+' convites usados'}, ${Math.max(0,(x.fund.max||3)-x.fund.usados)} pra dar</small></span></div>`,'vpn-fund'):''}
+ ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco||x.extrato,x.banco||!x.extrato?'Conectou o banco':'Mandou o extrato')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre')+(x.fund?(e=>passo(e.ok,'Usou o app em 7 dias',e.n+' de '+e.de+' dias'))(x.fund.etapas.find(e=>e.id==='dias')):''))}
  ${x.entrou&&!x.last?'<p class="vfine" style="margin:12px 2px 0">Essa pessoa ainda não abriu o app desde que a medição começou. Quando abrir, o resto se completa sozinho.</p>':''}
  <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('settings','var(--v-dim)')}<span class="info"><strong>É conta de teste minha</strong><small>Sai da contagem</small></span><input type="checkbox" class="sw" id="pnTeste" data-pnk="${esc(k)}"${x.teste?' checked':''}></label></div>
  ${x.entrou?'':`<div class="vbottom">${B(`id="wiShare" data-code="${esc(x.code)}" data-link="${esc(location.origin+'/?convite='+x.code)}"`,'Mandar o convite de novo','vbtn p')}</div>`}`,{reopen:()=>PG.convite(k)})};

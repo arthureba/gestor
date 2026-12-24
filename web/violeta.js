@@ -257,7 +257,7 @@ function shell(id){const v=document.getElementById(id);if(!v)return null;let w=v
  const old=document.createElement('div');old.className='vlegacy';old.hidden=true;[...v.childNodes].forEach(n=>old.appendChild(n));
  w=document.createElement('div');w.className='vv';v.append(w,old);return w}
 const VIN=shell('v-inicio'),VAG=shell('v-agenda'),VDV=shell('v-dividas');
-VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vPlanBox" class="vplan"></div>
+VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vFund"></div><div id="vPlanBox" class="vplan"></div>
 <div class="vhead"><h2>Meus sonhos</h2><button type="button" class="vlink" data-board>Ver todos${VI('next',16)}</button></div><div class="vdreams" id="vDreams"></div>
 <div id="vCq"></div>
 <div class="vhead"><h2>Próximos dias</h2><a class="vlink" href="#agenda">Ver agenda${VI('next',16)}</a></div><div class="vpanel" id="vNext"></div>
@@ -710,7 +710,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  catch(x){t.disabled=false;if(n)n.textContent=(x&&x.message)||'Não deu pra ligar agora. Tenta de novo.'}},true);
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
- const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
+ const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',window.FUND?FUND.row():'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
  V_page('perfil-menu','Meu perfil',`<div class="vprof">${fotoBtn()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
@@ -878,14 +878,38 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const VG=shell('v-gestor');
 if(VG){const lg=document.querySelector('#v-gestor .vlegacy'),area=lg&&lg.querySelector('#chatArea');VG.innerHTML=`<div class="vnav"><a class="vr" href="#inicio" aria-label="Voltar">${VI('back',22)}</a><span class="vdhead">${ditoImg('oi')}<strong>Dito</strong></span>${eyeBtn()}</div>`;if(area)VG.appendChild(area)}
 const PR=[['chart','Como tá meu mês?','Como tá meu mês até agora?'],['calendar','O que vence hoje?','O que vence hoje e nos próximos dias?'],['wallet','Quanto posso gastar hoje?','Quanto posso gastar hoje?'],['arrows','Como dividir o salário?','Caiu um dinheiro, me ajuda a dividir.'],['knot','Qual dívida ataco primeiro?','Qual dívida eu ataco primeiro agora?']];
+/* conversa antes de a IA ligar: o Dito se apresenta e conta o que vai fazer; o que a pessoa escreve fica só na tela */
+const iaOff=()=>!!(GW&&GW.ia&&GW.ia()===false),CHOFF=[];
+const quandoIA=()=>Date.now()<Date.parse('2027-02-01T03:00:00Z')?'Em janeiro':'Logo';
+function ditoOff(nm){const it=(ic,t,d)=>`<li>${icon(ic)}<span><strong>${t}</strong><small>${d}</small></span></li>`;
+ return `<div class="cstage vthread vchoff">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'! ':'Oi! '}Tudo bem?</h1>
+ <p>Eu ainda não tô ligado aqui na conversa. ${quandoIA()} eu chego, e vou ser uma IA de verdade dentro da Desatou: conheço o seu dinheiro e falo no tom que você escolheu.</p>
+ <div class="vchoff-c"><b>O que eu vou fazer aqui</b><ul>
+ ${it('chat','Tirar dúvida na hora','“Posso pedir esse iFood?” “Dá pra comprar o tênis?” Eu olho o saldo, o teto de hoje e as contas antes de responder.')}
+ ${it('target','Planejar com você','Divido o que entrou, monto o mês e o caminho pra quitar as dívidas, uma por uma.')}
+ ${it('calendar','Anotar por você','Conta na agenda, lembrete, nota. É só falar, até por áudio.')}
+ ${it('camera','Ler uma foto','Boleto, fatura ou proposta de acordo: você manda, eu leio e digo o que fazer.')}
+ ${it('help','Explicar sem enrolação','Juros, score, acordo, reserva. Do jeito que você entende.')}
+ </ul></div>
+ <p class="vchoff-f">Vou ler só o que você deixou no app. Não faço Pix nem pagamento, e não indico investimento. Até lá, o teto de hoje, a agenda, as dívidas e o score já tão funcionando.</p></div>`}
+addEventListener('gw-ia',()=>{try{renderChat()}catch{}});
+/* a apresentação abre do começo: a aba da conversa rola pro fim (pra última mensagem), e aqui ainda não tem mensagem */
+addEventListener('hashchange',()=>{if(location.hash==='#gestor'&&iaOff()&&!CHOFF.length)setTimeout(()=>{try{scrollTo(0,0)}catch{}},90)});
+{const _send=send;send=async function(text){if(!iaOff())return _send.apply(this,arguments);
+ const t=String(text||'').trim(),ci=document.getElementById('chatIn');if(!t)return;
+ if(ci){ci.value='';try{autosize()}catch{}}try{if(typeof clearPhoto==='function')clearPhoto(true)}catch{}
+ CHOFF.push({role:'user',text:t},{role:'assistant',text:`${quandoIA()} eu chego e respondo isso direitinho. Quando eu ligar, manda de novo que eu olho o seu dinheiro antes de responder. Até lá, o teto de hoje e a agenda já tão aí pra você.`});
+ hap('leve');renderChat();setTimeout(()=>{try{scrollTo(0,document.body.scrollHeight)}catch{}},60)}}
 const _rch=renderChat;let CHN=-1,CHT=-1e9;renderChat=function(){_rch();const box=document.getElementById('chatArea');if(!box)return;
  if(isFree())return;
  /* a resposta que acabou de chegar aparece no lugar, de leve (a tela é redesenhada mais de uma vez nesse instante, então o tempo continua de onde estava) */
  if(!S.busy){const n=S.chat.length,u=S.chat[n-1];if(CHN>=0&&n>CHN&&u&&u.role!=='user')CHT=performance.now();CHN=n;
   const dt=performance.now()-CHT;if(dt<300&&!calm()){const el=box.querySelector('#msgs>:last-child');const x=an(el,[{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:300,easing:E_OUT});try{if(x)x.currentTime=dt}catch{}}}
- const nm=firstName();
- if(!S.chat.length){box.innerHTML=`<div class="cstage vthread">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'. ':'Oi. '}Eu sou o Dito.</h1><p>Por onde a gente começa?</p></div>`}
+ const nm=firstName(),off=iaOff();
+ if(off)box.innerHTML=ditoOff(nm)+(CHOFF.length?`<div class="msgs" id="msgs">${CHOFF.map(bub).join('')}</div>`:'');
+ else if(!S.chat.length){box.innerHTML=`<div class="cstage vthread">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'. ':'Oi. '}Eu sou o Dito.</h1><p>Por onde a gente começa?</p></div>`}
  let pr=document.getElementById('vPrompts');const comp=document.getElementById('composer');
+ if(pr)pr.hidden=off;
  if(comp&&!pr){pr=document.createElement('div');pr.id='vPrompts';pr.className='vprompts';comp.prepend(pr);const f=document.createElement('p');f.className='vsim';f.textContent='O Dito lê só o que você deixou. Não faz Pix nem pagamento.';comp.appendChild(f)}
  /* com a conversa andando, as sugestões viram uma fileira só, de arrastar pro lado (empilhadas, cobriam as últimas mensagens) */
  if(pr){pr.classList.toggle('row',S.chat.length>0);setH(pr,PR.map(([ic,l,q])=>B(`data-sug="${esc(q)}"`,VI(ic,19)+esc(l),'vpill')).join(''))}};

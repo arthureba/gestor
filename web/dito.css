@@ -76,3 +76,16 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 @media (max-width:374px){.vdito{--head:76px}.vdito-row{gap:8px;padding-left:7px}.vdito-b p{font-size:14.8px}.vdito-q{padding:0 10px 10px;gap:7px;font-size:13.3px}}
 @media (max-width:349px){.vdito{--head:68px}}
 @media (max-width:300px){.vdito-row{padding-right:20px}.vdito-b p{font-size:14.4px}}
+/* conversa antes de a IA ligar */
+.vchoff{padding-bottom:8px}
+.vchoff>p{max-width:360px;margin-left:auto;margin-right:auto;font-size:16.5px;line-height:1.45;font-weight:420;text-wrap:pretty}
+.vchoff-c{margin:22px 0 0;padding:16px 16px 6px;border-radius:var(--v-r);background:var(--v-panel);text-align:left}
+.vchoff-c>b{display:block;margin:0 2px 8px;font-size:15px;font-weight:620;color:var(--v-tx)}
+.vchoff-c ul{list-style:none;margin:0;padding:0}
+.vchoff-c li{display:flex;gap:13px;align-items:flex-start;padding:11px 0;border-top:1px solid #ffffff0f}
+.vchoff-c li:first-child{border-top:0}
+.vchoff-c li .vico{flex:none;margin-top:1px}
+.vchoff-c li span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vchoff-c li strong{font-size:15.5px;font-weight:600;color:var(--v-tx)}
+.vchoff-c li small{font-size:14px;line-height:1.4;color:var(--v-dim)}
+body.vio .vthread p.vchoff-f,.cstage p.vchoff-f{max-width:none;margin:16px 4px 0;font-size:13px;line-height:1.42;font-weight:400;color:var(--v-dim)}

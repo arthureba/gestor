@@ -80,7 +80,7 @@ Teste: `python3 test/ui_trava.py` (passkey de mentira do Chrome, plugin do iPhon
 
 ## Conversa com o gestor
 A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
-Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, o app responde que o gestor ainda está sendo ligado.
+Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, a conversa mostra o Dito se apresentando (veja "Conversa enquanto a IA não liga").
 
 ## Visual Violeta (Desatou)
 
@@ -274,6 +274,23 @@ Meu perfil › Seus convites (`web/painel.js`, `web/painel.css`): quem abriu o l
 - Medição (`public/shim.js`): o app manda `POST /api/uso` a cada minuto e ao sair, com segundos na tela, toques e aberturas. O tempo para de contar depois de 1 minuto sem mexer. Não manda qual tela nem o que foi tocado. A conta principal não é medida. Guarda 90 dias.
 - `POST /api/convite/visto` marca o link aberto (sem chave; responde igual pra qualquer código). `GET /api/painel` e `PATCH /api/painel/<convite>` são só da dona.
 - O painel nunca devolve dado da pessoa. Quem entra é avisado na tela do convite e em "Seus dados são seus".
+- Time fundador: a linha da pessoa mostra a etiqueta, e a página dela traz o cartão do fundador (desde quando, o Plus garantido e os convites usados) e a etapa dos 7 dias. Quem entrou pelo convite de um fundador não aparece na lista, só no número do resumo.
 - Página nova não pode ter "Carregando…" no texto: o `openSheet` trata como tela passageira e tira do voltar.
 
 Testes: `node test/api_painel.mjs` e `python3 test/ui_painel.py`, cada um com o servidor zerado.
+
+## Time fundador
+
+Quem entrou por convite da conta principal vira fundador ao fazer 6 etapas até 31/01/2027, 23h59 de São Paulo (`FUND_ATE` em `src/worker.js`): instalar na Tela de Início, responder as perguntas, conectar o banco ou mandar um extrato, ligar os avisos, ligar o cofre e usar o app em 7 dias (dia com abertura ou com 20 s de tela, pela medição de uso).
+
+- Prêmio: 1 ano de Plus, 3 convites e o troféu de ouro "Time fundador". Quem entra pelo convite de um fundador ganha 6 meses de Plus e não convida. Só a conta principal (sem limite) e os fundadores (até 3) criam convites.
+- Os meses de Plus contam a partir da variável `PLUS_DESDE` da Cloudflare (data ISO; ainda sem valor), ou da data do prêmio, se for depois. No beta todo mundo usa tudo; o registro (`plus_meses`, `plus_em`, `plus_por`) serve pra quando o Plus for cobrado.
+- Servidor: `GET /api/fundador` devolve a situação (candidato, fundador, convidado, encerrado, fora ou dona), o prazo, as etapas e os convites. As etapas saem dos sinais do espaço da pessoa (perfil, banco ou extrato, avisos, cofre) e dos dias de uso. Quem completa vira fundador na hora; os convites dele levam o tipo `fundador` e a marca de usado.
+- App (`web/fundador.js`, `web/fundador.css`): cartão no Início com as etapas que faltam e os dias até o prazo, página Time fundador (Meu perfil) com o prêmio, as etapas com o botão de cada uma e os 3 convites pra criar e mandar. Quem chegou pelo convite de um fundador vê uma vez o presente dos 6 meses.
+- Teste: `node test/api_fundador.mjs` e `python3 test/ui_fundador.py`, depois de `./test/run.sh`. Só no servidor de teste (`DEV_PUSH=1`) existe `POST /api/_dev`, que mexe nos dias de uso, no prazo e no começo do Plus.
+
+## Conversa enquanto a IA não liga
+
+Sem a chave da Anthropic, `/api/me` devolve `ia: false` e a aba da conversa mostra o Dito se apresentando pelo nome da pessoa: ainda não está ligado, chega em janeiro (depois de 1º de fevereiro, "Logo"), o que vai fazer ali (tirar dúvida, planejar, anotar, ler uma foto, explicar) e o que já funciona. Pergunta escrita nesse tempo recebe uma resposta pronta, sem chamar a IA e sem ficar guardada. Com a chave cadastrada, a conversa volta ao normal na próxima abertura.
+
+Teste: `python3 test/ui_chat_off.py`, depois de `./test/run.sh`.

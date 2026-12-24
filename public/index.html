@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='24/12 às 00h21';
+const APP_VER='24/12 às 09h44';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3577,7 +3577,7 @@ function shell(id){const v=document.getElementById(id);if(!v)return null;let w=v
  const old=document.createElement('div');old.className='vlegacy';old.hidden=true;[...v.childNodes].forEach(n=>old.appendChild(n));
  w=document.createElement('div');w.className='vv';v.append(w,old);return w}
 const VIN=shell('v-inicio'),VAG=shell('v-agenda'),VDV=shell('v-dividas');
-VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vPlanBox" class="vplan"></div>
+VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vFund"></div><div id="vPlanBox" class="vplan"></div>
 <div class="vhead"><h2>Meus sonhos</h2><button type="button" class="vlink" data-board>Ver todos${VI('next',16)}</button></div><div class="vdreams" id="vDreams"></div>
 <div id="vCq"></div>
 <div class="vhead"><h2>Próximos dias</h2><a class="vlink" href="#agenda">Ver agenda${VI('next',16)}</a></div><div class="vpanel" id="vNext"></div>
@@ -4030,7 +4030,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  catch(x){t.disabled=false;if(n)n.textContent=(x&&x.message)||'Não deu pra ligar agora. Tenta de novo.'}},true);
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
- const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
+ const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),row('id="mwCuid"','heart','Gasto em cuidado','Um teto só pra isso','','#ffb3c7'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',window.FUND?FUND.row():'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
  V_page('perfil-menu','Meu perfil',`<div class="vprof">${fotoBtn()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
@@ -4198,14 +4198,38 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const VG=shell('v-gestor');
 if(VG){const lg=document.querySelector('#v-gestor .vlegacy'),area=lg&&lg.querySelector('#chatArea');VG.innerHTML=`<div class="vnav"><a class="vr" href="#inicio" aria-label="Voltar">${VI('back',22)}</a><span class="vdhead">${ditoImg('oi')}<strong>Dito</strong></span>${eyeBtn()}</div>`;if(area)VG.appendChild(area)}
 const PR=[['chart','Como tá meu mês?','Como tá meu mês até agora?'],['calendar','O que vence hoje?','O que vence hoje e nos próximos dias?'],['wallet','Quanto posso gastar hoje?','Quanto posso gastar hoje?'],['arrows','Como dividir o salário?','Caiu um dinheiro, me ajuda a dividir.'],['knot','Qual dívida ataco primeiro?','Qual dívida eu ataco primeiro agora?']];
+/* conversa antes de a IA ligar: o Dito se apresenta e conta o que vai fazer; o que a pessoa escreve fica só na tela */
+const iaOff=()=>!!(GW&&GW.ia&&GW.ia()===false),CHOFF=[];
+const quandoIA=()=>Date.now()<Date.parse('2027-02-01T03:00:00Z')?'Em janeiro':'Logo';
+function ditoOff(nm){const it=(ic,t,d)=>`<li>${icon(ic)}<span><strong>${t}</strong><small>${d}</small></span></li>`;
+ return `<div class="cstage vthread vchoff">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'! ':'Oi! '}Tudo bem?</h1>
+ <p>Eu ainda não tô ligado aqui na conversa. ${quandoIA()} eu chego, e vou ser uma IA de verdade dentro da Desatou: conheço o seu dinheiro e falo no tom que você escolheu.</p>
+ <div class="vchoff-c"><b>O que eu vou fazer aqui</b><ul>
+ ${it('chat','Tirar dúvida na hora','“Posso pedir esse iFood?” “Dá pra comprar o tênis?” Eu olho o saldo, o teto de hoje e as contas antes de responder.')}
+ ${it('target','Planejar com você','Divido o que entrou, monto o mês e o caminho pra quitar as dívidas, uma por uma.')}
+ ${it('calendar','Anotar por você','Conta na agenda, lembrete, nota. É só falar, até por áudio.')}
+ ${it('camera','Ler uma foto','Boleto, fatura ou proposta de acordo: você manda, eu leio e digo o que fazer.')}
+ ${it('help','Explicar sem enrolação','Juros, score, acordo, reserva. Do jeito que você entende.')}
+ </ul></div>
+ <p class="vchoff-f">Vou ler só o que você deixou no app. Não faço Pix nem pagamento, e não indico investimento. Até lá, o teto de hoje, a agenda, as dívidas e o score já tão funcionando.</p></div>`}
+addEventListener('gw-ia',()=>{try{renderChat()}catch{}});
+/* a apresentação abre do começo: a aba da conversa rola pro fim (pra última mensagem), e aqui ainda não tem mensagem */
+addEventListener('hashchange',()=>{if(location.hash==='#gestor'&&iaOff()&&!CHOFF.length)setTimeout(()=>{try{scrollTo(0,0)}catch{}},90)});
+{const _send=send;send=async function(text){if(!iaOff())return _send.apply(this,arguments);
+ const t=String(text||'').trim(),ci=document.getElementById('chatIn');if(!t)return;
+ if(ci){ci.value='';try{autosize()}catch{}}try{if(typeof clearPhoto==='function')clearPhoto(true)}catch{}
+ CHOFF.push({role:'user',text:t},{role:'assistant',text:`${quandoIA()} eu chego e respondo isso direitinho. Quando eu ligar, manda de novo que eu olho o seu dinheiro antes de responder. Até lá, o teto de hoje e a agenda já tão aí pra você.`});
+ hap('leve');renderChat();setTimeout(()=>{try{scrollTo(0,document.body.scrollHeight)}catch{}},60)}}
 const _rch=renderChat;let CHN=-1,CHT=-1e9;renderChat=function(){_rch();const box=document.getElementById('chatArea');if(!box)return;
  if(isFree())return;
  /* a resposta que acabou de chegar aparece no lugar, de leve (a tela é redesenhada mais de uma vez nesse instante, então o tempo continua de onde estava) */
  if(!S.busy){const n=S.chat.length,u=S.chat[n-1];if(CHN>=0&&n>CHN&&u&&u.role!=='user')CHT=performance.now();CHN=n;
   const dt=performance.now()-CHT;if(dt<300&&!calm()){const el=box.querySelector('#msgs>:last-child');const x=an(el,[{opacity:0,transform:'translate3d(0,6px,0)'},{opacity:1,transform:'none'}],{duration:300,easing:E_OUT});try{if(x)x.currentTime=dt}catch{}}}
- const nm=firstName();
- if(!S.chat.length){box.innerHTML=`<div class="cstage vthread">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'. ':'Oi. '}Eu sou o Dito.</h1><p>Por onde a gente começa?</p></div>`}
+ const nm=firstName(),off=iaOff();
+ if(off)box.innerHTML=ditoOff(nm)+(CHOFF.length?`<div class="msgs" id="msgs">${CHOFF.map(bub).join('')}</div>`:'');
+ else if(!S.chat.length){box.innerHTML=`<div class="cstage vthread">${ditoImg('oi',{cls:'vdhero',big:true})}<h1>${nm?'Oi, '+esc(nm)+'. ':'Oi. '}Eu sou o Dito.</h1><p>Por onde a gente começa?</p></div>`}
  let pr=document.getElementById('vPrompts');const comp=document.getElementById('composer');
+ if(pr)pr.hidden=off;
  if(comp&&!pr){pr=document.createElement('div');pr.id='vPrompts';pr.className='vprompts';comp.prepend(pr);const f=document.createElement('p');f.className='vsim';f.textContent='O Dito lê só o que você deixou. Não faz Pix nem pagamento.';comp.appendChild(f)}
  /* com a conversa andando, as sugestões viram uma fileira só, de arrastar pro lado (empilhadas, cobriam as últimas mensagens) */
  if(pr){pr.classList.toggle('row',S.chat.length>0);setH(pr,PR.map(([ic,l,q])=>B(`data-sug="${esc(q)}"`,VI(ic,19)+esc(l),'vpill')).join(''))}};
@@ -4487,7 +4511,7 @@ const TROF=(t,p)=>`/marca/trofeus/d-${MET[t]||'platina'}${p?'-p':''}.webp`;
 const est=(t,cls='',p)=>`<img class="vq-d${cls?' '+cls:''}" src="${TROF(t,p)}" alt="" draggable="false">`;
 const pra=t=>(t==='p'||t==='l'?'pra ':'pro ')+MET[t];
 const art=t=>(t==='p'||t==='l'?'a ':'o ')+MET[t];
-const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',platina:'Platina',secretos:'Secretos'};
+const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',platina:'Platina',secretos:'Secretos'};
 const SIMB={semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
  firme:'clock',limite:'heart',devolta:'repeat',quitou:'checkBadge',caminho:'flag',teste_ouro3d:'knot',teste_verde3d:'magic',
  scoreolho:'gauge',scorefaixa:'chart',acordo:'tag',nomelimpo:'shield',faturas:'card',invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};
@@ -5183,7 +5207,8 @@ function sit(x){const a=D.r.agora;
  if(h<.05)return {g:1,c:'ok',t:'No app agora',f:'Usando neste momento'};
  return h<72?{g:1,c:'ok',t:'Usando',f:'Abriu '+quando(x.last)}:{g:1,c:'c',t:'Sumiu',f:'Última vez '+quando(x.last)}}
 const chip=s=>`<span class="vchip ${s.c}">${s.t}</span>`;
-const linha=x=>{const s=sit(x);return B(`data-pn="${esc(x.k)}"`,`${icon(x.entrou?'user':'gift',s.c==='ok'?'var(--v-mint)':s.c==='c'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(nome(x))}</strong><small>${x.last?(s.t==='No app agora'?'':esc(s.f)+'<br>')+tempo(x.s7)+' em 7 dias':esc(s.f)}</small></span>${chip(s)}`,'vrow vpn-l')};
+const fundTxt=x=>!x.fund?'':x.fund.status==='fundador'?'Time fundador':x.fund.status==='candidato'?x.fund.etapas.filter(e=>e.ok).length+' de 6 etapas':'';
+const linha=x=>{const s=sit(x),f=fundTxt(x);return B(`data-pn="${esc(x.k)}"`,`${icon(x.entrou?'user':'gift',s.c==='ok'?'var(--v-mint)':s.c==='c'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(nome(x))}</strong><small>${x.last?(s.t==='No app agora'?'':esc(s.f)+'<br>')+tempo(x.s7)+' em 7 dias':esc(s.f)}${f?'<br>'+(f==='Time fundador'?'<b class="vpn-fd">Time fundador</b>':f):''}</small></span>${chip(s)}`,'vrow vpn-l')};
 async function carrega(){try{D.r=await GW.api('painel');D.at=Date.now();D.erro=''}catch(e){D.erro=e.code==='offline'?'Sem internet agora.':'Não deu pra carregar agora.'}}
 const na=k=>{const el=document.querySelector('#sheetBody [data-pnpg]');return !!el&&el.dataset.pnpg===k&&document.getElementById('sheet').classList.contains('on')};
 function lista(){const r=D.r;
@@ -5192,6 +5217,8 @@ function lista(){const r=D.r;
  const n=(q,l)=>`<div><b>${q}</b><small>${l}</small></div>`;
  return `<div class="vpn-n">${n(v.filter(x=>x.code).length,'Convites')}${n(dentro.length,dentro.length===1?'Entrou':'Entraram')}${n(us,'Usando')}</div>
  ${D.erro?`<p class="vsmall" role="status">${D.erro} Mostrando a última leitura.</p>`:''}
+ ${r.fundadores?(()=>{const fd=v.filter(x=>x.fund),fs=fd.filter(x=>x.fund.status==='fundador').length,fc=r.fundadores.convites,ab=Date.now()<r.fundadores.prazo;
+  return panel(`<div class="vrow vinfo">${icon('trophy','#ffd98a')}<span class="info"><strong>Time fundador: ${fs} de ${fd.length}</strong><small>${ab?'Fazem as 6 etapas até 31 de janeiro: 1 ano de Plus e 3 convites':'Fechou em 31 de janeiro'}${fc.criados?`<br>Convites dos fundadores: ${fc.usados} ${fc.usados===1?'usado':'usados'} de ${fc.criados}`:''}</small></span></div>`,'vpn-fund')})():''}
  ${dentro.length?head('Entraram')+panel(dentro.map(linha).join('')):''}
  ${fora.length?head('Ainda não entraram')+panel(fora.map(linha).join('')):''}
  ${v.length?'':'<p class="vempty">Nenhum convite ainda. Quando você convidar alguém, aparece aqui.</p>'}
@@ -5208,7 +5235,8 @@ PG.convite=function(k){const x=D.r&&D.r.lista.find(y=>y.k===k);if(!dona()||!x)re
  V_page('convite:'+k,nome(x),`<div data-pnpg="convite" class="vpn-h">${chip(s)}<p class="vsmall">${esc(s.f)}</p></div>
  <label class="vfield">Nome<input class="vin" id="pnNome" data-pnk="${esc(k)}" value="${esc(x.nome)}" maxlength="40" autocomplete="off" placeholder="Quem é essa pessoa?" enterkeyhint="done"></label>
  ${graf}
- ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco,'Conectou o banco')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre'))}
+ ${x.fund&&x.fund.status==='fundador'?panel(`<div class="vrow vinfo">${icon('trophy','#ffd98a')}<span class="info"><strong>Time fundador desde ${quando(x.fund.em)}</strong><small>1 ano de Plus garantido · ${x.fund.usados===1?'1 convite usado':x.fund.usados+' convites usados'}, ${Math.max(0,(x.fund.max||3)-x.fund.usados)} pra dar</small></span></div>`,'vpn-fund'):''}
+ ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco||x.extrato,x.banco||!x.extrato?'Conectou o banco':'Mandou o extrato')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre')+(x.fund?(e=>passo(e.ok,'Usou o app em 7 dias',e.n+' de '+e.de+' dias'))(x.fund.etapas.find(e=>e.id==='dias')):''))}
  ${x.entrou&&!x.last?'<p class="vfine" style="margin:12px 2px 0">Essa pessoa ainda não abriu o app desde que a medição começou. Quando abrir, o resto se completa sozinho.</p>':''}
  <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('settings','var(--v-dim)')}<span class="info"><strong>É conta de teste minha</strong><small>Sai da contagem</small></span><input type="checkbox" class="sw" id="pnTeste" data-pnk="${esc(k)}"${x.teste?' checked':''}></label></div>
  ${x.entrou?'':`<div class="vbottom">${B(`id="wiShare" data-code="${esc(x.code)}" data-link="${esc(location.origin+'/?convite='+x.code)}"`,'Mandar o convite de novo','vbtn p')}</div>`}`,{reopen:()=>PG.convite(k)})};
@@ -5221,6 +5249,136 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
  if(t.id==='pnTeste'){const v=t.checked;if(!await marca(t.dataset.pnk,{teste:v}))t.checked=!v;return}
  if(await marca(t.dataset.pnk,{nome:t.value.trim()})){toast('Nome salvo');if(t.id==='pnNome'){const h=document.querySelector('#sheetBody .vnav strong');if(h&&t.value.trim())h.textContent=t.value.trim()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.pnk){e.preventDefault();e.target.blur()}});
+})();
+
+/* ================= TIME FUNDADOR DA DESATOU =================
+   Quem entrou pelo convite da conta principal e faz as 6 etapas até 31 de janeiro de 2027 entra pro time fundador:
+   1 ano de Plus e 3 convites. Quem entra por um desses convites ganha 6 meses de Plus. O Plus ainda não é cobrado,
+   então os meses começam a contar no lançamento. Quem decide e guarda é o servidor (GET /api/fundador). */
+(()=>{
+if(typeof GW==='undefined'||!GW||!window.VIO)return;
+const {VI,B,panel,head,icon,row,setH,hap,PG,V_page}=VIO;
+const F={r:null,at:0,p:null,cq:false};
+const TROFEU='/marca/trofeus/d-ouro.webp',TROFEU_P='/marca/trofeus/d-ouro-p.webp';
+const ETAPA={
+ inst:['Instalar o app','Na Tela de Início do iPhone ou o app da Desatou'],
+ perfil:['Responder as perguntas de entrada','Pro Dito entender o seu momento'],
+ banco:['Conectar o banco ou mandar o extrato','Pra ver o seu dinheiro de verdade'],
+ avisos:['Ligar as notificações','Pra saber na hora quando entra ou sai dinheiro'],
+ cofre:['Trancar seus dados no cofre','Pra ninguém ler, nem quem faz o app'],
+ dias:['Usar o app em 7 dias','Um pouquinho por dia já conta']};
+const SP={timeZone:'America/Sao_Paulo'};
+const dataLonga=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'long',...SP});
+const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric',...SP}).replace(/\./g,'').replace(/ de /g,' ');
+const faltam=()=>{if(!F.r)return 0;const d=Math.ceil((F.r.prazo-Date.now())/864e5);return Math.max(0,d)};
+const feitas=()=>F.r&&F.r.etapas?F.r.etapas.filter(e=>e.ok).length:0;
+const plusTxt=pl=>!pl||pl.tipo!=='plus'?'':pl.dona?'Plus da conta principal':pl.garantido?`${pl.meses===12?'1 ano':pl.meses+' meses'} de Plus garantido`:'Plus até '+dataCurta(pl.ate);
+const plusSub=pl=>pl&&pl.garantido?'Começa a contar quando o Plus passar a ser cobrado. No beta, tudo já está liberado.':pl&&pl.ate?'Depois volta pro grátis, sem cobrança automática.':'';
+
+/* ---------- servidor ---------- */
+async function carrega(forca){
+ if(!forca&&F.r&&Date.now()-F.at<60000)return F.r;
+ if(F.p)return F.p;
+ F.p=GW.api('fundador').then(r=>{const antes=F.r&&F.r.status;F.r=r;F.at=Date.now();poeTrofeu();desenha();
+  if(antes&&antes!==r.status||r.agora)try{renderAll()}catch{}
+  return r}).catch(()=>F.r).finally(()=>{F.p=null});
+ return F.p}
+/* troféu de ouro do time fundador: só pra quem está no programa (a comemoração é a do ouro, em tela cheia) */
+function poeTrofeu(){const st=F.r&&F.r.status;if(F.cq||typeof CQD==='undefined'||(st!=='candidato'&&st!=='fundador'))return;F.cq=true;
+ if(CQD.some(d=>d.id==='fundador'))return;
+ CQD.push({id:'fundador',f:'fundador',n:'Time fundador',m:()=>F.r?{v:F.r.status==='fundador'?1:0}:null,L:[
+  {v:1,t:'o',n:'Time fundador',d:'Fez as 6 etapas do beta até 31 de janeiro. Ganhou 1 ano de Plus e 3 convites pros amigos.'}]})}
+
+/* ---------- Início ---------- */
+const ESC='desatou-presente-visto';
+function cartao(){const r=F.r;if(!r)return '';
+ if(r.status==='candidato'){const n=feitas(),d=faltam();
+  return `<button type="button" class="vcard vfund" data-vfund><img class="vfund-d" src="${TROFEU_P}" alt=""><span class="info"><strong>Entre pro time fundador</strong><small>${n} de 6 etapas · ${d===1?'falta 1 dia':d===0?'último dia':'faltam '+d+' dias'}</small><span class="vfund-bar" aria-hidden="true"><i style="width:${(n/6*100).toFixed(1)}%"></i></span></span>${VI('next',18)}</button>`}
+ if(r.status==='fundador'){const c=(r.convites||[]),livres=r.convitesMax-c.filter(x=>x.usado).length;if(livres<=0)return '';
+  return `<button type="button" class="vcard vfund ok" data-vfund><img class="vfund-d" src="${TROFEU_P}" alt=""><span class="info"><strong>Você é do time fundador</strong><small>${livres===1?'1 convite':livres+' convites'} pra dar. Cada amigo ganha 6 meses de Plus.</small></span>${VI('next',18)}</button>`}
+ if(r.status==='convidado'){let v='';try{v=localStorage.getItem(ESC)}catch{}if(v)return '';
+  return `<div class="vcard vfund ok vfund-pr"><button type="button" class="vfund-x" data-vfundx aria-label="Fechar">${VI('close',16)}</button><button type="button" class="vfund-in" data-vfund>${icon('gift','var(--v-act)')}<span class="info"><strong>Você ganhou 6 meses de Plus</strong><small>Presente de quem te convidou, que é do time fundador da Desatou.</small></span>${VI('next',18)}</button></div>`}
+ return ''}
+function desenha(){const el=document.getElementById('vFund');if(el)setH(el,cartao())}
+
+/* ---------- linha em Meu perfil ---------- */
+function linha(){const r=F.r;if(!r)return '';
+ if(r.status==='candidato')return row('data-vfund','trophy','Time fundador',`${feitas()} de 6 etapas · até 31 de janeiro`,'','#ffd98a');
+ if(r.status==='fundador')return row('data-vfund','trophy','Time fundador','Você é do time. Convide até 3 amigos.','','#ffd98a');
+ if(r.status==='convidado')return row('data-vfund','gift','Seu presente','6 meses de Plus','','var(--v-act)');
+ if(r.status==='encerrado')return row('data-vfund','trophy','Time fundador','O prazo acabou em 31 de janeiro','','var(--v-dim)');
+ return ''}
+
+/* ---------- página ---------- */
+const info=(ic,col,t,sub)=>`<div class="vrow vinfo">${icon(ic,col)}<span class="info"><strong>${t}</strong>${sub?`<small>${sub}</small>`:''}</span></div>`;
+const premio=()=>panel(info('gift','var(--v-act)','1 ano de Plus','Começa a contar quando o Plus passar a ser cobrado')
+ +info('user','var(--v-mint)','3 convites pros seus amigos','Cada um ganha 6 meses de Plus. Só o time fundador convida.')
+ +info('trophy','#ffd98a','Troféu Time fundador','De ouro, na sua coleção'));
+function etapas(){const r=F.r;return panel(r.etapas.map(e=>{const [t,s]=ETAPA[e.id]||[e.id,''];
+ const sub=e.id==='dias'?`${e.n} de ${e.de} dias${e.ok?'':' · conta um por dia'}`:s;
+ return e.ok?`<div class="vrow vinfo vfund-e ok">${icon('check','var(--v-mint)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="val">Feito</span></div>`
+  :e.id==='dias'?`<div class="vrow vinfo vfund-e">${icon('clock','var(--v-dim)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="vfund-n" aria-hidden="true">${[...Array(e.de)].map((_,i)=>`<i${i<e.n?' class="on"':''}></i>`).join('')}</span></div>`
+  :row(`data-vetapa="${e.id}"`,'clock',t,sub,'Fazer','var(--v-dim)')}).join(''))}
+function convites(){const r=F.r,c=r.convites||[],sl=[];
+ for(let i=0;i<r.convitesMax;i++){const x=c[i];
+  if(!x){sl.push(B('data-vfnovo',`${icon('plus','var(--v-act)')}<span class="info"><strong>Criar convite ${i+1}</strong><small>Um código pra uma pessoa</small></span>${VI('next',16)}`,'vrow'));continue}
+  sl.push(`<div class="vrow vinfo vfund-c${x.usado?' ok':''}">${icon(x.usado?'check':'gift',x.usado?'var(--v-mint)':'var(--v-act)')}<span class="info"><strong class="vfund-code">${esc(x.code)}</strong><small>${x.usado?'Usado em '+dataLonga(x.usado):'Ainda não usado'}</small></span>${x.usado?'':B(`data-vfshare="${esc(x.code)}"`,'Mandar','vbtn s vfund-m')}</div>`)}
+ return panel(sl.join(''))}
+PG.fundador=async function(){
+ const abre=()=>{const r=F.r;
+  if(!r){V_page('fundador','Time fundador',`<p class="vempty" role="status">Não deu pra carregar agora. Confere a internet e tenta de novo.</p>`);return}
+  const topo=(t,p)=>`<div class="vfund-h"><img src="${TROFEU}" alt="" width="132" height="132"><h1 class="vt">${t}</h1><p class="vlead">${p}</p></div>`;
+  let h='';
+  if(r.status==='candidato'){const d=faltam();
+   h=topo('Entre pro time fundador','Faça as 6 etapas até 31 de janeiro. Quem completa ganha:')+premio()
+    +head(`Suas etapas · ${feitas()} de 6`)+etapas()
+    +`<p class="vfine vfund-f">${d===0?'Hoje é o último dia.':d===1?'Falta 1 dia.':`Faltam ${d} dias.`} O prazo vai até 31 de janeiro, às 23h59. No beta, tudo já está liberado pra todo mundo; o ano de Plus vale a partir do lançamento.</p>`}
+  else if(r.status==='fundador'){
+   h=topo('Você é do time fundador',`Desde ${dataLonga(r.fundEm)}. Obrigado por testar a Desatou desde o começo.`)
+    +panel(info('gift','var(--v-act)',plusTxt(r.plano)||'1 ano de Plus garantido',plusSub(r.plano)))
+    +head('Seus convites')+convites()
+    +`<p class="vfine vfund-f">Quem entrar pelo seu convite ganha 6 meses de Plus. Cada convite vale pra uma pessoa; quem entra tem um espaço só dela, e você não vê nada dos dados dela.</p>`}
+  else if(r.status==='convidado'){
+   h=`<div class="vfund-h">${icon('gift','var(--v-act)')}<h1 class="vt">Você ganhou 6 meses de Plus</h1><p class="vlead">Presente de quem te convidou, que é do time fundador da Desatou.</p></div>`
+    +panel(info('gift','var(--v-act)',plusTxt(r.plano)||'6 meses de Plus garantidos',plusSub(r.plano)))
+    +`<p class="vfine vfund-f">O time fundador é quem testou a Desatou desde o começo. Os convites são só deles.</p>`}
+  else if(r.status==='encerrado'){
+   h=topo('O prazo acabou','O time fundador fechou em 31 de janeiro. Obrigado por testar a Desatou.')+(r.etapas?head(`Suas etapas · ${feitas()} de 6`)+etapas():'')}
+  else h=`<p class="vempty">O time fundador é pra quem entrou pelos primeiros convites.</p>`;
+  V_page('fundador','Time fundador',`<div data-vfundpg>${h}</div>`,{reopen:()=>PG.fundador()})};
+ if(!F.r)await carrega(true);else carrega(true).then(()=>{if(document.querySelector('#sheetBody [data-vfundpg]'))abre()});
+ abre()};
+
+/* ---------- instalar ---------- */
+PG.instalar=function(){const share=`<svg class="vfund-sh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>`;
+ V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na Tela de Início</h1><p class="vlead">Assim a Desatou abre como app, com notificação e sem a barra do Safari.</p>
+ ${panel(['No Safari, toque em Compartilhar '+share+' na barra de baixo.','Escolha <b>Adicionar à Tela de Início</b>.','Abra a Desatou pelo ícone novo. A etapa conta sozinha.'].map((t,i)=>`<div class="vrow vinfo"><span class="vfund-i">${i+1}</span><span class="info"><strong>${t}</strong></span></div>`).join(''))}`)};
+
+/* ---------- toques ---------- */
+const fala=(code)=>`Te chamei pra Desatou, o app que ajuda a sair das dívidas e organizar o dinheiro. Entrando pelo meu convite, você ganha 6 meses de Plus. No iPhone, abre no Safari e adiciona à Tela de Início. Seu convite: ${code}`;
+async function copia(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vfund],[data-vfundx],[data-vetapa],[data-vfnovo],[data-vfshare]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+ if(t.matches('[data-vfundx]')){try{localStorage.setItem(ESC,String(Date.now()))}catch{}hap('sel');desenha();return}
+ if(t.matches('[data-vfund]')){hap('leve');PG.fundador();return}
+ if(t.matches('[data-vetapa]')){hap('leve');const k=t.dataset.vetapa;
+  if(k==='inst'){PG.instalar();return}
+  if(k==='perfil'){try{obStart(!!(sett()&&sett().perfil))}catch{}return}
+  if(k==='banco'){if(PG.conectar)PG.conectar();return}
+  if(k==='avisos'){try{webPushSheet()}catch{}return}
+  if(k==='cofre'){try{GW.vault.open()}catch{}return}
+  return}
+ if(t.matches('[data-vfnovo]')){if(t.disabled)return;t.disabled=true;hap('leve');
+  try{await GW.api('invite',{method:'POST'});await carrega(true);toast('Convite criado');PG.fundador()}catch(x){t.disabled=false;toast(x&&x.message||'Não deu pra criar o convite')}
+  return}
+ if(t.matches('[data-vfshare]')){const code=t.dataset.vfshare,link=location.origin+'/?convite='+code,msg=fala(code);hap('leve');
+  try{if(navigator.share){await navigator.share({title:'Desatou',text:msg,url:link});return}}catch(x){if(x&&x.name==='AbortError')return}
+  toast(await copia(msg+' '+link)?'Convite copiado':'Copie o código: '+code)}},true);
+
+/* ---------- quando carregar ---------- */
+{const ra=renderAlerts;renderAlerts=function(){const r=ra.apply(this,arguments);try{desenha();if(!F.p&&(!F.r||Date.now()-F.at>60000))carrega()}catch{}return r}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega(true)});
+if(window.claude&&window.claude.whenAuthed)window.claude.whenAuthed(()=>carrega(true));
+window.FUND={row:linha,status:()=>F.r,carrega};
 })();
 
 /* ================= DESATOU · começar sem banco, extrato, saldo contado e caça-assinatura =================
@@ -7205,6 +7363,19 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 @media (max-width:374px){.vdito{--head:76px}.vdito-row{gap:8px;padding-left:7px}.vdito-b p{font-size:14.8px}.vdito-q{padding:0 10px 10px;gap:7px;font-size:13.3px}}
 @media (max-width:349px){.vdito{--head:68px}}
 @media (max-width:300px){.vdito-row{padding-right:20px}.vdito-b p{font-size:14.4px}}
+/* conversa antes de a IA ligar */
+.vchoff{padding-bottom:8px}
+.vchoff>p{max-width:360px;margin-left:auto;margin-right:auto;font-size:16.5px;line-height:1.45;font-weight:420;text-wrap:pretty}
+.vchoff-c{margin:22px 0 0;padding:16px 16px 6px;border-radius:var(--v-r);background:var(--v-panel);text-align:left}
+.vchoff-c>b{display:block;margin:0 2px 8px;font-size:15px;font-weight:620;color:var(--v-tx)}
+.vchoff-c ul{list-style:none;margin:0;padding:0}
+.vchoff-c li{display:flex;gap:13px;align-items:flex-start;padding:11px 0;border-top:1px solid #ffffff0f}
+.vchoff-c li:first-child{border-top:0}
+.vchoff-c li .vico{flex:none;margin-top:1px}
+.vchoff-c li span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vchoff-c li strong{font-size:15.5px;font-weight:600;color:var(--v-tx)}
+.vchoff-c li small{font-size:14px;line-height:1.4;color:var(--v-dim)}
+body.vio .vthread p.vchoff-f,.cstage p.vchoff-f{max-width:none;margin:16px 4px 0;font-size:13px;line-height:1.42;font-weight:400;color:var(--v-dim)}
 
 /* ================= DESATOU · sem banco, extrato, frescor e caça-assinatura ================= */
 /* frescor do dado embaixo do cartão do banco e na página da conta */
@@ -7430,6 +7601,49 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 .vrow.vpn-t .info strong{font-weight:450}
 .vrow.vpn-p{min-height:58px;padding-block:9px}
 .vpn-p.off .info strong,.vpn-p.off .val{color:var(--v-dim)}
+/* time fundador */
+.vpn-fd{color:#ffd98a;font-weight:590}
+.vpn-fund{margin-top:12px;background:linear-gradient(118deg,#2a2216 0,#1f1b19 46%,var(--v-panel) 100%);box-shadow:inset 0 0 0 1px #ffd98a24}
+
+/* ---------- time fundador ---------- */
+.vfund{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:15px 16px 15px 12px;border:0;color:var(--v-tx);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+ background:linear-gradient(118deg,#2a2216 0,#1f1b19 46%,var(--v-panel) 100%);box-shadow:inset 0 0 0 1px #ffd98a24;transition:transform var(--t-tap) cubic-bezier(.23,1,.32,1)}
+.vfund:active{transform:scale(.985)}
+.vfund.ok{background:linear-gradient(118deg,#232030 0,var(--v-panel) 70%);box-shadow:inset 0 0 0 1px #ceb7ff22}
+.vfund .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vfund .info strong{font-size:16px;font-weight:620;letter-spacing:-.01em}
+.vfund .info small{color:var(--v-dim);font-size:13.5px;line-height:1.35}
+.vfund>svg{flex:none;color:var(--v-dim)}
+.vfund-d{flex:none;width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 6px 12px #0008)}
+.vfund-bar{display:block;height:5px;margin-top:7px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.vfund-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffe3a3,#ffc36b);transition:width .6s cubic-bezier(.23,1,.32,1)}
+/* presente de quem entrou por um fundador: o cartão tem o X separado do toque */
+.vfund-pr{position:relative;padding:0;cursor:default}
+.vfund-pr:active{transform:none}
+.vfund-in{display:flex;align-items:center;gap:14px;width:100%;padding:15px 44px 15px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.vfund-in .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vfund-in .info strong{font-size:16px;font-weight:620}
+.vfund-in .info small{color:var(--v-dim);font-size:13.5px;line-height:1.35}
+.vfund-in>svg{display:none}
+.vfund-x{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#ffffff0d;color:var(--v-dim);cursor:pointer}
+/* página */
+.vfund-h{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 8px 6px}
+.vfund-h img{width:132px;height:132px;object-fit:contain;margin-bottom:4px;filter:drop-shadow(0 14px 26px #0009)}
+.vfund-h .vico{width:64px;height:64px;margin-bottom:12px}
+.vfund-h .vt{margin-top:0}
+.vfund-h .vlead{max-width:330px;margin-bottom:18px}
+.vfund-e .val{color:var(--v-mint);font-weight:590}
+.vfund-e:not(.ok) .val{color:var(--v-dim)}
+.vfund-n{display:flex;gap:4px;flex:none}
+.vfund-n i{width:8px;height:8px;border-radius:50%;background:#ffffff1c}
+.vfund-n i.on{background:var(--v-mint)}
+.vfund-f{margin:14px 4px 0}
+.vfund-code{font:600 17px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.vfund-c .info{flex:1;min-width:0}
+.vfund-c .vfund-m{flex:none;width:auto;min-height:38px;margin:0;padding:0 16px;font-size:15px}
+.vfund-i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff12;color:var(--v-tx);font-weight:620;font-size:14px}
+.vfund-sh{display:inline-block;width:18px;height:18px;vertical-align:-3px}
+@media (prefers-reduced-motion:reduce){.vfund-bar i{transition:none}}
 
 </style>
 </body>
