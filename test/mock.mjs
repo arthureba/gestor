@@ -25,7 +25,9 @@ let tx = [
 ];
 // data local de São Paulo, como o servidor (o filtro de datas usa a mesma regra)
 const sp = (s) => new Date(Date.parse(s) - 3 * 3600e3).toISOString().slice(0, 10);
-const ITEMS = { 'item-123': 'Nubank', 'item-456': 'Itau', 'item-789': 'Inter' };
+const ITEMS = { 'item-123': 'Nubank', 'item-456': 'Itau', 'item-789': 'Inter',
+  // quem conecta pelo Meu Pluggy: o conector não diz o banco, o nome sai das contas (api_banco.mjs)
+  'item-mp-nu': 'MeuPluggy', 'item-mp-cartao': 'MeuPluggy', 'item-mp-mudo': 'MeuPluggy', 'item-mp-dois': 'MeuPluggy' };
 const down = new Set(); // bancos fora do ar (pra testar falha de um banco só)
 const ACC = {
   'item-123': [
@@ -35,6 +37,18 @@ const ACC = {
     { id: 'acc-itau', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta corrente', balance: 800 },
     { id: 'acc-itau-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', marketingName: 'Itau Click', balance: 450, creditData: { creditLimit: 3000, availableCreditLimit: 2550 } } ],
   'item-789': [{ id: 'acc-inter', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 50 }],
+  // código de compensação no transferNumber (260 = Nubank); o cartão sozinho não diria nada
+  'item-mp-nu': [
+    { id: 'acc-mp-nu', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta corrente', balance: 300, bankData: { transferNumber: '260/0001/1234567-8' } },
+    { id: 'acc-mp-nu-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Mastercard Gold', balance: 120, creditData: { creditLimit: 1000, availableCreditLimit: 880 } }],
+  // só cartão: a marca está no nome
+  'item-mp-cartao': [{ id: 'acc-mp-it-cc', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Cartão', marketingName: 'Itaú Uniclass Visa Platinum', balance: 80, creditData: { creditLimit: 2000, availableCreditLimit: 1920 } }],
+  // nada diz o banco (até o teste ligar o código ou chegar uma transferência)
+  'item-mp-mudo': [{ id: 'acc-mp-mudo', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 10 }],
+  // duas instituições na mesma conexão
+  'item-mp-dois': [
+    { id: 'acc-mp-d1', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 1, bankData: { transferNumber: '077/0001/111111-1' } },
+    { id: 'acc-mp-d2', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', balance: 2, bankData: { transferNumber: '336/0001/222222-2' } }],
 };
 const ACC_ITEM = Object.fromEntries(Object.entries(ACC).flatMap(([it, as]) => as.map((a) => [a.id, it])));
 const pushes = [];
@@ -74,7 +88,7 @@ http.createServer(async (req, res) => {
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
   if (p === '/_stats') return send(res, 200, { authCalls, patchCalls });
   // saldo da conta e vencimento da fatura (dias atrás; negativo = no futuro), pra testar o dia de gasto zero
-  if (p === '/_set') { if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
+  if (p === '/_set') { if (u.searchParams.has('compe')) ACC['item-mp-mudo'][0].bankData = { transferNumber: u.searchParams.get('compe') + '/0001/333333-3' }; if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
   if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
   if (p === '/auth' && req.method === 'POST') { authCalls++; const j = JSON.parse(body.toString() || '{}'); if (String(j.clientSecret).startsWith('bad')) return send(res, 401, { message: 'invalid' }); return send(res, 200, { apiKey: 'k-' + Date.now() }); }
   if (!req.headers['x-api-key']) return send(res, 403, { message: 'no key' });

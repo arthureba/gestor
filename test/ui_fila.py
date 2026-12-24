@@ -12,8 +12,24 @@ SONDA = """(()=>{const L={},t0=performance.now(),m=k=>{if(!(k in L))L[k]=Math.ro
  const iv=setInterval(()=>{const p=document.getElementById('cqPop');if(p&&p.classList.contains('on'))m('aviso');if(document.querySelector('.dmg'))m('numero');
   if(document.querySelector('.dv-win'))m('derrotado');if(document.getElementById('vDitoF'))m('dito');else if('dito' in L)m('dito_fechou')},16);
  setTimeout(()=>clearInterval(iv),20000)})()"""
-# as comemorações grandes (troféu de ouro de quem acabou de chegar) fecham sozinhas
-FECHA = """(()=>{const go=()=>new MutationObserver(()=>{for(const id of ['t3','cqv']){const t=document.getElementById(id);if(t&&!t.hidden&&!t.dataset.auto){t.dataset.auto='1';setTimeout(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));setTimeout(()=>{t.dataset.auto=''},500)},300)}}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});if(document.documentElement)go();else document.addEventListener('DOMContentLoaded',go)})()"""  # fecha sozinho a comemoração dos troféus de teste (só a dona vê)
+# as comemorações grandes (troféu de ouro de quem acabou de chegar) fecham sozinhas. Cada uma é fechada na vez
+# dela: a marca de "já mandei fechar" sai quando a comemoração some, então a seguinte nunca fica esquecida aberta.
+FECHA = """(()=>{const ver=()=>{for(const id of ['t3','cqv']){const t=document.getElementById(id);if(!t)continue;
+  if(t.hidden){if(t.dataset.auto)t.dataset.auto='';continue}
+  if(!t.dataset.auto){t.dataset.auto='1';setTimeout(()=>{if(!t.hidden)document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));setTimeout(()=>{t.dataset.auto='';ver()},500)},300)}}};
+ const go=()=>new MutationObserver(ver).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
+ if(document.documentElement)go();else document.addEventListener('DOMContentLoaded',go)})()"""
+# A conta de teste pula o primeiro acesso, então não tem onde guardar os troféus (isso só é gravado depois do
+# perfil): a cada recarga eles passam de novo, comemorações e aviso. A medida só começa com a tela quieta,
+# senão um aviso que sobrou da recarga conta como se fosse o do golpe.
+NA_TELA = "(()=>{const v=i=>{const e=document.getElementById(i);return !!e&&!e.hidden},p=document.getElementById('cqPop');return v('t3')||v('cqv')||!!(p&&p.classList.contains('on'))})()"
+def calmo(page, quieto=2000, limite=25000):
+    livre = 0
+    for _ in range(limite // 100):
+        livre = 0 if page.evaluate(NA_TELA) else livre + 100
+        if livre >= quieto: return
+        page.wait_for_timeout(100)
+    raise AssertionError('os troféus da recarga não pararam de passar')
 def nova(page, nome, total):
     page.click('#vPlus'); page.wait_for_timeout(600); page.click('#sheetBody [data-act=debt]'); page.wait_for_timeout(500)
     page.fill('#dfName', nome); page.fill('#dfTotal', total); page.fill('#dfPaid', '0')
@@ -26,7 +42,7 @@ def abre(page, nome):
     page.click('#vStage .vmon'); page.wait_for_timeout(1200)
 def paga(page, cdp, nome, valor, quita=False):
     page.goto(B + '/#dividas'); page.reload(); page.wait_for_timeout(4500)
-    abre(page, nome); page.evaluate(SONDA); page.fill('#payIn', valor)
+    abre(page, nome); calmo(page); page.evaluate(SONDA); page.fill('#payIn', valor)
     cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 150, 'downloadThroughput': -1, 'uploadThroughput': -1})
     page.click('#sheetBody [data-pay]')
     if quita:

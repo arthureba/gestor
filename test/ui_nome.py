@@ -152,7 +152,7 @@ with sync_playwright() as p:
     check('a dívida volta inteira' in t, 'avisa que atrasar parcela pode cancelar o acordo')
     page.click('[data-vnac]'); page.wait_for_timeout(800); shot(page, 'fechei-o-acordo')
     check(page.evaluate("document.querySelector('#sheetBody [data-vnam=parcelas]').getAttribute('aria-pressed')") == 'true', 'o acordo já vem parcelado')
-    check(page.input_value('#vnaN') == '12' and page.input_value('#vnaP') == '80' and page.input_value('#vnaD') == dia(40), 'e com os números da proposta')
+    check(page.input_value('#vnaN') == '12' and page.input_value('#vnaP') == 'R$ 80' and page.input_value('#vnaD') == dia(40), 'e com os números da proposta')
     page.click('#vnaGo'); until(page, "(()=>{const d=GWdev.S.debts.find(x=>x.name==='Loja Centro');return !!(d&&d.acordo)})()", 8000); page.wait_for_timeout(900)
     lc = divida(page, 'Loja Centro')
     check(lc['total'] == 960 and lc['juros'] == 0 and lc['nextDue'] == dia(40), 'a dívida vira o acordo: R$ 960, sem juros, primeira parcela na data')

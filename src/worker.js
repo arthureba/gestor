@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
-import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB } from './pluggy.js';
+import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome } from './pluggy.js';
 import { buildPushes, norm, entrada } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat } from './ai.js';
 
@@ -341,8 +341,14 @@ export class UserDO extends DurableObject {
   bankInfo() {
     const c = this.bankCfg();
     if (!c) return { connected: false, banks: [], max: MAXB };
-    const banks = c.items.map((x) => ({ itemId: x.itemId, institution: x.institution || '' }));
+    const banks = c.items.map((x) => ({ itemId: x.itemId, institution: temNome(x.institution) ? x.institution : '' }));
     return { connected: true, clientId: c.clientId.slice(0, 8) + '…', itemId: banks[0].itemId, institution: banks[0].institution, banks, max: MAXB };
+  }
+  /* o nome do banco achado depois de conectar (pelo código de compensação das contas) fica guardado */
+  nomeBanco(itemId, nome) {
+    const c = this.bankCfg();
+    if (!c || !nome || !c.items.some((x) => x.itemId === itemId && x.institution !== nome)) return;
+    this.saveBank({ ...c, items: c.items.map((x) => (x.itemId === itemId ? { ...x, institution: nome } : x)) });
   }
   dropRefresh(c) { for (const x of (c ? c.items : [])) this.delMeta('refreshAt:' + x.itemId); this.delMeta('refreshAt'); }
   async setBank(b) {

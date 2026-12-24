@@ -1079,6 +1079,68 @@ if(typeof kpKey==='function'&&typeof kp==='object'){const k0=kpKey;kpKey=functio
   m.addedNodes.forEach((n,i)=>{if(n.nodeType!==1||!n.animate)return;const eu=n.classList.contains('mu');
    n.animate([{opacity:0,transform:`translate3d(0,${eu?16:8}px,0) scale(${eu?.94:.98})`},{opacity:1,transform:'none'}],{duration:eu?360:300,delay:eu?0:140,easing:E_OUT,fill:'backwards'})})}}).observe(area,{childList:true,subtree:true})}
 
+/* ================= reais nos campos de valor =================
+   Todo campo de dinheiro mostra o R$ e o ponto de milhar enquanto a pessoa digita (8.000 não se confunde com
+   80.000), do mesmo jeito do teclado do "Caiu dinheiro". A vírgula dos centavos entra quando ela digita, com
+   até duas casas. O app continua lendo com num(), que já entende "R$ 8.000,50".
+   Ponto digitado: tem teclado de número que só traz o ponto (alguns Android, iPhone com a região de fora), então
+   ele vale como vírgula, e vira milhar se vierem três números depois dele (8.000). É a mesma leitura do num().
+   Campo de dinheiro = input com inputmode="decimal" (menos o de juros, que é porcentagem; pra tirar outro da
+   regra, data-cru). Dentro de <label class="money"> o R$ já vem ao lado, então o campo fica só com o número. */
+const VAL={q:'input[inputmode="decimal"]:not(#dfJur):not([data-cru])',
+ neg:el=>/saldo|^vxS\d|^obExtS\d/i.test(el.id||''), // saldo de conta pode estar negativo
+ pre:el=>el.closest('label.money')?'':'R$ ',
+ mil:i=>i.replace(/\B(?=(\d{3})+(?!\d))/g,'.'),
+ // número -> texto do campo: inteiro sem centavos, quebrado com duas casas
+ deN(n,el){const a=Math.round(Math.abs(n)*100),i=Math.floor(a/100),c=a%100;
+  return (n<0&&a&&VAL.neg(el)?'-':'')+VAL.pre(el)+VAL.mil(String(i))+(c?','+String(c).padStart(2,'0'):'')},
+ // o que está sendo digitado -> texto do campo: só dígitos e a primeira vírgula contam
+ deT(t,el){const neg=VAL.neg(el)&&String(t).includes('-');let s=String(t).replace(/[^\d,]/g,'');const k=s.indexOf(',');
+  const i=(k<0?s:s.slice(0,k)).replace(/^0+(?=\d)/,'').slice(0,9),d=k<0?null:s.slice(k+1).replace(/,/g,'').slice(0,2);
+  if(!i&&d==null)return neg?'-':'';
+  return (neg?'-':'')+VAL.pre(el)+VAL.mil(i||'0')+(d!=null?','+d:'')},
+ // onde o cursor está, sem depender do R$ e dos pontos: antes da vírgula, quantos dígitos ficam à direita dele;
+ // depois da vírgula, quantos centavos ficam à esquerda
+ onde(t,pos){const k=t.indexOf(',');return k>=0&&pos>k?{dec:t.slice(k+1,pos).replace(/\D/g,'').length}:{dir:(k<0?t.slice(pos):t.slice(pos,k)).replace(/\D/g,'').length}},
+ poe(el,o){const v=el.value,k=v.indexOf(',');let p,c=0;
+  if(o.dec!=null){p=k<0?v.length:k+1;while(k>=0&&p<v.length&&c<o.dec){if(/\d/.test(v[p]))c++;p++}}
+  else{p=k<0?v.length:k;while(p>0&&c<o.dir){p--;if(/\d/.test(v[p]))c++}
+   if(p>0&&v[p-1]==='.')p--; // encostado no número que acabou de entrar, não depois do ponto
+   const m=v.search(/\d/);if(m>=0&&p<m)p=m} // nunca antes do primeiro número
+  try{el.setSelectionRange(p,p)}catch(e){}},
+ // valor que chegou inteiro (veio do app, foi colado ou preenchido de uma vez): lê como o app lê e escreve do jeito certo
+ inteiro(el){const t=el.value;if(!t)return;const n=num(t);const novo=Number.isFinite(n)?VAL.deN(n,el):VAL.deT(t,el);if(novo!==t)el.value=novo},
+ pt:new WeakSet(), // campos em que a vírgula de agora nasceu de um ponto digitado
+ antes:null};
+if(typeof num==='function'){
+ const eh=el=>el&&el.matches&&el.matches(VAL.q);
+ document.addEventListener('beforeinput',e=>{const el=e.target;if(eh(el))VAL.antes={el,v:el.value,a:el.selectionStart,b:el.selectionEnd,t:e.inputType||''}},true);
+ document.addEventListener('input',e=>{const el=e.target;if(!eh(el))return;const an=VAL.antes&&VAL.antes.el===el?VAL.antes:null;VAL.antes=null;
+  try{const tipo=e.inputType||'';
+  // colado, solto ou preenchido de uma vez (mais de um caractere no mesmo evento): vale a leitura do app,
+  // que entende 1.234,56 e 1234.56
+  if(!tipo||/Paste|Drop|Replacement/.test(tipo)||(tipo==='insertText'&&e.data&&e.data.length>1)){VAL.pt.delete(el);VAL.inteiro(el);return}
+  let bruto=el.value,pos=el.selectionStart==null?bruto.length:el.selectionStart;
+  // apagar em cima do ponto (ou do R$) apaga o número de antes, em vez de não fazer nada
+  if(an&&tipo==='deleteContentBackward'&&an.a===an.b&&an.a>0&&!/[\d,-]/.test(an.v[an.a-1])){
+   let j=an.a-1;while(j>0&&!/[\d,]/.test(an.v[j-1]))j--;
+   if(j>0){bruto=an.v.slice(0,j-1)+an.v.slice(an.a);pos=j-1}else{bruto=an.v;pos=0}}
+  // ponto digitado num campo ainda sem vírgula vale como vírgula (teclado que só tem ponto)...
+  if(e.data==='.'&&pos>0&&bruto[pos-1]==='.'&&!bruto.includes(',')){bruto=bruto.slice(0,pos-1)+','+bruto.slice(pos);VAL.pt.add(el)}
+  // ...e vira milhar quando chegam três números depois dele: 8.000 é oito mil, como o num() lê
+  if(VAL.pt.has(el)){const k=bruto.indexOf(',');
+   if(k<0)VAL.pt.delete(el);
+   else if(bruto.slice(k+1).replace(/\D/g,'').length>2){bruto=bruto.slice(0,k)+bruto.slice(k+1);if(pos>k)pos--;VAL.pt.delete(el)}}
+  const o=VAL.onde(bruto,pos),novo=VAL.deT(bruto,el);
+  if(novo!==el.value)el.value=novo;
+  VAL.poe(el,o)}catch(x){/* se a máscara falhar, o campo continua aceitando o que a pessoa digita */}},true);
+ // ao sair do campo: "8.000," vira "8.000" e "8.000,5" vira "8.000,50"
+ document.addEventListener('focusout',e=>{const el=e.target;if(!eh(el))return;VAL.pt.delete(el);if(!el.value)return;try{const n=num(el.value);el.value=Number.isFinite(n)?VAL.deN(n,el):''}catch(x){}},true);
+ // valor que o app já traz preenchido (editar dívida, sonho, conta): entra formatado
+ const prep=r=>{if(!r||r.nodeType!==1)return;try{if(eh(r))VAL.inteiro(r);else if(r.querySelectorAll)r.querySelectorAll(VAL.q).forEach(VAL.inteiro)}catch(x){}};
+ if('MutationObserver' in window)new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(prep)}).observe(document.documentElement,{childList:true,subtree:true});
+ prep(document.body)}
+
 /* troféu: vibração de sucesso no impacto (vinha da camada de movimento antiga) */
 if(typeof trofeuShow==='function'){const t0=trofeuShow;trofeuShow=function(o){setTimeout(()=>hap('ok'),650);return t0(o)}}
 /* ajuste do teto de outros dias não serve mais */

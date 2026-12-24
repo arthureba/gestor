@@ -122,8 +122,9 @@ Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 
 - Rotas: `POST /api/bank/config/item {itemId}` junta um banco; `DELETE /api/bank/config/item/<itemId>` tira um. Reconectar com os mesmos códigos mantém os outros bancos.
 - Nada conta duas vezes (`marcaInternas`): o pagamento que chega no cartão vira `TRANSFER` (não é entrada); Pix ou TED entre contas da pessoa (mesmo valor, até 1 dia, mesmo dono pelo CPF ou pelo nome) vira `TRANSFER` com `internal:'contas'` nos dois lados; a saída que pagou a fatura continua saída (o aviso "Fatura paga" segue), mas com `internal:'fatura'`, só quando o cartão pago está conectado. Na dúvida, não marca. O CPF e o nome usados na comparação não saem do servidor.
 - App (`web/bancos.js` e `web/violeta.js`): saldo somado, cada banco na Minha conta e na página do banco, um cartão por bloco, uma fatura por cartão na agenda, a fatura que vence primeiro no Início, "Entre suas contas" com de onde pra onde, e os gastos do mês sem transferência, sem pagamento de fatura e sem o que foi pra caixinha.
+- Nome do banco (`nomeDoBanco`, em `src/pluggy.js`): quem conecta pelo Meu Pluggy recebe um item do conector "MeuPluggy", que não diz qual é o banco. O nome sai, nesta ordem, do conector (quando é o do próprio banco), do código de compensação no começo do `transferNumber` das contas (formato da Pluggy: compe/agência/conta; a tabela `COMPE` tem os bancos mais comuns), da marca no nome do cartão e, por último, do banco da pessoa nas transferências (`paymentData`). O nome achado fica guardado em `items[].institution`; conexão antiga, guardada como "MeuPluggy", se corrige na primeira leitura. Quando nada diz o banco, aparece "Banco", nunca o nome do conector. Banco que não está na tabela: é só acrescentar o código.
 
-Testes: `node test/api.mjs` e `python3 test/ui_bancos.py`.
+Testes: `node test/api.mjs`, `node test/api_banco.mjs` (nome do banco) e `python3 test/ui_bancos.py`.
 
 ## Começar sem banco: extrato em arquivo e saldo contado
 
@@ -236,6 +237,19 @@ Toda animação nova passa por `an()`, que nunca derruba o que vem depois: num S
 Pra ver como no iPhone instalado: `python3 test/olhar.py /tmp/x/o 393 --ilha shot:inicio` (a área segura só aparece assim; foi como a pílula atrás do relógio e o título da conversa apareceram).
 
 Teste da ordem do troféu: `python3 test/ui_fila.py`, depois de `./test/run.sh`. Ele põe 150 ms de demora de rede, paga uma parte de uma dívida e quita outra, e confere que o aviso só desce depois do golpe e, na quitação, depois do "Dito e feito!" fechar.
+
+## Reais nos campos de valor
+
+Todo campo de dinheiro mostra o R$ e o ponto de milhar enquanto a pessoa digita, pra 8.000 não se confundir com 80.000, do mesmo jeito do teclado do "Caiu dinheiro". A vírgula dos centavos entra quando ela digita, com até duas casas e até nove dígitos antes dela (`VAL`, no `web/violeta.js`).
+
+- Campo de dinheiro é todo `input` com `inputmode="decimal"`, menos o de juros (`#dfJur`, que é porcentagem). Pra deixar outro campo de fora, `data-cru`. Campo novo com `inputmode="decimal"` já entra na regra.
+- Dentro de `<label class="money">` (primeiro acesso) o R$ já vem ao lado, então o campo fica só com o número. Nos outros, o R$ entra no próprio campo, como o exemplo "R$ 0" já mostrava.
+- O app continua lendo com `num()` (e `nb()` na aba Score), que já entendiam "R$ 8.000,50". Nada mudou em como o valor é guardado.
+- Valor que o app traz preenchido (editar dívida, sonho, conta) entra formatado. Valor colado ou preenchido de uma vez vale pela leitura do `num()`, que entende 1.234,56 e 1234.56.
+- Ponto digitado: tem teclado de número que só traz o ponto (alguns Android, iPhone com a região de fora do Brasil), então ele vale como vírgula (12.50 vira 12,50) e vira milhar se vierem três números depois dele (8.000 é oito mil). É a mesma leitura do `num()`. Com a vírgula já no campo, o ponto não faz nada.
+- Apagar em cima do ponto apaga o número de antes. Saldo de conta aceita negativo; os outros campos não.
+
+Teste: `python3 test/ui_valor.py`, depois de `./test/run.sh`.
 
 ## Seu perfil e roteiro
 

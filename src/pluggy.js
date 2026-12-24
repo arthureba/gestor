@@ -152,6 +152,56 @@ function mapTx(t, acc, item) {
   };
 }
 
+/* Nome do banco. Quem conecta pelo Meu Pluggy recebe um item do conector "MeuPluggy", que não diz qual é o banco.
+   O banco sai do código de compensação no começo do transferNumber das contas (formato da Pluggy:
+   compe/agência/conta), depois da marca no nome do cartão e, por último, do lado da pessoa nas transferências. */
+const COMPE = {
+  '001': 'Banco do Brasil', '003': 'Banco da Amazônia', '004': 'Banco do Nordeste', '021': 'Banestes', '033': 'Santander',
+  '037': 'Banpará', '041': 'Banrisul', '047': 'Banese', '069': 'Crefisa', '070': 'BRB', '077': 'Inter', '085': 'Ailos',
+  '102': 'XP', '104': 'Caixa', '121': 'Agibank', '125': 'Genial', '133': 'Cresol', '136': 'Unicred', '174': 'Pefisa',
+  '197': 'Stone', '208': 'BTG Pactual', '212': 'Banco Original', '218': 'BS2', '237': 'Bradesco', '243': 'Banco Master',
+  '246': 'ABC Brasil', '254': 'Paraná Banco', '260': 'Nubank', '280': 'Will Bank', '290': 'PagBank', '318': 'BMG',
+  '323': 'Mercado Pago', '330': 'Banco Bari', '335': 'Digio', '336': 'C6 Bank', '340': 'Superdigital', '341': 'Itaú',
+  '348': 'XP', '364': 'Efí', '368': 'Carrefour', '380': 'PicPay', '389': 'Mercantil', '403': 'Cora', '413': 'BV',
+  '422': 'Safra', '461': 'Asaas', '536': 'Neon', '623': 'Pan', '633': 'Rendimento', '637': 'Sofisa', '643': 'Pine',
+  '654': 'Digimais', '655': 'BV', '707': 'Daycoval', '735': 'Neon', '745': 'Citibank', '746': 'Modal', '748': 'Sicredi',
+  '756': 'Sicoob',
+};
+const MARCAS = [
+  [/\bNU(BANK)?\b|ULTRAVIOLETA/, 'Nubank'], [/\bITAU\b|ITAUCARD|UNICLASS|PERSONNALITE/, 'Itaú'], [/BRADESCO/, 'Bradesco'],
+  [/SANTANDER/, 'Santander'], [/BANCO DO BRASIL|OUROCARD/, 'Banco do Brasil'], [/\bCAIXA\b/, 'Caixa'], [/\bINTER\b/, 'Inter'],
+  [/\bC6\b/, 'C6 Bank'], [/PICPAY/, 'PicPay'], [/MERCADO ?PAGO/, 'Mercado Pago'], [/PAGBANK|PAGSEGURO/, 'PagBank'],
+  [/\bBTG\b/, 'BTG Pactual'], [/\bXP\b/, 'XP'], [/\bNEON\b/, 'Neon'], [/\bPAN\b/, 'Pan'], [/SICREDI/, 'Sicredi'],
+  [/SICOOB/, 'Sicoob'], [/\bSAFRA\b/, 'Safra'], [/WILL ?BANK/, 'Will Bank'], [/\bDIGIO\b/, 'Digio'], [/BANRISUL/, 'Banrisul'],
+  [/\bBMG\b/, 'BMG'], [/PORTO (SEGURO|BANK)/, 'Porto Bank'], [/CREDICARD/, 'Credicard'],
+];
+const AGREGADOR = /^\s*meu\s*pluggy\s*$/i;
+export const temNome = (n) => !!n && !AGREGADOR.test(n) && n !== 'Banco';
+const doCompe = (cod) => { const d = String(cod ?? '').replace(/\D/g, ''); return d && d.length <= 4 ? COMPE[String(+d).padStart(3, '0')] || null : null; };
+const daMarca = (nome) => { const n = norm(nome); if (!n) return null; for (const [re, v] of MARCAS) if (re.test(n)) return v; return null; };
+const junta = (l) => (l.length < 3 ? l.join(' e ') : l.slice(0, 2).join(', ') + ' e mais ' + (l.length - 2));
+const unicos = (l) => [...new Set(l.filter(Boolean))];
+function nomePelasContas(contas) {
+  const porCompe = unicos((contas || []).map((a) => doCompe(String(a?.bankData?.transferNumber || '').split('/')[0])));
+  if (porCompe.length) return junta(porCompe);
+  const porMarca = unicos((contas || []).map((a) => daMarca(a?.marketingName) || daMarca(a?.name)));
+  return porMarca.length ? junta(porMarca) : null;
+}
+// numa saída, quem paga é a pessoa; numa entrada, quem recebe. O banco desse lado é o dela.
+function nomePelasTransf(pares) {
+  const n = {};
+  for (const [t] of pares) { const pd = t.paymentData; if (!pd) continue; const b = doCompe((t.type === 'DEBIT' ? pd.payer : pd.receiver)?.routingNumber); if (b) n[b] = (n[b] || 0) + 1; }
+  const top = Object.entries(n).sort((x, y) => y[1] - x[1])[0];
+  return top ? top[0] : null;
+}
+export function nomeDoBanco(item, contas, guardado) {
+  const c = String(item?.connector?.name || '').trim();
+  if (c && !AGREGADOR.test(c)) return c;
+  return nomePelasContas(contas) || (temNome(guardado) ? guardado : 'Banco');
+}
+// guarda o nome achado depois (conexões antigas ficaram com o nome do conector)
+const guardaNome = (store, x, nome) => { if (temNome(nome) && nome !== x.institution) { x.institution = nome; if (typeof store.nomeBanco === 'function') store.nomeBanco(x.itemId, nome); } return nome; };
+
 function mapAccount(a, item, ref) {
   const credit = a.type === 'CREDIT';
   const cd = a.creditData || {};
@@ -189,7 +239,7 @@ async function accountsOf(cfg, store, itemId) {
 export async function validate(cfg, store) {
   const it = await getItem(cfg, store, cfg.itemId);
   const acc = await accountsOf(cfg, store, cfg.itemId);
-  return { institution: it.connector?.name || 'Banco', status: itemStatus(it), accounts: acc.length, consentExpiresAt: it.consentExpiresAt || null };
+  return { institution: nomeDoBanco(it, acc, ''), status: itemStatus(it), accounts: acc.length, consentExpiresAt: it.consentExpiresAt || null };
 }
 
 // cada banco é um item da Pluggy; a pessoa pode ter até 3 (no grátis, 1: quem controla é o app)
@@ -323,16 +373,29 @@ function mapLoan(l, x, inst) {
 }
 
 export async function bankCall(cfg, store, tool, input = {}) {
+  // nome guardado que é só o do conector (Meu Pluggy) não serve de nome de banco em lugar nenhum
+  for (const x of itemsOf(cfg)) if (x.institution && !temNome(x.institution)) x.institution = '';
   switch (tool) {
     case 'list_connections': {
       const its = itemsOf(cfg);
       await apiKey(cfg, store);
       const rs = await Promise.allSettled(its.map((x) => getItem(cfg, store, x.itemId)));
       if (rs.length && rs.every((r) => r.status === 'rejected')) throw rs[0].reason;
+      // conector que não diz o banco (Meu Pluggy) e nome ainda não achado: olha as contas, no máximo uma vez por dia
+      const nomes = await Promise.all(rs.map(async (r, i) => {
+        const x = its[i];
+        if (r.status !== 'fulfilled') return temNome(x.institution) ? x.institution : 'Banco';
+        let n = nomeDoBanco(r.value, null, x.institution);
+        if (!temNome(n) && Date.now() - +(store.meta('nome?:' + x.itemId) || 0) > 864e5) {
+          try { n = nomeDoBanco(r.value, await accountsOf(cfg, store, x.itemId), x.institution); } catch (e) { /* segue sem o nome */ }
+          if (!temNome(n)) store.setMeta('nome?:' + x.itemId, String(Date.now()));
+        }
+        return guardaNome(store, x, n);
+      }));
       return {
         items: rs.map((r, i) => (r.status === 'fulfilled' ? {
           connection_id: its[i].itemId,
-          institution: { display_name: r.value.connector?.name || its[i].institution || 'Banco', name: r.value.connector?.name || '' },
+          institution: { display_name: nomes[i], name: temNome(nomes[i]) ? nomes[i] : '' },
           status: itemStatus(r.value),
           error_code: r.value.error?.code || null,
           last_synced_at: r.value.lastUpdatedAt || r.value.updatedAt || null,
@@ -341,7 +404,7 @@ export async function bankCall(cfg, store, tool, input = {}) {
           next_sync_at: r.value.nextAutoSyncAt || null,
         } : {
           connection_id: its[i].itemId,
-          institution: { display_name: its[i].institution || 'Banco', name: its[i].institution || '' },
+          institution: { display_name: nomes[i], name: temNome(nomes[i]) ? nomes[i] : '' },
           status: 'invalid',
           error_code: r.reason?.code || 'server',
           last_synced_at: null,
@@ -354,7 +417,7 @@ export async function bankCall(cfg, store, tool, input = {}) {
       const r = await emCada(cfg, store, async (x) => {
         const it = await getItem(cfg, store, x.itemId);
         const acc = await accountsOf(cfg, store, x.itemId);
-        const ref = { itemId: x.itemId, institution: it.connector?.name || x.institution || 'Banco' };
+        const ref = { itemId: x.itemId, institution: guardaNome(store, x, nomeDoBanco(it, acc, x.institution)) };
         return { at: it.lastUpdatedAt || null, items: acc.map((a) => mapAccount(a, it, ref)) };
       });
       const at = r.ok.map((x) => x.at).filter(Boolean).sort().pop() || null;
@@ -364,12 +427,13 @@ export async function bankCall(cfg, store, tool, input = {}) {
       const from = input.start_date, to = input.end_date;
       const r = await emCada(cfg, store, async (x) => {
         const acc = await accountsOf(cfg, store, x.itemId);
-        const out = [];
+        const pares = [];
         for (const a of acc) {
           const tx = await cursorAll(cfg, store, 'v2/transactions', { accountId: a.id, dateFrom: from, dateTo: to });
-          for (const t of tx) out.push(mapTx(t, a, x));
+          for (const t of tx) pares.push([t, a]);
         }
-        return { out, cartao: acc.some((a) => a.type === 'CREDIT') ? x.itemId : null };
+        if (!temNome(x.institution)) guardaNome(store, x, nomePelasContas(acc) || nomePelasTransf(pares));
+        return { out: pares.map(([t, a]) => mapTx(t, a, x)), cartao: acc.some((a) => a.type === 'CREDIT') ? x.itemId : null };
       });
       const comCartao = new Set(r.ok.map((x) => x.cartao).filter(Boolean));
       const all = marcaInternas(r.ok.flatMap((x) => x.out), comCartao).filter((t) => (!from || t.date >= from) && (!to || t.date <= to));
@@ -414,7 +478,8 @@ export async function bankCall(cfg, store, tool, input = {}) {
           if (['not_found', 'needs_reauth'].includes(e.code) || (e.code === 'pluggy' && !e.retryable)) return [];
           throw e;
         }
-        return ls.map((l) => mapLoan(l, x, it.connector?.name));
+        const n = nomeDoBanco(it, null, x.institution);
+        return ls.map((l) => mapLoan(l, x, temNome(n) ? n : null));
       });
       return { items: r.ok.flat(), avisos: r.avisos, next_cursor: null };
     }
