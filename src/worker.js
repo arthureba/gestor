@@ -18,7 +18,7 @@ const FUND_ATE = Date.parse('2027-02-01T03:00:00Z');
 const FUND_CONVITES = 3, FUND_MESES = 12, CONV_MESES = 6, FUND_DIAS = 7;
 const plusDesde = (env) => { const t = Date.parse((env && env.PLUS_DESDE) || ''); return Number.isFinite(t) ? t : 0; };
 const maisMeses = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return +d; };
-const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil']);
+const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil', 'gastos']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
 const B64U = /^[A-Za-z0-9_-]*$/;

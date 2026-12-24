@@ -150,12 +150,15 @@ function txCat(t){const inn=t.type==='INFLOW',d=String(t.description||'').normal
  if(t.type==='TRANSFER')return t.internal==='fatura'?{ic:'card',col:'#a9a3b8',lab:'Pagamento da fatura',grp:'interno'}:{ic:'arrows',col:'#a9a3b8',lab:'Entre suas contas',grp:'interno'};
  if(t.internal==='fatura')return {ic:'card',col:'#c5adff',lab:'Pagamento da fatura',grp:'interno'};
  if(inn)return {ic:'downLeft',col:'var(--v-mint)',lab:/SALARIO|FOLHA|PAGTO|REMUNER/.test(d)?'Renda':'Entrada',grp:'in'};
+ /* categoria que a pessoa escolheu (ou do gasto anotado na mão): web/gasto.js */
+ {const o=window.CATX&&CATX.cat(t);if(o)return o}
  if(k==='cuid')return {ic:'heart',col:'#ffb3c7',lab:capLab('cuid'),grp:'cuid'};
  if(/IFOOD|IFD\*|RAPPI|DELIVERY|ZE DELIVERY|AIQFOME/.test(d))return {ic:'food',col:'#ff9cbd',lab:'Delivery',grp:'deliv'};
  if(/MERCADO|SUPERMERC|ATACAD|ASSAI|CARREFOUR|EXTRA|PAO DE ACUCAR|HORTIFRUT|SACOLAO/.test(d))return {ic:'bag',col:'#f7aa81',lab:'Mercado',grp:'comida'};
  if(k==='comida')return {ic:'food',col:'#ce9efb',lab:'Alimentação',grp:'comida'};
  if(k==='transporte')return {ic:'car',col:'#9bafff',lab:'Transporte',grp:'transp'};
  if(/FARMAC|DROGA|RAIA|PAGUE MENOS|HOSPITAL|CLINIC|LABORAT/.test(d))return {ic:'heart',col:'#7ddfc8',lab:'Saúde',grp:'saude'};
+ {const o=window.CATX&&CATX.auto(t);if(o)return o}
  if(/PIX/.test(d))return {ic:'arrows',col:'#c5adff',lab:'Pix',grp:'outros'};
  if(t.account_type==='CREDIT'||(S.bank.cardId&&t.account_id===S.bank.cardId))return {ic:'card',col:'#c5adff',lab:'Cartão',grp:'outros'};
  return {ic:'wallet',col:'#c5adff',lab:'Outros',grp:'outros'}}
@@ -194,6 +197,7 @@ const zId=t=>String(t&&(t.transaction_id||t.id)||'');
 /* 'fora' não é gasto (entre contas, fatura, guardar), 'cuid' é o gasto em cuidado, 'ess' essencial, 'livre' o resto */
 function gastoTipo(t){if(!t||t.type!=='OUTFLOW'||t.internal)return 'fora';const d=nup(t.description);
  if(/FATURA|APLICA|\bRDB\b|CAIXINHA|GUARDAD|INVESTIM|TESOURO|\bCDB\b/.test(d))return 'fora';
+ {const o=window.CATX&&CATX.tipo(t);if(o)return o}
  if(kind(t)==='cuid')return 'cuid';
  if(ESS.test(d)||(/MERCADO/.test(d)&&!/MERCADO ?(LIVRE|PAGO)|MERCADOLIVRE|MERCADOPAGO|MERCPAGO/.test(d)))return 'ess';
  if((sett().zeroResp||{})[zId(t)]==='ess')return 'ess';
@@ -1176,5 +1180,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();

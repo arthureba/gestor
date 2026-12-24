@@ -337,3 +337,16 @@ Quem entrou por convite da conta principal vira fundador ao fazer 6 etapas até 
 Sem a chave da Anthropic, `/api/me` devolve `ia: false` e a aba da conversa mostra o Dito se apresentando pelo nome da pessoa: ainda não está ligado, chega em janeiro (depois de 1º de fevereiro, "Logo"), o que vai fazer ali (tirar dúvida, planejar, anotar, ler uma foto, explicar) e o que já funciona. Pergunta escrita nesse tempo recebe uma resposta pronta, sem chamar a IA e sem ficar guardada. Com a chave cadastrada, a conversa volta ao normal na próxima abertura.
 
 Teste: `python3 test/ui_chat_off.py`, depois de `./test/run.sh`.
+
+## Gasto na mão, categorias e tetos
+
+`web/gasto.js` e `web/gasto.css`, depois das parcelas (usa `window.VIO`). No servidor, a coleção `gastos` entrou em `COLS`.
+
+- **Gasto na mão:** o + abre "Novo gasto": o valor no teclado do "Caiu dinheiro", depois o que foi, a categoria (escolhida pelo nome enquanto a pessoa digita), como pagou (dinheiro vivo, Pix ou cartão) e quando. Fica na coleção `gastos` (`{v, nome, cat, on, pago, hora, at}`), entra no cofre e vira movimentação no formato do banco (`manual: true`, `account_type: 'CASH'`, `transaction_id: 'man-<id>'`): teto de hoje, Dia Zero, gastos por categoria, a conversa e os troféus enxergam igual. A movimentação anotada abre com Editar e Apagar.
+- **Não conta duas vezes:** `S.tx`, `S.txPrev` e `S.txHist` passaram a ser propriedades (`Object.defineProperty` no `gasto.js`): quem grava nelas grava a lista do banco, e quem lê recebe a lista com os gastos anotados na janela certa. Gasto pago no Pix ou no cartão some quando o banco mostra uma saída do mesmo valor, do dia anterior até 5 dias depois (Pix só em conta, cartão só em cartão), e a saída do banco fica com a categoria anotada (`GT_PAR`). Dinheiro vivo nunca casa com o banco.
+- **Saldo contado:** o que foi anotado depois da contagem sai do saldo (`extSemBanco` embrulhado, `S.bank.gastoDesde`).
+- **Categorias** (`GC`): Delivery, Alimentação, Mercado, Transporte, Casa e contas, Saúde, Compras, Lazer e assinaturas, Educação, Outros, e o gasto em cuidado pra quem configurou. Os rótulos que já existiam continuam os mesmos. Cada uma diz se é essencial ou livre (transporte segue a regra antiga: ônibus é essencial, corrida não) e em qual teto antigo entra (`kind`).
+- **Trocar a categoria:** a página da movimentação ganhou a linha "Categoria", que abre a lista. "Sempre que for <loja>" (ligado, menos em Pix pra pessoa) grava em `settings.catLoja` (pelo nome limpo da loja); desligado, só aquela saída, em `settings.catTx`. "Voltar pro que o app escolhia" apaga as duas. Os ganchos no `violeta.js` são três linhas: `CATX.cat` no começo do `txCat`, `CATX.auto` antes de Pix e Cartão (assinaturas, lojas, contas da casa e cursos que o app não separava) e `CATX.tipo` no `gastoTipo`. O `kind` global também respeita a escolha.
+- **Tetos:** comida e transporte continuam em `settings.budgets` e fazem o ritmo do teto de hoje (agora dá pra mudar: Tetos do mês, ou tocar na categoria na página do teto). Delivery, compras, lazer, casa, saúde, educação e outros ficam em `settings.tetosCat` e só acompanham. "Gastos por categoria" agrupa pela categoria e mostra cada uma contra o seu teto.
+
+Teste: `python3 test/ui_gasto.py`, depois de `./test/run.sh`.

@@ -1,0 +1,28 @@
+/* ================= DESATOU · gasto na mão, categorias e tetos ================= */
+/* o valor no topo do detalhe: toca pra voltar ao teclado */
+.gt-v{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:4px 0 2px;padding:14px 0 6px;background:none;border:0;color:var(--v-tx);border-radius:22px}
+.gt-v .vsmall{display:inline-flex;align-items:center;gap:5px}
+.gt-v:active{background:#ffffff08}
+/* categorias: duas colunas de blocos com o ícone */
+.gt-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.gt-cat{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px 8px 8px;border-radius:17px;background:#18171e;border:1px solid #ffffff0d;color:var(--v-tx);font-size:14px;font-weight:520;text-align:left;line-height:1.2;transition:background .2s,border-color .2s,transform .14s}
+.gt-cat .vico{flex:none;width:38px;height:38px;border-radius:12px}
+.gt-cat span:last-child{min-width:0}
+.gt-cat.on{background:#ceb7ff1a;border-color:#ceb7ffaa;box-shadow:inset 0 0 0 1px #ceb7ff55}
+.gt-cat:active{transform:scale(.97)}
+.gt-sug{display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--v-act);font-size:12.5px;font-weight:500}
+.gt-seg{margin-top:10px}
+.gt-nota{display:block;margin-top:9px;color:var(--v-dim);font-size:12.5px;font-weight:450;line-height:1.4}
+.gt-dia{margin-top:10px}
+.vbtn.gt-apaga{color:var(--v-coral)}
+/* trocar a categoria */
+.gt-pick.on{background:#ceb7ff12}
+.gt-ok{margin-left:auto;color:var(--v-act);display:flex}
+.gt-sempre{margin-top:14px;background:#18171e;border-radius:var(--v-r-sm);padding:14px 16px;gap:12px;cursor:pointer}
+.gt-sempre .info{flex:1}
+.gt-movcat{margin-top:18px}
+.gt-movcat+.vfacts,.gt-movcat+.vpanel{margin-top:12px}
+.gt-fim{display:flex;gap:6px;align-items:flex-start;margin:14px 2px 0}
+.gt-fim svg{flex:none;margin-top:1px}
+@media (max-width:359px){.gt-cats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.gt-cat{transition:none}}
