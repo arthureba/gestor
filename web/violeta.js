@@ -307,9 +307,9 @@ renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;i
  const bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao');let b;
  if(bi&&bi.open>0){const art=deb?mArt(deb).src:'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
   b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'} aria-label="${esc(`Fatura: ${vlab(bi.open)}. ${due}`)}">${vmeta('card','Fatura')}${vval(bi.open)}<span class="vwl${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
- else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber')[0];
+ else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber'&&!x.plano)[0];
   const quando=nx?(relDay(nx.on)||dayLong(nx.on)).toLowerCase():'';
-  b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}" aria-label="${esc(`Próxima conta: ${vlab(+nx.amount||0)}. ${nx.title}, ${quando}`)}">${vmeta('calendar','Próxima conta')}${vval(+nx.amount||0)}<span class="vwl">${esc(nx.title)} · ${esc(quando)}</span></button>`
+  b=nx?`<button type="button" class="vw due" ${nx.pg?`data-vpg="${esc(nx.debt)}"`:`data-ag="${esc(nx.id||'')}"`} data-on="${esc(nx.on)}" aria-label="${esc(`Próxima conta: ${vlab(+nx.amount||0)}. ${nx.title}, ${quando}`)}">${vmeta('calendar','Próxima conta')}${vval(+nx.amount||0)}<span class="vwl">${esc(nx.title)} · ${esc(quando)}</span></button>`
    :`<button type="button" class="vw due" data-act="ag">${vmeta('card','Fatura')}<strong class="vwv">—</strong><span class="vwl">${S.bank.status==='ok'?'Nada vencendo agora':'Sem fatura por enquanto'}</span></button>`}
  if(setH(box,a+b)){V.fill(box)}};
 function dreamIcon(n){n=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /viag|passag|ferias|trip|japao|bahia|praia|europa|disney/.test(n)?'plane':/carro|moto|bike/.test(n)?'car':/casa|apart|ape|reforma|mudan/.test(n)?'home':/curso|facul|estud/.test(n)?'star':/presente|anivers|casament/.test(n)?'gift':'flag'}
@@ -324,11 +324,12 @@ renderDsum=function(){};
 const _rc=renderConq;renderConq=function(){_rc();try{const E=CQ.st||cqEval(),box=document.getElementById('vCq');if(!box)return;const tot=E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l;
  const fr={p:'prata',o:'ouro',l:'platina'}[cqFrame(E.lvl.n)]||'';if(document.body.dataset.moldura!==fr){if(fr)document.body.dataset.moldura=fr;else delete document.body.dataset.moldura}
  setH(box,`<button type="button" class="vach" data-conq><img src="/marca/trofeus/d-platina-p.webp" alt=""><span><b>Conquistas</b><small>${tot?plural(tot,'troféu','troféus')+' · Nível '+E.lvl.n:'Nível '+E.lvl.n+' · seu primeiro troféu tá perto'}</small></span>${VI('next',20)}</button>`)}catch(x){console.warn('conquistas',x)}};
-function itemRow(x){const pay=x.kind!=='receber',deb=S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
+function itemRow(x){const pay=x.kind!=='receber',deb=x.debt?S.debts.find(d=>d.id===x.debt):S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
  const ic=x.bill?'card':!pay?'downLeft':deb?({cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'}[mFam(deb)[0]]||'knot'):/luz|energia|agua|internet|celular|telefone|gas/i.test(x.title)?'bolt':/aluguel|condom/i.test(x.title)?'home':'calendar';
- const late=x.on<TODAY&&!x.done,when=late?'Atrasada · '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
- const attrs=x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
- return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
+ const late=x.on<TODAY&&!x.done&&!x.plano,when=late?'Atrasada · '+dayLong(x.on):x.plano&&!x.done?'Até '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
+ // pagamento de dívida (parcela, valor do mês ou plano do Dito): abre a página do pagamento
+ const attrs=x.pg?`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`:x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
+ return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.sub?' · '+esc(x.sub):''}${x.pix&&!x.done?' · <b class="vmint">vi o Pix</b>':''}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
 renderUpcoming=function(){const box=document.getElementById('vNext');if(!box)return;const to=new Date(NOW);to.setDate(to.getDate()+14);
  const it=itemsBetween(pd(TODAY),to).filter(x=>!x.done).slice(0,4);
  setH(box,!S.loaded.agenda?'<span class="vskl"></span><span class="vskl"></span>':it.length?it.map(itemRow).join(''):row('data-act="ag"','calendar','Nada marcado','Adicionar à agenda','','var(--v-act)'))};

@@ -486,8 +486,8 @@
     };
     $('gwNew').onsubmit = async (e) => {
       e.preventDefault(); err('');
-      const code = cvNorm(fld.value);
-      if (code.length < 6) { err('Digite o código do convite: são 6 letras e números, no fim da mensagem que você recebeu.'); fld.focus(); return; }
+      // sem código, quem decide é o servidor: a primeira conta de um app novo entra sem convite
+      const code = cvNorm(fld.value), curto = code.length < 6;
       const b = $('gwNewB'); b.disabled = true; b.textContent = 'Criando…';
       try {
         const j = await api('register', { body: { invite: code }, noLogout: true });
@@ -495,9 +495,11 @@
         done(j.role);
       } catch (x) {
         err(x.code === 'invite_used' ? 'Esse convite já foi usado. Se foi você que entrou antes, toque em "Já tenho uma chave de acesso" e cole a chave de Meu perfil › Chave de acesso. Se não, peça um convite novo.'
+          : x.code === 'invite' && curto ? 'Digite o código do convite: são 6 letras e números, no fim da mensagem que você recebeu.'
           : x.code === 'invite' ? 'Não achei esse convite. Confere as 6 letras e números que vieram na mensagem.'
           : x.code === 'offline' ? 'Sem internet agora. Tenta de novo.' : 'Não deu pra criar agora. Tenta de novo.');
         b.disabled = false; b.textContent = 'Criar meu acesso';
+        if (curto && x.code === 'invite') fld.focus();
       }
     };
     $('gwKey').onsubmit = async (e) => {

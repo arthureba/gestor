@@ -1,0 +1,43 @@
+/* ---------- Dívida: prioridade, como vai pagar e a página de um pagamento ---------- */
+.vchip.pa{color:#ffc46b;background:#ffc46b17}
+.vdpri{display:flex;margin-top:12px}
+.vdcard .vdpri .vchip{min-height:26px;padding:4px 10px;font-size:12.5px}
+#debtForm .pdica{color:var(--v-dim);font-size:14px;line-height:1.42;margin:8px 2px 0;text-wrap:pretty}
+#debtForm .pdica.err{color:var(--v-coral)}
+#debtForm .cell[hidden],#debtForm .grp[hidden],#debtForm [data-f][hidden]{display:none!important}
+#debtForm .dvg{margin-top:10px}
+.dvseg button{font-size:14px;padding:0 6px;min-width:0;white-space:nowrap}
+.dvcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dvcols>.cell{min-width:0}
+.dvac{display:flex;align-items:center;gap:8px;margin:9px 0 0;color:var(--v-dim);font-size:15px;font-weight:450;line-height:1.4}
+.dvac svg{flex:none;color:var(--v-mint)}
+/* na página da dívida: como ela está sendo paga e o próximo pagamento */
+.dvcomo{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:16px}
+.dvcomo .vico{flex:none}
+.dvcomo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dvcomo-t strong{font-size:16px;font-weight:590;line-height:1.3}
+.dvcomo-t small{color:var(--v-dim);font-size:14px;line-height:1.38}
+.dvcomo .vpill{align-self:flex-start;margin-top:10px;font-size:14px;padding:9px 14px;min-height:40px}
+/* a página do pagamento */
+.dvp-amt{margin-top:18px}
+.dvp-pix{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:16px}
+.dvp-pix .vico{flex:none;margin-top:1px}
+.dvp-pix>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dvp-pix strong{font-size:16px;font-weight:590;line-height:1.3}
+.dvp-pix small{color:var(--v-dim);font-size:14px;line-height:1.38;overflow-wrap:anywhere}
+.dvp-bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.dvp-bt .vpill{min-height:40px;font-size:14px}
+.dvp-v{margin-bottom:12px}
+.dvp-fim{display:flex;gap:7px;align-items:flex-start;margin:14px 2px 0}
+.dvp-fim svg{flex:none;margin-top:2px}
+/* roteiro: o que pagar, cada dívida e o atalho de 2 anos */
+.vpl-ate{margin:-4px 2px 10px}
+.vpl-fim{display:inline-block;font-size:13px;font-weight:590;color:var(--v-tx);background:#ffffff10;border-radius:99px;padding:5px 9px;white-space:nowrap}
+.vpl-banco{display:flex;gap:7px;align-items:flex-start;margin:10px 2px 0}
+.vpl-banco svg{flex:none;margin-top:2px}
+.vpl-rap{margin:4px 0 18px;padding:18px}
+.vpl-rap strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.vpl-rap p{color:var(--v-dim);font-size:15px;line-height:1.45;margin:7px 0 0;text-wrap:pretty}
+.vpl-rap ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:9px}
+.vpl-rap li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.4;color:var(--v-tx)}
+.vpl-rap li svg{flex:none;color:var(--v-act);margin-top:1px}

@@ -255,9 +255,12 @@ Teste: `python3 test/ui_valor.py`, depois de `./test/run.sh`.
 
 Página do perfil mais a fundo (`web/plano.js` e `web/plano.css`): o perfil e os traços, como a pessoa está hoje e o roteiro de 3 meses, 6 meses, 1 ano, 3 anos e 5 anos, feito com as respostas do primeiro acesso (renda, quanto sobra, renda que varia, nascimento) e com as dívidas e sonhos do app. Abre sozinha no fim do primeiro acesso (depois do Dito) e fica em Meu perfil (o perfil embaixo do nome e a linha "Seu perfil e roteiro").
 
-- Plano: meta de separar 10% da renda por mês (ou o que já sobra, se for mais) a partir do 3º mês. Esse dinheiro segue a regra de dividir entrada (padrão 70% dívidas, 20% reserva até o colchão, 10% sonho); colchão cheio, a parte dele vai pras dívidas. Sem dívida cara: reserva completa (3 meses de gastos, 6 se a renda varia), depois o sonho, depois o futuro.
-- Dívidas caras primeiro, da de juros maiores pra menor; financiamento e consignado seguem nas parcelas.
+- Plano: meta de separar 10% da renda por mês (ou o que já sobra, se for mais) a partir do 3º mês. Esse dinheiro segue a regra de dividir entrada (padrão 70% dívidas, 20% reserva até o colchão, 10% sonho); colchão cheio, a parte dele vai pras dívidas. Sem dívida: reserva completa (3 meses de gastos, 6 se a renda varia), depois o sonho, depois o futuro.
+- Mês a mês (t=0 é o mês de agora; até o dia 20 o plano começa neste mês, depois no que vem, e neste mês desconta o que já foi pago). Parcelas seguem nas datas delas, fora do plano (já estão no orçamento); quando uma acaba, o valor dela vai pro plano. Do dinheiro do plano sai primeiro o que não pode atrasar, depois o valor por mês que a pessoa escolheu (e os acordos), e o resto segue a regra, com as dívidas na ordem do nível de prioridade e do juro. Financiamento e consignado sem parcelas anotadas ficam fora da conta.
+- Renda medida: os meses fechados do banco (`mede()`: dado do mês quase todo, sem transferência entre as próprias contas, resgate, empréstimo ou estorno). A sobra é entrada menos saída, sem contar o que foi pago de dívida pelo plano. Com 1 mês, metade do que a pessoa contou e metade do banco; com 2, 75% do banco; com 3 ou mais, só o banco. O dia do plano é o dia seguinte ao que o dinheiro costuma cair (sem banco, o "a receber" da agenda; sem nada, dia 10).
+- Na página: o que entrou no banco x o que a pessoa contou, O que mudou (comparado com a foto guardada em `settings.roteiro`, trocada a cada 14 dias), O que pagar até o fim do mês do plano, Cada dívida com o mês em que acaba, e Pra sair em até 2 anos (quanto falta por mês, com os atalhos) quando passa disso.
 - Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento; valores arredondados.
+- `window.PLANO.agora()` devolve o plano pronto (memorizado) pra agenda, a página da dívida e o formulário.
 - Onde gastar: pra viver, pra você (5% da renda) e pro plano. Onde investir: o caminho do dinheiro (colchão, dívidas caras, reserva, sonhos, futuro) e regras de ouro, como educação financeira. O Dito não indica investimento nem produto.
 - E se: R$ 100 a mais por mês e um dinheiro extra do tamanho da renda, calculados com a mesma conta.
 
@@ -266,6 +269,16 @@ Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lid
 ### Troféus d (visual Violeta)
 
 Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac de desenvolvimento). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.
+
+## Prioridade, como vai pagar e a agenda das dívidas
+
+`web/divida.js` e `web/divida.css`.
+
+- Prioridade em quatro níveis no lugar do número (`d.nivel`): Não pode atrasar, Até a semana que vem, Este mês, Pode esperar. Dívida antiga sem nível: a marcada "não pode atrasar" vira o nível 1, o resto "Este mês", e o número antigo desempata. O nível 1 liga o `urgent` e vai pro topo do plano.
+- Como vai pagar (`d.forma`): Dito decide (o padrão: o roteiro decide quanto vai pra ela no mês), Parcelado (`parcN` parcelas que faltam de `parcV`, a próxima em `nextDue`) ou Por mês (`mesV` por mês, ou o que for preciso pra quitar até `ate`; `mesFixo` guarda qual dos dois a pessoa escolheu). No parcelado, o que falta na dívida passa a ser parcelas × valor (o "já pago" ou o total se ajusta, e a frase embaixo avisa). Dívida do primeiro acesso com "6x de R$ 450" no prazo já conta como parcelada.
+- Agenda: cada pagamento vira um item sem ficar guardado (`itemsBetween` junta os das dívidas: sai das dívidas e do roteiro, sempre em dia). Parcelado e por mês: um por mês até o último. Dito decide: o valor do plano deste mês e do que vem, que nunca aparece atrasado e não vira aviso de "vence amanhã". Se a pessoa já pôs o mesmo pagamento na agenda à mão, não repete; dívida com acordo fechado usa os itens do acordo.
+- Página do pagamento (`PG.pagar`): quanto, quando, copiar o valor e a chave Pix ou o código do boleto (campo novo, opcional), e o Paguei, que registra pelo `payDebt`, anda a parcela e guarda em `d.payments` `{v, at, on, k, tx}`. O app só lê o banco: um Pix que sai com o mesmo valor (até 1% ou R$ 0,50) perto do vencimento (7 dias antes ou depois) aparece como "Vi um Pix… Foi esse pagamento?"; "Não foi" guarda em `d.pixNao`, e um Pix já usado não serve pra outro pagamento.
+- Página da dívida: o nível e como ela está sendo paga, com o próximo pagamento. O chat recebe uma frase com isso (`como_paga`).
 
 ## Seus convites (só a conta principal)
 
@@ -285,7 +298,7 @@ O iPhone separa os dados do Safari e os do app da Tela de Início: o código que
 
 - O código vai também num cookie (`desatou-convite`, 30 dias), que o iPhone copia quando a pessoa adiciona o ícone, fica no endereço e entra no manifesto: sem conta, a página aponta pra `GET /api/manifest?convite=<código>`, que abre o app em `/?convite=<código>`.
 - No Safari, o cartão de instalar mostra o código, com "Copiar o código". No ícone, o campo diz "Seu código" (o exemplo antigo parecia um código de verdade) e tem "Colar", que tira o código da mensagem inteira ou do link copiados. Colar a mensagem no próprio campo também deixa só o código.
-- Campo vazio avisa antes de chamar o servidor. O servidor separa convite que não existe (`invite`) de convite já usado (`invite_used`), e cada um tem o seu aviso.
+- Campo vazio: quem decide é o servidor (a primeira conta de um app novo entra sem convite); com dona, ele recusa e o app pede o código. O servidor separa convite que não existe (`invite`) de convite já usado (`invite_used`), e cada um tem o seu aviso.
 - Quem entrou pelo Safari e depois adicionou o ícone entra direto: o cookie da conta (`gt`, que já existia pras fotos) vem junto, e `GET /api/a/sessao` devolve a chave. Sair apaga esse cookie (`POST /api/a/sair`) e marca `desatou-saiu`, pra conta não voltar sozinha.
 - Um pedido feito antes de a conta voltar não derruba a conta: o app só sai quando a chave recusada é a de agora.
 

@@ -58,7 +58,7 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
   const txt={lata:`${Lab} ficou ${x} acima do teto do mês.`,firme:`${Lab} passou ${x} do que você planejou. Vamos olhar os gastos?`,calmo:`Vamos por partes. ${Lab} ficou ${x} acima do que você planejou.`,pistola:`Porra, o teto de ${lab} era ${dv(cap)}. Já deu ${dv(sp[k])}. Segura aí.`};
   return {k:'teto',txt:txt[t]||txt.lata,go:'teto',cta:'Ver gastos'}}
  if(NOW.getHours()>=20){const am=new Date(NOW);am.setDate(am.getDate()+1);const d1=pd(ymd(am));
-  if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber')){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
+  if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber'&&!x.plano)){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
    return {k:'noite',txt:txt[t]||txt.lata}}}
  return null}
 /* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto), o X no canto com toque de 44,

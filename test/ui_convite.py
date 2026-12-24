@@ -89,8 +89,9 @@ with sync_playwright() as p:
     check(p0.input_value('#gwInv') == '' and p0.get_attribute('#gwInv', 'placeholder') == 'Seu código', 'campo vazio, sem exemplo que pareça código')
     check(p0.is_visible('#gwPaste'), 'botão Colar aparece')
     shot(p0, 'icone-vazio')
-    p0.click('#gwNewB'); p0.wait_for_timeout(300)
-    check('Digite o código' in p0.inner_text('#gwErr') and not reqs, 'campo vazio avisa sem chamar o servidor: ' + p0.inner_text('#gwErr'))
+    p0.click('#gwNewB'); p0.wait_for_timeout(900)
+    # o servidor decide (a primeira conta de um app novo entra sem convite); aqui já tem dona, então avisa
+    check('Digite o código' in p0.inner_text('#gwErr') and not p0.evaluate("localStorage.getItem('gestor-token')"), 'campo vazio avisa e não cria conta: ' + p0.inner_text('#gwErr'))
     shot(p0, 'icone-vazio-aviso')
     msg = f'Te chamei pra Desatou, um app que organiza o dinheiro com você, sem julgamento. No iPhone, abre no Safari e adiciona à Tela de Início. Seu convite: {c3}\n{B}/?convite={c3}'
     p0.fill('#gwInv', msg)

@@ -1437,7 +1437,7 @@ function wxState(){const s=sett(),ok=S.bank.status==='ok',f=[],good=[],add=(lvl,
    else if(sp[k]>cap)add(1,lab+' passou do teto do mês',`${brl0(sp[k])} de ${brl0(cap)}. Na semana você tá no ritmo.`,'Mês que vem zera');
    else good.push(k==='cuid'?(wk[k]?cuidNome()+' dentro do teto':cuidNome()+': nada nos últimos 7 dias'):lab+' no ritmo')}}
  const past=new Date(NOW),soon=new Date(NOW);past.setDate(past.getDate()-30);soon.setDate(soon.getDate()+3);let late=0;
- for(const x of itemsBetween(past,soon)){if(x.bill||x.done||x.kind==='receber')continue;
+ for(const x of itemsBetween(past,soon)){if(x.bill||x.done||x.kind==='receber'||x.plano)continue;
   if(x.on<TODAY){late++;add(2,'Atrasado: '+x.title,`${brl0(x.amount)} era pra ${dShort(x.on)}.`,'Já pagou? Marca como feito na Agenda')}
   else add(1,x.title+(x.on===TODAY?' vence hoje':' vence '+rel(x.on).toLowerCase()),`${brl0(x.amount)} no dia ${dShort(x.on)}.`,'Deixar o dinheiro separado')}
  if(S.loaded.agenda&&!late)good.push('Nenhuma conta atrasada na agenda');
@@ -1514,7 +1514,7 @@ $('#mNext').onclick=()=>{let {y,m}=S.cal;m++;if(m>11){m=0;y++}Object.assign(S.ca
 /* ---------- dívidas ---------- */
 function debtRow(d){const r=Math.max(0,(+d.total||0)-(+d.paid||0)),[c1,c2]=colOf(d),done=d.status==='quitada';
  return `<button class="oc" data-debt="${esc(d.id)}"><span class="mg${done?' in':''}" style="--c1:${c1};--c2:${c2}">${done?'✓':esc(ini(d.name))}</span><span class="t"><b>${esc(d.name)}</b><small>${esc(d.due||'')}${+d.paid&&!done?' • pago '+esc(brl0(d.paid)):''}</small></span><span class="v">${esc(brl0(done?d.total:r))}</span>${CHEV}</button>`}
-function renderDebts(){const ds=[...S.debts].sort((a,b)=>(a.priority||99)-(b.priority||99)),open=ds.filter(d=>d.status!=='quitada'),done=ds.filter(d=>d.status==='quitada');
+function renderDebts(){const ds=[...S.debts].sort((a,b)=>pOrd(a)-pOrd(b)),open=ds.filter(d=>d.status!=='quitada'),done=ds.filter(d=>d.status==='quitada');
  const rest=open.reduce((a,d)=>a+Math.max(0,(+d.total||0)-(+d.paid||0)),0),all=ds.reduce((a,d)=>a+(+d.total||0),0),paid=ds.reduce((a,d)=>a+Math.min(+d.paid||0,+d.total||0),0);
  $('#dTotal').textContent=S.loaded.debts?brl0(rest):'—';$('#dSub').textContent=S.loaded.debts?`em aberto • ${brl0(paid)} pagos de ${brl0(all)}`:'';$('#dFill').style.width=(all?paid/all*100:0)+'%';
  renderDSort(open);tmW=-1;renderTmap();
@@ -1529,7 +1529,7 @@ function dueOf(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d.nextDue||''))return {on:d.next
  if(m){let y=m[3]?+m[3]:NOW.getFullYear();if(y<100)y+=2000;let dt=new Date(y,+m[2]-1,+m[1]);if(!m[3]&&dt<pd(TODAY))dt=new Date(y+1,+m[2]-1,+m[1]);return {on:ymd(dt)}}
  m=t.match(/dia\s+(\d{1,2})\b/i);if(m){const dd=+m[1];let dt=new Date(NOW.getFullYear(),NOW.getMonth(),dd);if(dt<pd(TODAY))dt=new Date(NOW.getFullYear(),NOW.getMonth()+1,dd);return {on:ymd(dt)}}
  return null}
-function sortDebts(open,mode){const a=open.map(d=>({d,r:remOf(d),due:dueOf(d)})),pr=x=>+x.d.priority||99;
+function sortDebts(open,mode){const a=open.map(d=>({d,r:remOf(d),due:dueOf(d)})),pr=x=>pOrd(x.d);
  if(mode==='menor')a.sort((x,y)=>x.r-y.r);
  else if(mode==='prazo')a.sort((x,y)=>(x.due?0:1)-(y.due?0:1)||(x.due&&y.due?x.due.on.localeCompare(y.due.on):0)||pr(x)-pr(y));
  else a.sort((x,y)=>(y.d.urgent?1:0)-(x.d.urgent?1:0)||pr(x)-pr(y)||y.r-x.r);
@@ -1563,7 +1563,7 @@ function heatCols(t){let i=0;while(i<HEAT.length-2&&t>HEAT[i+1][0])i++;const A=H
 function renderTmap(){const box=$('#tmap');if(!box)return;const W=box.clientWidth;if(!W||W===tmW)return;tmW=W;const mode=DSORT;
  let items=S.debts.filter(d=>d.status!=='quitada').map(d=>({d,v:remOf(d),due:dueOf(d)})).filter(x=>x.v>0);
  if(!items.length){box.style.height='auto';box.innerHTML=`<p class="empty">${S.loaded.debts?'Nenhuma dívida aberta. Respira.':'Carregando…'}</p>`;return}
- const pr=x=>+x.d.priority||99,max=Math.max(...items.map(x=>x.v));
+ const pr=x=>pOrd(x.d),max=Math.max(...items.map(x=>x.v));
  if(mode==='menor')items.sort((a,b)=>a.v-b.v);
  else if(mode==='prazo')items.sort((a,b)=>(a.due?0:1)-(b.due?0:1)||(a.due&&b.due?a.due.on.localeCompare(b.due.on):0)||pr(a)-pr(b));
  else if(mode==='prio')items.sort((a,b)=>(b.d.urgent?1:0)-(a.d.urgent?1:0)||pr(a)-pr(b)||b.v-a.v);
@@ -1590,7 +1590,7 @@ function debtView(id){const d=S.debts.find(x=>x.id===id);if(!d)return;const r=Ma
  openSheet(`<div class="shbar"><span></span><button class="cap glass" data-edit="${esc(id)}">Editar</button></div>
  <span class="mg" style="--c1:${c1};--c2:${c2};width:64px;height:64px;font-size:26px">${done?'✓':esc(ini(d.name))}</span>
  <h2 class="dname">${esc(d.name)}</h2><p class="damt">${esc(brl(done?d.total:r))}</p>${d.urgent&&!done?'<p class="dsub" style="color:#ff8a80;font-weight:600;margin-top:-6px">Não pode atrasar</p>':''}${(x=>x&&!done?`<p class="dsub" style="margin-top:0">Próximo pagamento: ${esc(dShort(x.on))} (${esc(rel(x.on).toLowerCase())})</p>`:'')(dueOf(d))}
- <dl class="dl"><div><dt>Total</dt><dd>${esc(brl(d.total))}</dd></div><div><dt>Já pago</dt><dd>${esc(brl(d.paid||0))}</dd></div><div><dt>Prazo</dt><dd>${esc(d.due||'—')}</dd></div><div><dt>Prioridade</dt><dd>${esc(d.priority||'—')}º</dd></div></dl>
+ <dl class="dl"><div><dt>Total</dt><dd>${esc(brl(d.total))}</dd></div><div><dt>Já pago</dt><dd>${esc(brl(d.paid||0))}</dd></div><div><dt>Prazo</dt><dd>${esc(d.due||'—')}</dd></div><div><dt>Prioridade</dt><dd>${esc(pNome(d))}</dd></div></dl>
  ${d.note?`<div class="hist"><b>Notas</b><p style="display:block;color:var(--l1)">${esc(d.note)}</p></div>`:''}
  <div class="hist"><b>Histórico de pagamentos</b>${pays.length?pays.slice(0,8).map(p=>`<p><span>${esc(dShort(p.at))}</span><span>${esc(brl(p.v))}</span></p>`).join(''):'<p><span>Nenhum pagamento registrado</span><span></span></p>'}</div>
  ${done?'':`<div class="paybox"><input id="payIn" inputmode="decimal" placeholder="Quanto pagou" aria-label="Valor pago"><button class="cap yel" data-pay="${esc(id)}">Registrar</button></div>`}
@@ -1621,7 +1621,7 @@ function splitSheet(){kp.on=true;kp.s='';
 function kpKey(k){if(k==='<')kp.s=kp.s.slice(0,-1);else if(k===','){if(!kp.s.includes(','))kp.s=(kp.s||'0')+','}else{const [,d]=kp.s.split(',');if(d!==undefined&&d.length>=2)return;if(kp.s.replace(',','').length>=9)return;kp.s=(kp.s==='0'?'':kp.s)+k}kpShow()}
 function split(v){const s=sett(),fixed=fixedTotal(),cov=+(s.covered||{})[YM]||0,need=Math.max(0,fixed-cov),toFixed=Math.min(v,need);let rest=v-toFixed;
  const full=(S.bank.caix??0)>=s.rule.reserveCap;let debt=rest*s.rule.debt/100,res=rest*s.rule.reserve/100,free=rest*s.rule.free/100;if(full){debt+=res;res=0}
- let left=debt;const alloc=[];for(const d of [...S.debts].filter(d=>d.status!=='quitada').sort((a,b)=>(a.priority||99)-(b.priority||99))){if(left<1)break;const r=Math.max(0,(+d.total||0)-(+d.paid||0));if(!r)continue;const g=Math.min(r,left);alloc.push([d,g]);left-=g}
+ let left=debt;const alloc=[];for(const d of [...S.debts].filter(d=>d.status!=='quitada').sort((a,b)=>pOrd(a)-pOrd(b))){if(left<1)break;const r=Math.max(0,(+d.total||0)-(+d.paid||0));if(!r)continue;const g=Math.min(r,left);alloc.push([d,g]);left-=g}
  return {v,toFixed,need,debt,res,free,full,alloc}}
 let lastSplit=null;
 function splitResult(){const v=num(kp.s);if(!(v>0))return;kp.on=false;const r=split(v);lastSplit=r;
@@ -2136,7 +2136,7 @@ function bub(m){if(m.role!=='user')return `<div class="ma">${esc(m.text)}</div>`
 function snapshot(){const s=sett(),sp=spent(),b=billInfo(),to=new Date(NOW);to.setDate(to.getDate()+45);
  return {hoje:TODAY,banco:S.bank.status==='ok'?{saldo_conta:S.bank.conta,saldo_conta_coletado_em:S.bank.contaAt,cartao_usado:S.bank.cardUsed,cartao_limite:S.bank.cardLimit,caixinhas:S.bank.caix,fatura_mais_recente:b}:'sem conexão',
   gastos_do_mes:sp,tetos:s.budgets,custo_fixo_mensal:s.fixed,custo_fixo_total:fixedTotal(),custo_fixo_coberto_este_mes:+(s.covered||{})[YM]||0,regra:s.rule,
-  dividas:S.debts.map(d=>({nome:d.name,total:+d.total||0,pago:+d.paid||0,falta:Math.max(0,(+d.total||0)-(+d.paid||0)),prioridade:d.priority,prazo:d.due,proximo_pagamento:(dueOf(d)||{}).on||null,nao_pode_atrasar:!!d.urgent,status:d.status,notas:d.note})),
+  dividas:S.debts.map(d=>({nome:d.name,total:+d.total||0,pago:+d.paid||0,falta:Math.max(0,(+d.total||0)-(+d.paid||0)),prioridade:pNome(d),como_paga:dvTextoIA(d),prazo:d.due,proximo_pagamento:(dueOf(d)||{}).on||null,nao_pode_atrasar:!!d.urgent,status:d.status,notas:d.note})),
   agenda_45_dias:itemsBetween(pd(TODAY),to).map(x=>({o_que:x.title,valor:x.amount,tipo:x.kind,data:x.on,feito:!!x.done})),
   clima:{agora:WXT[wxNow.lvl],motivos:wxNow.f.map(x=>({o_que:x.t,detalhe:x.d,o_que_resolve:x.fix})),ta_bom:wxNow.ok,dividas_quitadas_pct:Math.round(debtP*100)},
   avisos_recentes:[...S.alerts].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10).map(a=>({quando:new Date(a.at||0).toISOString(),aviso:safeTxt(a.title+'. '+a.msg,220)})),
@@ -2239,12 +2239,12 @@ let dict=null,listening=false;
  dict.onState(({state})=>{listening=state==='listening';mic.classList.toggle('rec',listening)});
  mic.onclick=()=>{if(listening){dict.stop().catch(()=>{});return}dict.start().catch(e=>{if(e&&e.code==='not_granted')mic.hidden=true})}})();
 
-addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'Dívida':d.name,'Total':brl(d.total),'Pago':brl(d.paid),'Falta':brl(Math.max(0,(+d.total||0)-(+d.paid||0))),'Prioridade':String(d.priority||''),'Prazo':d.due||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'Dívida':d.name,'Total':brl(d.total),'Pago':brl(d.paid),'Falta':brl(Math.max(0,(+d.total||0)-(+d.paid||0))),'Prioridade':pNome(d),'Prazo':d.due||''}))));
 /* recorte do painel de tetos: o céu aparece pelo vão */
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='24/12 às 11h08';
+const APP_VER='24/12 às 11h48';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3627,9 +3627,9 @@ renderCaps=function(){const box=document.getElementById('vDuo');if(!box)return;i
  const bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao');let b;
  if(bi&&bi.open>0){const art=deb?mArt(deb).src:'/monstros/fogo/no.webp',due=dueLabel(bi.due),late=bi.due<TODAY;
   b=`<button type="button" class="vw due" ${deb?`data-debt="${esc(deb.id)}"`:'data-vpage="saldo"'} aria-label="${esc(`Fatura: ${vlab(bi.open)}. ${due}`)}">${vmeta('card','Fatura')}${vval(bi.open)}<span class="vwl${late?' c':bi.due===TODAY?' k':''}">${esc(due)}</span><img class="art" src="${art}" alt=""></button>`}
- else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber')[0];
+ else{const nx=itemsBetween(pd(TODAY),new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+30)).filter(x=>!x.done&&x.kind!=='receber'&&!x.plano)[0];
   const quando=nx?(relDay(nx.on)||dayLong(nx.on)).toLowerCase():'';
-  b=nx?`<button type="button" class="vw due" data-ag="${esc(nx.id||'')}" data-on="${esc(nx.on)}" aria-label="${esc(`Próxima conta: ${vlab(+nx.amount||0)}. ${nx.title}, ${quando}`)}">${vmeta('calendar','Próxima conta')}${vval(+nx.amount||0)}<span class="vwl">${esc(nx.title)} · ${esc(quando)}</span></button>`
+  b=nx?`<button type="button" class="vw due" ${nx.pg?`data-vpg="${esc(nx.debt)}"`:`data-ag="${esc(nx.id||'')}"`} data-on="${esc(nx.on)}" aria-label="${esc(`Próxima conta: ${vlab(+nx.amount||0)}. ${nx.title}, ${quando}`)}">${vmeta('calendar','Próxima conta')}${vval(+nx.amount||0)}<span class="vwl">${esc(nx.title)} · ${esc(quando)}</span></button>`
    :`<button type="button" class="vw due" data-act="ag">${vmeta('card','Fatura')}<strong class="vwv">—</strong><span class="vwl">${S.bank.status==='ok'?'Nada vencendo agora':'Sem fatura por enquanto'}</span></button>`}
  if(setH(box,a+b)){V.fill(box)}};
 function dreamIcon(n){n=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /viag|passag|ferias|trip|japao|bahia|praia|europa|disney/.test(n)?'plane':/carro|moto|bike/.test(n)?'car':/casa|apart|ape|reforma|mudan/.test(n)?'home':/curso|facul|estud/.test(n)?'star':/presente|anivers|casament/.test(n)?'gift':'flag'}
@@ -3644,11 +3644,12 @@ renderDsum=function(){};
 const _rc=renderConq;renderConq=function(){_rc();try{const E=CQ.st||cqEval(),box=document.getElementById('vCq');if(!box)return;const tot=E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l;
  const fr={p:'prata',o:'ouro',l:'platina'}[cqFrame(E.lvl.n)]||'';if(document.body.dataset.moldura!==fr){if(fr)document.body.dataset.moldura=fr;else delete document.body.dataset.moldura}
  setH(box,`<button type="button" class="vach" data-conq><img src="/marca/trofeus/d-platina-p.webp" alt=""><span><b>Conquistas</b><small>${tot?plural(tot,'troféu','troféus')+' · Nível '+E.lvl.n:'Nível '+E.lvl.n+' · seu primeiro troféu tá perto'}</small></span>${VI('next',20)}</button>`)}catch(x){console.warn('conquistas',x)}};
-function itemRow(x){const pay=x.kind!=='receber',deb=S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
+function itemRow(x){const pay=x.kind!=='receber',deb=x.debt?S.debts.find(d=>d.id===x.debt):S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
  const ic=x.bill?'card':!pay?'downLeft':deb?({cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'}[mFam(deb)[0]]||'knot'):/luz|energia|agua|internet|celular|telefone|gas/i.test(x.title)?'bolt':/aluguel|condom/i.test(x.title)?'home':'calendar';
- const late=x.on<TODAY&&!x.done,when=late?'Atrasada · '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
- const attrs=x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
- return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
+ const late=x.on<TODAY&&!x.done&&!x.plano,when=late?'Atrasada · '+dayLong(x.on):x.plano&&!x.done?'Até '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
+ // pagamento de dívida (parcela, valor do mês ou plano do Dito): abre a página do pagamento
+ const attrs=x.pg?`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`:x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
+ return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.sub?' · '+esc(x.sub):''}${x.pix&&!x.done?' · <b class="vmint">vi o Pix</b>':''}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
 renderUpcoming=function(){const box=document.getElementById('vNext');if(!box)return;const to=new Date(NOW);to.setDate(to.getDate()+14);
  const it=itemsBetween(pd(TODAY),to).filter(x=>!x.done).slice(0,4);
  setH(box,!S.loaded.agenda?'<span class="vskl"></span><span class="vskl"></span>':it.length?it.map(itemRow).join(''):row('data-act="ag"','calendar','Nada marcado','Adicionar à agenda','','var(--v-act)'))};
@@ -4889,7 +4890,7 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
   const txt={lata:`${Lab} ficou ${x} acima do teto do mês.`,firme:`${Lab} passou ${x} do que você planejou. Vamos olhar os gastos?`,calmo:`Vamos por partes. ${Lab} ficou ${x} acima do que você planejou.`,pistola:`Porra, o teto de ${lab} era ${dv(cap)}. Já deu ${dv(sp[k])}. Segura aí.`};
   return {k:'teto',txt:txt[t]||txt.lata,go:'teto',cta:'Ver gastos'}}
  if(NOW.getHours()>=20){const am=new Date(NOW);am.setDate(am.getDate()+1);const d1=pd(ymd(am));
-  if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber')){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
+  if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber'&&!x.plano)){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
    return {k:'noite',txt:txt[t]||txt.lata}}}
  return null}
 /* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto), o X no canto com toque de 44,
@@ -5065,78 +5066,158 @@ function idadeEm(nasc,h){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(nasc||'')))return
  let a=t.getFullYear()-n.getFullYear();if(t.getMonth()<n.getMonth()||(t.getMonth()===n.getMonth()&&t.getDate()<n.getDate()))a--;return a>=10&&a<=110?a:null}
 const lista=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
 
+/* ---------- o que o banco mostrou: os meses fechados ----------
+   Entrada: o que caiu nas contas (sem transferência entre as próprias contas, resgate, empréstimo ou estorno).
+   Sobra: entrada menos o que saiu, sem contar o que a pessoa pagou de dívida pelo plano (isso é o plano, não gasto).
+   Só entram meses com dado do mês quase todo. */
+const NAO_E=/Invest|Loan|Financ|Same person|Mesma titularidade|Credit card payment|Pagamento de fatura/i;
+const catDe=t=>String(t.category||'')+' '+String(t.subcategory||'');
+let MEDE={k:'',v:null};
+function mede(){const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])];
+ const k=all.length+'|'+YM+'|'+(S.debts||[]).reduce((a,d)=>a+(d.payments||[]).length,0);if(MEDE.k===k)return MEDE.v;
+ const por={},vistos=new Set();
+ for(const t of all){if(!t)continue;const id=String(t.transaction_id||t.id||'');if(id){if(vistos.has(id))continue;vistos.add(id)}
+  const d=String(t.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const mo=d.slice(0,7);if(mo>=YM)continue;
+  const z=por[mo]||(por[mo]={ent:0,sai:0,n:0,d0:31,d1:0,maior:null,plano:0}),dia=+d.slice(8,10);z.n++;z.d0=Math.min(z.d0,dia);z.d1=Math.max(z.d1,dia);
+  if(t.internal)continue;const v=val(t),c=catDe(t);
+  if(t.type==='INFLOW'){if(t.account_type==='CREDIT'){if(!/Credit card payment|Pagamento/i.test(c))z.sai-=v;continue}
+   if(NAO_E.test(c))continue;z.ent+=v;if(!z.maior||v>z.maior.v)z.maior={v,dia}}
+  else if(t.type==='OUTFLOW'&&!/Invest|Same person|Mesma titularidade/i.test(c))z.sai+=v}
+ for(const d of S.debts||[])for(const p of d.payments||[]){if(!p||p.k==='parc')continue;const z=por[String(p.at||'').slice(0,7)];if(z)z.plano+=+p.v||0}
+ const ms=Object.entries(por).filter(([,z])=>z.n>=5&&z.d0<=10&&z.d1>=20&&z.ent>0).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);
+ let v=null;
+ if(ms.length){const ent=ms.map(([,z])=>z.ent),sob=ms.map(([,z])=>z.ent-Math.max(0,z.sai-z.plano)),md=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const R=md(ent),lo=Math.min(...ent),hi=Math.max(...ent),dias=ms.map(([,z])=>z.maior&&z.maior.dia).filter(Boolean).sort((a,b)=>a-b);
+  v={n:ms.length,meses:ms.map(([m])=>m),R,G:md(sob),lo,hi,varia:ms.length>=2&&(hi-lo)/Math.max(1,R)>.3,tot:ent.reduce((x,y)=>x+y,0),dia:dias.length?dias[Math.floor(dias.length/2)]:null}}
+ MEDE={k,v};return v}
+// o dia do plano: o dia seguinte ao que o dinheiro costuma cair
+function diaPlano(){const me=mede();let d=me&&me.dia?me.dia+1:null;
+ if(!d){const r=(S.agenda||[]).filter(a=>a.kind==='receber'&&a.recurring==='monthly'&&/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')).sort((a,b)=>(+b.amount||0)-(+a.amount||0))[0];if(r)d=pd(r.date).getDate()+1}
+ return Math.max(1,Math.min(28,d||10))}
+const ymOff=t=>{const d=new Date(NOW.getFullYear(),NOW.getMonth()+t,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const qm=m=>mesAno(m-1); // o mês em que acontece (m conta a partir de 1: o mês de agora)
+const mesC=ym=>{const [y,m]=ym.split('-');return MESL[+m-1].slice(0,3).toLowerCase()+'/'+y.slice(2)};
+
 /* ---------- o que entra na conta ---------- */
 function base(){const p=(sett()||{}).perfil||null,a=(p&&p.respostas)||{};
- const R=+((p&&p.renda)??a.renda)||0,R0=R>0?R:MSALMIN,G0=Math.max(0,+((p&&p.sobra)??a.sobra)||0),G=Math.min(G0,r10(R0*.8)); // nas contas, a sobra vai até 80% da renda
- const varia=!!((p&&p.varia)||a.varia||(p&&p.tipo==='onda'));
+ const Rd=+((p&&p.renda)??a.renda)||0,Gd=Math.max(0,+((p&&p.sobra)??a.sobra)||0),me=mede();
+ let Ru=Rd,Gu=Gd,w=0;
+ if(me&&me.R>0){w=me.n>=3?1:me.n===2?.75:.5;Ru=Rd>0?Rd*(1-w)+me.R*w:me.R;Gu=Rd>0?Gd*(1-w)+Math.max(0,me.G)*w:Math.max(0,me.G)}
+ const R=Ru,R0=R>0?R:MSALMIN,G0=Gu,G=Math.min(G0,r10(R0*.8)); // nas contas, a sobra vai até 80% da renda
+ const varia=!!((p&&p.varia)||a.varia||(p&&p.tipo==='onda')||(me&&me.varia));
  const alvo=Math.max(G,r10(R0*.10)),lazer=r10(R0*.05);           // meta: 10% da renda pro plano (ou o que já sobra, se for mais)
  const gastos=Math.max(R0-G,R0*.6),resAlvo=Math.max(500,r100(gastos*(varia?6:3)));
  const rule=sett().rule||{debt:70,reserve:20,free:10,reserveCap:3000},capR=Math.min(+rule.reserveCap||3000,resAlvo);
  const ativas=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf(d)>0);
- const caras=ativas.filter(d=>!BARATAS.includes(mFam(d)[0])).map(d=>({id:d.id,nome:String(d.name||'Dívida').trim(),rem:remOf(d),j:+(mJuros(d)??0)||0})).sort((x,y)=>y.j-x.j||x.rem-y.rem);
- const baratas=ativas.filter(d=>BARATAS.includes(mFam(d)[0]));
+ const fixas=[],mensais=[],caras=[],baratas=[],pagoMes={};let jaPago=0;
+ for(const d of ativas){let fo='dito',nv=3;try{fo=dvForma(d);nv=nivelDe(d)}catch(x){}const nome=String(d.name||'Dívida').trim(),b0={id:d.id,nome,fam:mFam(d)[0],nv};
+  try{if(fo==='parcelas'){const q=dvParc(d);if(q){fixas.push({...b0,v:q.v,n:q.n,ini:Math.max(0,dvOff(q.next)),rem:Math.round(q.n*q.v*100)/100,atr:q.next<TODAY});continue}}}catch(x){}
+  for(const x of d.payments||[])if(x&&x.k!=='parc'&&String(x.at||'').slice(0,7)===YM)pagoMes[d.id]=(pagoMes[d.id]||0)+(+x.v||0);
+  try{if(fo==='mensal'){const q=dvMes(d);if(q){mensais.push({...b0,v:q.v,rem:remOf(d),ini:Math.max(0,dvOff(q.next)),escolha:d.mesFixo==='ate'?'ate':'v',ate:q.ate});continue}}
+   if(fo==='acordo'){const q=dvAcordo(d);if(q){mensais.push({...b0,v:q.v,rem:q.rem,ini:Math.max(0,dvOff(q.next)),acordo:true});continue}}}catch(x){}
+  if(BARATAS.includes(mFam(d)[0])){baratas.push(d);continue}
+  caras.push({...b0,rem:remOf(d),j:+(mJuros(d)??0)||0})}
+ caras.sort((x,y)=>x.nv-y.nv||y.j-x.j||x.rem-y.rem);                // primeiro o nível que a pessoa escolheu, depois o juro mais alto
+ for(const x of [...mensais,...caras])jaPago+=pagoMes[x.id]||0;
  const sonho=(S.dreams||[]).filter(d=>!d.done&&(+d.cost||0)>0).sort((x,y)=>(x.order??99)-(y.order??99))[0]||null;
- return {p,a,R,R0,G,G0,varia,alvo,lazer,gastos,resAlvo,capR,rule,ativas,caras,baratas,sonho}}
+ return {p,a,R,R0,G,G0,Rd,Gd,me,w,varia,alvo,lazer,gastos,resAlvo,capR,rule,ativas,fixas,mensais,caras,baratas,todas:[...fixas,...mensais,...caras],sonho,
+  m0:NOW.getDate()>20?1:0,jaPago,pagoMes}}
 
-/* ---------- mês a mês, 5 anos ----------
-   Com dívida cara: a regra do app (dívidas / reserva até o colchão / sonho); colchão cheio, a parte dele vai pras dívidas.
-   Sem dívida cara: reserva completa, depois o sonho, depois o futuro (uma parte sempre pro sonho). */
+/* ---------- mês a mês, 5 anos (t=0 é o mês de agora) ----------
+   Parcelas: já estão no orçamento da pessoa e seguem nas datas delas; quando uma acaba, o valor dela vai pro plano.
+   O plano começa neste mês até o dia 20 (depois, no mês que vem) e, neste mês, desconta o que já foi pago.
+   Do dinheiro do plano: primeiro o valor por mês que a pessoa escolheu (e os acordos); o resto segue a regra do app
+   (dívidas / reserva até o colchão / sonho), com as dívidas na ordem do nível e do juro; colchão cheio, a parte dele vai pras dívidas.
+   Sem dívida: reserva completa, depois o sonho, depois o futuro (uma parte sempre pro sonho). */
 function simula(b,o){o=o||{};const pD=(+b.rule.debt||70)/100,pR=(+b.rule.reserve||20)/100,pF=Math.max(0,1-pD-pR);
- const ds=b.caras.map(d=>({...d})),tot=ds.reduce((x,d)=>x+d.rem,0),cost=b.sonho?+b.sonho.cost:0;
- let res=0,son=b.sonho?Math.min(+b.sonho.saved||0,cost):0,fut=0;
- const pagas={},snap={};let livre=ds.length?null:0,resMes=null,sonMes=b.sonho?(son>=cost?0:null):null;
- const alvo=b.alvo+(o.mais||0),cap=m=>m===1?b.G:m===2?(b.G+alvo)/2:alvo;
- const poe={div:v=>{for(const x of ds){if(v<=.005)break;if(x.rem<=.005)continue;const s=Math.min(x.rem,v);x.rem-=s;v-=s}return v},
+ const fx=b.fixas.map(d=>({...d})),ms=b.mensais.map(d=>({...d})),ds=b.caras.map(d=>({...d})),todas=[...fx,...ms,...ds];
+ const tot=todas.reduce((x,d)=>x+d.rem,0),cost=b.sonho?+b.sonho.cost:0;
+ let res=0,son=b.sonho?Math.min(+b.sonho.saved||0,cost):0,fut=0,T=0;
+ const pagas={},snap={},al=[{},{}],aperto={};let livre=todas.length?null:0,resMes=null,sonMes=b.sonho?(son>=cost?0:null):null;
+ const alvo=b.alvo,mais=o.mais||0,cap=k=>(k===1?b.G:k===2?(b.G+alvo)/2:alvo)+mais;
+ const marca=(x,s)=>{if(T<2&&s>.005)al[T][x.id]=(al[T][x.id]||0)+s};
+ const poe={div:v=>{for(const x of ds){if(v<=.005)break;if(x.rem<=.005)continue;const s=Math.min(x.rem,v);x.rem-=s;v-=s;marca(x,s)}return v},
   col:v=>{const s=Math.min(Math.max(0,b.capR-res),v);res+=s;return v-s},res:v=>{const s=Math.min(Math.max(0,b.resAlvo-res),v);res+=s;return v-s},
   son:v=>{if(!b.sonho)return v;const s=Math.min(Math.max(0,cost-son),v);son+=s;return v-s},fut:v=>{fut+=v;return 0}};
  const vai=(v,ord)=>{for(const k of ord){if(v<=.005)break;v=poe[k](v)}return v};
- for(let m=1;m<=60;m++){
-  if(m===1&&o.extra)vai(o.extra,['div','res','son','fut']);
-  const pool=cap(m);
-  if(pool>0){if(ds.some(x=>x.rem>.005)){const r=vai(pool*pR,['col']);vai(pool*pD+r,['div','res','son','fut']);vai(pool*pF,['son','div','res','fut'])}
+ for(let t=0;t<60;t++){T=t;const m=t+1;let solto=0;
+  for(const x of fx){if(x.fim!=null&&t>x.fim)solto+=x.v;if(x.rem<=.005||t<x.ini)continue;const s=Math.min(x.rem,x.v);x.rem-=s;if(x.rem<=.005){x.rem=0;x.fim=t}}
+  let pool=t<b.m0?0:cap(t-b.m0+1)+solto;if(t===0)pool=Math.max(0,pool-b.jaPago);
+  if(t===b.m0&&o.extra)vai(o.extra,['div','res','son','fut']);
+  // antes do plano começar, o valor por mês que a pessoa marcou segue a data dela, como as parcelas
+  const pagaMs=x=>{if(x.rem<=.005||t<x.ini)return;const quer=Math.min(x.rem,x.v),s=t<b.m0?quer:Math.min(quer,Math.max(0,pool));x.rem-=s;if(t>=b.m0)pool-=s;marca(x,s);if(s<quer-.5)aperto[x.id]=(aperto[x.id]||0)+1};
+  // o que não pode atrasar vai pro topo do plano; depois o valor por mês que a pessoa escolheu
+  for(const x of ms)if(x.nv===1)pagaMs(x);
+  if(t>=b.m0)for(const x of ds){if(pool<=.005)break;if(x.nv!==1||x.rem<=.005)continue;const s=Math.min(x.rem,pool);x.rem-=s;pool-=s;marca(x,s)}
+  for(const x of ms)if(x.nv!==1)pagaMs(x);
+  if(pool>.005){if(ds.some(x=>x.rem>.005)){const r=vai(pool*pR,['col']);vai(pool*pD+r,['div','res','son','fut']);vai(pool*pF,['son','div','res','fut'])}
    else{vai(pool*pF,['son','res','fut']);vai(pool*(1-pF),['res','son','fut'])}}
-  for(const x of ds)if(x.rem<=.005&&pagas[x.id]==null)pagas[x.id]=m;
-  if(livre==null&&ds.every(x=>x.rem<=.005))livre=m;
+  for(const x of todas)if(x.rem<=.005&&pagas[x.id]==null)pagas[x.id]=m;
+  if(livre==null&&todas.every(x=>x.rem<=.005))livre=m;
   if(resMes==null&&res>=b.resAlvo-.5)resMes=m;
   if(b.sonho&&sonMes==null&&son>=cost-.5)sonMes=m;
-  if(H.includes(m))snap[m]={div:ds.reduce((x,d)=>x+Math.max(0,d.rem),0),res,son,fut,pagas:ds.filter(x=>pagas[x.id]!=null).map(x=>({nome:x.nome,m:pagas[x.id]}))}}
- return {tot,snap,livre,resMes,sonMes,cost}}
+  if(H.includes(m))snap[m]={div:todas.reduce((x,d)=>x+Math.max(0,d.rem),0),res,son,fut,pagas:todas.filter(x=>pagas[x.id]!=null).map(x=>({nome:x.nome,m:pagas[x.id]}))}}
+ return {tot,snap,livre,resMes,sonMes,cost,pagas,al,aperto}}
 
 /* ---------- os cinco marcos ---------- */
-function marcos(b,s,tipo,nasc){let prev=0;return H.map(h=>{const z=s.snap[h],it=[],sn=b.sonho;let tit;
+function marcos(b,s,tipo,nasc){let prev=0;const nD=b.todas.length;return H.map(h=>{const z=s.snap[h],it=[],sn=b.sonho;let tit;
  const novas=z.pagas.filter(x=>x.m>prev&&x.m<=h).map(x=>x.nome);
  if(h===3){tit='Casa arrumada';
   it.push(b.alvo>b.G?`Liberar ${cash(b.alvo)} por mês pro plano (hoje sobram ${cash(b.G)})`:`Separar ${cash(b.alvo)} por mês, no dia em que o dinheiro cai`);
   const alta=b.caras.filter(d=>d.j>=6).slice(0,2).map(d=>d.nome);if(alta.length)it.push(`Renegociar ${lista(alta)} pra parar o juro alto`);
   it.push(HAB[tipo]||HAB.recomeco)}
- else if(b.caras.length&&z.div>.005)tit='Dívidas encolhendo';
- else if(b.caras.length&&s.livre>prev&&s.livre<=h)tit='Livre das dívidas caras';
+ else if(nD&&z.div>.005)tit='Dívidas encolhendo';
+ else if(nD&&s.livre>prev&&s.livre<=h)tit='Livre das dívidas';
  else if(z.res<b.resAlvo-.5)tit='Reserva crescendo';
  else if(sn&&s.sonMes!=null&&s.sonMes>prev&&s.sonMes<=h)tit='Sonho realizado';
  else if(sn&&z.son<s.cost-.5)tit='Sonho chegando';
  else tit='Futuro em construção';
- if(b.caras.length){if(z.div>.005){if(h>3)it.push(`${z.pagas.length} de ${b.caras.length} ${b.caras.length>1?'dívidas caras quitadas':'dívida cara quitada'} · faltam ${cash(z.div)}`)}
-  else if(s.livre>prev&&s.livre<=h)it.push(`Última dívida cara quitada em ${mesAno(s.livre).toLowerCase()}`)}
+ if(nD){if(z.div>.005){if(h>3)it.push(`${z.pagas.length} de ${nD} ${nD>1?'dívidas quitadas':'dívida quitada'} · faltam ${cash(z.div)}`)}
+  else if(s.livre>prev&&s.livre<=h)it.push(`Última dívida quitada em ${qm(s.livre).toLowerCase()}`)}
  if(novas.length)it.push(`Tchau, ${lista(novas.slice(0,3))}${novas.length>3?' e mais '+(novas.length-3):''}`);
  if(z.res>=b.resAlvo-.5){if(s.resMes>prev)it.push(`Reserva completa: ${cash(b.resAlvo)}, ${b.varia?6:3} meses de gastos`)}
- else if(z.res>0)it.push(b.caras.length&&z.div>.005?`Colchão: ${cash(z.res)} de ${cash(b.capR)}`:`Reserva: ${cash(z.res)} de ${cash(b.resAlvo)}`);
+ else if(z.res>0)it.push(b.caras.length&&z.div>.005&&z.res<b.capR-.5?`Colchão: ${cash(z.res)} de ${cash(b.capR)}`:`Reserva: ${cash(z.res)} de ${cash(b.resAlvo)}`);
  if(sn){if(s.sonMes!=null&&s.sonMes<=h){if(s.sonMes>prev)it.push(`${String(sn.name)}: dinheiro todo guardado`)}
   else if(z.son>0)it.push(`${String(sn.name)}: ${pc(z.son/s.cost)}% guardado`)}
  if(z.fut>.5&&h>=12)it.push(`${cash(z.fut)} guardados pro futuro`);
  if(h===60)it.push('Hora de estudar investimentos de longo prazo, com calma');
- const bar=[];if(s.tot>0)bar.push(['Dívidas caras',1-z.div/s.tot]);bar.push(['Reserva',z.res/b.resAlvo]);if(sn)bar.push(['Sonho',z.son/(s.cost||1)]);
+ const bar=[];if(s.tot>0)bar.push(['Dívidas',1-z.div/s.tot]);bar.push(['Reserva',z.res/b.resAlvo]);if(sn)bar.push(['Sonho',z.son/(s.cost||1)]);
  prev=h;return {h,quando:mesAno(h),idade:idadeEm(nasc,h),tit,it:it.slice(0,4),bar}})}
 
 /* ---------- e se ---------- */
-function eSe(b,s){const out=[],dif=(a,c)=>a!=null&&c!=null&&c<a?a-c:0,meta=b.caras.length?['livre','as dívidas caras acabam']:b.sonho?['sonMes','o sonho chega']:['resMes','a reserva fica completa'];
+function eSe(b,s){const out=[],dif=(a,c)=>a!=null&&c!=null&&c<a?a-c:0,meta=b.todas.length?['livre','as dívidas acabam']:b.sonho?['sonMes','o sonho chega']:['resMes','a reserva fica completa'];
  const s1=simula(b,{mais:100}),s2=simula(b,{extra:b.R0}),k=meta[0];
- if(s[k]==null&&s1[k]!=null)out.push(['coins',`Com ${cash(100)} a mais por mês, ${meta[1]} em ${mesAno(s1[k]).toLowerCase()}, dentro dos 5 anos.`]);
+ if(s[k]==null&&s1[k]!=null)out.push(['coins',`Com ${cash(100)} a mais por mês, ${meta[1]} em ${qm(s1[k]).toLowerCase()}, dentro dos 5 anos.`]);
  else if(dif(s[k],s1[k]))out.push(['coins',`Com ${cash(100)} a mais por mês, ${meta[1]} ${prazo(dif(s[k],s1[k]))} antes.`]);
- if(s[k]==null&&s2[k]!=null)out.push(['sparkle',`Um dinheiro extra do tamanho da sua renda (13º, restituição, um freela), ${b.caras.length?'direto na dívida mais cara':'direto no plano'}, traz isso pra ${mesAno(s2[k]).toLowerCase()}.`]);
+ if(s[k]==null&&s2[k]!=null)out.push(['sparkle',`Um dinheiro extra do tamanho da sua renda (13º, restituição, um freela), ${b.caras.length?'direto na dívida mais cara':'direto no plano'}, traz isso pra ${qm(s2[k]).toLowerCase()}.`]);
  else if(dif(s[k],s2[k]))out.push(['sparkle',`Um dinheiro extra do tamanho da sua renda (13º, restituição, um freela), ${b.caras.length?'direto na dívida mais cara':'direto no plano'}, adianta tudo em ${prazo(dif(s[k],s2[k]))}.`]);
  if(b.caras.some(d=>d.j>=6))out.push(['arrows','Trocar uma dívida cara por uma mais barata, renegociando ou pela portabilidade, costuma ser o maior atalho.']);
  if(b.varia)out.push(['shield','Mês fraco? O colchão segura as contas fixas sem virar dívida nova.']);
  return out}
+
+/* ---------- sair em até 2 anos: quanto falta por mês ---------- */
+const META=24;
+function meta24(b,s){if(!b.todas.length||(s.livre!=null&&s.livre<=META))return null;
+ const ok=m=>{const z=simula(b,{mais:m});return z.livre!=null&&z.livre<=META};
+ let hi=Math.max(200,b.R0),n=0;while(!ok(hi)&&n<6){hi*=2;n++}if(!ok(hi))return {falta:null};
+ let lo=0;for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(ok(mid))hi=mid;else lo=mid}
+ return {falta:Math.ceil(hi/10)*10}}
+
+/* ---------- o que mudou desde a última vez ---------- */
+function fotoRoteiro(b,s){const fim={},nomes={};for(const x of b.todas){const m=s.pagas[x.id];fim[x.id]=m!=null?ymOff(m-1):'';nomes[x.id]=x.nome}
+ return {em:TODAY,R:Math.round(b.R0),G:Math.round(b.G),livre:s.livre!=null?ymOff(s.livre-1):'',fim,nomes}}
+function mudou(old,cur,b){if(!old||!old.em||old.em===cur.em)return [];const out=[],nm=x=>esc(String(x||'Dívida'));
+ if(old.R>0&&Math.abs(cur.R-old.R)/old.R>.1)out.push(['downLeft',`A renda que eu uso foi de ${cash(old.R)} pra ${cash(cur.R)} por mês${b.me?', pelo que entrou no banco':''}.`]);
+ for(const id in cur.fim){if(!old.fim||!(id in old.fim))continue;const a=old.fim[id],c=cur.fim[id];if(a===c)continue;
+  if(!c)out.push(['clock',`${nm(cur.nomes[id])}: agora passa de 5 anos (era ${mesC(a)}).`]);
+  else if(!a)out.push(['sparkle',`${nm(cur.nomes[id])}: agora acaba em ${mesC(c)}.`]);
+  else if(c<a){const k=dvMeses(c,a)-1;out.push(['sparkle',`${nm(cur.nomes[id])}: acaba em ${mesC(c)}, ${k>1?k+' meses':'1 mês'} antes.`])}
+  else out.push(['clock',`${nm(cur.nomes[id])}: foi pra ${mesC(c)} (era ${mesC(a)}).`])}
+ for(const id in old.fim||{})if(!(id in cur.fim)&&old.nomes&&old.nomes[id])out.push(['checkBadge',`${nm(old.nomes[id])} saiu da lista.`]);
+ for(const id in cur.fim)if(old.fim&&!(id in old.fim))out.push(['plus',`Entrou ${nm(cur.nomes[id])}${cur.fim[id]?', que acaba em '+mesC(cur.fim[id]):''}.`]);
+ return out.slice(0,5)}
+function guardaFoto(cur){const old=(sett()||{}).roteiro;if(old&&old.em&&(pd(TODAY)-pd(old.em))/864e5<14)return;
+ try{if(S.settingsFresh&&typeof saveSettings==='function')saveSettings({roteiro:cur})}catch(x){}}
 
 /* ---------- o caminho do dinheiro (educação financeira) ---------- */
 const PASSOS=[['Colchão','Um pouco guardado pra imprevisto não virar dívida nova.'],
@@ -5148,21 +5229,54 @@ function passoAtual(b){if(b.caras.length)return 1;if(((b.a&&b.a.hoje)||'')!=='re
 
 const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(PERFIS[t]||PERFIS.construtor).ic}</svg>`;
 
-window.PLANO={base};
+/* ---------- o roteiro pronto pro resto do app (agenda, dívidas, formulário) ---------- */
+let AG={k:'',v:null};
+function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d=>[d.id,d.paid,d.total,d.status,d.forma,d.parcN,d.parcV,d.mesV,d.ate,d.mesFixo,d.nextDue,d.due,d.nivel,d.urgent,d.priority,d.juros,d.familia,(d.payments||[]).length,!!d.acordo])),
+  JSON.stringify(st.perfil||null),JSON.stringify(st.rule||null),(S.tx||[]).length,(S.txPrev||[]).length,(S.txHist||[]).length,(S.agenda||[]).length,(S.dreams||[]).map(x=>x.id+x.cost+x.saved+x.done).join()].join('|');
+ if(AG.k===k)return AG.v;const b=base(),s=simula(b),fim={};for(const x of b.todas){const m=s.pagas[x.id];fim[x.id]=m!=null?ymOff(m-1):''}
+ AG={k,v:{b,s,al:s.al,fim,dia:diaPlano(),m0:b.m0}};return AG.v}
+window.PLANO={base,simula:o=>simula(base(),o),agora,dia:diaPlano,cap:()=>base().alvo,mede};
+
+const ICF={cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'};
 PG.plano=function(o){o=o||{};const b=base(),p=b.p;
  if(!p||!PERFIS[p.tipo]){V_page('plano','Seu perfil',`<div class="vpl-vazio">${ditoImg('pensa',{big:1,cls:'vpl-dv'})}<h1 class="vt">Seu roteiro começa nas perguntas</h1><p class="vlead">Me conta como o dinheiro entra, o que pega e qual é o seu sonho. Com isso eu monto o seu perfil e o plano de 3 meses a 5 anos.</p></div><div class="vbottom">${B('data-vplano-ob','Responder as perguntas','vbtn p')}</div>`,{reopen:PG.plano});return}
- const P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),M=marcos(b,s,p.tipo,p.nasc),E=eSe(b,s);
+ const P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),M=marcos(b,s,p.tipo,p.nasc),E=eSe(b,s),me=b.me;
  const totDiv=b.ativas.reduce((x,d)=>x+remOf(d),0),viver=Math.max(0,b.R0-b.alvo-b.lazer),pF=Math.max(0,100-(+b.rule.debt||70)-(+b.rule.reserve||20));
- const at=passoAtual(b),idade=idadeEm(p.nasc,0);
- const resumo=[b.caras.length?['knot','Dívidas caras',s.livre!=null?mesAno(s.livre):'Depois de 5 anos']:['knot','Dívidas caras',b.ativas.length?'Só as baratas, nas parcelas':'Nenhuma'],
-  ['shield','Reserva completa',s.resMes!=null?mesAno(s.resMes):'Depois de 5 anos'],b.sonho?['star',String(b.sonho.name),s.sonMes!=null?(s.sonMes===0?'Já guardado':mesAno(s.sonMes)):'Depois de 5 anos']:null].filter(Boolean);
+ const at=passoAtual(b),idade=idadeEm(p.nasc,0),cur=fotoRoteiro(b,s),mud=mudou((sett()||{}).roteiro,cur,b),falta=meta24(b,s);
+ guardaFoto(cur);
+ const resumo=[b.todas.length?['knot','Livre das dívidas',s.livre!=null?qm(s.livre):'Depois de 5 anos']:['knot','Dívidas',b.ativas.length?'Só as baratas, nas parcelas':'Nenhuma'],
+  ['shield','Reserva completa',s.resMes!=null?qm(s.resMes):'Depois de 5 anos'],b.sonho?['star',String(b.sonho.name),s.sonMes!=null?(s.sonMes===0?'Já guardado':qm(s.sonMes)):'Depois de 5 anos']:null].filter(Boolean);
+ // o que entrou no banco x o que a pessoa contou
+ let fala=`${o.first?'Pronto! ':''}Montei seu roteiro com o que você me contou${idade?`, pros seus ${idade} anos`:''}. Ele se ajusta sozinho quando você paga uma dívida ou muda a renda.`;
+ if(me&&b.Rd>0){const dif=me.tot-me.n*b.Rd;if(Math.abs(dif)>me.n*b.Rd*.1)fala=`${me.n>1?`Nos últimos ${me.n} meses`:'No mês passado'} entrou ${cash(me.tot)} nas suas contas, ${cash(Math.abs(dif))} ${dif>0?'a mais':'a menos'} do que você me contou. ${dif>0?'Por isso o roteiro ficou mais rápido.':'Ajustei o roteiro pra isso.'}`}
+ else if(me)fala=`Montei seu roteiro com o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}. Ele se ajusta sozinho quando você paga uma dívida ou a renda muda.`;
+ // o que pagar até o fim do mês do plano
+ const fimMes=ymd(new Date(NOW.getFullYear(),NOW.getMonth()+b.m0+1,0));let its=[];try{its=dvItens(pd(ymd(new Date(NOW.getFullYear(),NOW.getMonth()-2,1))),pd(fimMes)).filter(x=>!x.done)}catch(x){}
+ const totIts=its.reduce((a,x)=>a+(+x.amount||0),0),famDe=id=>{const d=(S.debts||[]).find(x=>x.id===id);return d?ICF[mFam(d)[0]]||'knot':'knot'};
+ const pagar=its.length?`${head('O que pagar')}<p class="vfine vpl-ate">Até ${pd(fimMes).getDate()} de ${MES[pd(fimMes).getMonth()]}: ${plural(its.length,'pagamento','pagamentos')}, ${V.cash(totIts)}. Você faz o Pix, eu marco.</p>
+${panel(its.slice(0,8).map(x=>row(`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`,famDe(x.debt),esc(x.title),`${esc(x.plano?'até '+V.diaMes(x.on):V.diaMes(x.on))} · ${esc(x.sub||'')}${x.pix?' · vi o Pix':''}`,V.cash(+x.amount||0),x.on<TODAY&&!x.plano?'var(--v-coral)':'var(--v-act)')).join(''))}`:'';
+ // cada dívida e quando ela acaba
+ const lin=[...b.fixas.map(x=>({x,t:'fix'})),...b.mensais.map(x=>({x,t:'mes'})),...b.caras.map(x=>({x,t:'dito'}))].map(o=>({...o,m:s.pagas[o.x.id]})).sort((a,c)=>(a.m??999)-(c.m??999));
+ const cada=lin.length||b.baratas.length?`${head('Cada dívida')}${panel(lin.map(({x,t,m})=>{const a0=(s.al[0]||{})[x.id]||0,a1=(s.al[1]||{})[x.id]||0;
+   const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:`${V.cash(x.v)} por mês, como você escolheu${s.aperto[x.id]?' · passa do que sobra':''}`)
+    :`O Dito decide · ${a0>=1?V.cash(a0)+' este mês':a1>=1?V.cash(a1)+' no mês que vem':'depois das outras'}`;
+   return row(`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',esc(x.nome),esc(sub),m!=null?`<span class="vpl-fim">${mesC(ymOff(m-1))}</span>`:'<span class="vpl-fim">+5 anos</span>',t==='fix'?'var(--v-mint)':'var(--v-act)')}).join('')
+  +b.baratas.map(d=>row(`data-edit="${esc(d.id)}"`,ICF[mFam(d)[0]]||'car',esc(String(d.name||'Dívida')),'Me conta as parcelas pra eu saber quando acaba','','var(--v-dim)')).join(''))}`:'';
+ const rapido=falta?`<div class="vcard vpl-rap"><strong>Pra sair em até 2 anos</strong><p>${falta.falta?`No ritmo de hoje, as dívidas acabam ${s.livre!=null?'em '+qm(s.livre).toLowerCase():'depois de 5 anos'}. Pra ficar livre até ${mesAno(META-1).toLowerCase()}, faltam ${cash(falta.falta)} por mês no plano.`:'Com o que sobra hoje, as dívidas passam de 5 anos. O primeiro passo é achar dinheiro no mês: sem isso, nenhum plano anda.'}</p>
+<ul>${b.caras.some(d=>d.j>=6)?`<li>${VI('arrows',17)}Renegociar ${esc(b.caras.filter(d=>d.j>=6)[0].nome)}: acordo costuma cortar juro e multa.</li>`:''}<li>${VI('search',17)}Cortar assinaturas e cobranças repetidas: a Caça-assinatura acha.</li><li>${VI('coins',17)}Renda extra (um freela, vender o que não usa): vai direto pro plano.</li></ul></div>`:'';
+ const banco=me?`<p class="vfine vpl-banco">${VI('bank',14)}${me.n>1?`Pelo banco: média de ${cash(me.R)} por mês nos últimos ${me.n} meses${me.varia?`, de ${cash(me.lo)} a ${cash(me.hi)}`:''}. Sobrou ${cash(Math.max(0,me.G))} por mês.`:`Pelo banco: no mês passado entrou ${cash(me.R)} e ${me.G>=0?`sobrou ${cash(me.G)}`:`saiu ${cash(-me.G)} a mais do que entrou`}.`}</p>`:'';
  const h=`<div class="vpl-hero"><span class="vpl-ic" style="--c1:${P.c[0]};--c2:${P.c[1]}">${ICP(p.tipo)}</span><div><p class="vpl-lab">${o.first?'Seu perfil':'Perfil'}</p><h1 class="vpl-nome">${esc(P.n)}</h1></div></div>
 ${tr.length?`<div class="vpl-tr">${tr.map(t=>`<span>+ ${esc(PERFIS[t].n)}</span>`).join('')}</div>`:''}
 <p class="vpl-d">${esc(P.d)}</p>
-<div class="vpl-dito">${ditoImg('ideia',{cls:'vdav vpl-da'})}<p>${o.first?'Pronto! ':''}Montei seu roteiro com o que você me contou${idade?`, pros seus ${idade} anos`:''}. Ele se ajusta sozinho quando você paga uma dívida ou muda a renda.</p></div>
-${head('Hoje')}<div class="vstats vpl-hoje"><div><span>${VI('downLeft',18)}Entra por mês</span><b>${b.R>0?cash(b.R):'—'}</b></div><div><span class="vmint">${VI('coins',18)}Sobra hoje</span><b>${cash(b.G0)}</b></div>
+<div class="vpl-dito">${ditoImg('ideia',{cls:'vdav vpl-da'})}<p>${fala}</p></div>
+${mud.length?`${head('O que mudou')}${panel(mud.map(([ic,t])=>`<div class="vrow vpl-se">${V.icon?V.icon(ic,'var(--v-act)'):''}<span class="info"><strong style="font-weight:500">${t}</strong></span></div>`).join(''))}`:''}
+${head('Hoje')}<div class="vstats vpl-hoje"><div><span>${VI('downLeft',18)}Entra por mês</span><b>${b.R>0?cash(b.R):'—'}</b></div><div><span class="vmint">${VI('coins',18)}Sobra por mês</span><b>${cash(b.G0)}</b></div>
 <div><span>${VI('knot',18)}${b.ativas.length===1?'1 dívida':b.ativas.length+' dívidas'}</span><b>${cash(totDiv)}</b></div><div><span class="vmint">${VI('star',18)}Sonho</span><b class="vpl-sn">${b.sonho?esc(String(b.sonho.name)):'Nenhum ainda'}</b></div></div>
+${banco}
+${pagar}
 ${head('Seu roteiro')}<div class="vpl-res">${resumo.map(([ic,l,v])=>`<div><span>${VI(ic,17)}${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+${rapido}
+${cada}
 <ol class="vpl-tl">${M.map((m,i)=>`<li class="vpl-st"><span class="vpl-dot" aria-hidden="true"></span><p class="vpl-q"><b>${m.h<12?m.h+' meses':m.h===12?'1 ano':m.h/12+' anos'}</b><span>${esc(m.quando)}${m.idade?' · você com '+m.idade:''}</span></p>
 <h3>${esc(m.tit)}</h3><ul>${m.it.map(x=>`<li>${x}</li>`).join('')}</ul>
 <div class="vpl-bars">${m.bar.map(([l,v])=>`<div><span>${esc(l)}<b>${pc(v)}%</b></span>${track(pc(v))}</div>`).join('')}</div></li>`).join('')}</ol>
@@ -5173,7 +5287,7 @@ ${head('Onde investir')}<ol class="vpl-cam">${PASSOS.map(([t,d],i)=>{const st=i=
 <div class="vnotice vpl-ouro"><p><b>Regras de ouro.</b> Desconfie de ganho alto e rápido. Aposta não é investimento. Não pegue empréstimo pra investir.</p><p class="vpl-fine">O Dito não indica investimento: isso aqui é educação financeira. Pra escolher onde aplicar, fale com um profissional certificado.</p></div>
 ${E.length?head('E se…')+panel(E.map(([ic,t])=>`<div class="vrow vpl-se">${V.icon?V.icon(ic,'var(--v-act)'):''}<span class="info"><strong style="font-weight:500">${t}</strong></span></div>`).join('')):''}
 ${head('Como eu vou te ajudar')}${panel(P.h.map(t=>`<div class="vrow vpl-se">${V.icon?V.icon('checkBadge','var(--v-mint)'):''}<span class="info"><strong style="font-weight:500">${esc(t)}</strong></span></div>`).join(''))}
-<p class="vnote vpl-como">Como fiz as contas: renda de ${cash(b.R0)}${b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${cash(b.alvo)} por mês pro plano a partir do 3º mês. O dinheiro do plano segue a sua regra de dividir entrada. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado seguem nas parcelas.':''}</p>
+<p class="vnote vpl-como">Como fiz as contas: renda de ${cash(b.R0)}${me?` (o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}${b.w<1&&b.Rd>0?', junto com o que você me contou':''})`:b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${cash(b.alvo)} por mês pro plano a partir do 3º mês${b.m0?', começando no mês que vem':''}. Parcelas seguem nas datas delas e, quando uma acaba, o valor dela vai pro plano. Primeiro o que não pode atrasar, depois o valor por mês que você escolheu; o resto segue a sua regra de dividir entrada, na ordem da prioridade e do juro. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado sem parcelas anotadas seguem fora da conta.':''}</p>
 <div class="vbottom">${B('data-vplano-ob','Refazer as perguntas','vbtn s')}</div>`;
  V_page('plano','Seu perfil',h,{reopen:PG.plano});
  if(!calm()){const box=document.querySelector('#sheetBody .vpl-tl');if(box)[...box.children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:420,delay:120+i*60,easing:E_OUT,fill:'backwards'}))}};
@@ -5183,7 +5297,7 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
 
 /* fim do primeiro acesso: o app abre já no perfil */
 {const f0=obFinish;obFinish=async function(){const r=await f0.apply(this,arguments);setTimeout(()=>{try{if(!OB.on&&sett().perfil)PG.plano({first:true})}catch(x){console.warn('perfil depois da entrada',x)}},1500);return r}}
-if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.plano={base:()=>base(),simula:o=>simula(base(),o),abre:o=>PG.plano(o)}},0);
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.plano={base:()=>base(),simula:o=>simula(base(),o),abre:o=>PG.plano(o),agora:()=>agora(),mede:()=>mede(),meta:()=>{const b=base();return meta24(b,simula(b))}}},0);
 })();
 
 /* ================= SEUS CONVITES =================
@@ -6174,6 +6288,247 @@ ASSETS.then(a=>{const app=document.querySelector('.app'),sh=document.getElementB
  if(window.GWdev)window.GWdev.mov={puxa,atualiza,get abrindo(){return !!abrindo},get aberto(){return aberto}};
 });
 })();
+
+/* ---------- Dívida: prioridade, como vai pagar e a agenda que se monta sozinha ----------
+   Prioridade: quatro níveis no lugar do número, em d.nivel (1 a 4). Dívida sem nível: a marcada
+   "não pode atrasar" conta como 1, o resto como "Este mês"; d.priority desempata as antigas.
+   Como vai pagar (d.forma):
+    parcelas  faltam d.parcN parcelas de d.parcV; a próxima vence em d.nextDue.
+    mensal    d.mesV por mês, ou o que for preciso pra quitar até d.ate (AAAA-MM); d.mesFixo diz qual a pessoa escolheu.
+    dito      (o padrão) o roteiro decide quanto vai pra ela no mês.
+   Dívida do primeiro acesso com "6x de R$ 450" no prazo já conta como parcelada.
+   Cada pagamento vira um item na agenda (não fica guardado: sai das dívidas e do roteiro, sempre em dia).
+   "Paguei" registra pelo payDebt, anda a parcela e guarda em d.payments {v, at, on, k, tx}.
+   O app só lê o banco: se vê um Pix do mesmo valor perto do vencimento, pergunta se foi aquele pagamento. */
+const PNIV=[
+ [1,'Não pode atrasar','Atrasar corta o serviço, suja o nome ou junta juro alto. Vai pro topo do plano.','c'],
+ [2,'Até a semana que vem','Tem que sair nos próximos dias.','pa'],
+ [3,'Este mês','Dá pra pagar até o fim do mês.','n'],
+ [4,'Pode esperar','Dá pra negociar ou pagar depois das outras.','m']];
+function nivelDe(d){const n=+(d&&d.nivel);return n>=1&&n<=4?n:(d&&d.urgent?1:3)}
+function pOrd(d){return nivelDe(d)*1000+(d&&+d.nivel?0:Math.min(999,+(d&&d.priority)||999))}
+function pNome(d){return PNIV[nivelDe(d)-1][1]}
+function pChip(d){const p=PNIV[nivelDe(d)-1];return `<span class="vchip ${p[3]} vpri" data-pri="${p[0]}">${esc(p[1])}</span>`}
+
+/* ---------- datas e o jeito de pagar ---------- */
+const dvR2=x=>Math.round((+x||0)*100)/100;
+const dvBRL=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:(+v%1?2:0),maximumFractionDigits:2});
+function dvSoma(iso,k){const t=new Date(+iso.slice(0,4),+iso.slice(5,7)-1+k,1),dim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return ymd(new Date(t.getFullYear(),t.getMonth(),Math.min(+iso.slice(8,10)||1,dim)))}
+function dvDias(iso,n){const d=pd(iso);d.setDate(d.getDate()+n);return ymd(d)}
+function dvOff(iso){return (+iso.slice(0,4)-NOW.getFullYear())*12+(+iso.slice(5,7)-1-NOW.getMonth())}
+function dvMeses(ini,ate){return Math.max(1,(+ate.slice(0,4)-+ini.slice(0,4))*12+(+ate.slice(5,7)-+ini.slice(5,7))+1)}
+function dvMesNome(iso,curto){const y=+iso.slice(0,4),m=+iso.slice(5,7)-1;return curto?MES[m].slice(0,3)+'/'+String(y).slice(2):MES[m]+' de '+y}
+// o dia do plano: um dia depois que o dinheiro costuma cair (o roteiro mede); sem isso, dia 10
+function dvDia(){try{const d=window.PLANO&&PLANO.dia&&PLANO.dia();if(d>=1&&d<=28)return d}catch(e){}return 10}
+function dvNoMes(k,dia){const t=new Date(NOW.getFullYear(),NOW.getMonth()+k,1),dim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return ymd(new Date(t.getFullYear(),t.getMonth(),Math.min(dia,dim)))}
+function dvProx(d){const nd=String(d&&d.nextDue||'');if(/^\d{4}-\d{2}-\d{2}$/.test(nd))return nd;
+ const m=String(d&&d.due||'').match(/dia\s+(\d{1,2})\b/i),dia=m?Math.min(31,Math.max(1,+m[1])):dvDia(),h=dvNoMes(0,dia);return h<TODAY?dvNoMes(1,dia):h}
+function dvTexto(d){const m=String(d&&d.due||'').match(/(\d{1,3})\s*(?:x|vezes|parcelas?)\b(?:\s*de\s*(?:R\$\s*)?([\d.]+(?:,\d{1,2})?))?/i);if(!m)return null;
+ const n=+m[1];if(!(n>0&&n<=480))return null;let v=m[2]?num(m[2]):NaN;if(!(v>0)){const r=remOf(d);v=r>0?dvR2(r/n):0}return v>0?{n,v}:null}
+function dvForma(d){if(!d)return 'dito';if(d.acordo)return 'acordo';
+ if(d.forma==='parcelas')return +d.parcN>0&&+d.parcV>0?'parcelas':'dito';
+ if(d.forma==='mensal')return +d.mesV>0||/^\d{4}-\d{2}$/.test(d.ate||'')?'mensal':'dito';
+ if(!d.forma&&dvTexto(d))return 'parcelas';
+ return 'dito'}
+function dvParc(d){if(dvForma(d)!=='parcelas')return null;const x=d.forma==='parcelas'?{n:Math.round(+d.parcN),v:+d.parcV}:dvTexto(d);if(!x)return null;
+ return {n:x.n,v:x.v,next:dvProx(d),fim:dvSoma(dvProx(d),x.n-1).slice(0,7),inferida:d.forma!=='parcelas'}}
+function dvMes(d){if(dvForma(d)!=='mensal')return null;const rem=remOf(d);if(!(rem>.005))return null;const next=dvProx(d),ate=/^\d{4}-\d{2}$/.test(d.ate||'')?d.ate:'';
+ let v=+d.mesV||0;if(ate&&(d.mesFixo==='ate'||!(v>0)))v=Math.ceil(rem/dvMeses(next,ate)*100)/100;if(!(v>0))return null;
+ const n=Math.max(1,Math.ceil(rem/v-1e-6));return {v,n,next,fim:dvSoma(next,n-1).slice(0,7),ate,rem}}
+// acordo fechado: os pagamentos já estão na agenda (guardados), o roteiro só precisa do ritmo
+function dvAcordo(d){const a=d&&d.acordo;if(!a)return null;const rem=remOf(d);if(!(rem>.005))return null;const next=/^\d{4}-\d{2}-\d{2}$/.test(d.nextDue||'')?d.nextDue:(a.data||TODAY);
+ return {v:a.forma==='parcelas'&&+a.parcela>0?Math.min(rem,+a.parcela):rem,next,rem}}
+function dvPalavras(s){return nrm(String(s||'')).split(/[^A-Z0-9]+/).filter(w=>w.length>=4&&!STOPW.includes(w))}
+// a pessoa já pôs esse pagamento na agenda à mão: não repete
+function dvTemAgenda(d,v){const ws=dvPalavras(d.name);if(!ws.length)return false;
+ return (S.agenda||[]).some(a=>a.kind!=='receber'&&a.recurring==='monthly'&&(!a.until||a.until>=TODAY)&&Math.abs((+a.amount||0)-v)<=Math.max(1,v*.03)&&dvPalavras(a.title).some(w=>ws.includes(w)))}
+
+// pro chat: como a dívida está sendo paga, em uma frase
+function dvTextoIA(d){try{if(!d||d.status==='quitada')return null;const fo=dvForma(d);
+ if(fo==='parcelas'){const p=dvParc(d);return `${p.n} parcela${p.n>1?'s':''} de ${dvBRL(p.v)}, a próxima em ${p.next}, a última em ${dvMesNome(p.fim)}`}
+ if(fo==='mensal'){const p=dvMes(d);return p?`${dvBRL(p.v)} por mês, o próximo em ${p.next}, quita em ${dvMesNome(p.fim)}`:null}
+ if(fo==='acordo')return 'acordo fechado, com os pagamentos na agenda';
+ const ag=PLANO.agora(),a0=(ag.al[0]||{})[d.id]||0,a1=(ag.al[1]||{})[d.id]||0,fim=ag.fim[d.id];
+ return `o Dito decide pelo plano${a0>=1?': '+dvBRL(a0)+' este mês':a1>=1?': '+dvBRL(a1)+' no mês que vem':''}${fim?', acaba em '+dvMesNome(fim):', passa de 5 anos'}`}catch(e){return null}}
+
+/* ---------- os pagamentos na agenda ---------- */
+let DVIN=false;
+function dvItens(from,to){if(DVIN)return [];DVIN=true;try{return dvItens0(ymd(from),ymd(to))}catch(e){console.warn('agenda das dívidas',e);return []}finally{DVIN=false}}
+function dvItens0(f,t){const out=[],add=x=>{if(x.on>=f&&x.on<=t)out.push({kind:'pagar',done:false,...x})};
+ let ag=null;try{ag=window.PLANO&&PLANO.agora?PLANO.agora():null}catch(e){console.warn('roteiro',e)}
+ for(const d of S.debts||[]){
+  for(const p of d.payments||[]){if(!p||!p.k||!/^\d{4}-\d{2}-\d{2}$/.test(String(p.on||'')))continue;
+   add({id:'_pg:'+d.id+':'+p.on+':'+p.at,debt:d.id,pg:p.k,plano:p.k==='plano',title:d.name,amount:+p.v||0,on:p.k==='plano'?String(p.at):p.on,done:true,sub:p.k==='parc'?'Parcela':p.k==='mes'?'Pagamento do mês':'Plano do Dito'})}
+  if(d.status==='quitada'||!(remOf(d)>.005))continue;const fo=dvForma(d);
+  if(fo==='parcelas'){const p=dvParc(d);if(!p||dvTemAgenda(d,p.v))continue;
+   for(let k=0;k<p.n&&k<240;k++){const on=dvSoma(p.next,k);if(on>t)break;add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'parc',title:d.name,amount:p.v,on,sub:k===p.n-1?'Última parcela':'Parcela · faltam '+(p.n-k)})}}
+  else if(fo==='mensal'){const p=dvMes(d);if(!p||dvTemAgenda(d,p.v))continue;
+   for(let k=0;k<p.n&&k<240;k++){const on=dvSoma(p.next,k);if(on>t)break;const v=k<p.n-1?p.v:Math.max(.01,dvR2(p.rem-(p.n-1)*p.v));
+    add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'mes',title:d.name,amount:v,on,sub:k===p.n-1?'Último pagamento':'Pagamento do mês'})}}
+  else if(fo==='dito'&&ag){for(const k of [0,1]){const v=(ag.al[k]||{})[d.id]||0;if(v<1)continue;let on=dvNoMes(k,ag.dia);if(k===0&&on<TODAY)on=dvNoMes(0,31);
+   add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'plano',plano:true,title:d.name,amount:dvR2(v),on,sub:'Plano do Dito'})}}}
+ const ini=dvDias(TODAY,-40);for(const x of out)if(!x.done&&x.on>=ini){const tx=dvPix(x);if(tx)x.pix=tx}
+ return out}
+{const _ib=itemsBetween;itemsBetween=function(from,to){const r=_ib(from,to);if(DVIN)return r;return r.concat(dvItens(from,to)).sort((a,b)=>a.on.localeCompare(b.on))}}
+function dvAchar(id,on){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return {};const l=dvItens(pd(dvDias(on,-1)),pd(dvDias(on,1))).filter(x=>x.debt===id&&x.on===on);
+ return {d,x:l.find(x=>!x.done)||l[0]||null}}
+
+/* ---------- o Pix que parece ser o pagamento ---------- */
+function dvPix(x){const v=+x.amount||0;if(!(v>=5))return null;const ini=dvDias(x.on,-7);if(ini>TODAY)return null;const fim=dvDias(x.on,7)>TODAY?TODAY:dvDias(x.on,7);
+ const d=(S.debts||[]).find(y=>y.id===x.debt),nao=new Set((d&&d.pixNao)||[]),us=new Set();for(const y of S.debts||[])for(const p of y.payments||[])if(p&&p.tx)us.add(p.tx);
+ const tol=Math.max(.5,v*.01);let best=null;
+ for(const t of [...(S.tx||[]),...(S.txPrev||[])]){if(!t||t.type!=='OUTFLOW'||t.internal||t.account_type==='CREDIT')continue;const id=String(t.transaction_id||t.id||'');if(!id||us.has(id)||nao.has(id))continue;
+  const dt=String(t.date||'').slice(0,10);if(dt<ini||dt>fim||Math.abs(val(t)-v)>tol)continue;const dd=Math.abs(pd(dt)-pd(x.on));
+  if(!best||dd<best.dd)best={dd,id,v:val(t),on:dt,nome:typeof txName==='function'?txName(t):nameOf(t)}}
+ return best}
+
+/* ---------- registrar o pagamento ---------- */
+async function dvPaguei(d,x,v,tx){const k=x.pg==='parc'?'parc':x.pg==='mes'?'mes':'plano',rem=remOf(d);v=Math.min(dvR2(v),rem);if(rem-v<.5)v=rem;if(!(v>0))return false;
+ const pay={v:dvR2(v),at:TODAY,on:x.on,k};if(tx)pay.tx=String(tx);
+ const ex={payments:[...(d.payments||[]),pay].slice(-60)};
+ if(k==='parc'){const p=dvParc(d);if(p){ex.forma='parcelas';ex.parcN=Math.max(0,p.n-1);ex.parcV=p.v;ex.nextDue=dvSoma(p.next,1);ex.due=p.n>1?`${p.n-1}x de ${dvBRL(p.v)}`:''}}
+ else if(k==='mes')ex.nextDue=dvSoma(dvProx(d),1);
+ WEBX.debtExtra={...ex};const ok=await payDebt(d.id,v);if(!ok)WEBX.debtExtra=null;return ok}
+
+/* ---------- formulário: prioridade e como vai pagar ---------- */
+const DVF={fixo:''};
+const DVFO=[['dito','Dito decide'],['parcelas','Parcelado'],['mensal','Por mês']];
+function pForm(id){const fm=document.getElementById('debtForm'),inp=fm&&fm.querySelector('#dfPrio');if(!inp||fm.querySelector('#dfNivel'))return;
+ const d=id&&(S.debts||[]).find(x=>x.id===id),n=d?nivelDe(d):3,cell=inp.closest('.cell'),urg=fm.querySelector('#dfUrg'),uc=urg&&urg.closest('.cell');
+ const sel=document.createElement('select');sel.id='dfNivel';
+ sel.innerHTML=PNIV.map(p=>`<option value="${p[0]}"${p[0]===n?' selected':''}>${esc(p[1])}</option>`).join('');
+ inp.type='hidden';inp.after(sel);if(uc)uc.hidden=true;
+ if(cell){const g=document.createElement('div');g.className='grp';g.appendChild(cell);const ref=fm.querySelector('.mhint')||fm.querySelector('.grp');if(ref)ref.after(g);else fm.appendChild(g);
+  const dica=document.createElement('p');dica.className='pdica';dica.id='dfNivelDica';g.after(dica)}
+ const poe=()=>{const v=+sel.value||3,di=document.getElementById('dfNivelDica');if(di)di.textContent=PNIV[v-1][2];inp.value=String(v);if(urg)urg.checked=v===1};
+ sel.addEventListener('change',poe);poe()}
+const dvBr=v=>v>0?String(dvR2(v)).replace('.',','):'';
+function dForm(id){const fm=document.getElementById('debtForm');if(!fm||fm.querySelector('#dfForma'))return;
+ const d=id?(S.debts||[]).find(x=>x.id===id)||null:null,next=fm.querySelector('#dfNext'),nc=next&&next.closest('.cell'),due=fm.querySelector('#dfDue'),duc=due&&due.closest('.cell');
+ if(duc)duc.hidden=true;
+ const g=document.createElement('div');g.className='grp dvg';g.id='dfPagar';
+ if(d&&d.acordo){g.innerHTML=`<div class="cell"><span>Como vai pagar</span><p class="dvac">${VIO.VI('checkBadge',18)}Acordo fechado: os pagamentos já estão na agenda.</p></div>`;}
+ else{const fo=d?dvForma(d):'dito',p=d&&dvParc(d),m=d&&d.forma==='mensal'?d:null;DVF.fixo=m?(m.mesFixo||(+m.mesV>0?'v':'ate')):'';
+  g.innerHTML=`<div class="cell"><span>Como vai pagar</span><div class="seg dvseg" id="dfForma" data-v="${fo}" role="group" aria-label="Como vai pagar">${DVFO.map(([k,l])=>`<button type="button" data-dvforma="${k}" class="${k===fo?'on':''}" aria-pressed="${k===fo}">${l}</button>`).join('')}</div></div>
+<div class="dvcols" data-f="parcelas"><label class="cell"><span>Parcelas que faltam</span><input id="dfParcN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="6" value="${p?p.n:''}"></label><label class="cell"><span>Valor da parcela</span><input id="dfParcV" inputmode="decimal" autocomplete="off" placeholder="R$ 0" value="${p?dvBr(p.v):''}"></label></div>
+<div class="dvcols" data-f="mensal"><label class="cell"><span>Quanto por mês</span><input id="dfMesV" inputmode="decimal" autocomplete="off" placeholder="R$ 0" value="${m&&DVF.fixo!=='ate'?dvBr(+m.mesV):''}"></label><label class="cell"><span>Ou quitar até</span><input id="dfAte" type="month" min="${YM}" value="${m&&DVF.fixo==='ate'&&m.ate?esc(m.ate):''}"></label></div>
+<label class="cell dvpix"><span>Chave Pix ou código do boleto</span><input id="dfPix" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Opcional: pra copiar na hora de pagar" value="${esc((d&&d.pix)||'')}"></label>`;
+  if(nc){g.insertBefore(nc,g.querySelector('.dvpix'));if(next&&!next.value&&d&&fo!=='dito')next.value=dvProx(d)}}
+ const ref=document.getElementById('dfNivelDica')||fm.querySelector('.mhint')||fm.querySelector('.grp');if(ref)ref.after(g);else fm.appendChild(g);
+ const dica=document.createElement('p');dica.className='pdica dvdica';dica.id='dfPagarDica';dica.setAttribute('aria-live','polite');g.after(dica);
+ // o grupo antigo de prazo e "não pode atrasar" ficou vazio
+ fm.querySelectorAll('.grp').forEach(x=>{if(x!==g&&x.querySelector('#dfDue')&&![...x.querySelectorAll('.cell')].some(c=>!c.hidden))x.hidden=true});
+ if(!(d&&d.acordo)){dvPoe();['dfParcN','dfParcV','dfMesV','dfTotal','dfPaid','dfNext'].forEach(k=>{const el=document.getElementById(k);if(el)el.addEventListener('input',()=>{if(k==='dfMesV'){DVF.fixo='v';const a=document.getElementById('dfAte');if(a&&el.value.trim())a.value=''}dvPoe()})});
+  const a=document.getElementById('dfAte');if(a)a.addEventListener('change',()=>{if(a.value){DVF.fixo='ate';const mv=document.getElementById('dfMesV');if(mv)mv.value=''}dvPoe()})}}
+// mostra os campos do jeito escolhido e explica o que vai acontecer
+function dvPoe(){const fm=document.getElementById('debtForm'),seg=document.getElementById('dfForma'),di=document.getElementById('dfPagarDica');if(!fm||!seg||!di)return;
+ const fo=seg.dataset.v||'dito';fm.querySelectorAll('#dfPagar [data-f]').forEach(el=>{el.hidden=el.dataset.f!==fo});const mvi=fm.querySelector('#dfMesV');if(mvi)mvi.placeholder='R$ 0';
+ const nl=fm.querySelector('#dfNext'),nc=nl&&nl.closest('.cell'),ns=nc&&nc.querySelector('span');if(ns)ns.textContent=fo==='parcelas'?'Próxima parcela vence':fo==='mensal'?'Primeiro pagamento':'Vence em (se tiver data)';
+ const tot=num(fm.querySelector('#dfTotal').value)||0,paid=num(fm.querySelector('#dfPaid').value)||0,rem=Math.max(0,tot-paid),nx=/^\d{4}-\d{2}-\d{2}$/.test(nl&&nl.value||'')?nl.value:dvProx({});
+ let t='';
+ if(fo==='dito')t='Eu decido quanto vai pra ela todo mês, pela prioridade e pelo que entra na sua conta, e ponho na agenda.';
+ else if(fo==='parcelas'){const n=parseInt(String(fm.querySelector('#dfParcN').value).replace(/\D/g,''))||0,v=num(fm.querySelector('#dfParcV').value)||0;
+  if(!(n>0&&v>0))t='Diga quantas parcelas faltam e o valor de cada uma. Eu ponho cada parcela na agenda, até a última.';
+  else{const fal=dvR2(n*v);t=`${n===1?'Uma parcela':n+' parcelas'} de ${dvBRL(v)}: ${dvBRL(fal)} ao todo. ${n===1?'Ela vence':'A última vence'} em ${dvMesNome(dvSoma(nx,n-1))}.`;
+   if(tot>0&&Math.abs(rem-fal)>.5)t+=` Vou deixar faltando ${dvBRL(fal)} na dívida.`}}
+ else{const mv=num(fm.querySelector('#dfMesV').value)||0,ate=fm.querySelector('#dfAte').value;
+  if(!rem)t='Diga o valor da dívida e quanto você pode pagar por mês, ou até quando quer quitar.';
+  else if(DVF.fixo==='ate'&&/^\d{4}-\d{2}$/.test(ate)){const k=dvMeses(nx,ate),v=Math.ceil(rem/k*100)/100;t=`Pra quitar até ${dvMesNome(ate)}: ${dvBRL(v)} por mês, ${k===1?'em 1 pagamento':'em '+k+' meses'}.`;dvCabe(v,x=>{t+=x});fm.querySelector('#dfMesV').placeholder=dvBRL(v)}
+  else if(mv>0){const k=Math.max(1,Math.ceil(rem/mv-1e-6));t=`${dvBRL(mv)} por mês: quita em ${dvMesNome(dvSoma(nx,k-1))}, ${k===1?'em 1 pagamento':'em '+k+' meses'}.`;dvCabe(mv,x=>{t+=x})}
+  else t='Diga quanto pode pagar por mês, ou escolha até quando quer quitar. Eu calculo o outro.'}
+ di.textContent=t}
+function dvCabe(v,add){try{const c=window.PLANO&&PLANO.cap&&PLANO.cap();if(c>0&&v>c+1)add(` Passa do que sobra pro plano por mês (${dvBRL(c)}): dá, mas aperta as outras dívidas.`)}catch(e){}}
+{const _de=debtEdit;debtEdit=function(id){const r=_de(id);try{pForm(id)}catch(x){console.warn('prioridade',x)}try{dForm(id)}catch(x){console.warn('como vai pagar',x)}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dvforma]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+ const seg=document.getElementById('dfForma');if(!seg)return;seg.dataset.v=b.dataset.dvforma;seg.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
+ const nl=document.getElementById('dfNext'),id=(document.getElementById('debtForm')||{}).dataset;if(nl&&!nl.value&&b.dataset.dvforma!=='dito')nl.value=dvProx(((S.debts||[]).find(x=>id&&x.id===id.id))||{});
+ if(typeof hap==='function')try{VIO.hap('sel')}catch(x){}dvPoe();const f=document.querySelector(`#dfPagar [data-f="${b.dataset.dvforma}"] input`);if(f&&!f.value)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(x){}},60)},true);
+document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const fm=e.target,s=document.getElementById('dfNivel');
+ const v=s?+s.value||3:null,inp=document.getElementById('dfPrio'),urg=document.getElementById('dfUrg');
+ if(v){if(inp)inp.value=String(v);if(urg)urg.checked=v===1}
+ const seg=document.getElementById('dfForma'),ex=v?{nivel:v}:{};
+ if(seg){const fo=seg.dataset.v||'dito',nl=document.getElementById('dfNext'),pix=String((document.getElementById('dfPix')||{}).value||'').trim().slice(0,200),di=document.getElementById('dfPagarDica');
+  const para=t=>{e.preventDefault();e.stopImmediatePropagation();WEBX.debtExtra=null;if(di){di.textContent=t;di.classList.add('err')}try{VIO.hap('erro')}catch(x){}};
+  const tf=fm.querySelector('#dfTotal'),pf=fm.querySelector('#dfPaid'),d0=(S.debts||[]).find(x=>x.id===fm.dataset.id)||{};
+  ex.pix=pix;
+  if(fo==='parcelas'){const n=parseInt(String(fm.querySelector('#dfParcN').value).replace(/\D/g,''))||0,pv=num(fm.querySelector('#dfParcV').value)||0;
+   if(!(n>0&&n<=480&&pv>0))return para('Diga quantas parcelas faltam e o valor de cada uma.');
+   const fal=dvR2(n*pv);let tot=num(tf.value)||0,paid=num(pf.value)||0;
+   if(!tot)tot=dvR2(paid+fal);else if(Math.abs((tot-paid)-fal)>.5){if(tot>=fal)paid=dvR2(tot-fal);else tot=dvR2(paid+fal)}
+   tf.value=dvBr(tot);pf.value=dvBr(paid)||'0';if(nl&&!nl.value)nl.value=dvProx(d0);
+   const due=fm.querySelector('#dfDue');if(due)due.value=`${n}x de ${dvBRL(pv)}`;
+   Object.assign(ex,{forma:'parcelas',parcN:n,parcV:dvR2(pv),mesV:null,ate:null,mesFixo:null})}
+  else if(fo==='mensal'){const mv=num(fm.querySelector('#dfMesV').value)||0,ate=String(fm.querySelector('#dfAte').value||''),okA=/^\d{4}-\d{2}$/.test(ate);
+   if(!(mv>0)&&!okA)return para('Diga quanto pode pagar por mês, ou até quando quer quitar.');
+   if(!((num(tf.value)||0)-(num(pf.value)||0)>0))return para('Diga o valor da dívida pra eu calcular os pagamentos.');
+   if(nl&&!nl.value)nl.value=dvProx(d0);const fx=okA&&(DVF.fixo==='ate'||!(mv>0))?'ate':'v';
+   Object.assign(ex,{forma:'mensal',mesV:fx==='v'?dvR2(mv):null,ate:fx==='ate'?ate:null,mesFixo:fx,parcN:null,parcV:null})}
+  else Object.assign(ex,{forma:'dito',parcN:null,parcV:null,mesV:null,ate:null,mesFixo:null})}
+ if(Object.keys(ex).length)WEBX.debtExtra={...(WEBX.debtExtra||{}),...ex}},true);
+
+/* ---------- o nível e o jeito de pagar no cartão e na página da dívida ---------- */
+{const _rd=renderDebts;renderDebts=function(){const r=_rd.apply(this,arguments);try{
+  const c=document.querySelector('#vDebts .vdcard[data-debt]'),d=c&&(S.debts||[]).find(x=>x.id===c.dataset.debt);if(!d)return r;
+  let w=c.querySelector('.vdpri');if(!w){w=document.createElement('span');w.className='vdpri';const f=c.querySelector('.vfine');if(f)f.after(w);else c.appendChild(w)}
+  if(w.dataset.pri!==String(nivelDe(d))){w.dataset.pri=String(nivelDe(d));w.innerHTML=pChip(d)}
+ }catch(x){console.warn('prioridade',x)}return r}}
+function dvComo(d){const fo=dvForma(d);
+ if(fo==='parcelas'){const p=dvParc(d);return {ic:'calendar',t:p.n===1?`Última parcela: ${dvBRL(p.v)}`:`Faltam ${p.n} parcelas de ${dvBRL(p.v)}`,s:p.n===1?`Vence ${dayLongS(p.next)}`:`A próxima ${dayLongS(p.next)} · a última em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar a parcela'}}
+ if(fo==='mensal'){const p=dvMes(d);if(!p)return null;return {ic:'calendar',t:`${dvBRL(p.v)} por mês`,s:`O próximo ${dayLongS(p.next)} · quita em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar o mês'}}
+ if(fo==='acordo')return null;
+ let ag=null;try{ag=PLANO.agora()}catch(e){}if(!ag)return null;const k=(ag.al[0]||{})[d.id]>=1?0:(ag.al[1]||{})[d.id]>=1?1:-1,fim=ag.fim[d.id];
+ const on=k<0?'':k===0?(dvNoMes(0,ag.dia)<TODAY?dvNoMes(0,31):dvNoMes(0,ag.dia)):dvNoMes(1,ag.dia);
+ return {ic:'sparkle',t:k<0?'O Dito decide':`${k===0?'Este mês':'Em '+MES[pd(on).getMonth()]}: ${dvBRL(ag.al[k][d.id])}`,s:k<0?(fim?`No roteiro, ela acaba em ${dvMesNome(fim)}`:'Ela entra no plano depois das que vêm antes'):`O Dito decide pelo plano${fim?' · acaba em '+dvMesNome(fim):''}`,
+  at:k<0?'data-vpage="plano"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
+const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?'vence hoje':r===1?'vence amanhã':r<0?'venceu dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]:'dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]};
+{const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=(S.debts||[]).find(x=>x.id===id),sb=document.getElementById('sheetBody');
+  if(d&&sb&&d.status!=='quitada'&&!sb.querySelector('.vdpri')){const ms=sb.querySelectorAll('.vdmeta'),ref=sb.querySelector('.vdamt')||ms[ms.length-1];
+   if(ref){const c=dvComo(d);ref.insertAdjacentHTML('afterend',`<div class="vdpri">${pChip(d)}</div>`+(c?`<div class="vcard dvcomo">${VIO.icon(c.ic,'var(--v-act)')}<div class="dvcomo-t"><strong>${esc(c.t)}</strong><small>${esc(c.s)}</small>${VIO.B(c.at,esc(c.cta),'vpill on')}</div></div>`:''))}}
+ }catch(x){console.warn('prioridade',x)}return r}}
+
+/* ---------- a página de um pagamento: quanto, quando, o Pix e o "Paguei" ---------- */
+(function(){const V=window.VIO;if(!V)return;const {VI,B,panel,row,V_page,PG,back,hap,cash,money,diaMes,dayLong}=V;
+ const quando=x=>{if(x.done)return 'Pago';if(x.plano)return 'Até '+dayLong(x.on);const r=Math.round((pd(x.on)-pd(TODAY))/864e5);
+  return r===0?'Vence hoje':r===1?'Vence amanhã':r<0?(r===-1?'Venceu ontem':'Venceu há '+(-r)+' dias'):'Vence '+dayLong(x.on)};
+ PG.pagar=function(id,on){const {d,x}=dvAchar(id,on);if(!d||!x){toast('Esse pagamento saiu da agenda');return}
+  const late=!x.done&&!x.plano&&x.on<TODAY,p=x.pg==='parc'?dvParc(d):x.pg==='mes'?dvMes(d):null,edit=!x.done&&x.pg!=='parc';
+  let info='';
+  if(x.pg==='parc'&&p&&!x.done)info=row('','calendar',p.n>1?`Depois desta, faltam ${p.n-1}`:'É a última parcela',p.n>1?'A última em '+dvMesNome(p.fim):'Depois dela, essa dívida acaba','','var(--v-act)',false);
+  else if(x.pg==='mes'&&p&&!x.done)info=row('','calendar',`Quita em ${dvMesNome(p.fim)}`,p.ate&&d.mesFixo==='ate'?`Do jeito que você quis: até ${dvMesNome(p.ate)}`:`${dvBRL(p.v)} por mês, como você escolheu`,'','var(--v-act)',false);
+  else if(x.plano&&!x.done){let fim=null;try{fim=PLANO.agora().fim[d.id]}catch(e){}info=row('','sparkle','Do plano deste mês',`Pela prioridade (${pNome(d).toLowerCase()}) e pelos juros${fim?' · ela acaba em '+dvMesNome(fim):''}`,'','var(--v-act)',false)}
+  const pix=x.pix&&!x.done?`<div class="vcard dvp-pix">${V.icon('bank','var(--v-mint)')}<div><strong>Vi um Pix de ${cash(x.pix.v)} em ${dayLong(x.pix.on)}</strong><small>${esc(x.pix.nome||'Pix')}. Foi esse pagamento?</small>
+<div class="dvp-bt">${B(`data-dvfoi="${esc(id)}|${esc(on)}"`,VI('check',16)+'Foi sim','vpill on')}${B(`data-dvnao="${esc(id)}|${esc(x.pix.id)}"`,'Não foi','vpill')}</div></div></div>`:'';
+  const cop=row(`data-dvcopy="v" data-v="${esc(String(dvR2(x.amount)))}"`,'doc','Copiar o valor',esc(cash(x.amount)),'','var(--v-act)',false)
+   +(d.pix?row('data-dvcopy="k"','key',/^\d[\d .]{30,}$/.test(d.pix)?'Copiar o código do boleto':'Copiar a chave Pix',esc(String(d.pix).slice(0,40)),'','var(--v-act)',false):'');
+  const h=`<h1 class="ftitle">${esc(d.name)}</h1><p class="vlead" style="margin-top:6px">${esc(x.sub||'Pagamento')}</p>
+<div class="vdamt dvp-amt">${money(x.amount)}</div>
+<div class="vdmeta"><span class="${late?'vcoral':''}">${esc(quando(x))}</span>${x.done?'':pChip(d)}</div>
+${pix}
+${x.done?'':`${edit?`<label class="vfield dvp-v">Quanto você pagou<input class="vin" id="dvpV" inputmode="decimal" autocomplete="off" value="${esc(String(dvR2(x.amount)).replace('.',','))}"></label>`:''}${panel(cop+info)}
+<p class="vfine dvp-fim">${VI('lock',14)}O Desatou só lê o banco: o Pix você faz no app do seu banco. Depois toque em Paguei.</p>`}
+<p class="verr" id="dvpErr" role="alert"></p>
+<div class="vbottom">${x.done?'':B(`data-dvpaguei="${esc(id)}|${esc(on)}"`,VI('check',18)+'Paguei','vbtn p')}${B(`data-dvver="${esc(id)}"`,'Ver a dívida','vbtn s')}</div>`;
+  V_page('pagar:'+id+':'+on,x.done?'Pagamento':x.pg==='parc'?'Parcela':'Pagamento',h,{reopen:()=>PG.pagar(id,on)})};
+ const par=s=>{const i=String(s||'').indexOf('|');return [s.slice(0,i),s.slice(i+1)]};
+ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vpg],[data-dvpaguei],[data-dvfoi],[data-dvnao],[data-dvcopy],[data-dvver]');if(!t)return;
+  e.preventDefault();e.stopImmediatePropagation();const ds=t.dataset;
+  if(ds.vpg!=null){hap('leve');PG.pagar(ds.vpg,ds.on);return}
+  if(ds.dvver!=null){debtView(ds.dvver);return}
+  if(ds.dvcopy!=null){const k=document.querySelector('#sheetBody [data-dvver]'),d=k&&(S.debts||[]).find(x=>x.id===k.dataset.dvver);
+   const txt=ds.dvcopy==='v'?(+ds.v).toFixed(2).replace('.',','):String((d&&d.pix)||'');if(!txt)return;
+   try{await navigator.clipboard.writeText(txt);hap('ok');toast(ds.dvcopy==='v'?'Valor copiado: '+txt:'Copiado. Cole no app do banco')}catch(x){toast('Não deu pra copiar: '+txt)}return}
+  if(ds.dvnao!=null){const [id,tx]=par(ds.dvnao),d=(S.debts||[]).find(x=>x.id===id);if(!d)return;t.disabled=true;
+   await put('debts',id,{...d,id:undefined,pixNao:[...(d.pixNao||[]),tx].slice(-30),updatedAt:Date.now()});
+   const c=t.closest('.dvp-pix');if(c)c.remove();hap('leve');toast('Certo, não era esse');return}
+  if(ds.dvfoi!=null||ds.dvpaguei!=null){const [id,on]=par(ds.dvfoi!=null?ds.dvfoi:ds.dvpaguei),{d,x}=dvAchar(id,on),err=document.getElementById('dvpErr');if(!d||!x||x.done)return;
+   const vin=document.getElementById('dvpV');let v=ds.dvfoi!=null&&x.pix?x.pix.v:vin?num(vin.value):+x.amount;
+   if(!(v>0)){if(err)err.textContent='Diga quanto você pagou.';return}
+   t.disabled=true;const ok=await dvPaguei(d,x,v,ds.dvfoi!=null&&x.pix?x.pix.id:null);t.disabled=false;
+   if(ok){hap('ok');back()}else if(err)err.textContent='Não deu pra registrar agora. Tenta de novo.'}},true);
+})();
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.divida={forma:id=>dvForma((S.debts||[]).find(x=>x.id===id)),parc:id=>dvParc((S.debts||[]).find(x=>x.id===id)),mes:id=>dvMes((S.debts||[]).find(x=>x.id===id)),
+ itens:(a,b)=>dvItens(pd(a),pd(b)),pix:(id,on)=>{const r=dvAchar(id,on);return r.x&&r.x.pix||null},nivel:id=>nivelDe((S.debts||[]).find(x=>x.id===id)),
+ edit:id=>debtEdit(id),view:id=>debtView(id),fecha:()=>closeSheet(),extra:()=>WEBX.debtExtra,sett:()=>sett(),ia:()=>(S.debts||[]).map(d=>dvTextoIA(d))}},0);
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }
@@ -7645,6 +8000,50 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 .vfund-i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff12;color:var(--v-tx);font-weight:620;font-size:14px}
 .vfund-sh{display:inline-block;width:18px;height:18px;vertical-align:-3px}
 @media (prefers-reduced-motion:reduce){.vfund-bar i{transition:none}}
+
+/* ---------- Dívida: prioridade, como vai pagar e a página de um pagamento ---------- */
+.vchip.pa{color:#ffc46b;background:#ffc46b17}
+.vdpri{display:flex;margin-top:12px}
+.vdcard .vdpri .vchip{min-height:26px;padding:4px 10px;font-size:12.5px}
+#debtForm .pdica{color:var(--v-dim);font-size:14px;line-height:1.42;margin:8px 2px 0;text-wrap:pretty}
+#debtForm .pdica.err{color:var(--v-coral)}
+#debtForm .cell[hidden],#debtForm .grp[hidden],#debtForm [data-f][hidden]{display:none!important}
+#debtForm .dvg{margin-top:10px}
+.dvseg button{font-size:14px;padding:0 6px;min-width:0;white-space:nowrap}
+.dvcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dvcols>.cell{min-width:0}
+.dvac{display:flex;align-items:center;gap:8px;margin:9px 0 0;color:var(--v-dim);font-size:15px;font-weight:450;line-height:1.4}
+.dvac svg{flex:none;color:var(--v-mint)}
+/* na página da dívida: como ela está sendo paga e o próximo pagamento */
+.dvcomo{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:16px}
+.dvcomo .vico{flex:none}
+.dvcomo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dvcomo-t strong{font-size:16px;font-weight:590;line-height:1.3}
+.dvcomo-t small{color:var(--v-dim);font-size:14px;line-height:1.38}
+.dvcomo .vpill{align-self:flex-start;margin-top:10px;font-size:14px;padding:9px 14px;min-height:40px}
+/* a página do pagamento */
+.dvp-amt{margin-top:18px}
+.dvp-pix{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:16px}
+.dvp-pix .vico{flex:none;margin-top:1px}
+.dvp-pix>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dvp-pix strong{font-size:16px;font-weight:590;line-height:1.3}
+.dvp-pix small{color:var(--v-dim);font-size:14px;line-height:1.38;overflow-wrap:anywhere}
+.dvp-bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.dvp-bt .vpill{min-height:40px;font-size:14px}
+.dvp-v{margin-bottom:12px}
+.dvp-fim{display:flex;gap:7px;align-items:flex-start;margin:14px 2px 0}
+.dvp-fim svg{flex:none;margin-top:2px}
+/* roteiro: o que pagar, cada dívida e o atalho de 2 anos */
+.vpl-ate{margin:-4px 2px 10px}
+.vpl-fim{display:inline-block;font-size:13px;font-weight:590;color:var(--v-tx);background:#ffffff10;border-radius:99px;padding:5px 9px;white-space:nowrap}
+.vpl-banco{display:flex;gap:7px;align-items:flex-start;margin:10px 2px 0}
+.vpl-banco svg{flex:none;margin-top:2px}
+.vpl-rap{margin:4px 0 18px;padding:18px}
+.vpl-rap strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.vpl-rap p{color:var(--v-dim);font-size:15px;line-height:1.45;margin:7px 0 0;text-wrap:pretty}
+.vpl-rap ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:9px}
+.vpl-rap li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.4;color:var(--v-tx)}
+.vpl-rap li svg{flex:none;color:var(--v-act);margin-top:1px}
 
 </style>
 </body>
