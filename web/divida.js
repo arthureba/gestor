@@ -54,7 +54,7 @@ function dvTemAgenda(d,v){const ws=dvPalavras(d.name);if(!ws.length)return false
 
 // pro chat: como a dívida está sendo paga, em uma frase
 function dvTextoIA(d){try{if(!d||d.status==='quitada')return null;const fo=dvForma(d);
- if(fo==='parcelas'){const p=dvParc(d);return `${p.n} parcela${p.n>1?'s':''} de ${dvBRL(p.v)}, a próxima em ${p.next}, a última em ${dvMesNome(p.fim)}`}
+ if(fo==='parcelas'){const p=dvParc(d);return `${p.n} parcela${p.n>1?'s':''} de ${dvBRL(p.v)}, a próxima em ${p.next}, a última em ${dvMesNome(p.fim)}${d.naFatura?' (compra no cartão: vem na fatura)':''}`}
  if(fo==='mensal'){const p=dvMes(d);return p?`${dvBRL(p.v)} por mês, o próximo em ${p.next}, quita em ${dvMesNome(p.fim)}`:null}
  if(fo==='acordo')return 'acordo fechado, com os pagamentos na agenda';
  const ag=PLANO.agora(),a0=(ag.al[0]||{})[d.id]||0,a1=(ag.al[1]||{})[d.id]||0,fim=ag.fim[d.id];
@@ -70,14 +70,24 @@ function dvItens0(f,t){const out=[],add=x=>{if(x.on>=f&&x.on<=t)out.push({kind:'
    add({id:'_pg:'+d.id+':'+p.on+':'+p.at,debt:d.id,pg:p.k,plano:p.k==='plano',title:d.name,amount:+p.v||0,on:p.k==='plano'?String(p.at):p.on,done:true,sub:p.k==='parc'?'Parcela':p.k==='mes'?'Pagamento do mês':'Plano do Dito'})}
   if(d.status==='quitada'||!(remOf(d)>.005))continue;const fo=dvForma(d);
   if(fo==='parcelas'){const p=dvParc(d);if(!p||dvTemAgenda(d,p.v))continue;
-   for(let k=0;k<p.n&&k<240;k++){const on=dvSoma(p.next,k);if(on>t)break;add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'parc',title:d.name,amount:p.v,on,sub:k===p.n-1?'Última parcela':'Parcela · faltam '+(p.n-k)})}}
+   // compra no cartão ligada à dívida: a parcela vem na fatura; só aparece nos meses que ainda não têm fatura
+   const nf=d.naFatura?dvFatLim(d.naFatura.acc):null;
+   for(let k=0;k<p.n&&k<240;k++){const on=dvSoma(p.next,k);if(on>t)break;if(nf!=null&&(on<TODAY||(nf&&on.slice(0,7)<=nf)))continue;
+    add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'parc',title:d.name,amount:p.v,on,sub:(nf!=null?'Na fatura · ':'')+(k===p.n-1?'Última parcela':(nf!=null?'faltam ':'Parcela · faltam ')+(p.n-k)),...(nf!=null?{naFatura:true,bill:true}:{})})}}
   else if(fo==='mensal'){const p=dvMes(d);if(!p||dvTemAgenda(d,p.v))continue;
    for(let k=0;k<p.n&&k<240;k++){const on=dvSoma(p.next,k);if(on>t)break;const v=k<p.n-1?p.v:Math.max(.01,dvR2(p.rem-(p.n-1)*p.v));
     add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'mes',title:d.name,amount:v,on,sub:k===p.n-1?'Último pagamento':'Pagamento do mês'})}}
   else if(fo==='dito'&&ag){for(const k of [0,1]){const v=(ag.al[k]||{})[d.id]||0;if(v<1)continue;let on=dvNoMes(k,ag.dia);if(k===0&&on<TODAY)on=dvNoMes(0,31);
    add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'plano',plano:true,title:d.name,amount:dvR2(v),on,sub:'Plano do Dito'})}}}
- const ini=dvDias(TODAY,-40);for(const x of out)if(!x.done&&x.on>=ini){const tx=dvPix(x);if(tx)x.pix=tx}
+ // parcelas no cartão que não viraram dívida: um item por cartão e por mês, só depois da última fatura conhecida
+ try{if(typeof pcSoltas==='function'){const por={};
+  for(const c of pcSoltas()){const lim=dvFatLim(c.acc);for(let k=c.agora?-1:0;k<c.falta&&k<48;k++){const on=k<0?c.agora:dvSoma(c.next,k);if(on>t)break;if(on<f||on<TODAY||(lim&&on.slice(0,7)<=lim))continue;
+   const z=por[c.acc+'|'+on]||(por[c.acc+'|'+on]={acc:c.acc,on,v:0,n:[]});z.v+=c.v;z.n.push(c.nome)}}
+  for(const z of Object.values(por))add({id:'_pc:'+z.acc+':'+z.on,pg:'cartao',naFatura:true,bill:true,title:'Parcelas no cartão',amount:dvR2(z.v),on:z.on,sub:z.n.length>2?z.n.slice(0,2).join(', ')+' e mais '+(z.n.length-2):z.n.join(' e ')})}}catch(e){console.warn('parcelas no cartão',e)}
+ const ini=dvDias(TODAY,-40);for(const x of out)if(!x.done&&!x.naFatura&&x.on>=ini){const tx=dvPix(x);if(tx)x.pix=tx}
  return out}
+// o mês da última fatura conhecida do cartão (AAAA-MM); '' quando o app ainda não leu nenhuma
+function dvFatLim(acc){try{const bl=typeof billsInfo==='function'?billsInfo():[],b=bl.find(x=>x.acc===acc)||(bl.length===1?bl[0]:null);return b&&b.due?String(b.due).slice(0,7):''}catch(e){return ''}}
 {const _ib=itemsBetween;itemsBetween=function(from,to){const r=_ib(from,to);if(DVIN)return r;return r.concat(dvItens(from,to)).sort((a,b)=>a.on.localeCompare(b.on))}}
 function dvAchar(id,on){const d=(S.debts||[]).find(x=>x.id===id);if(!d)return {};const l=dvItens(pd(dvDias(on,-1)),pd(dvDias(on,1))).filter(x=>x.debt===id&&x.on===on);
  return {d,x:l.find(x=>!x.done)||l[0]||null}}
@@ -88,7 +98,7 @@ function dvPix(x){const v=+x.amount||0;if(!(v>=5))return null;const ini=dvDias(x
  const tol=Math.max(.5,v*.01);let best=null;
  for(const t of [...(S.tx||[]),...(S.txPrev||[])]){if(!t||t.type!=='OUTFLOW'||t.internal||t.account_type==='CREDIT')continue;const id=String(t.transaction_id||t.id||'');if(!id||us.has(id)||nao.has(id))continue;
   const dt=String(t.date||'').slice(0,10);if(dt<ini||dt>fim||Math.abs(val(t)-v)>tol)continue;const dd=Math.abs(pd(dt)-pd(x.on));
-  if(!best||dd<best.dd)best={dd,id,v:val(t),on:dt,nome:typeof txName==='function'?txName(t):nameOf(t)}}
+  if(!best||dd<best.dd)best={dd,id,v:val(t),on:dt,nome:(window.VIO&&VIO.txName)?VIO.txName(t):nameOf(t)}}
  return best}
 
 /* ---------- registrar o pagamento ---------- */
@@ -200,7 +210,7 @@ const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?
  const quando=x=>{if(x.done)return 'Pago';if(x.plano)return 'Até '+dayLong(x.on);const r=Math.round((pd(x.on)-pd(TODAY))/864e5);
   return r===0?'Vence hoje':r===1?'Vence amanhã':r<0?(r===-1?'Venceu ontem':'Venceu há '+(-r)+' dias'):'Vence '+dayLong(x.on)};
  PG.pagar=function(id,on){const {d,x}=dvAchar(id,on);if(!d||!x){toast('Esse pagamento saiu da agenda');return}
-  const late=!x.done&&!x.plano&&x.on<TODAY,p=x.pg==='parc'?dvParc(d):x.pg==='mes'?dvMes(d):null,edit=!x.done&&x.pg!=='parc';
+  const naF=!!x.naFatura,late=!x.done&&!x.plano&&!naF&&x.on<TODAY,p=x.pg==='parc'?dvParc(d):x.pg==='mes'?dvMes(d):null,edit=!x.done&&x.pg!=='parc';
   let info='';
   if(x.pg==='parc'&&p&&!x.done)info=row('','calendar',p.n>1?`Depois desta, faltam ${p.n-1}`:'É a última parcela',p.n>1?'A última em '+dvMesNome(p.fim):'Depois dela, essa dívida acaba','','var(--v-act)',false);
   else if(x.pg==='mes'&&p&&!x.done)info=row('','calendar',`Quita em ${dvMesNome(p.fim)}`,p.ate&&d.mesFixo==='ate'?`Do jeito que você quis: até ${dvMesNome(p.ate)}`:`${dvBRL(p.v)} por mês, como você escolheu`,'','var(--v-act)',false);
@@ -213,10 +223,11 @@ const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?
 <div class="vdamt dvp-amt">${money(x.amount)}</div>
 <div class="vdmeta"><span class="${late?'vcoral':''}">${esc(quando(x))}</span>${x.done?'':pChip(d)}</div>
 ${pix}
-${x.done?'':`${edit?`<label class="vfield dvp-v">Quanto você pagou<input class="vin" id="dvpV" inputmode="decimal" autocomplete="off" value="${esc(String(dvR2(x.amount)).replace('.',','))}"></label>`:''}${panel(cop+info)}
+${naF?`${panel(info)}<p class="vfine dvp-fim">${VI('card',14)}Essa parcela vem na fatura do cartão. Pagando a fatura, ela está paga: eu vejo no banco e ando a dívida sozinho.</p>`
+ :x.done?'':`${edit?`<label class="vfield dvp-v">Quanto você pagou<input class="vin" id="dvpV" inputmode="decimal" autocomplete="off" value="${esc(String(dvR2(x.amount)).replace('.',','))}"></label>`:''}${panel(cop+info)}
 <p class="vfine dvp-fim">${VI('lock',14)}O Desatou só lê o banco: o Pix você faz no app do seu banco. Depois toque em Paguei.</p>`}
 <p class="verr" id="dvpErr" role="alert"></p>
-<div class="vbottom">${x.done?'':B(`data-dvpaguei="${esc(id)}|${esc(on)}"`,VI('check',18)+'Paguei','vbtn p')}${B(`data-dvver="${esc(id)}"`,'Ver a dívida','vbtn s')}</div>`;
+<div class="vbottom">${x.done||naF?'':B(`data-dvpaguei="${esc(id)}|${esc(on)}"`,VI('check',18)+'Paguei','vbtn p')}${B(`data-dvver="${esc(id)}"`,'Ver a dívida','vbtn s')}</div>`;
   V_page('pagar:'+id+':'+on,x.done?'Pagamento':x.pg==='parc'?'Parcela':'Pagamento',h,{reopen:()=>PG.pagar(id,on)})};
  const par=s=>{const i=String(s||'').indexOf('|');return [s.slice(0,i),s.slice(i+1)]};
  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vpg],[data-dvpaguei],[data-dvfoi],[data-dvnao],[data-dvcopy],[data-dvver]');if(!t)return;

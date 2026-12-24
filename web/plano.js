@@ -78,13 +78,15 @@ function base(){const p=(sett()||{}).perfil||null,a=(p&&p.respostas)||{};
  const ativas=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf(d)>0);
  const fixas=[],mensais=[],caras=[],baratas=[],pagoMes={};let jaPago=0;
  for(const d of ativas){let fo='dito',nv=3;try{fo=dvForma(d);nv=nivelDe(d)}catch(x){}const nome=String(d.name||'Dívida').trim(),b0={id:d.id,nome,fam:mFam(d)[0],nv};
-  try{if(fo==='parcelas'){const q=dvParc(d);if(q){fixas.push({...b0,v:q.v,n:q.n,ini:Math.max(0,dvOff(q.next)),rem:Math.round(q.n*q.v*100)/100,atr:q.next<TODAY});continue}}}catch(x){}
+  try{if(fo==='parcelas'){const q=dvParc(d);if(q){fixas.push({...b0,v:q.v,n:q.n,ini:Math.max(0,dvOff(q.next)),rem:Math.round(q.n*q.v*100)/100,atr:q.next<TODAY&&!d.naFatura,naF:!!d.naFatura});continue}}}catch(x){}
   for(const x of d.payments||[])if(x&&x.k!=='parc'&&String(x.at||'').slice(0,7)===YM)pagoMes[d.id]=(pagoMes[d.id]||0)+(+x.v||0);
   try{if(fo==='mensal'){const q=dvMes(d);if(q){mensais.push({...b0,v:q.v,rem:remOf(d),ini:Math.max(0,dvOff(q.next)),escolha:d.mesFixo==='ate'?'ate':'v',ate:q.ate});continue}}
    if(fo==='acordo'){const q=dvAcordo(d);if(q){mensais.push({...b0,v:q.v,rem:q.rem,ini:Math.max(0,dvOff(q.next)),acordo:true});continue}}}catch(x){}
   if(BARATAS.includes(mFam(d)[0])){baratas.push(d);continue}
   caras.push({...b0,rem:remOf(d),j:+(mJuros(d)??0)||0})}
  caras.sort((x,y)=>x.nv-y.nv||y.j-x.j||x.rem-y.rem);                // primeiro o nível que a pessoa escolheu, depois o juro mais alto
+ // parcelas no cartão achadas no banco (as que não viraram dívida): seguem como parcelas, fora do plano até acabar
+ try{if(typeof pcSoltas==='function')for(const c of pcSoltas())fixas.push({id:'pc:'+c.k,nome:c.nome,fam:'cartao',nv:3,v:c.v,n:c.falta,ini:Math.max(0,dvOff(c.next)),rem:c.rem,atr:false,cartao:true})}catch(x){}
  for(const x of [...mensais,...caras])jaPago+=pagoMes[x.id]||0;
  const sonho=(S.dreams||[]).filter(d=>!d.done&&(+d.cost||0)>0).sort((x,y)=>(x.order??99)-(y.order??99))[0]||null;
  return {p,a,R,R0,G,G0,Rd,Gd,me,w,varia,alvo,lazer,gastos,resAlvo,capR,rule,ativas,fixas,mensais,caras,baratas,todas:[...fixas,...mensais,...caras],sonho,
@@ -198,8 +200,8 @@ const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 
 /* ---------- o roteiro pronto pro resto do app (agenda, dívidas, formulário) ---------- */
 let AG={k:'',v:null};
-function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d=>[d.id,d.paid,d.total,d.status,d.forma,d.parcN,d.parcV,d.mesV,d.ate,d.mesFixo,d.nextDue,d.due,d.nivel,d.urgent,d.priority,d.juros,d.familia,(d.payments||[]).length,!!d.acordo])),
-  JSON.stringify(st.perfil||null),JSON.stringify(st.rule||null),(S.tx||[]).length,(S.txPrev||[]).length,(S.txHist||[]).length,(S.agenda||[]).length,(S.dreams||[]).map(x=>x.id+x.cost+x.saved+x.done).join()].join('|');
+function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d=>[d.id,d.paid,d.total,d.status,d.forma,d.parcN,d.parcV,d.mesV,d.ate,d.mesFixo,d.nextDue,d.due,d.nivel,d.urgent,d.priority,d.juros,d.familia,(d.payments||[]).length,!!d.acordo,d.naFatura&&d.naFatura.k])),
+  JSON.stringify(st.perfil||null),JSON.stringify(st.rule||null),JSON.stringify(st.parcIgn||[]),JSON.stringify(st.parcNao||[]),(S.bills||[]).length,(S.tx||[]).length,(S.txPrev||[]).length,(S.txHist||[]).length,(S.agenda||[]).length,(S.dreams||[]).map(x=>x.id+x.cost+x.saved+x.done).join()].join('|');
  if(AG.k===k)return AG.v;const b=base(),s=simula(b),fim={};for(const x of b.todas){const m=s.pagas[x.id];fim[x.id]=m!=null?ymOff(m-1):''}
  AG={k,v:{b,s,al:s.al,fim,dia:diaPlano(),m0:b.m0}};return AG.v}
 window.PLANO={base,simula:o=>simula(base(),o),agora,dia:diaPlano,cap:()=>base().alvo,mede};
@@ -227,7 +229,7 @@ ${panel(its.slice(0,8).map(x=>row(`data-vpg="${esc(x.debt)}" data-on="${esc(x.on
  const cada=lin.length||b.baratas.length?`${head('Cada dívida')}${panel(lin.map(({x,t,m})=>{const a0=(s.al[0]||{})[x.id]||0,a1=(s.al[1]||{})[x.id]||0;
    const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:`${V.cash(x.v)} por mês, como você escolheu${s.aperto[x.id]?' · passa do que sobra':''}`)
     :`O Dito decide · ${a0>=1?V.cash(a0)+' este mês':a1>=1?V.cash(a1)+' no mês que vem':'depois das outras'}`;
-   return row(`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',esc(x.nome),esc(sub),m!=null?`<span class="vpl-fim">${mesC(ymOff(m-1))}</span>`:'<span class="vpl-fim">+5 anos</span>',t==='fix'?'var(--v-mint)':'var(--v-act)')}).join('')
+   return row(x.cartao?'data-vpage="parcelas"':`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',esc(x.nome),esc(x.cartao?'No cartão · '+sub:x.naF?'Na fatura · '+sub:sub),m!=null?`<span class="vpl-fim">${mesC(ymOff(m-1))}</span>`:'<span class="vpl-fim">+5 anos</span>',t==='fix'?'var(--v-mint)':'var(--v-act)')}).join('')
   +b.baratas.map(d=>row(`data-edit="${esc(d.id)}"`,ICF[mFam(d)[0]]||'car',esc(String(d.name||'Dívida')),'Me conta as parcelas pra eu saber quando acaba','','var(--v-dim)')).join(''))}`:'';
  const rapido=falta?`<div class="vcard vpl-rap"><strong>Pra sair em até 2 anos</strong><p>${falta.falta?`No ritmo de hoje, as dívidas acabam ${s.livre!=null?'em '+qm(s.livre).toLowerCase():'depois de 5 anos'}. Pra ficar livre até ${mesAno(META-1).toLowerCase()}, faltam ${cash(falta.falta)} por mês no plano.`:'Com o que sobra hoje, as dívidas passam de 5 anos. O primeiro passo é achar dinheiro no mês: sem isso, nenhum plano anda.'}</p>
 <ul>${b.caras.some(d=>d.j>=6)?`<li>${VI('arrows',17)}Renegociar ${esc(b.caras.filter(d=>d.j>=6)[0].nome)}: acordo costuma cortar juro e multa.</li>`:''}<li>${VI('search',17)}Cortar assinaturas e cobranças repetidas: a Caça-assinatura acha.</li><li>${VI('coins',17)}Renda extra (um freela, vender o que não usa): vai direto pro plano.</li></ul></div>`:'';
@@ -254,7 +256,7 @@ ${head('Onde investir')}<ol class="vpl-cam">${PASSOS.map(([t,d],i)=>{const st=i=
 <div class="vnotice vpl-ouro"><p><b>Regras de ouro.</b> Desconfie de ganho alto e rápido. Aposta não é investimento. Não pegue empréstimo pra investir.</p><p class="vpl-fine">O Dito não indica investimento: isso aqui é educação financeira. Pra escolher onde aplicar, fale com um profissional certificado.</p></div>
 ${E.length?head('E se…')+panel(E.map(([ic,t])=>`<div class="vrow vpl-se">${V.icon?V.icon(ic,'var(--v-act)'):''}<span class="info"><strong style="font-weight:500">${t}</strong></span></div>`).join('')):''}
 ${head('Como eu vou te ajudar')}${panel(P.h.map(t=>`<div class="vrow vpl-se">${V.icon?V.icon('checkBadge','var(--v-mint)'):''}<span class="info"><strong style="font-weight:500">${esc(t)}</strong></span></div>`).join(''))}
-<p class="vnote vpl-como">Como fiz as contas: renda de ${cash(b.R0)}${me?` (o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}${b.w<1&&b.Rd>0?', junto com o que você me contou':''})`:b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${cash(b.alvo)} por mês pro plano a partir do 3º mês${b.m0?', começando no mês que vem':''}. Parcelas seguem nas datas delas e, quando uma acaba, o valor dela vai pro plano. Primeiro o que não pode atrasar, depois o valor por mês que você escolheu; o resto segue a sua regra de dividir entrada, na ordem da prioridade e do juro. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado sem parcelas anotadas seguem fora da conta.':''}</p>
+<p class="vnote vpl-como">Como fiz as contas: renda de ${cash(b.R0)}${me?` (o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}${b.w<1&&b.Rd>0?', junto com o que você me contou':''})`:b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${cash(b.alvo)} por mês pro plano a partir do 3º mês${b.m0?', começando no mês que vem':''}. Parcelas (as do cartão também, que eu acho no banco) seguem nas datas delas e, quando uma acaba, o valor dela vai pro plano. Primeiro o que não pode atrasar, depois o valor por mês que você escolheu; o resto segue a sua regra de dividir entrada, na ordem da prioridade e do juro. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado sem parcelas anotadas seguem fora da conta.':''}</p>
 <div class="vbottom">${B('data-vplano-ob','Refazer as perguntas','vbtn s')}</div>`;
  V_page('plano','Seu perfil',h,{reopen:PG.plano});
  if(!calm()){const box=document.querySelector('#sheetBody .vpl-tl');if(box)[...box.children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:420,delay:120+i*60,easing:E_OUT,fill:'backwards'}))}};

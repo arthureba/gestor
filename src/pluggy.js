@@ -116,7 +116,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 const docOf = (x) => String(x?.documentNumber?.value || '').replace(/\D/g, '');
 const nomeOf = (s) => norm(s).replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
-function mapTx(t, acc, item) {
+export function mapTx(t, acc, item) {
   const credit = acc && acc.type === 'CREDIT';
   const raw = Number(t.amountInAccountCurrency ?? t.amount) || 0;
   const out = credit ? raw > 0 : t.type === 'DEBIT';
@@ -145,6 +145,9 @@ function mapTx(t, acc, item) {
     operation_type: t.operationType || (pd.paymentMethod || null),
     status: t.status || null,
     payment_type: t.creditCardMetadata?.totalInstallments > 1 ? 'INSTALLMENT' : null,
+    // compra parcelada no cartão: qual parcela é esta, de quantas, e a fatura em que entrou (se já fechou)
+    parcela: t.creditCardMetadata?.totalInstallments > 1 ? { n: Number(t.creditCardMetadata.installmentNumber) || null, de: Number(t.creditCardMetadata.totalInstallments), total: Number(t.creditCardMetadata.totalAmount) || null } : null,
+    fatura_id: t.creditCardMetadata?.billId || null,
     account_type: credit ? 'CREDIT' : 'BANK',
     connection_id: item?.itemId || null,
     institution: item?.institution || null,

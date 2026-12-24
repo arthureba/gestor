@@ -328,7 +328,7 @@ function itemRow(x){const pay=x.kind!=='receber',deb=x.debt?S.debts.find(d=>d.id
  const ic=x.bill?'card':!pay?'downLeft':deb?({cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'}[mFam(deb)[0]]||'knot'):/luz|energia|agua|internet|celular|telefone|gas/i.test(x.title)?'bolt':/aluguel|condom/i.test(x.title)?'home':'calendar';
  const late=x.on<TODAY&&!x.done&&!x.plano,when=late?'Atrasada · '+dayLong(x.on):x.plano&&!x.done?'Até '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
  // pagamento de dívida (parcela, valor do mês ou plano do Dito): abre a página do pagamento
- const attrs=x.pg?`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`:x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
+ const attrs=x.pg==='cartao'?'data-vpage="parcelas"':x.pg?`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`:x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
  return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.sub?' · '+esc(x.sub):''}${x.pix&&!x.done?' · <b class="vmint">vi o Pix</b>':''}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
 renderUpcoming=function(){const box=document.getElementById('vNext');if(!box)return;const to=new Date(NOW);to.setDate(to.getDate()+14);
  const it=itemsBetween(pd(TODAY),to).filter(x=>!x.done).slice(0,4);

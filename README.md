@@ -280,6 +280,19 @@ Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no
 - Página do pagamento (`PG.pagar`): quanto, quando, copiar o valor e a chave Pix ou o código do boleto (campo novo, opcional), e o Paguei, que registra pelo `payDebt`, anda a parcela e guarda em `d.payments` `{v, at, on, k, tx}`. O app só lê o banco: um Pix que sai com o mesmo valor (até 1% ou R$ 0,50) perto do vencimento (7 dias antes ou depois) aparece como "Vi um Pix… Foi esse pagamento?"; "Não foi" guarda em `d.pixNao`, e um Pix já usado não serve pra outro pagamento.
 - Página da dívida: o nível e como ela está sendo paga, com o próximo pagamento. O chat recebe uma frase com isso (`como_paga`).
 
+## Parcelas no cartão
+
+`web/parcelas.js` (estilos em `web/divida.css`). O app acha sozinho as compras parceladas no cartão, sem a pessoa digitar nada.
+
+- De onde vem: pela Pluggy, o servidor guarda na transação `parcela` `{n, de, total}` e `fatura_id` (da `creditCardMetadata`); sem isso, pelo texto da compra ("PARC 07/12", "Parcela 7 de 12" ou "7/12" no fim). Só conta saída de cartão.
+- Junta as parcelas da mesma compra pela loja, o número de parcelas, o valor (até 2% de diferença) e o mês da compra (até 1 mês de diferença), como a documentação da Pluggy recomenda. A parcela de agora é a maior que já caiu; a próxima vem na fatura seguinte à que tem a de agora (pela fatura fechada mais recente do cartão).
+- Entra no roteiro como parcela (fora do plano até acabar; depois o valor vai pro plano) e na agenda como "Parcelas no cartão", um item por cartão e por mês, só nos meses que ainda não têm fatura (a fatura de agora já soma tudo). Esses itens não entram no teto nem viram aviso.
+- Compra que parece uma dívida parcelada já cadastrada (mesmo valor, as mesmas parcelas faltando, até 1 de diferença) não conta duas vezes: a página pergunta "É ela?". Com "É ela", a dívida guarda `naFatura` `{k, acc}`, as parcelas dela aparecem como "na fatura" (sem Paguei) e ela anda sozinha: cada parcela que cai no cartão conta como paga, e a última quita a dívida.
+- "Não é parcela" esconde a compra (`settings.parcIgn`); "Não é" guarda o par recusado (`settings.parcNao`).
+- Onde aparece: página Parcelas no cartão (`PG.parcelas`), um cartão na aba Dívidas, Cada dívida no roteiro e a agenda.
+
+Teste: `python3 test/ui_parcelas.py`, depois de `./test/run.sh`.
+
 ## Seus convites (só a conta principal)
 
 Meu perfil › Seus convites (`web/painel.js`, `web/painel.css`): quem abriu o link, quem entrou, quem está usando (abriu nos últimos 3 dias) e, por pessoa, tempo por dia, aberturas, toques e as etapas (instalou, respondeu as perguntas, banco, notificações, cofre). Dá pra pôr nome em cada convite e marcar conta de teste, que sai da contagem.
