@@ -76,6 +76,7 @@ Prefira sempre a página de quem publicou. Site que resume serve pra achar a not
 - Série (o salário mínimo de cada ano): fatos com a mesma `serie` e `vale_de` diferentes. O app usa o mais novo que já começou a valer.
 - Nada de opinião, previsão ou número sem fonte. Na dúvida, fica de fora e vira pendência.
 - Nome de empresa só quando ela é a fonte. O Dito não indica banco, financeira nem produto.
+- Nas `palavras` do catálogo de dívidas, prefira o nome comum da coisa ("internet", "celular", "consorcio") a nome de empresa. O repositório é público, e o build completo do app tem uma conferência que recusa algumas palavras pra não deixar passar dado pessoal; nome de empresa pode esbarrar nela. Se o build ou um teste reclamar de uma palavra, tire a palavra do catálogo. Não mexa na conferência.
 
 ## O que não é trabalho da ronda
 
