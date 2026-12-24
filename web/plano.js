@@ -103,7 +103,7 @@ function base(){const p=(sett()||{}).perfil||null,a=(p&&p.respostas)||{};
  for(const d of ativas){let fo='dito',nv=3;try{fo=dvForma(d);nv=nivelDe(d)}catch(x){}const nome=String(d.name||'Dívida').trim(),b0={id:d.id,nome,fam:mFam(d)[0],nv};
   try{if(fo==='parcelas'){const q=dvParc(d);if(q){fixas.push({...b0,v:q.v,n:q.n,ini:Math.max(0,dvOff(q.next)),rem:Math.round(q.n*q.v*100)/100,atr:q.next<TODAY&&!d.naFatura,naF:!!d.naFatura});continue}}}catch(x){}
   for(const x of d.payments||[])if(x&&x.k!=='parc'&&String(x.at||'').slice(0,7)===YM)pagoMes[d.id]=(pagoMes[d.id]||0)+(+x.v||0);
-  try{if(fo==='mensal'){const q=dvMes(d);if(q){mensais.push({...b0,v:q.v,rem:remOf(d),ini:Math.max(0,dvOff(q.next)),escolha:q.prazo?'ate':'v',ate:q.ate,prazo:q.prazo,n:q.n,next:q.next,fimOn:dvDataMes(q,q.n-1)});continue}}
+  try{if(fo==='mensal'){const q=dvMes(d);if(q){mensais.push({...b0,v:q.v,rem:remOf(d),ini:Math.max(0,dvOff(q.next)),escolha:q.prazo?'ate':'v',ate:q.ate,prazo:q.prazo,n:q.n,next:q.next,fimOn:dvDataMes(q,q.n-1),...(q.vAt?{vt:q.vAt,vo:dvOff(q.next)}:{})});continue}}
    if(fo==='acordo'){const q=dvAcordo(d);if(q){mensais.push({...b0,v:q.v,rem:q.rem,ini:Math.max(0,dvOff(q.next)),acordo:true});continue}}}catch(x){}
   if(BARATAS.includes(mFam(d)[0])){baratas.push(d);continue}
   caras.push({...b0,rem:remOf(d),j:+(mJuros(d)??0)||0})}
@@ -139,7 +139,7 @@ function simula(b,o){o=o||{};const pD=(+b.rule.debt||70)/100,pR=(+b.rule.reserve
   if(t===b.m0&&o.extra)vai(o.extra,['div','res','son','fut']);
   // o que a pessoa combinou (o prazo, o valor por mês, o acordo) é pago inteiro, como na agenda; o que passar do que sobra fica
   // marcado como falta, pra mostrar quanto falta e o prazo que cabe. Antes do plano começar, segue a data dela, como as parcelas.
-  const pagaMs=x=>{if(x.rem<=.005||t<x.ini)return;const quer=Math.min(x.rem,x.v);x.rem-=quer;marca(x,quer);if(t<b.m0)return;
+  const pagaMs=x=>{if(x.rem<=.005||t<x.ini)return;const quer=Math.min(x.rem,x.vt?x.vt(t-x.vo):x.v);x.rem-=quer;marca(x,quer);if(t<b.m0)return;
    const s=Math.min(quer,Math.max(0,pool));pool-=quer;if(quer-s>.5){aperto[x.id]=(aperto[x.id]||0)+1;faltou[x.id]=Math.max(faltou[x.id]||0,quer-s);falta[T]+=quer-s}};
   // o que não pode atrasar vai pro topo do plano; depois o valor por mês que a pessoa escolheu
   for(const x of ms)if(x.nv===1)pagaMs(x);
@@ -159,7 +159,7 @@ function simula(b,o){o=o||{};const pD=(+b.rule.debt||70)/100,pR=(+b.rule.reserve
    Se não couber: quanto falta por mês, quando ela acaba se o plano cuidar dela (sem prazo),
    e o prazo mais perto que cabe (o valor por mês fica no que sobra pra ela, no mês mais apertado). */
 function prazos(b,s){const out=[],dia=diaPlano();
- for(const x of b.mensais){if(x.acordo||!s.aperto[x.id])continue;const f=s.faltou[x.id]||0,cabe=Math.max(0,x.v-f),outros=b.mensais.filter(y=>y.id!==x.id);
+ for(const x of b.mensais){if(x.acordo||x.vt||!s.aperto[x.id])continue;const f=s.faltou[x.id]||0,cabe=Math.max(0,x.v-f),outros=b.mensais.filter(y=>y.id!==x.id);
   const b2={...b,mensais:outros,caras:[...b.caras,{id:x.id,nome:x.nome,fam:x.fam,nv:x.nv,rem:x.rem,j:0}].sort((p,q)=>p.nv-q.nv||q.j-p.j||p.rem-q.rem)};
   const sem=simula(b2).pagas[x.id]??null;
   // o prazo mais perto que cabe: o menor número de meses (a partir do mesmo primeiro pagamento) em que nenhum mês fica faltando
@@ -275,7 +275,7 @@ const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 
 /* ---------- o roteiro pronto pro resto do app (agenda, dívidas, formulário) ---------- */
 let AG={k:'',v:null};
-function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d=>[d.id,d.paid,d.total,d.status,d.forma,d.parcN,d.parcV,d.mesV,d.ate,d.mesFixo,d.nextDue,d.due,d.nivel,d.urgent,d.priority,d.juros,d.familia,(d.payments||[]).length,!!d.acordo,d.naFatura&&d.naFatura.k,!!d.diaAuto])),
+function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d=>[d.id,d.paid,d.total,d.status,d.forma,d.parcN,d.parcV,d.mesV,d.ate,d.mesFixo,d.nextDue,d.due,d.nivel,d.urgent,d.priority,d.juros,d.familia,(d.payments||[]).length,!!d.acordo,d.naFatura&&d.naFatura.k,!!d.diaAuto,d.degraus||0])),
   JSON.stringify(st.perfil||null),JSON.stringify(st.rule||null),JSON.stringify(st.parcIgn||[]),JSON.stringify(st.parcNao||[]),st.diaRenda||'',(S.bills||[]).length,(S.tx||[]).length,(S.txPrev||[]).length,(S.txHist||[]).length,(S.agenda||[]).length,(S.dreams||[]).map(x=>x.id+x.cost+x.saved+x.done).join()].join('|');
  if(AG.k===k)return AG.v;const b=base(),s=simula(b),fim={};for(const x of b.todas){const m=s.pagas[x.id];fim[x.id]=m!=null?ymOff(m-1):''}
  let ap=[];try{ap=prazos(b,s)}catch(x){console.warn('prazos',x)}
@@ -303,7 +303,7 @@ ${panel(its.slice(0,8).map(x=>row(`data-vpg="${esc(x.debt)}" data-on="${esc(x.on
  // cada dívida e quando ela acaba
  const lin=[...b.fixas.map(x=>({x,t:'fix'})),...b.mensais.map(x=>({x,t:'mes'})),...b.caras.map(x=>({x,t:'dito'}))].map(o=>({...o,m:s.pagas[o.x.id]})).sort((a,c)=>(a.m??999)-(c.m??999));
  const cada=lin.length||b.baratas.length?`${head('Cada dívida')}${panel(lin.map(({x,t,m})=>{const a0=(s.al[0]||{})[x.id]||0,a1=(s.al[1]||{})[x.id]||0;
-   const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:x.prazo?`${V.cash(x.v)} por mês até ${dvDiaMes(x.ate)}${s.aperto[x.id]?' · não cabe no que sobra':''}`:`${V.cash(x.v)} por mês, como você escolheu${s.aperto[x.id]?' · passa do que sobra':''}`)
+   const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:x.prazo?`${V.cash(x.v)} por mês até ${dvDiaMes(x.ate)}${s.aperto[x.id]?' · não cabe no que sobra':''}`:`${V.cash(x.v)} por mês${x.vt?', em degraus combinados':', como você escolheu'}${s.aperto[x.id]?' · passa do que sobra':''}`)
     :`O Dito decide · ${cronTxt(cron(s,x.id),true)||'depois das outras'}`;
    return row(x.cartao?'data-vpage="parcelas"':`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',esc(x.nome),esc(x.cartao?'No cartão · '+sub:x.naF?'Na fatura · '+sub:sub),m!=null?`<span class="vpl-fim">${mesC(ymOff(m-1))}</span>`:'<span class="vpl-fim">+5 anos</span>',t==='fix'?'var(--v-mint)':'var(--v-act)')}).join('')
   +b.baratas.map(d=>row(`data-edit="${esc(d.id)}"`,ICF[mFam(d)[0]]||'car',esc(String(d.name||'Dívida')),'Me conta as parcelas pra eu saber quando acaba','','var(--v-dim)')).join(''))}`:'';

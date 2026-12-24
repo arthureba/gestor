@@ -73,3 +73,38 @@
 .pc-ign{display:inline-flex;margin-top:10px;font-size:14px;min-height:36px;align-items:center;color:var(--v-dim)}
 .pc-fim{display:flex;gap:7px;align-items:flex-start;margin:18px 2px 0}
 .pc-fim svg{flex:none;margin-top:2px}
+/* negociar: quanto oferecer pra cada um, a mensagem pronta e o cuidado com a cabeça */
+.ngseg{margin-top:16px}
+.ngconta{margin:12px 2px 0;text-wrap:pretty}
+.ngtot{margin:10px 2px 0}
+.ng0{display:flex;gap:12px;align-items:center;margin-top:16px;padding:16px}
+.ng0 svg{flex:none;color:var(--v-mint)}
+.ng0 p{margin:0;font-size:15px;line-height:1.42}
+.ngcab{padding:16px 16px 12px}
+.ngcab ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ngcab li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.45;color:var(--v-tx);text-wrap:pretty}
+.ngcab li svg{flex:none;margin-top:2px;color:var(--v-act)}
+.ngcab .vfine{margin:12px 0 0}
+.ngres{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:16px}
+.ngres svg{flex:none;margin-top:2px;color:var(--v-act)}
+.ngres strong{display:block;font-size:18px;font-weight:620;font-variant-numeric:tabular-nums}
+.ngres small{display:block;margin-top:4px;color:var(--v-dim);font-size:14px;line-height:1.4;text-wrap:pretty}
+.ngmsgl{margin-top:16px}
+.ngmsg{display:block;width:100%;margin-top:8px;min-height:176px;resize:vertical;font:400 16px/1.45 var(--sf);padding:14px 16px}
+.ngacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ngacts .vbtn{min-height:50px;gap:8px;font-size:16px}
+.ngdica{display:flex;gap:7px;align-items:flex-start;margin:12px 2px 0;text-wrap:pretty}
+.ngdica svg{flex:none;margin-top:2px}
+.ngfech{margin-top:12px;padding:16px}
+.ngfech>strong{display:block;font-size:16px}
+.ngfech .vfield{margin-top:12px}
+.ngfech .vbtn{margin-top:12px;width:100%;min-height:50px}
+.ngdv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 18px}
+.ngdv small{color:var(--v-dim);font-size:13px}
+.ngdv .vpill{gap:7px}
+.ngnocao{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:14px 16px}
+.ngnocao svg{flex:none;margin-top:2px;color:var(--v-act)}
+.ngnocao p{margin:0;font-size:14.5px;line-height:1.45;color:var(--v-tx);text-wrap:pretty}
+.ngnocao strong{font-weight:620}
+.ngfech>.vfine{margin:8px 0 0;text-wrap:pretty}
+.ngfech .ngou{margin:16px 0 0}

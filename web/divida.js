@@ -54,12 +54,19 @@ function dvCabeAte(next,ate){return next.slice(0,7)>ate.slice(0,7)?1:dvMeses(nex
 // a data de cada pagamento: um por mês; o do mês do prazo não passa do prazo
 function dvDataMes(p,k){const on=dvSoma(p.next,k);if(!(p.ate&&p.ate.length===10)||on<=p.ate)return on;return p.ate>=TODAY?p.ate:on}
 function dvNoDia(iso,dia){const y=+iso.slice(0,4),m=+iso.slice(5,7)-1,dim=new Date(y,m+1,0).getDate();return ymd(new Date(y,m,Math.min(dia,dim)))}
+// acordo em degraus (fechado na página Negociar): o valor muda nos meses combinados; depois do último, segue o último
+function dvDegraus(d){const g=d&&Array.isArray(d.degraus)?d.degraus.filter(x=>x&&/^\d{4}-\d{2}$/.test(String(x.de))&&+x.v>0):[];return g.length?g.slice().sort((a,b)=>a.de<b.de?-1:a.de>b.de?1:0):null}
+function dvDegrauV(g,mes){let v=+g[0].v;for(const x of g)if(x.de<=mes)v=+x.v;return v}
 function dvMes(d){if(dvForma(d)!=='mensal')return null;const rem=remOf(d);if(!(rem>.005))return null;
  const velho=dvPrazoVelho(d),ate=velho||(DVATE.test(d.ate||'')?d.ate:''),n0=velho?dvProxPlano():dvProx(d),fixo=velho?'ate':d.mesFixo;
  // data escolhida pelo app (diaAuto): o mês fica, o dia acompanha o dia do plano (o dia seguinte ao que o dinheiro cai)
  const next=!velho&&d.diaAuto&&/^\d{4}-\d{2}-\d{2}$/.test(n0)?dvNoDia(n0,dvDia()):n0;
- let v=velho?0:+d.mesV||0;if(ate&&(fixo==='ate'||!(v>0)))v=Math.ceil(rem/dvCabeAte(next,ate)*100)/100;if(!(v>0))return null;
- const n=Math.max(1,Math.ceil(rem/v-1e-6)),p={v,n,next,ate,rem,prazo:fixo==='ate'&&!!ate,velho:!!velho};p.fim=dvDataMes(p,n-1).slice(0,7);return p}
+ const gr=!velho&&fixo!=='ate'?dvDegraus(d):null,vAt=gr?(k=>dvDegrauV(gr,dvSoma(next,k).slice(0,7))):null;
+ let v=velho?0:vAt?vAt(0):+d.mesV||0;if(ate&&(fixo==='ate'||!(v>0)))v=Math.ceil(rem/dvCabeAte(next,ate)*100)/100;if(!(v>0))return null;
+ let n=0;if(vAt){let s=0;while(s<rem-1e-6&&n<600){s+=vAt(n);n++}}else n=Math.ceil(rem/v-1e-6);n=Math.max(1,n);
+ const p={v,n,next,ate,rem,prazo:fixo==='ate'&&!!ate,velho:!!velho};if(vAt)p.vAt=vAt;p.fim=dvDataMes(p,n-1).slice(0,7);return p}
+// o próximo degrau que muda o valor (pra dizer "sobe pra R$ 1.000 em julho")
+function dvProxDegrau(d,p){const g=dvDegraus(d);if(!g||!p)return null;const m=p.next.slice(0,7);return g.find(x=>x.de>m&&+x.v!==p.v)||null}
 // acordo fechado: os pagamentos já estão na agenda (guardados), o roteiro só precisa do ritmo
 function dvAcordo(d){const a=d&&d.acordo;if(!a)return null;const rem=remOf(d);if(!(rem>.005))return null;const next=/^\d{4}-\d{2}-\d{2}$/.test(d.nextDue||'')?d.nextDue:(a.data||TODAY);
  return {v:a.forma==='parcelas'&&+a.parcela>0?Math.min(rem,+a.parcela):rem,next,rem}}
@@ -73,7 +80,8 @@ function dvTextoIA(d){try{if(!d||d.status==='quitada')return null;const fo=dvFor
  if(fo==='parcelas'){const p=dvParc(d);return `${p.n} parcela${p.n>1?'s':''} de ${dvBRL(p.v)}, a próxima em ${p.next}, a última em ${dvMesNome(p.fim)}${d.naFatura?' (compra no cartão: vem na fatura)':''}`}
  const ag=PLANO.agora();
  if(fo==='mensal'){const p=dvMes(d);if(!p)return null;const a=ag.ap.find(z=>z.x.id===d.id);
-  return `${p.prazo?'com prazo pra quitar até '+p.ate+': ':''}${dvBRL(p.v)} por mês, ${p.n} pagamento${p.n>1?'s':''}, o próximo em ${p.next}, quita em ${dvMesNome(p.fim)}${a?`; não cabe no que sobra pro plano: faltam ${dvBRL(a.falta)} por mês${a.fit?', o prazo mais perto que cabe é '+a.fit.ate+' ('+dvBRL(a.fit.v)+' por mês)':''}`:''}`}
+  const gr=p.vAt?dvDegraus(d):null,rv=d.negociado&&d.negociado.rever;
+  return `${p.prazo?'com prazo pra quitar até '+p.ate+': ':''}${dvBRL(p.v)} por mês${gr?' agora (acordo em degraus: '+gr.map(x=>dvBRL(+x.v)+' a partir de '+x.de).join(', ')+(rv?'; rever o acordo em '+rv:'')+')':''}, ${p.n} pagamento${p.n>1?'s':''}, o próximo em ${p.next}, quita em ${dvMesNome(p.fim)}${a?`; não cabe no que sobra pro plano: faltam ${dvBRL(a.falta)} por mês${a.fit?', o prazo mais perto que cabe é '+a.fit.ate+' ('+dvBRL(a.fit.v)+' por mês)':''}`:''}`}
  if(fo==='acordo')return 'acordo fechado, com os pagamentos na agenda';
  const ct=ag.txt(d.id),fim=ag.fim[d.id];
  return `o Dito decide pelo plano${ct?': '+ct:''}${fim?', acaba em '+dvMesNome(fim):', passa de 5 anos'}`}catch(e){return null}}
@@ -94,7 +102,7 @@ function dvItens0(f,t){const out=[],add=x=>{if(x.on>=f&&x.on<=t)out.push({kind:'
     add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'parc',title:d.name,amount:p.v,on,sub:(nf!=null?'Na fatura · ':'')+(k===p.n-1?'Última parcela':(nf!=null?'faltam ':'Parcela · faltam ')+(p.n-k)),...(nf!=null?{naFatura:true,bill:true}:{})})}}
   else if(fo==='mensal'){const p=dvMes(d);if(!p||dvTemAgenda(d,p.v))continue;
    const pz=p.prazo&&p.ate?'pra quitar até '+dvDiaMes(p.ate):'';
-   for(let k=0;k<p.n&&k<240;k++){const on=dvDataMes(p,k);if(on>t)break;const v=k<p.n-1?p.v:Math.max(.01,dvR2(p.rem-(p.n-1)*p.v));
+   for(let k=0,soma=0;k<p.n&&k<240;k++){const on=dvDataMes(p,k);if(on>t)break;const vk=p.vAt?p.vAt(k):p.v,v=k<p.n-1?vk:Math.max(.01,dvR2(p.rem-soma));soma+=vk;
     add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'mes',title:d.name,amount:v,on,sub:(k===p.n-1?'Último pagamento':'Pagamento do mês')+(pz?' · '+pz:'')})}}
   else if(fo==='dito'&&ag){for(const k of [0,1]){const v=(ag.al[k]||{})[d.id]||0;if(v<1)continue;let on=dvNoMes(k,ag.dia);if(k===0&&on<TODAY)on=dvNoMes(0,31);
    add({id:'_pg:'+d.id+':'+on,debt:d.id,pg:'plano',plano:true,title:d.name,amount:dvR2(v),on,sub:'Plano do Dito'})}}}
@@ -225,19 +233,19 @@ document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const 
    if(!tot)tot=dvR2(paid+fal);else if(Math.abs((tot-paid)-fal)>.5){if(tot>=fal)paid=dvR2(tot-fal);else tot=dvR2(paid+fal)}
    tf.value=dvBr(tot);pf.value=dvBr(paid)||'0';if(nl)nl.value=dt||dvProx(d0);
    const due=fm.querySelector('#dfDue');if(due)due.value=`${n}x de ${dvBRL(pv)}`;
-   Object.assign(ex,{forma:'parcelas',parcN:n,parcV:dvR2(pv),mesV:null,ate:null,mesFixo:null,diaAuto:null})}
+   Object.assign(ex,{forma:'parcelas',parcN:n,parcV:dvR2(pv),mesV:null,ate:null,mesFixo:null,diaAuto:null,degraus:null})}
   else if(fo==='mensal'){const mv=num(fm.querySelector('#dfMesV').value)||0;
    if(!(mv>0))return para('Diga quanto pode pagar por mês.');
    if(!temRem())return para('Diga o valor da dívida pra eu calcular os pagamentos.');
    if(nl)nl.value=dt||dvProxPlano();
-   Object.assign(ex,{forma:'mensal',mesV:dvR2(mv),ate:null,mesFixo:'v',parcN:null,parcV:null,diaAuto:!dt||dt===DVF.auto.mensal})}
+   Object.assign(ex,{forma:'mensal',mesV:dvR2(mv),ate:null,mesFixo:'v',parcN:null,parcV:null,diaAuto:!dt||dt===DVF.auto.mensal,...(dvDegraus(d0)&&dvR2(mv)===dvR2(+d0.mesV||0)?{diaAuto:!!d0.diaAuto}:{degraus:null})})}
   else if(dt){ // Dito decide com a data que vence: divide até lá (o "quitar até")
    if(!temRem())return para('Diga o valor da dívida pra eu calcular os pagamentos até essa data.');
    // a dívida que já estava com prazo segue do pagamento em que está (não volta um mês já pago)
    let pm0=null;try{pm0=dvForma(d0)==='mensal'&&!dvPrazoVelho(d0)?dvMes(d0):null}catch(x){}
    if(nl)nl.value=pm0?pm0.next:dvProxPlano();
-   Object.assign(ex,{forma:'mensal',mesFixo:'ate',ate:dt,mesV:null,parcN:null,parcV:null,diaAuto:true})}
-  else{if(nl)nl.value='';Object.assign(ex,{forma:'dito',parcN:null,parcV:null,mesV:null,ate:null,mesFixo:null,diaAuto:null})}}
+   Object.assign(ex,{forma:'mensal',mesFixo:'ate',ate:dt,mesV:null,parcN:null,parcV:null,diaAuto:true,degraus:null})}
+  else{if(nl)nl.value='';Object.assign(ex,{forma:'dito',parcN:null,parcV:null,mesV:null,ate:null,mesFixo:null,diaAuto:null,degraus:null})}}
  if(Object.keys(ex).length)WEBX.debtExtra={...(WEBX.debtExtra||{}),...ex}},true);
 
 /* ---------- o nível e o jeito de pagar no cartão e na página da dívida ---------- */
@@ -251,7 +259,8 @@ function dvComo(d){const fo=dvForma(d);
  let ag=null;try{ag=PLANO.agora()}catch(e){}
  const conta=()=>{try{return ag?ag.porque(d.id):[]}catch(e){return []}};
  if(fo==='mensal'){const p=dvMes(d);if(!p)return null;const a=ag&&ag.ap.find(z=>z.x.id===d.id);
-  return {ic:'calendar',t:p.prazo?`${dvBRL(p.v)} por mês pra quitar até ${dvDiaMes(p.ate)}`:`${dvBRL(p.v)} por mês`,s:`${p.n>1?p.n+' pagamentos':'1 pagamento'} · o próximo ${dayLongS(p.next)}${p.n>1?' · o último em '+dvMesNome(p.fim):''}`,
+  const sb=dvProxDegrau(d,p),rv=d.negociado&&/^\d{4}-\d{2}$/.test(d.negociado.rever||'')?d.negociado.rever:'';
+  return {ic:'calendar',t:p.prazo?`${dvBRL(p.v)} por mês pra quitar até ${dvDiaMes(p.ate)}`:`${dvBRL(p.v)} por mês${sb?' agora':''}`,s:sb?`Sobe pra ${dvBRL(+sb.v)} em ${dvMesNome(sb.de)} · o próximo ${dayLongS(p.next)}${rv?' · rever o acordo em '+dvMesNome(rv):' · o último em '+dvMesNome(p.fim)}`:`${p.n>1?p.n+' pagamentos':'1 pagamento'} · o próximo ${dayLongS(p.next)}${rv?' · rever o acordo em '+dvMesNome(rv):p.n>1?' · o último em '+dvMesNome(p.fim):''}`,
    w:a?`Não cabe no que sobra: faltam ${dvBRL(a.falta)} por mês.${a.fit?' O prazo mais perto que cabe é '+dvDiaMes(a.fit.ate)+'.':''}`:'',conta:conta(),at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar o mês'}}
  if(fo==='acordo')return null;
  if(!ag)return null;const k=(ag.al[0]||{})[d.id]>=1?0:(ag.al[1]||{})[d.id]>=1?1:-1,fim=ag.fim[d.id];
@@ -265,7 +274,7 @@ const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?
    // a lista de baixo fala a mesma língua do cartão: o prazo de verdade e o nível de prioridade
    for(const it of sb.querySelectorAll('dl.dl>div')){const dt=it.querySelector('dt'),dd=it.querySelector('dd');if(!dt||!dd)continue;const k=dt.textContent.trim();
     if(k==='Prazo'){const fo=dvForma(d),pm=fo==='mensal'?dvMes(d):null,pp=fo==='parcelas'?dvParc(d):null;
-     dd.textContent=pm&&pm.prazo?'Até '+dvDiaMes(pm.ate):pm?dvBRL(pm.v)+' por mês':pp?`${pp.n}x de ${dvBRL(pp.v)}`:fo==='acordo'?'Acordo':'O Dito decide'}
+     dd.textContent=pm&&pm.prazo?'Até '+dvDiaMes(pm.ate):pm?dvBRL(pm.v)+' por mês'+(pm.vAt?', em degraus':''):pp?`${pp.n}x de ${dvBRL(pp.v)}`:fo==='acordo'?'Acordo':'O Dito decide'}
     else if(k==='Prioridade'){try{dd.textContent=pNome(d)}catch(x){}}}
    if(ref){const c=dvComo(d);ref.insertAdjacentHTML('afterend',`<div class="vdpri">${pChip(d)}</div>`+(c?`<div class="vcard dvcomo">${VIO.icon(c.ic,'var(--v-act)')}<div class="dvcomo-t"><strong>${esc(c.t)}</strong><small>${esc(c.s)}</small>${c.w?`<small class="dvcomo-w">${esc(c.w)}</small>`:''}${c.conta&&c.conta.length?`<details class="dvcomo-d"><summary>De onde vem essa conta</summary><ul>${c.conta.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${VIO.B(c.at,esc(c.cta),'vpill on')}</div></div>`:''))}}
  }catch(x){console.warn('prioridade',x)}return r}}

@@ -379,6 +379,23 @@ Enquanto a chave da Anthropic não entra, a conta principal conversa com um mode
 
 Testes: `node test/api_chat_gratis.mjs` e `python3 test/ui_chat_gratis.py`, cada um depois de `./test/run.sh cf` (a IA de teste vira a versão de teste, com um modelo de mentira que mostra o que chegou nele).
 
+## Negociar (falar com quem você deve)
+
+`web/negociar.js` (no fim do script, depois do `raiox_tela.js`, com as marcas `/*@negociar.js@*/`) e os estilos `.ng*` no `web/divida.css`. Quem deve costuma sumir de vergonha; a página tira o "não sei quanto oferecer" e o "não sei o que falar".
+
+- Entra pela aba Dívidas (cartão "Negociar", depois das parcelas no cartão) e pelo botão "Negociar com quem cobra" na página de cada dívida. Parcelado, acordo e compra parcelada no cartão ficam de fora.
+- Quanto oferecer (`ngPropostas`), com noção:
+  - Em degraus: o que cabe agora e quando aumenta. `ngSim` anda mês a mês como o plano: as parcelas seguem nas datas delas e, quando uma acaba, o valor dela entra no que sobra; o que já tem valor por mês combinado fica reservado. 80% do que sobra vai pras propostas (20% é a folga pra cumprir). Pra todo mundo (o padrão): metade vai pra todas, pelo tamanho da dívida, se der pelo menos 1% de cada uma por mês (R$ 50 no mínimo), e o resto na ordem do plano. Quando sobra mais (uma parcela, um prazo ou uma dívida acaba), o a mais é repartido do mesmo jeito, só quando faz diferença (R$ 50 e 10% do que dá), de R$ 10 em 10. Os valores só sobem. Do jeito do roteiro: uma de cada vez, com os valores do plano (`PLANO.agora().cron`).
+  - Prazo com noção: se nem em degraus quitar em 2 anos (`NGLIM`), a proposta vira um acordo de 12 meses (`NGTEMP`), com o mês de rever, e a página explica o porquê e o caminho (pedir desconto pra quitar, cortar o que der, aumentar o que entra).
+  - Se não sobra pra uma dívida nos próximos 12 meses, a proposta é avisar e dizer quando volta a falar; se sobra mais pra frente, a mensagem diz o mês em que começa. Dívida com prazo ou valor por mês entra com o valor dela.
+- A mensagem (`ngTexto`): propor acordo, voltar a falar depois de sumir ou pedir fôlego, com os degraus ("R$ 500 por mês a partir de 10 de janeiro e R$ 1.000 a partir de julho") e quando quita, ou o mês de rever. A pessoa pode mudar o texto; "Mandar" abre a folha de compartilhar do celular (sem ela, o WhatsApp) e "Copiar" copia.
+- "Já mandei" guarda o contato em `d.contatos` `[{at, tipo}]`. "Fechou acordo?" põe o combinado no plano: "Fechou assim" guarda os degraus em `d.degraus` `[{de: 'AAAA-MM', v}]` (Por mês, `mesFixo: 'v'`, `mesV` com o primeiro valor); "outro valor" guarda um valor só. O primeiro pagamento vai em `nextDue` e `d.negociado` `{em, v, degraus?, rever?}`.
+- Acordo em degraus no resto do app: `dvMes` devolve o valor de cada mês (`vAt`), a agenda paga cada mês com o valor do degrau, o plano (`simula`) também, e o cartão da dívida diz quando sobe e o mês de rever. Mudar o jeito de pagar ou o valor por mês no formulário desfaz os degraus.
+- Cuidar da cabeça: dívida não diz quem a pessoa é, a cobrança não pode expor, ameaçar ou constranger (CDC, art. 42), a lei do superendividamento (Lei 14.181/2021, plano de até 5 anos guardando o mínimo pra viver, pelo Procon ou pela Defensoria) e o CVV (188).
+- O Dito sabe disso (seção "Negociar e sair da dívida de cabeça erguida" do `CEREBRO`, com a proposta com noção) e recebe as mesmas propostas em `plano_do_dito.propostas_pra_negociar`: os degraus, `quita_em` ou `acordo_de_12_meses` (com `rever_em`).
+
+Teste: `python3 test/ui_negociar.py`, depois de `./test/run.sh`.
+
 ## Gasto na mão, categorias e tetos
 
 `web/gasto.js` e `web/gasto.css`, depois das parcelas (usa `window.VIO`). No servidor, a coleção `gastos` entrou em `COLS`.
