@@ -8,7 +8,10 @@
 # da marca em algumas linhas, ele mexe só nas linhas que mudaram.
 #
 # O web/critico.css vai no <head> (style id="v-critico"), pra primeira pintura já sair certa.
-# Arquivo novo em web/ não entra sozinho: precisa do build completo (ou de um lugar marcado no index).
+# Arquivo novo em web/ não entra sozinho: precisa do build completo, ou de estar na lista NOVOS. O que está nela
+# e ainda não está no último commit entra no fim do script (os .js) ou do estilo (os .css), na ordem da lista,
+# entre as marcas /*@nome@*/ e /*@/nome@*/, como o gasto.js. Depois do primeiro commit, segue como os outros.
+# O web/saber.js é gerado: mude a base em saber/ e rode "node saber/gera.mjs" antes de remontar.
 #
 # uso: python3 test/monta.py          remonta
 #      python3 test/monta.py --ver    só diz o que mudaria
@@ -17,6 +20,8 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css']  # arquivo novo: entra no fim, nesta ordem
+FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)
     return r.stdout.decode('utf-8') if r.returncode == 0 else None
@@ -26,7 +31,9 @@ base = html; feitos = []
 for f in sorted(os.listdir('web')):
     if not f.endswith(('.js', '.css')) or f in FORA: continue
     novo = open('web/' + f, encoding='utf-8').read(); velho = git('web/' + f)
-    if velho is None: print('  aviso:', f, 'é novo e não está no index.html (não entra por aqui)'); continue
+    if velho is None:
+        if f not in NOVOS: print('  aviso:', f, 'é novo e não está no index.html (não entra por aqui)')
+        continue
     if velho == novo: continue
     if html.count(velho) == 1:
         html = html.replace(velho, novo); feitos.append(f); continue
@@ -38,6 +45,11 @@ for f in sorted(os.listdir('web')):
         if html.count(era) != 1: sys.exit(f'{f}: as linhas {i1 + 1} a {i2} não batem com o index.html ({html.count(era)} vezes). Nada foi gravado.')
         html = html.replace(era, fica); n += 1
     feitos.append(f'{f} ({n} trechos)')
+for f in NOVOS:  # arquivo que ainda não está no último commit: entra inteiro no fim, entre marcas
+    if not os.path.exists('web/' + f) or git('web/' + f) is not None: continue
+    novo = open('web/' + f, encoding='utf-8').read(); fim = FIM_CSS if f.endswith('.css') else FIM_JS
+    if html.count(fim) != 1: sys.exit(f'{f}: não achei o fim do {"estilo" if f.endswith(".css") else "script"} no index.html. Nada foi gravado.')
+    html = html.replace(fim, f'/*@{f}@*/\n{novo}/*@/{f}@*/\n' + fim); feitos.append(f + ' (novo)')
 crit = open('web/critico.css', encoding='utf-8').read().strip() if os.path.exists('web/critico.css') else ''
 bloco = f'<style id="v-critico">\n{crit}\n</style>\n' if crit else ''
 m = re.search(r'<style id="v-critico">.*?</style>\n?', html, re.S)

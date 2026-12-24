@@ -1,0 +1,375 @@
+{
+  "versao": 1,
+  "atualizado": "2026-12-24",
+  "nota": "Catálogo de tipos de dívida. cons é a consequência de não pagar (1 a 4, ver nucleo.json). palavras são pedaços do nome da dívida, sem acento e em minúsculas: valem como palavra inteira (com * no fim, como começo de palavra). A ordem da lista importa: o primeiro tipo que bater vale. familia é a família do app (MFAM). Tipo novo entra aqui pela ronda, com fonte em fatos.json quando afirmar regra ou número.",
+  "tipos": [
+    {
+      "id": "pensao",
+      "nome": "Pensão alimentícia",
+      "familia": "outra",
+      "cons": 1,
+      "palavras": [
+        "pensao",
+        "alimenticia",
+        "alimentos"
+      ],
+      "atraso": "É a única dívida que pode dar prisão.",
+      "saidas": [
+        "Não deixar acumular: é a primeira da fila.",
+        "Se a renda caiu, dá pra pedir a revisão do valor na justiça. A Defensoria Pública ajuda de graça."
+      ]
+    },
+    {
+      "id": "consignado",
+      "nome": "Consignado",
+      "familia": "consignado",
+      "cons": 2,
+      "palavras": [
+        "consignado",
+        "desconto em folha",
+        "credito do trabalhador"
+      ],
+      "atraso": "A parcela sai direto do salário ou do benefício.",
+      "fato": "juro_consignado",
+      "saidas": [
+        "A parcela já sai sozinha: o cuidado é não pegar outro crédito pra cobrir o mês.",
+        "Dá pra pedir a portabilidade pra um juro menor."
+      ]
+    },
+    {
+      "id": "aluguel",
+      "nome": "Aluguel",
+      "familia": "contas",
+      "cons": 1,
+      "palavras": [
+        "aluguel",
+        "imobiliaria",
+        "locacao"
+      ],
+      "atraso": "Atraso pode virar ação de despejo.",
+      "saidas": [
+        "Falar com o dono ou a imobiliária antes de vencer.",
+        "Fechar acordo por escrito, com valor e data que caibam."
+      ]
+    },
+    {
+      "id": "condominio",
+      "nome": "Condomínio",
+      "familia": "contas",
+      "cons": 2,
+      "palavras": [
+        "condominio"
+      ],
+      "atraso": "Atraso junta multa e juros e pode virar cobrança na justiça.",
+      "saidas": [
+        "Procurar o síndico ou a administradora e parcelar o atrasado."
+      ]
+    },
+    {
+      "id": "impostos",
+      "nome": "Imposto",
+      "familia": "impostos",
+      "cons": 2,
+      "palavras": [
+        "imposto",
+        "impostos",
+        "iptu",
+        "ipva",
+        "receita federal",
+        "inss",
+        "simples nacional",
+        "mei",
+        "das mei",
+        "guia das",
+        "boleto das",
+        "divida ativa",
+        "licenciamento",
+        "multa de transito"
+      ],
+      "atraso": "Junta multa e juros e pode virar dívida ativa.",
+      "saidas": [
+        "Ver o parcelamento no site do órgão (Receita, estado ou prefeitura).",
+        "Pra MEI e empresa, vale falar com o contador."
+      ]
+    },
+    {
+      "id": "basicas",
+      "nome": "Luz, água ou gás",
+      "familia": "contas",
+      "cons": 1,
+      "palavras": [
+        "luz",
+        "energia",
+        "agua",
+        "esgoto",
+        "saneamento",
+        "gas",
+        "enel",
+        "cemig",
+        "copel",
+        "cpfl",
+        "light",
+        "equatorial",
+        "neoenergia",
+        "coelba",
+        "celpe",
+        "energisa",
+        "sabesp",
+        "copasa",
+        "sanepar",
+        "cedae",
+        "embasa",
+        "compesa",
+        "comgas"
+      ],
+      "atraso": "Atraso pode levar ao corte do serviço.",
+      "saidas": [
+        "Pedir o parcelamento direto na empresa, antes do corte.",
+        "Conta básica em dia vem antes de cartão e empréstimo."
+      ]
+    },
+    {
+      "id": "cheque",
+      "nome": "Cheque especial",
+      "familia": "cheque",
+      "cons": 3,
+      "palavras": [
+        "cheque especial",
+        "cheque",
+        "limite da conta",
+        "conta negativa"
+      ],
+      "atraso": "O juro corre todo dia em que a conta fica no negativo.",
+      "fato": "juro_cheque",
+      "saidas": [
+        "Trocar por um crédito mais barato e parcelado, e parar de usar o limite.",
+        "Pedir ao banco pra parcelar o saldo devedor."
+      ]
+    },
+    {
+      "id": "pessoal",
+      "nome": "Empréstimo pessoal",
+      "familia": "pessoal",
+      "cons": 3,
+      "palavras": [
+        "emprestimo",
+        "emprestimos",
+        "credito pessoal",
+        "financeira",
+        "crefisa",
+        "agibank"
+      ],
+      "atraso": "Pesa no nome e no crédito.",
+      "fato": "juro_pessoal",
+      "saidas": [
+        "Pedir a portabilidade: outro banco pode assumir a dívida com juro menor, sem tarifa.",
+        "Só de pedir, o banco atual costuma melhorar a proposta."
+      ]
+    },
+    {
+      "id": "casa",
+      "nome": "Financiamento da casa",
+      "familia": "financiamento",
+      "cons": 1,
+      "palavras": [
+        "financiamento da casa",
+        "financiamento imob*",
+        "habitac*",
+        "apartamento",
+        "imovel",
+        "casa propria",
+        "minha casa"
+      ],
+      "atraso": "Atraso pode levar à perda do imóvel.",
+      "saidas": [
+        "Antes de atrasar, pedir renegociação ou pausa no banco.",
+        "Ver a portabilidade pra um juro menor."
+      ]
+    },
+    {
+      "id": "veiculo",
+      "nome": "Financiamento de carro ou moto",
+      "familia": "financiamento",
+      "cons": 2,
+      "palavras": [
+        "carro",
+        "moto",
+        "veiculo",
+        "automovel",
+        "caminhao"
+      ],
+      "atraso": "Atraso pode levar à busca e apreensão do bem.",
+      "fato": "juro_veiculos",
+      "saidas": [
+        "Antes de atrasar, pedir renegociação no banco.",
+        "Ver a portabilidade pra um juro menor."
+      ]
+    },
+    {
+      "id": "financiamento",
+      "nome": "Financiamento",
+      "familia": "financiamento",
+      "cons": 2,
+      "palavras": [
+        "financiamento",
+        "financiado",
+        "alienacao"
+      ],
+      "atraso": "Atraso pode tirar o bem financiado.",
+      "saidas": [
+        "Antes de atrasar, pedir renegociação no banco.",
+        "Ver a portabilidade pra um juro menor."
+      ]
+    },
+    {
+      "id": "servicos",
+      "nome": "Internet, telefone ou plano",
+      "familia": "contas",
+      "cons": 2,
+      "palavras": [
+        "internet",
+        "telefone",
+        "celular",
+        "vivo",
+        "claro",
+        "tim",
+        "plano de saude",
+        "convenio",
+        "unimed",
+        "hapvida",
+        "amil"
+      ],
+      "atraso": "O serviço pode ser suspenso por falta de pagamento.",
+      "saidas": [
+        "Pedir o parcelamento do atrasado na operadora.",
+        "Ver se cabe um plano mais barato enquanto o mês está apertado."
+      ]
+    },
+    {
+      "id": "cartao",
+      "nome": "Cartão de crédito",
+      "familia": "cartao",
+      "cons": 3,
+      "palavras": [
+        "cartao",
+        "fatura",
+        "rotativo",
+        "nubank",
+        "nu bank",
+        "itau",
+        "bradesco",
+        "santander",
+        "c6",
+        "picpay",
+        "mercado pago",
+        "neon",
+        "inter",
+        "will bank",
+        "credicard"
+      ],
+      "atraso": "Pesa no nome e no limite, e o juro é o mais alto do mercado.",
+      "fato": "juro_rotativo",
+      "saidas": [
+        "Tirar do rotativo: parcelar a fatura custa bem menos juro.",
+        "Ver a portabilidade do saldo pra um crédito mais barato.",
+        "Os juros do rotativo não podem passar de 100% do valor original: vale conferir a conta."
+      ]
+    },
+    {
+      "id": "estudo",
+      "nome": "Escola ou faculdade",
+      "familia": "outra",
+      "cons": 3,
+      "palavras": [
+        "fies",
+        "faculdade",
+        "universidade",
+        "escola",
+        "mensalidade escolar",
+        "curso"
+      ],
+      "atraso": "Pesa no nome e no crédito.",
+      "saidas": [
+        "Negociar direto com a secretaria: costuma ter parcelamento do atrasado."
+      ]
+    },
+    {
+      "id": "carne",
+      "nome": "Carnê ou crediário",
+      "familia": "carne",
+      "cons": 3,
+      "palavras": [
+        "carne",
+        "crediario",
+        "loja",
+        "parcelado",
+        "magazine",
+        "casas bahia",
+        "renner",
+        "riachuelo"
+      ],
+      "atraso": "Pesa no nome e no crédito.",
+      "saidas": [
+        "Negociar direto com a loja ou num feirão de renegociação.",
+        "Desconfiar de quem promete limpar o nome sem pagar: é golpe."
+      ]
+    },
+    {
+      "id": "pessoa",
+      "nome": "Dívida com alguém",
+      "familia": "pessoa",
+      "cons": 4,
+      "palavras": [
+        "mae",
+        "pai",
+        "irma",
+        "irmao",
+        "amigo",
+        "amiga",
+        "tio",
+        "tia",
+        "primo",
+        "prima",
+        "sogra",
+        "sogro",
+        "vizinho",
+        "vizinha",
+        "familia"
+      ],
+      "atraso": "Não tem juro nem cobrança na justiça, mas pesa na relação.",
+      "saidas": [
+        "Combinar um valor e uma data que caibam, e cumprir."
+      ]
+    }
+  ],
+  "por_familia": {
+    "cartao": "cartao",
+    "cheque": "cheque",
+    "pessoal": "pessoal",
+    "carne": "carne",
+    "consignado": "consignado",
+    "financiamento": "financiamento",
+    "impostos": "impostos",
+    "pessoa": "pessoa"
+  },
+  "desconhecida": {
+    "id": "outra",
+    "nome": "Outra dívida",
+    "familia": "outra",
+    "cons": 3,
+    "atraso": "Ainda não sei o que acontece se essa atrasar.",
+    "saidas": [
+      "Me conta quem cobra e o que acontece se atrasar: com isso eu coloco ela no lugar certo da fila."
+    ]
+  },
+  "conta_generica": {
+    "id": "conta",
+    "nome": "Conta atrasada",
+    "familia": "contas",
+    "cons": 2,
+    "atraso": "Conta atrasada junta multa e juros, e serviço pode ser cortado.",
+    "saidas": [
+      "Pedir o parcelamento do atrasado direto com quem cobra."
+    ]
+  }
+}

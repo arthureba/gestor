@@ -21,13 +21,15 @@ node test/api.mjs             # teste de ponta a ponta
 python3 test/ui.py            # passa pelo app num navegador de celular
 node test/extrato.mjs         # leitor de extrato OFX e CSV (não precisa do servidor)
 node test/nome.mjs            # plano das propostas de acordo e faixas do score (não precisa do servidor)
+node test/saber.mjs           # base de conhecimento do Dito: fatos, catálogo e manual (não precisa do servidor)
+node test/raiox.mjs           # Raio-X: a nota, a fase e os passos de cada perfil (não precisa do servidor)
 ```
 
 ## Atualizar o app
 
 `public/index.html` é gerado a partir do app original, sem nenhum dado pessoal: banco trocado pela Pluggy, conversa escondida e as telas novas do site (`web/patch.js`) ligadas.
 
-Sem o build completo à mão, `python3 test/monta.py` remonta o `index.html` só com o que mudou em `web/`: parte do `index.html` do último commit, troca o texto de cada arquivo pelo que está no disco e carimba a versão. Serve pra mudança em arquivo que já existe; arquivo novo em `web/` precisa do build completo. O `web/critico.css` é o único que vai no `<head>` (veja Acabamento).
+Sem o build completo à mão, `python3 test/monta.py` remonta o `index.html` só com o que mudou em `web/`: parte do `index.html` do último commit, troca o texto de cada arquivo pelo que está no disco e carimba a versão. Serve pra mudança em arquivo que já existe. Arquivo novo em `web/` entra se estiver na lista `NOVOS` do montador: vai pro fim do script (os `.js`) ou do estilo (os `.css`), entre as marcas `/*@nome@*/` e `/*@/nome@*/`, como o `gasto.js` (foi assim que entraram `saber.js`, `raiox.js`, `raiox_tela.js` e `raiox.css`); sem isso, precisa do build completo. Quem rodar o build completo tem que levar esses quatro junto, depois do `gasto.js` e do `gasto.css`: o `node test/saber.mjs` avisa se faltarem. O `web/saber.js` é gerado (`node saber/gera.mjs`), não se edita à mão. O `web/critico.css` é o único que vai no `<head>` (veja Acabamento).
 
 ## Arena
 
@@ -271,6 +273,34 @@ Perfis: o estado de hoje ("no vermelho") passou a pesar menos que o jeito de lid
 ### Troféus d (visual Violeta)
 
 Os quatro d são renders do Blender (`gestor-app/3d/trofeus_d_desatou.blend`, no Mac de desenvolvimento). Em `public/marca/trofeus/`: `d-<metal>.webp` (parado), `d-<metal>-p.webp` (pequeno) e `giro/<metal>/00..95.webp` (uma volta, 3,75° por quadro). A função `giro()` em `web/conquistas.js` toca a volta na comemoração e no detalhe do troféu ganho; sem internet ou com "Reduzir movimento", fica a imagem parada.
+
+## O cérebro do Dito: base de conhecimento, Raio-X e ronda
+
+Três peças que andam juntas. A base guarda o que o Dito sabe, o Raio-X estuda cada pessoa com essa base e a ronda mantém a base em dia.
+
+**A base (`saber/`).** Nasceu da pesquisa "o que é um gestor financeiro" (doc do projeto, 24/12/2026).
+
+- `nucleo.json`: o que tem que estar certo. Os princípios, a triagem pela consequência de não pagar (1 tira casa, luz ou liberdade; 2 tira o bem ou desconta direto; 3 pesa no nome; 4 dá pra combinar), as quatro frentes com os pesos (gastar 30, guardar 20, dever 30, planejar 20), as sete fases com os passos e o teto da nota, os limites e pra onde encaminhar. Só muda com o ok de quem cuida do app.
+- `fatos.json`: fatos com data (juros médios do Banco Central, salário mínimo, regras do cartão, Lei do Superendividamento, programas, retrato do país). Cada fato tem `origem`, `fonte`, `conferido_em` e `revisar_ate`. `situacao` diz se vale (`vigente`), se só foi anunciado ou se já acabou. Fato com `codigo` tem uma constante igual no app (`MSALMIN`, os juros em `MFAM`), e o teste confere as duas.
+- `dividas.json`: o catálogo de tipos de dívida. Cada tipo tem a consequência, as palavras que aparecem no nome (palavra inteira, sem acento) e as saídas. Dívida que não bate com nada sai como desconhecida, e o Dito pergunta quem cobra.
+- `manual.md`: o manual do Dito pra conversa. O gerador preenche as fases, a triagem, os limites e os fatos.
+- `node saber/gera.mjs` confere tudo e gera `web/saber.js` (vai dentro do app, sem os endereços das fontes) e `src/saber.js` (o `MANUAL`, que vai junto com o `CEREBRO` em toda conversa: `src/ai.js`). `--confere` só verifica; `--vencidos` lista o que está na hora de revisar.
+
+**O Raio-X (`web/raiox.js`, a conta; `web/raiox_tela.js`, a cola e a tela; `web/raiox.css`).** Estuda a pessoa com os dados dela, no aparelho dela. Nada sai dali.
+
+- Entra o que o app já sabe: renda e sobra (do banco ou do que a pessoa contou), cada dívida com o tipo do catálogo, o que o roteiro calculou (`PLANO.agora()`), a fatura, a reserva e os pagamentos combinados dos últimos 60 dias.
+- Saem os indicadores em proporção da renda (sobra, parcelas, dívida em meses de renda, reserva em meses de gastos), as quatro frentes de 0 a 100, a nota, a faixa e a fase. Como tudo é proporção, a mesma conta serve pra quem ganha um salário mínimo e pra quem ganha trinta.
+- As fases, na ordem em que são testadas: Primeiro respirar (não sobra nada com dívida esperando, ou atraso grave que não cabe no mês), Destravar (as dívidas passam de cinco anos), Estancar o juro (rotativo, cheque especial ou dívida cara sem acordo, a partir de 6% ao mês), Atacar na ordem, Reta final (até seis meses), Montar a reserva e Fazer o dinheiro render. A fase põe teto na nota: 44 nas duas primeiras, 64 em Estancar e 84 nas três seguintes. A última faixa é só de quem não tem dívida pra atacar e fechou a reserva.
+- Junto vêm: a triagem (onde a prioridade que a pessoa escolheu não bate com a consequência; é sugestão, quem decide é ela), a vitória rápida (dívida pequena da fila que acaba em até três meses), os alertas (rotativo e cheque especial com o custo por mês pela taxa da base, a regra nova do limite do cartão, parcela demais, mês sem folga), pra onde encaminhar (Procon e Defensoria, contador, profissional certificado, CVV só na fase de aperto) e o passo menor quando menos da metade dos pagamentos combinados saiu.
+- Na tela, fica em "Seu perfil e roteiro", depois do "Hoje". Na conversa, vai como `raio_x` dentro de `ler_situacao`, logo depois de `hoje` (os nomes das dívidas passam pelo `safeTxt`). O `CEREBRO` manda partir dele, e isso vale nas duas conversas. Com o Claude, vai junto o manual inteiro (`MANUAL`). Na versão de teste (o modelo aberto da Cloudflare), o manual não vai, pra não gastar a cota grátis: o Dito recebe o `raio_x` pronto e o `CEREBRO`. O `raio_x` vai no começo porque essa versão corta a situação em 20 mil letras.
+- Uma foto por mês fica só no aparelho (`localStorage`, chave `vio-raiox`): nota, frentes, fase e o combinado cumprido, sem valor em reais. Serve pro "subiu tantos pontos desde novembro". Some no "Reiniciar o app".
+- **Por enquanto só a conta principal vê.** Em `web/raiox_tela.js`, `PRA_TODOS = false`. Pra liberar pra todo mundo, troque pra `true`, remonte e publique. Com a trava fechada, quem entrou por convite não vê a seção, a conversa não recebe o `raio_x` e nada é guardado.
+
+**A ronda (`saber/APRENDER.md`).** Uma tarefa agendada, toda semana, confere os fatos que venceram, procura regra, juro, golpe e tipo de dívida novos, atualiza `fatos.json` e `dividas.json`, roda os testes e deixa um pedido de mudança no ramo `ronda`. Ela não publica: quem aceita é quem cuida do app. Mudança no núcleo vai como proposta separada. O diário fica em `saber/novidades.md`.
+
+Arquivo novo em `web/` entra no `public/index.html` pela lista `NOVOS` do `test/monta.py` (depois do primeiro commit, segue como os outros).
+
+Testes: `node test/saber.mjs` e `node test/raiox.mjs` (sem servidor), `python3 test/ui_raiox.py`, depois de `./test/run.sh`, e `python3 test/ui_raiox_gratis.py`, depois de `./test/run.sh cf` (o `raio_x` chegando inteiro na conversa de teste). No navegador de teste, `GWdev.raiox` tem `liga(true|false|null)`, `agora()`, `coleta()`, `chat()` e `situacao()`.
 
 ## Prioridade, como vai pagar e a agenda das dívidas
 

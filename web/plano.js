@@ -342,7 +342,7 @@ ${head('Seu roteiro')}<div class="vpl-res">${resumo.map(([ic,l,v])=>`<div><span>
 ${rapido}
 ${cada}
 <ol class="vpl-tl">${M.map((m,i)=>`<li class="vpl-st"><span class="vpl-dot" aria-hidden="true"></span><p class="vpl-q"><b>${m.h<12?m.h+' meses':m.h===12?'1 ano':m.h/12+' anos'}</b><span>${esc(m.quando)}${m.idade?' · você com '+m.idade:''}</span></p>
-<h3>${esc(m.tit)}</h3><ul>${m.it.map(x=>`<li>${x}</li>`).join('')}</ul>
+<h3>${esc(m.tit)}</h3><ul>${m.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
 <div class="vpl-bars">${m.bar.map(([l,v])=>`<div><span>${esc(l)}<b>${pc(v)}%</b></span>${track(pc(v))}</div>`).join('')}</div></li>`).join('')}</ol>
 ${head('Onde gastar','data-vpage="teto"','Tetos')}<div class="vcard vpl-gas"><p class="vpl-gl">Com ${b.R>0?'a sua renda de':'uma renda de'} ${cash(b.R0)} por mês</p>
 <div class="vpl-split" aria-hidden="true"><i style="flex:${viver};background:#8e90ff"></i><i style="flex:${b.lazer};background:#ffb3c7"></i><i style="flex:${b.alvo};background:var(--v-mint)"></i></div></div>

@@ -1,0 +1,349 @@
+{
+  "versao": 1,
+  "atualizado": "2026-12-24",
+  "nota": "Fatos com data. Cada um tem a fonte que foi lida, o dia da conferência e até quando vale conferir de novo. situacao: vigente (o app usa), anunciado (ainda não vale: o app só comenta), encerrado (fica de registro). Quem atualiza é a ronda (saber/APRENDER.md).",
+  "fatos": [
+    {
+      "id": "salario_minimo",
+      "tema": "renda",
+      "situacao": "vigente",
+      "t": "O salário mínimo é de R$ 1.621 por mês em 2026.",
+      "valor": 1621,
+      "vale_de": "2026-01-01",
+      "vale_ate": "2026-12-31",
+      "origem": "Decreto 12.797, de 23/12/2025",
+      "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2026-12-31",
+      "codigo": "MSALMIN",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "salario_minimo_2027",
+      "serie": "salario_minimo",
+      "tema": "renda",
+      "situacao": "anunciado",
+      "t": "Em 2027 o salário mínimo vai pra R$ 1.743, a partir de 1º de janeiro. O governo confirmou o valor; em 21/12/2026 o decreto ainda não tinha saído.",
+      "valor": 1743,
+      "vale_de": "2027-01-01",
+      "origem": "Ministério do Planejamento e Orçamento",
+      "fonte": "https://www.correiodamanha.com.br/economia/2026/12/344780-governo-confirma-salario-minimo-de-rs-1-743-para-2027-decreto-deve-ser-assinado-antes-do-natal.html",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2026-12-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_rotativo",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do rotativo do cartão está em 446% ao ano, perto de 15,19% ao mês (dado de outubro de 2026).",
+      "ano": 446,
+      "mes": 15.19,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://www.tribunadosertao.com.br/geral/2026/11/27/1031563-juro-medio-do-rotativo-do-cartao-de-credito-cai-a-446-ao-ano-em-outubro-aponta-bc",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "codigo": "MFAM.cartao",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_parcelado_fatura",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do parcelamento da fatura está em 194,7% ao ano, perto de 9,43% ao mês (dado de outubro de 2026). É bem menos que o rotativo.",
+      "ano": 194.7,
+      "mes": 9.43,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://www.tribunadosertao.com.br/geral/2026/11/27/1031563-juro-medio-do-rotativo-do-cartao-de-credito-cai-a-446-ao-ano-em-outubro-aponta-bc",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_cheque",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do cheque especial está em 136,1% ao ano, perto de 7,42% ao mês (dado de outubro de 2026).",
+      "ano": 136.1,
+      "mes": 7.42,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://timesbrasil.com.br/brasil/economia-brasileira/concessoes-no-credito-livre-caem-51-em-outubro-ante-setembro-afirma-bc/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "codigo": "MFAM.cheque",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_pessoal",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do crédito pessoal sem consignação está em 113,8% ao ano, perto de 6,54% ao mês (dado de outubro de 2026).",
+      "ano": 113.8,
+      "mes": 6.54,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://timesbrasil.com.br/brasil/economia-brasileira/concessoes-no-credito-livre-caem-51-em-outubro-ante-setembro-afirma-bc/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "codigo": "MFAM.pessoal",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_consignado",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do consignado está em 28,3% ao ano, perto de 2,1% ao mês (dado de outubro de 2026).",
+      "ano": 28.3,
+      "mes": 2.1,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://timesbrasil.com.br/brasil/economia-brasileira/concessoes-no-credito-livre-caem-51-em-outubro-ante-setembro-afirma-bc/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "codigo": "MFAM.consignado",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "juro_veiculos",
+      "tema": "juros",
+      "situacao": "vigente",
+      "t": "O juro médio do financiamento de veículo está em 26,3% ao ano, perto de 1,96% ao mês (dado de outubro de 2026).",
+      "ano": 26.3,
+      "mes": 1.96,
+      "ref": "2026-10",
+      "origem": "Banco Central, estatísticas de crédito",
+      "fonte": "https://timesbrasil.com.br/brasil/economia-brasileira/concessoes-no-credito-livre-caem-51-em-outubro-ante-setembro-afirma-bc/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-05",
+      "codigo": "MFAM.financiamento",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "teto_rotativo",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "Desde janeiro de 2024, os juros e encargos do rotativo e do parcelamento da fatura não podem passar de 100% do valor original da dívida (Lei 14.690/2023 e Resolução CMN 5.112).",
+      "regra": {
+        "teto_pct": 100
+      },
+      "vale_de": "2024-01-01",
+      "origem": "Lei 14.690/2023 e Resolução CMN 5.112",
+      "fonte": "https://www.folhape.com.br/economia/juros-do-rotativo-passam-a-ser-limitados-a-100-da-divida/309187/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "limite_rotativo",
+      "tema": "regras",
+      "situacao": "anunciado",
+      "t": "A Resolução BCB 610, de novembro de 2026, manda o banco travar o aumento e reduzir aos poucos o limite do cartão de quem financiou no rotativo três ou mais faturas, em meses diferentes, nos seis meses anteriores. Vale a partir de 1º/07/2027, e as faturas de 1º/01/2027 em diante já contam. O banco tem que avisar antes. Acaba com seis faturas seguidas pagas por inteiro ou com o rotativo quitado.",
+      "regra": {
+        "faturas": 3,
+        "janela_meses": 6,
+        "conta_de": "2027-01-01",
+        "vale_de": "2027-07-01",
+        "volta_faturas": 6
+      },
+      "vale_de": "2027-07-01",
+      "origem": "Banco Central, Resolução BCB 610",
+      "fonte": "https://soubrasilia.com/cartao-credito-corta-limite-tres-faturas-rotativo-2027/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "superendividamento",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "A Lei do Superendividamento (14.181/2021) vale pra pessoa física de boa-fé com dívidas de consumo (as do negócio não entram). Procon e tribunais têm programas que chamam todos os credores pra uma audiência; se não sai acordo, o juiz pode impor um plano de até cinco anos que preserve o mínimo pra viver.",
+      "regra": {
+        "plano_anos": 5
+      },
+      "vale_de": "2021-07-02",
+      "origem": "Lei 14.181/2021",
+      "fonte": "https://www.procon.sp.gov.br/?p=29468",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "minimo_existencial",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "Em 23/04/2026 o STF manteve os R$ 600 por mês como referência do mínimo pra viver na Lei do Superendividamento, mandou o Conselho Monetário reavaliar esse valor todo ano e mandou contar as parcelas do consignado na conta.",
+      "valor": 600,
+      "vale_de": "2026-04-23",
+      "origem": "STF, ADPFs 1005, 1006 e 1097",
+      "fonte": "https://rossettipfeifer.com.br/blog/adpfs-minimo-existencial-stf-superendividamento",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "portabilidade",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "A portabilidade leva a dívida pra outro banco sem tarifa, com o mesmo saldo e prazo e um juro menor. Só de pedir, o banco atual costuma melhorar a proposta. Vale também pro saldo do cartão.",
+      "origem": "Idec e Serasa",
+      "fonte": "https://idec.org.br/consultas/dicas-e-direitos/portabilidade-de-credito-entenda-o-que-e-e-como-funciona",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "prescricao",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "A prescrição mais comum é de cinco anos. Depois disso a dívida não pode ser cobrada na justiça nem manter o nome negativado, mas continua existindo. Assinar um acordo novo faz o prazo contar do zero.",
+      "origem": "Serasa",
+      "fonte": "https://www.serasa.com.br/ensina/seu-nome-limpo/divida-caduca/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "desenrola",
+      "tema": "programas",
+      "situacao": "encerrado",
+      "t": "O Novo Desenrola foi lançado em 04/05/2026 pra quem ganha até cinco salários mínimos, com dívida de cartão, cheque especial ou crédito pessoal atrasada entre 91 dias e dois anos. O prazo das famílias acabou em 31/08/2026.",
+      "vale_de": "2026-05-04",
+      "vale_ate": "2026-08-31",
+      "origem": "Ministério da Fazenda",
+      "fonte": "https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/novo-desenrola-brasil",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "golpe_nome_limpo",
+      "tema": "golpes",
+      "situacao": "vigente",
+      "t": "Empresa que promete limpar o nome sem pagar a dívida é golpe, avisa o SPC Brasil.",
+      "origem": "SPC Brasil",
+      "fonte": "https://www.folhabv.com.br/?p=5318",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "cvv",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "CVV: telefone 188, de graça, 24 horas.",
+      "origem": "CVV",
+      "fonte": "https://cvv.org.br/wp-content/uploads/2026/08/RelatorioCVV_2Tri_2026.pdf",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-06-30",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "peic",
+      "tema": "retrato",
+      "situacao": "vigente",
+      "t": "Em novembro de 2026, 81,8% das famílias tinham alguma dívida a vencer, 29,2% estavam com conta em atraso e 12% diziam que não iam conseguir pagar (pesquisa Peic, da CNC). Dívida a vencer inclui a parcela do cartão em dia.",
+      "ref": "2026-11",
+      "regra": {
+        "com_divida_pct": 81.8,
+        "em_atraso_pct": 29.2,
+        "sem_condicao_pct": 12
+      },
+      "origem": "CNC, pesquisa Peic",
+      "fonte": "https://portaldocomercio.org.br/acoes-institucionais/cnc-endividamento-volta-a-subir-e-atinge-818-dos-brasileiros-em-novembro/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-15",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "serasa_negativados",
+      "tema": "retrato",
+      "situacao": "vigente",
+      "t": "Em novembro de 2026 eram 85,3 milhões de pessoas negativadas no Brasil, 22 meses seguidos de alta (Serasa).",
+      "ref": "2026-11",
+      "valor": 85.3,
+      "origem": "Serasa, Mapa da Inadimplência",
+      "fonte": "https://www.serasa.com.br/limpa-nome-online/blog/mapa-da-inadimplencia-e-renogociacao-de-dividas-no-brasil/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-01-15",
+      "usa": [
+        "chat"
+      ]
+    },
+    {
+      "id": "serasa_volta",
+      "tema": "retrato",
+      "situacao": "vigente",
+      "t": "Segundo a Serasa, 42% dos inadimplentes de 2026 já estavam negativados dez anos antes. Quitar não é o fim: o que segura é o hábito que fica depois.",
+      "valor": 42,
+      "origem": "Serasa, 10 anos do Mapa da Inadimplência",
+      "fonte": "https://www.serasa.com.br/imprensa/10-anos-do-mapa-de-inadimplencia/",
+      "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-06-30",
+      "usa": [
+        "chat"
+      ]
+    }
+  ],
+  "pendencias": [
+    "Salário mínimo de 2027: confirmar o decreto no Diário Oficial. Com ele publicado, o fato de 2027 vira vigente, ganha o codigo MSALMIN e a constante do app muda junto (proposta de núcleo: mexe em código).",
+    "Estatísticas de crédito do Banco Central de novembro de 2026 (saem no fim de dezembro): rotativo, parcelado, cheque especial, pessoal, consignado e veículos.",
+    "Juros usados no app sem fato com fonte: carnê ou crediário (6,54% ao mês, igual ao pessoal), conta atrasada (1% ao mês) e imposto (1,2% ao mês). Achar a referência oficial de cada um.",
+    "Modalidades novas de crédito pra pôr no catálogo de dívidas: Pix parcelado, Crédito do Trabalhador (consignado de quem tem carteira assinada), antecipação do saque-aniversário do FGTS e compre agora, pague depois.",
+    "Dívida com agiota: achar orientação oficial (Defensoria, Procon ou Ministério Público) antes de escrever qualquer coisa no app.",
+    "Benefícios que aliviam o mês de quem ganha pouco (tarifa social de luz e de água, CadÚnico): regra, quem tem direito e fonte oficial.",
+    "I-SFB (Febraban e Banco Central): conferir se o uso do questionário e das faixas é liberado pra app.",
+    "Regra de corte de limite do cartão (Resolução BCB 610): ler o texto da resolução no site do Banco Central e conferir o artigo 6º-C (faturas de 1º/01/2027 em diante entram na conta) e o aviso prévio ao cliente."
+  ]
+}

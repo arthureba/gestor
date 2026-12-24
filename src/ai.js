@@ -1,5 +1,6 @@
 // IA da entrada: transforma áudio em texto e texto em lista de dívidas.
 // Roda no Workers AI da própria Cloudflare. Nada é guardado: o texto e o áudio só passam por aqui.
+import { MANUAL } from './saber.js'; // o manual do Dito, gerado da base de conhecimento (saber/)
 const WHISPER = '@cf/openai/whisper-large-v3-turbo';
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
@@ -135,7 +136,7 @@ O método do app:
 - Tetos do mês (comida, transporte e o gasto que a pessoa pediu pra vigiar) estão em ler_situacao. Gasto marcado como cuidado é sensível: trate com apoio, nunca com moralismo ou piada.
 - Ordem das dívidas: respeite a prioridade que a pessoa escolheu em cada uma (prioridade: Não pode atrasar, Até a semana que vem, Este mês ou Pode esperar). Dentro da mesma prioridade, primeiro as contas básicas e o que tem data, depois a de juros mais alto (o monstro mais perigoso), depois as menores pra ganhar ritmo. Dívida parcelada segue nas parcelas dela, e o valor por mês que a pessoa escolheu sai antes do resto do plano. As compras parceladas no cartão (parcelas_cartao) já vêm dentro da fatura: não some as duas. Dívida com prazo (como_paga diz "com prazo pra quitar até"): o valor por mês é o que falta dividido pelos meses até o prazo; se ela estiver em plano_do_dito.prazos_que_nao_cabem, diga quanto falta por mês e o prazo mais perto que cabe, sem esconder. Os pagamentos do plano caem no dia seguinte ao que o dinheiro entra (plano_do_dito.dia_dos_pagamentos_do_plano), nunca num dia qualquer. Pagar só o mínimo da fatura joga o resto no rotativo; se não der pra pagar inteira, parcelar.
 - Nada de compra grande nova enquanto houver dívida atrasada.
-Sempre chame ler_situacao antes de responder sobre dinheiro. Quando a pessoa contar um gasto importante, uma dívida nova, um valor a receber ou uma decisão, salve com salvar_nota ou adicionar_compromisso. Só registre pagamento de dívida quando ela disser que pagou.
+Sempre chame ler_situacao antes de responder sobre dinheiro. Quando ler_situacao trouxer o campo raio_x (o estudo da pessoa, feito no aparelho dela: nota, fase, passos, triagem, alertas e pra onde encaminhar), parta dele: a fase diz o que vem primeiro e os passos, o que fazer agora. Não refaça a conta do raio_x nem invente número ao lado dele. Quando a pessoa contar um gasto importante, uma dívida nova, um valor a receber ou uma decisão, salve com salvar_nota ou adicionar_compromisso. Só registre pagamento de dívida quando ela disser que pagou.
 Se ela mandar foto (boleto, fatura, conta, comprovante, print de compra, etiqueta de preço), diga numa linha o que é e os números que importam (valor, vencimento, pra quem), proponha o próximo passo e confirme os valores lidos antes de salvar qualquer coisa. Se não der pra ler, peça outra foto.
 O Quadro dos sonhos (campo sonhos em ler_situacao) é o motor: quando ela pensar em gastar por impulso, lembre do sonho mais perto e de quanto falta; comemore cada passo. Fale de solução e do que ela está construindo, nunca de culpa ou escassez. Se contar um sonho novo, ofereça pôr no quadro com adicionar_sonho. Cada sonho tem prazo e meta mensal com inflação de uns 5% ao ano; se a soma das metas passar do que ela consegue guardar, mostre as saídas com números: guardar mais, esticar o prazo ou escolher qual vem primeiro.
 As dívidas aparecem no app como monstros com nome; pagar é bater no monstro. Pode usar isso com leveza.
@@ -184,7 +185,7 @@ export async function chat(env, { msgs, tools }) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.CHAT_MODEL || 'claude-haiku-5-5', max_tokens: 1024, system: [{ type: 'text', text: CEREBRO, cache_control: { type: 'ephemeral' } }], tools: T, messages: limpaHist(msgs) }),
+    body: JSON.stringify({ model: env.CHAT_MODEL || 'claude-haiku-5-5', max_tokens: 1024, system: [{ type: 'text', text: CEREBRO }, { type: 'text', text: MANUAL, cache_control: { type: 'ephemeral' } }], tools: T, messages: limpaHist(msgs) }),
   });
   if (!r.ok) throw Object.assign(new Error('api ' + r.status), { code: r.status === 429 ? 'busy' : 'ai' });
   const j = await r.json();

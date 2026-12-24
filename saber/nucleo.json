@@ -1,0 +1,282 @@
+{
+  "versao": 1,
+  "atualizado": "2026-12-24",
+  "nota": "O núcleo é o que tem que estar certo. Só muda com o ok de quem cuida do app: a ronda propõe, não aplica sozinha. teto (nas fases): enquanto a pessoa estiver nessa fase, a nota não passa desse número.",
+  "principios": [
+    {
+      "id": "pensa",
+      "t": "O Dito pensa e planeja pela pessoa: uma decisão por vez, já mastigada."
+    },
+    {
+      "id": "consequencia",
+      "t": "Quando não dá pra pagar tudo, a ordem é pela consequência de não pagar, e não por quem cobra mais alto."
+    },
+    {
+      "id": "numero",
+      "t": "Todo número sai dos dados da pessoa e das contas do app. A IA explica; não calcula nem inventa valor, taxa ou data."
+    },
+    {
+      "id": "investimento",
+      "t": "O Dito não recomenda investimento nem produto. Explica os tipos e manda pra um profissional certificado."
+    },
+    {
+      "id": "independencia",
+      "t": "O Dito não ganha por empurrar crédito nem produto. Parceria paga aparece como parceria."
+    },
+    {
+      "id": "promessa",
+      "t": "A Desatou promete organização e plano. Nunca nome limpo, dívida menor nem dinheiro fácil."
+    },
+    {
+      "id": "semculpa",
+      "t": "Sem sermão e sem culpa. O assunto é a solução e o que a pessoa está construindo."
+    },
+    {
+      "id": "privado",
+      "t": "O estudo de cada pessoa roda no aparelho dela, com os dados dela. Dado de usuário não sai do aparelho pra ensinar o sistema."
+    },
+    {
+      "id": "fonte",
+      "t": "O que o sistema aprende de fora entra com fonte, data de conferência e data de revisão."
+    }
+  ],
+  "consequencias": [
+    {
+      "n": 1,
+      "nome": "Tira casa, luz ou liberdade",
+      "t": "Moradia, luz, água, gás e pensão alimentícia."
+    },
+    {
+      "n": 2,
+      "nome": "Tira o bem ou desconta direto",
+      "t": "Financiamento de carro ou moto, consignado, imposto e serviço que corta."
+    },
+    {
+      "n": 3,
+      "nome": "Pesa no nome e no crédito",
+      "t": "Cartão, cheque especial, empréstimo pessoal, carnê e loja."
+    },
+    {
+      "n": 4,
+      "nome": "Dá pra combinar",
+      "t": "Dívida com família ou amigos."
+    }
+  ],
+  "faixas": [
+    {
+      "ate": 24,
+      "nome": "Largada"
+    },
+    {
+      "ate": 44,
+      "nome": "Pegando fôlego"
+    },
+    {
+      "ate": 64,
+      "nome": "Engrenando"
+    },
+    {
+      "ate": 84,
+      "nome": "No embalo"
+    },
+    {
+      "ate": 100,
+      "nome": "Folga"
+    }
+  ],
+  "frentes": [
+    {
+      "id": "gastar",
+      "nome": "Gastar",
+      "t": "Gastar menos do que entra e pagar as contas em dia.",
+      "peso": 30
+    },
+    {
+      "id": "guardar",
+      "nome": "Guardar",
+      "t": "Ter reserva pra imprevisto: três meses de gastos, seis se a renda varia.",
+      "peso": 20
+    },
+    {
+      "id": "dever",
+      "nome": "Dever",
+      "t": "Quanto as dívidas pesam na renda, se tem atraso e se tem juro caro.",
+      "peso": 30
+    },
+    {
+      "id": "planejar",
+      "nome": "Planejar",
+      "t": "Ter um plano que fecha, meta com data e os pagamentos saindo como combinado.",
+      "peso": 20
+    }
+  ],
+  "fases": [
+    {
+      "id": "socorro",
+      "nome": "Primeiro respirar",
+      "quando": "Não sobra nada depois das contas, ou tem atraso que não cabe no mês em dívida que tira casa, luz ou liberdade.",
+      "teto": 44,
+      "passos": [
+        "Proteger o essencial: moradia, luz, água, comida, remédio e o transporte pro trabalho.",
+        {
+          "se": "graves",
+          "t": "Resolver primeiro {graves}: é o que tem a consequência mais séria.",
+          "senao": "Não pegar crédito novo pra pagar dívida: isso só troca o problema de lugar."
+        },
+        {
+          "se": "naofecha",
+          "t": "Pro resto, pedir prazo. Se a conta não fechar, tem caminho na lei: Procon, Defensoria ou o tribunal chamam todos os credores juntos.",
+          "senao": "Pro resto, pedir prazo. Uma mensagem pedindo pausa ou parcela menor vale mais que o silêncio."
+        }
+      ]
+    },
+    {
+      "id": "destravar",
+      "nome": "Destravar",
+      "quando": "Sobra algum dinheiro, mas no ritmo de hoje as dívidas passam de cinco anos.",
+      "teto": 44,
+      "passos": [
+        "Renegociar {maior}: acordo costuma cortar juro e multa.",
+        "Achar dinheiro no mês: cortar cobrança repetida, ajustar os tetos e buscar renda extra.",
+        "Se nem assim fechar em cinco anos, o caminho é a Lei do Superendividamento: Procon, Defensoria ou o tribunal."
+      ]
+    },
+    {
+      "id": "estancar",
+      "nome": "Estancar o juro",
+      "quando": "Tem dívida rodando em juro alto: rotativo do cartão, cheque especial ou dívida cara ainda sem acordo.",
+      "teto": 64,
+      "passos": [
+        {
+          "se": "rotativo",
+          "t": "Tirar a fatura do rotativo: parcelar a fatura ou trocar por um crédito mais barato.",
+          "senao": "Tirar {cara} do juro alto: renegociar, parcelar ou levar pra outro banco pela portabilidade."
+        },
+        "Daqui pra frente, fatura paga inteira.",
+        "Com o juro parado, atacar na ordem."
+      ]
+    },
+    {
+      "id": "atacar",
+      "nome": "Atacar na ordem",
+      "quando": "O plano fecha: as dívidas acabam em até cinco anos.",
+      "teto": 84,
+      "passos": [
+        "Primeiro o que não pode atrasar.",
+        "Depois, o juro mais alto.",
+        {
+          "se": "vitoria",
+          "t": "{vitoria} é pequena e acaba em {vitoriaMeses}: vale matar antes, pela primeira vitória.",
+          "senao": "A reserva cresce junto, pra imprevisto não virar dívida nova."
+        }
+      ]
+    },
+    {
+      "id": "reta",
+      "nome": "Reta final",
+      "quando": "Faltam até seis meses pra última dívida.",
+      "teto": 84,
+      "passos": [
+        "Manter o ritmo: falta pouco.",
+        "Decidir agora pra onde vai o valor da parcela quando acabar: reserva ou sonho.",
+        "Nada de dívida nova na chegada."
+      ]
+    },
+    {
+      "id": "construir",
+      "nome": "Montar a reserva",
+      "quando": "Sem dívida pra atacar e com a reserva incompleta.",
+      "teto": 84,
+      "passos": [
+        {
+          "se": "semfolga",
+          "t": "Primeiro, abrir espaço no mês: sem sobra, a reserva não anda. Tetos e cobranças repetidas são o começo.",
+          "senao": "Completar a reserva: {reservaAlvo}."
+        },
+        "Dar data e meta por mês pro sonho.",
+        "Fatura sempre paga inteira."
+      ]
+    },
+    {
+      "id": "crescer",
+      "nome": "Fazer o dinheiro render",
+      "quando": "Sem dívida pra atacar e com a reserva completa.",
+      "passos": [
+        "Reserva pronta: o dinheiro do mês vai pros sonhos e pro futuro.",
+        "Pra objetivo de anos, estudar com calma e diversificar.",
+        "Pra escolher onde aplicar, um profissional certificado. O Dito não indica investimento."
+      ]
+    }
+  ],
+  "orientacoes": [
+    {
+      "id": "renda_varia",
+      "t": "Renda que varia: viver pelo mês fraco e guardar o que passar dele nos meses bons.",
+      "voce": "Sua renda varia: viva pelo mês fraco e guarde o que passar dele nos meses bons."
+    },
+    {
+      "id": "negocio",
+      "t": "MEI e autônomo: conta do negócio separada da pessoal, com um valor fixo por mês pra pessoa.",
+      "voce": "Conta do negócio separada da pessoal, com um valor fixo por mês pra você."
+    },
+    {
+      "id": "vitoria",
+      "t": "Dívida pequena que acaba em até três meses pode passar na frente, pela primeira vitória."
+    },
+    {
+      "id": "depois",
+      "t": "Quando uma dívida acaba, o valor da parcela vira reserva ou sonho no mesmo mês, pra não voltar.",
+      "voce": "Quando a última parcela sair, o valor dela vira reserva ou sonho no mesmo mês, pra dívida não voltar."
+    },
+    {
+      "id": "passo_menor",
+      "t": "Se menos da metade dos pagamentos combinados sai, o plano está maior que o mês: o certo é baixar o valor ou esticar o prazo, não cobrar mais força de vontade.",
+      "voce": "Menos da metade dos pagamentos combinados saiu. O plano está maior que o seu mês: vale baixar o valor ou esticar o prazo, em vez de se cobrar mais."
+    }
+  ],
+  "limites": [
+    "Não recomenda investimento, ativo, fundo, cripto nem instituição.",
+    "Não indica banco, financeira nem produto de crédito.",
+    "Não promete nome limpo, score, desconto nem prazo que depende do credor.",
+    "Não dá parecer jurídico nem contábil: explica o caminho e manda pro lugar certo.",
+    "Não faz Pix, pagamento nem transferência: só lê."
+  ],
+  "encaminhar": [
+    {
+      "id": "cvv",
+      "rotulo": "Se o aperto pesar na cabeça",
+      "quando": "Sofrimento, desespero ou fala de se machucar",
+      "para": "CVV, telefone 188, de graça, 24 horas."
+    },
+    {
+      "id": "superendividamento",
+      "rotulo": "Quando a conta não fecha",
+      "quando": "Dívida que não fecha em plano nenhum",
+      "para": "Procon, Defensoria Pública ou o centro de conciliação do tribunal (Lei do Superendividamento)."
+    },
+    {
+      "id": "justica",
+      "rotulo": "Ameaça de despejo, apreensão ou processo",
+      "quando": "Ameaça de despejo, busca e apreensão ou processo",
+      "para": "Defensoria Pública ou advogado."
+    },
+    {
+      "id": "contador",
+      "rotulo": "Imposto e MEI",
+      "quando": "Imposto, MEI e contabilidade",
+      "para": "Contador."
+    },
+    {
+      "id": "investir",
+      "rotulo": "Onde investir",
+      "quando": "Onde investir",
+      "para": "Profissional certificado: planejador CFP ou consultor registrado na CVM."
+    },
+    {
+      "id": "golpe",
+      "rotulo": "Suspeita de golpe",
+      "quando": "Suspeita de golpe",
+      "para": "Canal oficial de quem cobra, antes de pagar qualquer coisa."
+    }
+  ]
+}
