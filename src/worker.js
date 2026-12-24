@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome } from './pluggy.js';
 import { buildPushes, norm, entrada } from './alerts.js';
-import { transcribe, parseOnboard, chat, checkChat } from './ai.js';
+import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
 
 // troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
 const DONA_HASH = 'f10a79b3dd426c314af97e45821cf3220def0a229117ca7b7e8bd16d45653d60';
@@ -671,7 +671,9 @@ async function api(req, env, url) {
   switch (p[0]) {
     case 'me': {
       const dona = u.role !== 'owner' && Date.now() < DONA_ATE && (await R.donaAberta(u.id, donaCorte(env)));
-      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI), ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
+      // sem a chave da Anthropic, a conta principal conversa com a versão de teste, de graça (Workers AI)
+      const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
+      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}), ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
     }
     case 'dona': {
       if (m !== 'POST') break;
@@ -799,9 +801,14 @@ async function api(req, env, url) {
         const c = checkChat(await readBody(req, 4e6));
         if (!c) return fail('bad', 'Pedido inválido.');
         if (!(await U.aiTick('chat', 150))) return fail('limit', 'Chegou no limite de conversa de hoje. Amanhã a gente continua.', 429);
-        try { return json(await chat(env, c)); }
+        // versão de teste (conta principal, sem a chave): 20 respostas do modelo por dia (umas 15 a 20 perguntas),
+        // pra caber na cota grátis da Cloudflare e sobrar pro áudio e pro primeiro acesso de quem foi convidado
+        const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
+        if (teste && cfVaiChamar(c) && !(await U.aiTick('chatcf', 20))) return fail('limit', 'Chegou no limite da versão de teste de hoje. Amanhã a gente continua.', 429);
+        try { return json(teste ? await chatGratis(env, c) : await chat(env, c)); }
         catch (e) {
           if (e.code === 'no_key') return fail('no_key', 'Ainda não tô ligado aqui na conversa. Logo eu chego e respondo isso direitinho.', 503);
+          if (e.code === 'cota') return fail('limit', 'A cota grátis de IA de hoje acabou. Amanhã eu volto.', 429);
           return fail('ai', 'Não consegui responder agora. Tenta de novo.', 503);
         }
       }

@@ -338,6 +338,17 @@ Sem a chave da Anthropic, `/api/me` devolve `ia: false` e a aba da conversa most
 
 Teste: `python3 test/ui_chat_off.py`, depois de `./test/run.sh`.
 
+## Conversa na versão de teste (de graça, só a conta principal)
+
+Enquanto a chave da Anthropic não entra, a conta principal conversa com um modelo aberto da própria Cloudflare (Workers AI, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, o mesmo que já lê as dívidas no primeiro acesso), que cabe na cota grátis da Cloudflare. As outras contas continuam com o Dito se apresentando. Com a chave cadastrada, todo mundo passa pro Claude sozinho; a variável `CHAT_GRATIS=0` desliga a versão de teste.
+
+- `/api/me` devolve `ia: true` e `iaTeste: true` pra conta principal. O app não muda: é a conversa de sempre.
+- `chatGratis` (`src/ai.js`): na primeira volta de cada pergunta, o servidor pede `ler_situacao` ao aparelho sem chamar o modelo. Depois a conversa vai em texto (`paraTexto`): os dados mais novos de cada ferramenta entre `<dados ferramenta="...">` (a situação cortada em 20 mil letras), foto vira um aviso, e o pedido de responder a última mensagem. O cérebro é o mesmo (`CEREBRO`), com uma nota de versão de teste.
+- O modelo só tem `ler_transacoes` e `registrar_pagamento` (que o app confirma na tela); não salva nota, compromisso nem sonho, e não vê foto. Chamada escrita como texto vira ferramenta; depois de 3 voltas, só texto; se o modelo recusar o formato das ferramentas, responde sem elas. Markdown e a etiqueta da cara saem do texto.
+- Limite: 20 respostas do modelo por dia (umas 15 a 20 perguntas; pedir a situação não conta), pra caber nos 10 mil Neurons grátis por dia da Cloudflare e sobrar pro áudio e pro primeiro acesso de quem foi convidado. Cota da Cloudflare acabada vira "A cota grátis de IA de hoje acabou".
+
+Testes: `node test/api_chat_gratis.mjs` e `python3 test/ui_chat_gratis.py`, cada um depois de `./test/run.sh cf` (a IA de teste vira a versão de teste, com um modelo de mentira que mostra o que chegou nele).
+
 ## Gasto na mão, categorias e tetos
 
 `web/gasto.js` e `web/gasto.css`, depois das parcelas (usa `window.VIO`). No servidor, a coleção `gastos` entrou em `COLS`.

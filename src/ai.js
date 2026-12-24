@@ -192,3 +192,100 @@ export async function chat(env, { msgs, tools }) {
   const cara = tiraCara(content);
   return { stop_reason: j.stop_reason, content: semVazio(content), cara };
 }
+
+// ---------- versão de teste, de graça: o modelo aberto da Cloudflare (Workers AI) ----------
+// Só pra conta principal, enquanto a chave da Anthropic não entra. Cabe na cota grátis da Cloudflare
+// (o servidor limita as perguntas por dia). A situação vem do aparelho antes (sem gastar o modelo),
+// o modelo vê a conversa em texto e só pode ler movimentações e registrar pagamento (com confirmação na tela).
+const CHAT_CF = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const CF_TOOLS = new Set(['ler_transacoes', 'registrar_pagamento']);
+const NOTA_TESTE = `
+
+VERSÃO DE TESTE (outro modelo, de graça): os dados da pessoa já chegaram, entre <dados ferramenta="ler_situacao"> e </dados>; não peça pra ler de novo e não invente número: use só o que está lá, e diga quando não tiver o dado. Nesta versão você não vê fotos e não salva nota, compromisso nem sonho: se a pessoa pedir, diga que na versão de teste ela faz isso pelo + do app. Pagamento de dívida você registra com registrar_pagamento, só quando ela disser que pagou. Pra gasto de um período ou de uma loja, use ler_transacoes.`;
+export const cfPode = (env) => (!!env.AI || env.DEV_CF === '1') && env.CHAT_GRATIS !== '0';
+const temResult = (m) => !!m && Array.isArray(m.content) && m.content.some((c) => c && c.type === 'tool_result');
+// a próxima resposta vai gastar o modelo? (a primeira de cada pergunta só pede a situação ao aparelho)
+export const cfVaiChamar = ({ msgs, tools }) => temResult(msgs[msgs.length - 1]) || !tools.some((t) => t.name === 'ler_situacao');
+const rid = () => Math.random().toString(36).slice(2, 12);
+const corta = (t, n) => (t.length > n ? t.slice(0, n) + '\n(cortei o resto pra caber)' : t);
+const txtDe = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (x && typeof x.text === 'string' ? x.text : '')).join('\n') : JSON.stringify(c ?? ''));
+// a conversa no formato da Anthropic vira texto alternado (usuário/assistente) pro modelo aberto
+export function paraTexto(msgs) {
+  const nomes = {}, ultimo = {};
+  for (const m of msgs) if (m.role === 'assistant' && Array.isArray(m.content)) for (const c of m.content) if (c && c.type === 'tool_use') nomes[c.id] = c.name;
+  msgs.forEach((m, i) => { if (m.role === 'user' && Array.isArray(m.content)) for (const c of m.content) if (c && c.type === 'tool_result') ultimo[nomes[c.tool_use_id] || '?'] = i; });
+  const out = [];
+  msgs.forEach((m, i) => {
+    const partes = [];
+    if (typeof m.content === 'string') partes.push(m.content);
+    else for (const c of m.content) {
+      if (!c) continue;
+      if (c.type === 'text' && c.text) partes.push(c.text);
+      else if (c.type === 'image') partes.push('[a pessoa mandou uma foto; nesta versão de teste eu não consigo ver fotos]');
+      else if (c.type === 'tool_use') partes.push(`(consultei ${c.name})`);
+      else if (c.type === 'tool_result') {
+        const nome = nomes[c.tool_use_id] || '?';
+        partes.push(ultimo[nome] === i ? `<dados ferramenta="${nome}">\n${corta(txtDe(c.content), nome === 'ler_situacao' ? 20000 : 10000)}\n</dados>` : `(dados de ${nome} lidos antes)`);
+      }
+    }
+    let t = partes.join('\n').trim();
+    if (!t) return;
+    if (m.role === 'user' && i === 0) t = t.length > 12000 ? '(começo da conversa cortado)\n' + t.slice(-12000) : t;
+    if (m.role === 'user' && temResult(m)) t += '\n\nAgora responda a última mensagem da pessoa com esses dados.';
+    const ant = out[out.length - 1];
+    if (ant && ant.role === m.role) ant.content += '\n\n' + t; else out.push({ role: m.role, content: t });
+  });
+  if (out.length && out[0].role !== 'user') out.unshift({ role: 'user', content: '(conversa)' });
+  return out;
+}
+// às vezes o modelo escreve a chamada da ferramenta como texto, em vez de usar tool_calls
+function chamadaNoTexto(t, nomes) {
+  const m = String(t || '').match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { const j = JSON.parse(m[0]); const n = j.name || (j.function && j.function.name); if (!nomes.has(n)) return null; let a = j.parameters || j.arguments || (j.function && j.function.arguments) || {}; if (typeof a === 'string') a = JSON.parse(a); return { name: n, arguments: a }; } catch { return null; }
+}
+const semMd = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
+// no servidor de teste (DEV_CF), um modelo de mentira mostra o que chegou nele
+async function cfFalso(model, o) {
+  const tudo = o.messages.map((x) => x.content).join('\n'), q = (o.messages.find((x) => x.role === 'user') || {}).content || '';
+  const d = /<dados ferramenta="ler_situacao">\n([\s\S]*?)\n<\/dados>/.exec(tudo);
+  let n = -1; try { n = (JSON.parse(d[1]).dividas || []).length; } catch {}
+  if (/paguei/i.test(q) && !/ferramenta="registrar_pagamento"/.test(tudo)) return { response: null, tool_calls: [{ name: 'registrar_pagamento', arguments: { divida: 'Cartão', valor: 100 } }] };
+  if (/em json/i.test(q) && !/ferramenta="ler_transacoes"/.test(tudo)) return { response: '{"name": "ler_transacoes", "parameters": {"inicio": "2026-12-01", "fim": "2026-12-24"}}' };
+  return { response: `[cara:confere] **Teste**: li ${n} dívidas.${/\[a pessoa mandou uma foto/.test(q) ? ' Tem foto.' : ''}${/ferramenta="registrar_pagamento"/.test(tudo) ? ' Pagamento registrado.' : ''} Ferramentas: ${(o.tools || []).map((t) => t.name).join(',') || 'nenhuma'}. Sistema: ${/VERSÃO DE TESTE/.test(o.messages[0].content) ? 'teste' : '?'}.`, usage: { prompt_tokens: Math.round(tudo.length / 3.5), completion_tokens: 40 } };
+}
+export async function chatGratis(env, { msgs, tools }) {
+  const last = msgs[msgs.length - 1];
+  // 1) a situação vem do aparelho antes de responder, sem gastar o modelo
+  if (!temResult(last) && tools.some((t) => t.name === 'ler_situacao')) return { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_cf' + rid(), name: 'ler_situacao', input: {} }], cara: '' };
+  // 2) o modelo responde com a conversa em texto; depois de 3 voltas, só texto
+  const voltas = msgs.filter((m) => temResult(m)).length;
+  const T = voltas >= 3 ? [] : tools.filter((t) => CF_TOOLS.has(t.name)).map((t) => ({ name: t.name, description: t.description, parameters: t.input_schema }));
+  const run = env.DEV_CF === '1' ? cfFalso : (m, o) => env.AI.run(m, o);
+  const pede = (tl) => run(CHAT_CF, { messages: [{ role: 'system', content: CEREBRO + NOTA_TESTE }, ...paraTexto(msgs)], ...(tl.length ? { tools: tl } : {}), max_tokens: 700, temperature: 0.4 });
+  const cota = (e) => /4006|neuron|allocation|quota/i.test(String((e && e.message) || e));
+  let r;
+  try { r = await pede(T); }
+  catch (e) {
+    // se o modelo recusar o formato das ferramentas, responde ao menos em texto
+    if (!T.length || cota(e)) throw Object.assign(new Error('cf: ' + String((e && e.message) || e).slice(0, 200)), { code: cota(e) ? 'cota' : 'ai' });
+    console.log('chat teste: sem ferramentas depois de erro', String((e && e.message) || e).slice(0, 160));
+    T.length = 0;
+    try { r = await pede(T); } catch (e2) { throw Object.assign(new Error('cf: ' + String((e2 && e2.message) || e2).slice(0, 200)), { code: cota(e2) ? 'cota' : 'ai' }); }
+  }
+  let text = typeof (r && r.response) === 'string' ? r.response : '';
+  let calls = Array.isArray(r && r.tool_calls) ? r.tool_calls : [];
+  const nomes = new Set(T.map((t) => t.name));
+  if (!calls.length && nomes.size) { const c = chamadaNoTexto(text, nomes); if (c) { calls = [c]; text = ''; } }
+  const content = [];
+  if (text.trim()) content.push({ type: 'text', text: semMd(text).trim() });
+  for (const c of calls) {
+    if (!c || !nomes.has(c.name)) continue;
+    let a = c.arguments; if (typeof a === 'string') { try { a = JSON.parse(a); } catch { a = {}; } }
+    content.push({ type: 'tool_use', id: 'toolu_cf' + rid(), name: c.name, input: a && typeof a === 'object' ? a : {} });
+  }
+  const cara = tiraCara(content);
+  const out = semVazio(content);
+  if (!out.length) out.push({ type: 'text', text: 'Não consegui pensar numa resposta agora. Pergunta de outro jeito?' });
+  return { stop_reason: out.some((c) => c.type === 'tool_use') ? 'tool_use' : 'end_turn', content: out, cara, teste: true };
+}
