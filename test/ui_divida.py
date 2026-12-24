@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     shot(page, 'form-parcelado')
     page.click('[data-dvforma="mensal"]'); page.wait_for_timeout(200); page.fill('#dfMesV', '1000'); page.wait_for_timeout(200)
     dica = page.inner_text('#dfPagarDica'); ok('por mês: quita em' in dica, 'por mês: diz quando quita: ' + dica)
-    page.fill('#dfAte', ym(soma_mes(hoje, 5))); page.dispatch_event('#dfAte', 'change'); page.wait_for_timeout(200)
+    page.fill('#dfAte', iso(soma_mes(hoje.replace(day=10), 5))); page.dispatch_event('#dfAte', 'change'); page.wait_for_timeout(200)
     dica = page.inner_text('#dfPagarDica'); ok(page.input_value('#dfMesV') == '' and 'Pra quitar até' in dica and 'por mês' in dica, 'ou até quando: calcula o valor do mês: ' + dica)
     page.evaluate("document.querySelector('#dfPagar').scrollIntoView({block:'center'})"); page.wait_for_timeout(300)
     shot(page, 'form-por-mes')
