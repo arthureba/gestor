@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='24/12 às 15h00';
+const APP_VER='24/12 às 17h43';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -6531,8 +6531,8 @@ async function dvPaguei(d,x,v,tx){const k=x.pg==='parc'?'parc':x.pg==='mes'?'mes
  WEBX.debtExtra={...ex};const ok=await payDebt(d.id,v);if(!ok)WEBX.debtExtra=null;return ok}
 
 /* ---------- formulário: prioridade e como vai pagar ---------- */
-const DVF={fixo:''};
-const DVFO=[['dito','Dito decide'],['parcelas','Parcelado'],['mensal','Com prazo']];
+const DVF={dt:null,auto:{}};
+const DVFO=[['dito','Dito decide'],['parcelas','Parcelado'],['mensal','Por mês']];
 function pForm(id){const fm=document.getElementById('debtForm'),inp=fm&&fm.querySelector('#dfPrio');if(!inp||fm.querySelector('#dfNivel'))return;
  const d=id&&(S.debts||[]).find(x=>x.id===id),n=d?nivelDe(d):3,cell=inp.closest('.cell'),urg=fm.querySelector('#dfUrg'),uc=urg&&urg.closest('.cell');
  const sel=document.createElement('select');sel.id='dfNivel';
@@ -6545,49 +6545,71 @@ function pForm(id){const fm=document.getElementById('debtForm'),inp=fm&&fm.query
 const dvBr=v=>v>0?String(dvR2(v)).replace('.',','):'';
 function dForm(id){const fm=document.getElementById('debtForm');if(!fm||fm.querySelector('#dfForma'))return;
  const d=id?(S.debts||[]).find(x=>x.id===id)||null:null,next=fm.querySelector('#dfNext'),nc=next&&next.closest('.cell'),due=fm.querySelector('#dfDue'),duc=due&&due.closest('.cell');
- if(duc)duc.hidden=true;
+ if(duc)duc.hidden=true;if(nc)nc.hidden=true; // o "próximo pagamento" antigo fica escondido: na hora de salvar, ele leva a data certa
+ // a data que vence, logo depois do valor (pra cada jeito de pagar, ela quer dizer uma coisa: o dvPoe troca o nome)
+ const pc=(fm.querySelector('#dfPaid')||{}).closest?fm.querySelector('#dfPaid').closest('.cell'):null;
+ const vc=document.createElement('label');vc.className='cell dvvence';vc.innerHTML='<span id="dfVenceL">Vence em</span><input type="date" id="dfVence" aria-describedby="dfVenceDica">';
+ const vh=document.createElement('p');vh.className='pdica';vh.id='dfVenceDica';
+ if(pc)pc.after(vc,vh);else{const g0=fm.querySelector('.grp');if(g0)g0.append(vc,vh)}
  const g=document.createElement('div');g.className='grp dvg';g.id='dfPagar';
- if(d&&d.acordo){g.innerHTML=`<div class="cell"><span>Como vai pagar</span><p class="dvac">${VIO.VI('checkBadge',18)}Acordo fechado: os pagamentos já estão na agenda.</p></div>`;}
- else{const fo=d?dvForma(d):'dito',p=d&&dvParc(d),m=d&&d.forma==='mensal'?d:null,velho=d?dvPrazoVelho(d):'';DVF.fixo=m?(m.mesFixo||(+m.mesV>0?'v':'ate')):velho?'ate':'';
-  // o prazo vira uma data inteira (a primeira versão guardava só o mês: vale o último dia dele)
-  const ateV=velho||(m&&DVF.fixo==='ate'&&DVATE.test(m.ate||'')?(m.ate.length===7?ymd(new Date(+m.ate.slice(0,4),+m.ate.slice(5,7),0)):m.ate):'');
+ if(d&&d.acordo){vc.hidden=true;vh.hidden=true;g.innerHTML=`<div class="cell"><span>Como vai pagar</span><p class="dvac">${VIO.VI('checkBadge',18)}Acordo fechado: os pagamentos já estão na agenda.</p></div>`;}
+ else{const fo0=d?dvForma(d):'dito',pm=d&&fo0==='mensal'?dvMes(d):null,p=d&&dvParc(d),iso=/^\d{4}-\d{2}-\d{2}$/;
+  // com prazo (quitar até uma data) aparece como Dito decide com a data em "Vence em"; "Por mês" é o valor fixo por mês
+  const fo=fo0==='mensal'&&pm&&pm.prazo?'dito':fo0;
+  const ateV=pm&&pm.prazo?(pm.ate.length===7?ymd(new Date(+pm.ate.slice(0,4),+pm.ate.slice(5,7),0)):pm.ate):'';
+  // cada jeito de pagar guarda a sua data: trocar de jeito não leva a data de um pro outro
+  DVF.dt={dito:ateV||(d&&d.forma==='dito'&&iso.test(d.nextDue||'')?d.nextDue:''),parcelas:fo0==='parcelas'?dvProx(d):(d&&!d.forma&&iso.test(d.nextDue||'')?d.nextDue:''),mensal:pm&&!pm.prazo?pm.next:''};
+  DVF.auto={mensal:pm&&!pm.prazo&&d.diaAuto?pm.next:''};
+  const ve=vc.querySelector('input');ve.value=DVF.dt[fo]||'';
   g.innerHTML=`<div class="cell"><span>Como vai pagar</span><div class="seg dvseg" id="dfForma" data-v="${fo}" role="group" aria-label="Como vai pagar">${DVFO.map(([k,l])=>`<button type="button" data-dvforma="${k}" class="${k===fo?'on':''}" aria-pressed="${k===fo}">${l}</button>`).join('')}</div></div>
 <div class="dvcols" data-f="parcelas"><label class="cell"><span>Parcelas que faltam</span><input id="dfParcN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="6" value="${p?p.n:''}"></label><label class="cell"><span>Valor da parcela</span><input id="dfParcV" inputmode="decimal" autocomplete="off" placeholder="R$ 0" value="${p?dvBr(p.v):''}"></label></div>
-<div class="dvcols" data-f="mensal"><label class="cell"><span>Quitar até</span><input id="dfAte" type="date" min="${TODAY}" value="${esc(ateV)}"></label><label class="cell"><span>Ou quanto por mês</span><input id="dfMesV" inputmode="decimal" autocomplete="off" placeholder="R$ 0" value="${m&&DVF.fixo!=='ate'?dvBr(+m.mesV):''}"></label></div>
-<label class="cell dvpix"><span>Chave Pix ou código do boleto</span><input id="dfPix" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Opcional: pra copiar na hora de pagar" value="${esc((d&&d.pix)||'')}"></label>`;
-  if(nc){g.insertBefore(nc,g.querySelector('.dvpix'));const auto=v=>{next.value=v;next.dataset.auto=v};
-   if(next&&velho)auto(dvProxPlano());else if(next&&d&&fo==='mensal'&&d.diaAuto){const q=dvMes(d);if(q)auto(q.next)}else if(next&&!next.value&&d&&fo!=='dito'){if(fo==='mensal')auto(dvProxPlano());else next.value=dvProx(d)}}}
+<label class="cell" data-f="mensal"><span>Quanto por mês</span><input id="dfMesV" inputmode="decimal" autocomplete="off" placeholder="R$ 0" value="${pm&&!pm.prazo?dvBr(+d.mesV||pm.v):''}"></label>
+<label class="cell dvpix"><span>Chave Pix ou código do boleto</span><input id="dfPix" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Opcional: pra copiar na hora de pagar" value="${esc((d&&d.pix)||'')}"></label>`}
  const ref=document.getElementById('dfNivelDica')||fm.querySelector('.mhint')||fm.querySelector('.grp');if(ref)ref.after(g);else fm.appendChild(g);
  const dica=document.createElement('p');dica.className='pdica dvdica';dica.id='dfPagarDica';dica.setAttribute('aria-live','polite');g.after(dica);
+ const vi=vc.querySelector('input');
  // o grupo antigo de prazo e "não pode atrasar" ficou vazio
  fm.querySelectorAll('.grp').forEach(x=>{if(x!==g&&x.querySelector('#dfDue')&&![...x.querySelectorAll('.cell')].some(c=>!c.hidden))x.hidden=true});
- if(!(d&&d.acordo)){dvPoe();['dfParcN','dfParcV','dfMesV','dfTotal','dfPaid','dfNext'].forEach(k=>{const el=document.getElementById(k);if(el)el.addEventListener('input',()=>{if(k==='dfMesV'){DVF.fixo='v';const a=document.getElementById('dfAte');if(a&&el.value.trim())a.value=''}dvPoe()})});
-  const a=document.getElementById('dfAte');if(a)a.addEventListener('change',()=>{if(a.value){DVF.fixo='ate';const mv=document.getElementById('dfMesV');if(mv)mv.value=''}dvPoe()})}}
+ if(!(d&&d.acordo)){dvPoe();['dfParcN','dfParcV','dfMesV','dfTotal','dfPaid','dfVence'].forEach(k=>{const el=document.getElementById(k);if(el)el.addEventListener('input',dvPoe)});
+  if(vi)vi.addEventListener('change',dvPoe)}}
 // mostra os campos do jeito escolhido e explica o que vai acontecer
 function dvPoe(){const fm=document.getElementById('debtForm'),seg=document.getElementById('dfForma'),di=document.getElementById('dfPagarDica');if(!fm||!seg||!di)return;
- const fo=seg.dataset.v||'dito';fm.querySelectorAll('#dfPagar [data-f]').forEach(el=>{el.hidden=el.dataset.f!==fo});const mvi=fm.querySelector('#dfMesV');if(mvi)mvi.placeholder='R$ 0';
- const nl=fm.querySelector('#dfNext'),nc=nl&&nl.closest('.cell'),ns=nc&&nc.querySelector('span');if(ns)ns.textContent=fo==='parcelas'?'Próxima parcela vence':'Primeiro pagamento';if(nc)nc.hidden=fo==='dito';
- const tot=num(fm.querySelector('#dfTotal').value)||0,paid=num(fm.querySelector('#dfPaid').value)||0,rem=Math.max(0,tot-paid),nx=/^\d{4}-\d{2}-\d{2}$/.test(nl&&nl.value||'')?nl.value:dvProx({});
+ const fo=seg.dataset.v||'dito';fm.querySelectorAll('#dfPagar [data-f]').forEach(el=>{el.hidden=el.dataset.f!==fo});di.classList.remove('err');
+ const ve=fm.querySelector('#dfVence'),vl=document.getElementById('dfVenceL');if(vl)vl.textContent=fo==='parcelas'?'Próxima parcela vence':fo==='mensal'?'Primeiro pagamento':'Vence em';
+ const tot=num(fm.querySelector('#dfTotal').value)||0,paid=num(fm.querySelector('#dfPaid').value)||0,rem=Math.max(0,tot-paid),dt=/^\d{4}-\d{2}-\d{2}$/.test(ve&&ve.value||'')?ve.value:'';
+ // o recado logo embaixo da data
+ const vh=document.getElementById('dfVenceDica');if(vh){let h=fo==='parcelas'?'O dia que vence a próxima parcela.':fo==='mensal'?'O dia do primeiro pagamento.':'Opcional: o dia que ela tem que estar paga. Com data, eu divido até lá.';
+  if(fo==='dito'&&dt){const nx=dvProxPlano(),k=dvCabeAte(nx,dt);h=dt<TODAY?'Essa data já passou: o valor todo vai pro próximo pagamento.':!rem?'Eu divido até lá, assim que você disser o valor.':k===1?`Vai pra agenda: ${dvBRL(rem)} em 1 pagamento.`:`Eu divido até lá: ${dvBRL(Math.ceil(rem/k*100)/100)} por mês, em ${k} pagamentos.`}
+  vh.textContent=h}
  let t='';
- if(fo==='dito')t='Eu decido quanto vai pra ela todo mês, pela prioridade e pelo que sobra na sua conta, e ponho na agenda no dia seguinte ao que o seu dinheiro cai. Tem uma data pra quitar? Escolha Com prazo.';
- else if(fo==='parcelas'){const n=parseInt(String(fm.querySelector('#dfParcN').value).replace(/\D/g,''))||0,v=num(fm.querySelector('#dfParcV').value)||0;
+ if(fo==='dito'){
+  if(!dt)t='Tem dia pra pagar? Ponha em "Vence em": eu divido até lá e ponho cada pagamento na agenda. Sem data, eu decido quanto vai pra ela todo mês, pela prioridade e pelo que sobra na sua conta.';
+  else if(!rem)t='Diga o valor da dívida pra eu calcular os pagamentos até essa data.';
+  else{const nx=dvProxPlano(),k=dvCabeAte(nx,dt),v=Math.ceil(rem/k*100)/100,q={next:nx,ate:dt};
+   t=dt<TODAY?`Essa data já passou: o valor todo (${dvBRL(rem)}) vai pro próximo pagamento, em ${dvDiaMes(dvDataMes(q,0))}.`
+    :k===1?`Pra quitar até ${dvDiaMes(dt)}: ${dvBRL(rem)} em 1 pagamento, em ${dvDiaMes(dvDataMes(q,0))}.`
+    :`Pra quitar até ${dvDiaMes(dt)}: ${dvBRL(v)} por mês, em ${k} pagamentos, de ${dvDiaMes(dvDataMes(q,0))} a ${dvDiaMes(dvDataMes(q,k-1))}. Cada um vai pra agenda no dia seguinte ao que o seu dinheiro cai.`;
+   dvCabe(k===1?rem:v,x=>{t+=x})}}
+ else if(fo==='parcelas'){const nx=dt||dvProx({}),n=parseInt(String(fm.querySelector('#dfParcN').value).replace(/\D/g,''))||0,v=num(fm.querySelector('#dfParcV').value)||0;
   if(!(n>0&&v>0))t='Diga quantas parcelas faltam e o valor de cada uma. Eu ponho cada parcela na agenda, até a última.';
   else{const fal=dvR2(n*v);t=`${n===1?'Uma parcela':n+' parcelas'} de ${dvBRL(v)}: ${dvBRL(fal)} ao todo. ${n===1?'Ela vence':'A última vence'} em ${dvMesNome(dvSoma(nx,n-1))}.`;
    if(tot>0&&Math.abs(rem-fal)>.5)t+=` Vou deixar faltando ${dvBRL(fal)} na dívida.`}}
- else{const mv=num(fm.querySelector('#dfMesV').value)||0,ate=fm.querySelector('#dfAte').value;
-  if(!rem)t='Diga o valor da dívida e até quando quer quitar, ou quanto pode pagar por mês.';
-  else if(DVF.fixo==='ate'&&/^\d{4}-\d{2}-\d{2}$/.test(ate)){const k=dvCabeAte(nx,ate),v=Math.ceil(rem/k*100)/100,q={next:nx,ate};
-   t=k===1?`Pra quitar até ${dvDiaMes(ate)}: ${dvBRL(rem)} em 1 pagamento, em ${dvDiaMes(dvDataMes(q,0))}.`:`Pra quitar até ${dvDiaMes(ate)}: ${dvBRL(v)} por mês, em ${k} pagamentos, de ${dvDiaMes(dvDataMes(q,0))} a ${dvDiaMes(dvDataMes(q,k-1))}.`;
-   dvCabe(v,x=>{t+=x});fm.querySelector('#dfMesV').placeholder=dvBRL(v)}
+ else{const mv=num(fm.querySelector('#dfMesV').value)||0,nx=dt||dvProxPlano();
+  if(!rem)t='Diga o valor da dívida e quanto pode pagar por mês.';
   else if(mv>0){const k=Math.max(1,Math.ceil(rem/mv-1e-6));t=`${dvBRL(mv)} por mês: quita em ${dvMesNome(dvSoma(nx,k-1))}, ${k===1?'em 1 pagamento':'em '+k+' pagamentos'}.`;dvCabe(mv,x=>{t+=x})}
-  else t='Diga até quando quer quitar, ou quanto pode pagar por mês. Eu calculo o outro.'}
+  else t='Diga quanto pode pagar por mês. Se tem uma data pra quitar, escolha Dito decide e ponha a data em "Vence em": eu calculo o valor do mês.'}
  di.textContent=t}
 function dvCabe(v,add){try{const c=window.PLANO&&PLANO.cap?PLANO.cap():0;if(v>c+1)add(` Hoje sobram ${dvBRL(Math.max(0,c))} por mês pro plano: vão faltar ${dvBRL(v-Math.max(0,c))} por mês. Eu mostro no roteiro de onde dá pra tirar.`)}catch(e){}}
 {const _de=debtEdit;debtEdit=function(id){const r=_de(id);try{pForm(id)}catch(x){console.warn('prioridade',x)}try{dForm(id)}catch(x){console.warn('como vai pagar',x)}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dvforma]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
- const seg=document.getElementById('dfForma');if(!seg)return;seg.dataset.v=b.dataset.dvforma;seg.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
- const nl=document.getElementById('dfNext'),id=(document.getElementById('debtForm')||{}).dataset;if(nl&&!nl.value&&b.dataset.dvforma!=='dito'){if(b.dataset.dvforma==='mensal'){nl.value=dvProxPlano();nl.dataset.auto=nl.value}else nl.value=dvProx(((S.debts||[]).find(x=>id&&x.id===id.id))||{})}
- if(typeof hap==='function')try{VIO.hap('sel')}catch(x){}dvPoe();const f=document.querySelector(`#dfPagar [data-f="${b.dataset.dvforma}"] input`);if(f&&!f.value)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(x){}},60)},true);
+ const seg=document.getElementById('dfForma');if(!seg)return;const old=seg.dataset.v||'dito',nw=b.dataset.dvforma;
+ seg.dataset.v=nw;seg.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
+ const ve=document.getElementById('dfVence'),id=(document.getElementById('debtForm')||{}).dataset;
+ if(ve&&DVF.dt&&old!==nw){DVF.dt[old]=ve.value||'';let v=DVF.dt[nw]||'';
+  if(!v&&nw==='parcelas')v=dvProx(((S.debts||[]).find(x=>id&&x.id===id.id))||{});
+  if(!v&&nw==='mensal'){v=dvProxPlano();DVF.auto.mensal=v}
+  ve.value=v}
+ try{VIO.hap('sel')}catch(x){}dvPoe();const f=document.querySelector(`#dfPagar [data-f="${nw}"] input`);if(f&&!f.value)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(x){}},60)},true);
 document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const fm=e.target,s=document.getElementById('dfNivel');
  const v=s?+s.value||3:null,inp=document.getElementById('dfPrio'),urg=document.getElementById('dfUrg');
  if(v){if(inp)inp.value=String(v);if(urg)urg.checked=v===1}
@@ -6596,18 +6618,25 @@ document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const 
   const para=t=>{e.preventDefault();e.stopImmediatePropagation();WEBX.debtExtra=null;if(di){di.textContent=t;di.classList.add('err')}try{VIO.hap('erro')}catch(x){}};
   const tf=fm.querySelector('#dfTotal'),pf=fm.querySelector('#dfPaid'),d0=(S.debts||[]).find(x=>x.id===fm.dataset.id)||{};
   ex.pix=pix;
+  const ve=document.getElementById('dfVence'),dt=/^\d{4}-\d{2}-\d{2}$/.test(ve&&ve.value||'')?ve.value:'',temRem=()=>(num(tf.value)||0)-(num(pf.value)||0)>0;
   if(fo==='parcelas'){const n=parseInt(String(fm.querySelector('#dfParcN').value).replace(/\D/g,''))||0,pv=num(fm.querySelector('#dfParcV').value)||0;
    if(!(n>0&&n<=480&&pv>0))return para('Diga quantas parcelas faltam e o valor de cada uma.');
    const fal=dvR2(n*pv);let tot=num(tf.value)||0,paid=num(pf.value)||0;
    if(!tot)tot=dvR2(paid+fal);else if(Math.abs((tot-paid)-fal)>.5){if(tot>=fal)paid=dvR2(tot-fal);else tot=dvR2(paid+fal)}
-   tf.value=dvBr(tot);pf.value=dvBr(paid)||'0';if(nl&&!nl.value)nl.value=dvProx(d0);
+   tf.value=dvBr(tot);pf.value=dvBr(paid)||'0';if(nl)nl.value=dt||dvProx(d0);
    const due=fm.querySelector('#dfDue');if(due)due.value=`${n}x de ${dvBRL(pv)}`;
    Object.assign(ex,{forma:'parcelas',parcN:n,parcV:dvR2(pv),mesV:null,ate:null,mesFixo:null,diaAuto:null})}
-  else if(fo==='mensal'){const mv=num(fm.querySelector('#dfMesV').value)||0,ate=String(fm.querySelector('#dfAte').value||''),okA=/^\d{4}-\d{2}-\d{2}$/.test(ate);
-   if(!(mv>0)&&!okA)return para('Diga até quando quer quitar, ou quanto pode pagar por mês.');
-   if(!((num(tf.value)||0)-(num(pf.value)||0)>0))return para('Diga o valor da dívida pra eu calcular os pagamentos.');
-   if(nl&&!nl.value){nl.value=dvProxPlano();nl.dataset.auto=nl.value}const fx=okA&&(DVF.fixo==='ate'||!(mv>0))?'ate':'v';
-   Object.assign(ex,{forma:'mensal',mesV:fx==='v'?dvR2(mv):null,ate:fx==='ate'?ate:null,mesFixo:fx,parcN:null,parcV:null,diaAuto:!!(nl&&nl.dataset.auto&&nl.value===nl.dataset.auto)})}
+  else if(fo==='mensal'){const mv=num(fm.querySelector('#dfMesV').value)||0;
+   if(!(mv>0))return para('Diga quanto pode pagar por mês.');
+   if(!temRem())return para('Diga o valor da dívida pra eu calcular os pagamentos.');
+   if(nl)nl.value=dt||dvProxPlano();
+   Object.assign(ex,{forma:'mensal',mesV:dvR2(mv),ate:null,mesFixo:'v',parcN:null,parcV:null,diaAuto:!dt||dt===DVF.auto.mensal})}
+  else if(dt){ // Dito decide com a data que vence: divide até lá (o "quitar até")
+   if(!temRem())return para('Diga o valor da dívida pra eu calcular os pagamentos até essa data.');
+   // a dívida que já estava com prazo segue do pagamento em que está (não volta um mês já pago)
+   let pm0=null;try{pm0=dvForma(d0)==='mensal'&&!dvPrazoVelho(d0)?dvMes(d0):null}catch(x){}
+   if(nl)nl.value=pm0?pm0.next:dvProxPlano();
+   Object.assign(ex,{forma:'mensal',mesFixo:'ate',ate:dt,mesV:null,parcN:null,parcV:null,diaAuto:true})}
   else{if(nl)nl.value='';Object.assign(ex,{forma:'dito',parcN:null,parcV:null,mesV:null,ate:null,mesFixo:null,diaAuto:null})}}
  if(Object.keys(ex).length)WEBX.debtExtra={...(WEBX.debtExtra||{}),...ex}},true);
 
