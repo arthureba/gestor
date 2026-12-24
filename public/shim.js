@@ -13,6 +13,29 @@
     set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } },
     del: (k) => { try { localStorage.removeItem(k); } catch { /* sem espaço */ } },
   };
+  /* convite: o iPhone separa os dados do Safari e os do app da Tela de Início. Por isso o código vai também num
+     cookie (o iPhone copia os cookies quando a pessoa adiciona o ícone), no endereço e no manifesto do app. */
+  const CVK = 'desatou-convite', SAIU = 'desatou-saiu';
+  const cvNorm = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  const cvLer = () => { try { const m = document.cookie.match(/(?:^|;\s*)desatou-convite=([A-Za-z0-9]{6,12})/); return m ? m[1].toUpperCase() : ''; } catch { return ''; } };
+  const cvPor = (c) => { try { document.cookie = CVK + '=' + (c || '') + '; Max-Age=' + (c ? 2592000 : 0) + '; Path=/; SameSite=Lax; Secure'; } catch { /* sem cookie */ } };
+  const cvGuardado = () => cvNorm(ls.get(IK) || cvLer());
+  // tira o código do que a pessoa colou: a mensagem inteira, o link ou só o código
+  const cvDoTexto = (t) => { const s = String(t || '').toUpperCase(); const m = s.match(/CONVITE\s*[=:]\s*([A-Z0-9]{6,12})/) || s.match(/^\s*([A-Z0-9]{6,12})\s*$/); return m ? m[1] : ''; };
+  const cvManifesto = (c) => { try { const l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', c ? '/api/manifest?convite=' + c : '/manifest.webmanifest'); } catch { /* ok */ } };
+  const cvLimpa = () => {
+    ls.del(IK); cvPor(''); cvManifesto('');
+    try { const u = new URL(location.href); if (u.searchParams.has('convite')) { u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch { /* ok */ }
+  };
+  // quem entrou pelo Safari e adicionou o ícone depois: o cookie da conta veio junto e devolve a chave
+  async function restaura() {
+    if (ls.get(SAIU) === '1') return null;
+    try {
+      const r = await fetch('/api/a/sessao', { credentials: 'same-origin', cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      return j && typeof j.token === 'string' && j.token.length >= 20 ? j.token : null;
+    } catch { return null; }
+  }
   const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isNative = () => /GestorApp\//.test(navigator.userAgent);
@@ -104,8 +127,8 @@
     constructor(code, message, status, retryable) { super(message || code); this.code = code; this.status = status; this.retryable = !!retryable; }
   }
   async function api(path, o = {}) {
-    const h = { accept: 'application/json' };
-    if (token) h.authorization = 'Bearer ' + token;
+    const h = { accept: 'application/json' }, usado = token;
+    if (usado) h.authorization = 'Bearer ' + usado;
     let body = o.body;
     if (body instanceof Blob) h['content-type'] = body.type || 'application/octet-stream';
     else if (body !== undefined) { h['content-type'] = 'application/json'; body = JSON.stringify(body); }
@@ -117,7 +140,7 @@
     }
     let j = null;
     try { j = await r.json(); } catch { /* sem corpo */ }
-    if (r.status === 401 && token && !o.noLogout) lostAuth();
+    if (r.status === 401 && usado && usado === token && !o.noLogout) lostAuth();
     if (!r.ok || (j && j.error)) {
       const er = (j && j.error) || {};
       throw new ApiError(er.code || 'server', er.message || 'Deu erro (' + r.status + ')', r.status, er.retryable || r.status >= 500 || r.status === 429);
@@ -127,10 +150,11 @@
   function lostAuth() {
     const k = dkKey();
     token = null; V.dk = null;
-    ls.del(TK); ls.del(CK); ls.del('desatou-trava');
+    ls.del(TK); ls.del(CK); ls.del('desatou-trava'); ls.set(SAIU, '1');
     let gone = false;
     const go = () => { if (!gone) { gone = true; location.reload(); } };
-    idbDel(k).then(go, go); setTimeout(go, 1500);
+    const sai = fetch('/api/a/sair', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => null);
+    Promise.all([idbDel(k), sai]).then(go, go); setTimeout(go, 1500);
   }
 
   /* ---------- dados: mesma cara do banco de dados do Claude ---------- */
@@ -414,7 +438,10 @@
 .gw-ov:focus{outline:none}
 .gw-tr{z-index:2147483600}
 .gw-capa{display:flex;align-items:center;justify-content:center;background:#09090d;padding:0}
-.gw-capa .gw-lk{margin:0;color:#ceb7ff;filter:none}`;
+.gw-capa .gw-lk{margin:0;color:#ceb7ff;filter:none}
+.gw-tk .gw-colar{position:absolute;top:13px;right:14px;z-index:1;height:32px;padding:0 15px;border:0;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 14px/32px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
+.gw-tk .gw-colar:active{transform:scale(.96)} .gw-tk .gw-colar[hidden]{display:none}
+.gw-cv .gw-code{margin:10px 0 12px;font-size:26px;letter-spacing:.18em} .gw-cv .gw-btn{height:48px;margin-top:14px}`;
 
   let ov = null, cssOn = false;
   function ensureCss() { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.textContent = CSS + VCSS; document.head.appendChild(st); }
@@ -423,13 +450,14 @@
     ensureCss();
     ov = document.createElement('div');
     ov.className = 'gw-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Entrar na Desatou');
-    const inv = ls.get(IK) || '';
+    const inv = cvGuardado();
     const install = isIOS() && !isStandalone();
+    const cvCard = inv ? `<div class="gw-card gw-cv"><b>Seu código de convite</b><div class="gw-code" id="gwCv">${inv}</div><p>Quando abrir pelo ícone, ele já deve estar lá. Se não estiver, toque em Colar.</p><button class="gw-btn gw-sec" id="gwCopy" type="button">Copiar o código</button></div>` : '';
     const share = '<svg class="gw-sh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>';
     ov.innerHTML = `<div class="gw-box"><div class="gw-top"><img src="/marca/nome.svg" alt="Desatou"><span class="gw-beta">Beta</span></div>
-<div id="gwInstall"${install ? '' : ' hidden'}><div class="gw-card"><b>Primeiro, instale no iPhone</b><ol><li>Toque em Compartilhar ${share} aqui embaixo no Safari.</li><li>Escolha <b style="display:inline">Adicionar à Tela de Início</b>.</li><li>Abra a Desatou pelo ícone novo e entre por lá.</li></ol><p style="margin-top:10px">É pelo ícone que as notificações funcionam.</p></div><button class="gw-link" id="gwGo" type="button">Continuar no navegador mesmo assim</button></div>
+<div id="gwInstall"${install ? '' : ' hidden'}><div class="gw-card"><b>Primeiro, instale no iPhone</b><ol><li>Toque em Compartilhar ${share} aqui embaixo no Safari.</li><li>Escolha <b style="display:inline">Adicionar à Tela de Início</b>.</li><li>Abra a Desatou pelo ícone novo e entre por lá.</li></ol><p style="margin-top:10px">É pelo ícone que as notificações funcionam.</p></div>${cvCard}<button class="gw-link" id="gwGo" type="button">Continuar no navegador mesmo assim</button></div>
 <div id="gwForms"${install ? ' hidden' : ''}>
-<form id="gwNew"><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M11.99 7.55C11.21 3.8 9.98 2 7.93 2c-3.65 0-3.08 5.55 1.03 5.55m3.03 0C12.77 3.8 14 2 16.05 2c3.65 0 3.08 5.55-1.03 5.55"/><path d="M4.34 12.76h15.32v5.49q0 3.28-3.28 3.28H7.62q-3.28 0-3.28-3.28Z" fill="currentColor" fill-opacity=".2"/><path d="M4.74 7.55h14.52q2.31 0 2.31 2.3v.61q0 2.3-2.31 2.3H4.74q-2.31 0-2.31-2.3v-.61q0-2.3 2.31-2.3Z" fill="currentColor" fill-opacity=".32"/><path d="M12 7.55v13.64"/></svg>Convite pessoal</span><label for="gwInv"><span class="gw-vh">Código do convite</span><input class="gw-in" id="gwInv" name="convite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="K7Q2MZ" value="${inv.replace(/[^A-Z0-9]/gi, '')}"></label><div class="gw-perf"></div><div class="gw-foot"><span>Beta</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi! Vamos começar?</h1><p>Seu convite dá acesso à versão de teste da Desatou.</p></div><button class="gw-btn" id="gwNewB">Criar meu acesso</button></form>
+<form id="gwNew"><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M11.99 7.55C11.21 3.8 9.98 2 7.93 2c-3.65 0-3.08 5.55 1.03 5.55m3.03 0C12.77 3.8 14 2 16.05 2c3.65 0 3.08 5.55-1.03 5.55"/><path d="M4.34 12.76h15.32v5.49q0 3.28-3.28 3.28H7.62q-3.28 0-3.28-3.28Z" fill="currentColor" fill-opacity=".2"/><path d="M4.74 7.55h14.52q2.31 0 2.31 2.3v.61q0 2.3-2.31 2.3H4.74q-2.31 0-2.31-2.3v-.61q0-2.3 2.31-2.3Z" fill="currentColor" fill-opacity=".32"/><path d="M12 7.55v13.64"/></svg>Convite pessoal</span><button class="gw-colar" id="gwPaste" type="button"${inv ? ' hidden' : ''}>Colar</button><label for="gwInv"><span class="gw-vh">Código do convite</span><input class="gw-in" id="gwInv" name="convite" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="Seu código" value="${inv}"></label><div class="gw-perf"></div><div class="gw-foot"><span>Beta</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi! Vamos começar?</h1><p>Seu convite dá acesso à versão de teste da Desatou.</p></div><button class="gw-btn" id="gwNewB">Criar meu acesso</button></form>
 <form id="gwKey" hidden><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M8.05 11.28A6.87 6.87 0 1 1 12.72 16l-1.78 1.78H8.47v2.46l-1.29 1.29H2.49v-4.69Z" fill="currentColor" fill-opacity=".24"/><circle cx="16.17" cy="7.81" r="1.73" stroke="none" fill="currentColor"/></svg>Chave de acesso</span><label for="gwTok"><span class="gw-vh">Sua chave de acesso</span><textarea class="gw-in" id="gwTok" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave aqui"></textarea></label><div class="gw-perf"></div><div class="gw-foot"><span>Só sua</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi de novo.</h1><p>Use a sua chave de acesso pra voltar à sua conta.</p></div><button class="gw-btn" id="gwKeyB">Entrar</button></form>
 <button class="gw-link" id="gwHave" type="button">Já tenho uma chave de acesso</button>
 <p class="gw-err" id="gwErr" role="alert"></p></div>
@@ -438,15 +466,37 @@
     const $ = (id) => ov.querySelector('#' + id), err = (t) => { $('gwErr').textContent = t || ''; };
     $('gwGo').onclick = () => { $('gwInstall').hidden = true; $('gwForms').hidden = false; };
     $('gwHave').onclick = () => { const k = $('gwKey'); k.hidden = !k.hidden; $('gwNew').hidden = !k.hidden; $('gwHave').textContent = k.hidden ? 'Já tenho uma chave de acesso' : 'Usar um convite'; err(''); };
+    const fld = $('gwInv'), cola = $('gwPaste');
+    if ($('gwCopy')) $('gwCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(inv); $('gwCopy').textContent = 'Código copiado'; }
+      catch { $('gwCopy').textContent = 'Toque e segure o código pra copiar'; }
+    };
+    // aceita a mensagem inteira ou o link colados no campo e deixa só o código
+    fld.addEventListener('input', () => {
+      const v = fld.value, c = /[^A-Za-z0-9]/.test(v) || v.length > 12 ? (cvDoTexto(v) || cvNorm(v)) : v;
+      if (c !== v) fld.value = c;
+      cola.hidden = !!fld.value;
+    });
+    cola.onclick = async () => {
+      err('');
+      let t = '';
+      try { t = await navigator.clipboard.readText(); } catch { fld.focus(); err('Toque no campo e cole o código que veio na mensagem do convite.'); return; }
+      const c = cvDoTexto(t) || (cvNorm(t).length === 6 ? cvNorm(t) : '');
+      if (c) { fld.value = c; cola.hidden = true; } else err('Não achei um código no que você copiou. Copie a mensagem do convite e toque em Colar de novo.');
+    };
     $('gwNew').onsubmit = async (e) => {
       e.preventDefault(); err('');
+      const code = cvNorm(fld.value);
+      if (code.length < 6) { err('Digite o código do convite: são 6 letras e números, no fim da mensagem que você recebeu.'); fld.focus(); return; }
       const b = $('gwNewB'); b.disabled = true; b.textContent = 'Criando…';
       try {
-        const j = await api('register', { body: { invite: $('gwInv').value.trim().toUpperCase() }, noLogout: true });
-        token = j.token; ls.set(TK, token); ls.del(IK); justJoined = true;
+        const j = await api('register', { body: { invite: code }, noLogout: true });
+        token = j.token; ls.set(TK, token); ls.del(SAIU); cvLimpa(); justJoined = true;
         done(j.role);
       } catch (x) {
-        err(x.code === 'invite' ? 'Esse convite não vale ou já foi usado. Peça um novo pra quem te chamou.' : x.code === 'offline' ? 'Sem internet agora. Tenta de novo.' : 'Não deu pra criar agora. Tenta de novo.');
+        err(x.code === 'invite_used' ? 'Esse convite já foi usado. Se foi você que entrou antes, toque em "Já tenho uma chave de acesso" e cole a chave de Meu perfil › Chave de acesso. Se não, peça um convite novo.'
+          : x.code === 'invite' ? 'Não achei esse convite. Confere as 6 letras e números que vieram na mensagem.'
+          : x.code === 'offline' ? 'Sem internet agora. Tenta de novo.' : 'Não deu pra criar agora. Tenta de novo.');
         b.disabled = false; b.textContent = 'Criar meu acesso';
       }
     };
@@ -458,7 +508,7 @@
       try {
         token = t;
         const j = await api('login', { body: { token: t }, noLogout: true });
-        ls.set(TK, token);
+        ls.set(TK, token); ls.del(SAIU); cvLimpa();
         done(j.role);
       } catch (x) {
         token = null;
@@ -937,10 +987,16 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
   async function start() {
     registerSW();
     try {
-      const u = new URL(location.href), c = u.searchParams.get('convite');
-      if (c) { ls.set(IK, c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12)); u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); if (!token) api('convite/visto', { body: { code: ls.get(IK) || c }, noLogout: true }).catch(() => {}); }
+      const u = new URL(location.href), c = cvNorm(u.searchParams.get('convite'));
+      if (c) {
+        ls.set(IK, c); cvPor(c);
+        // sem conta ainda, o código fica no endereço: é dele que o iPhone tira o app da Tela de Início
+        if (token) { u.searchParams.delete('convite'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+        else api('convite/visto', { body: { code: c }, noLogout: true }).catch(() => {});
+      }
     } catch { /* ok */ }
-    if (!token) { showAuth(); return; }
+    if (!token) { const t = await restaura(); if (t) { token = t; ls.set(TK, t); cvLimpa(); } }
+    if (!token) { cvManifesto(cvGuardado()); showAuth(); return; }
     if (trCfg()) { trMostra(); trCapaNativa(true); }
     await loadCache();
     becomeAuthed(null);

@@ -63,7 +63,8 @@ export class Registry extends DurableObject {
     if (n > 0) {
       code = String(invite || '').trim().toUpperCase();
       const inv = this.sql.exec('SELECT used_by, tipo FROM invites WHERE code=?', code).toArray()[0];
-      if (!inv || inv.used_by) return { error: 'invite' };
+      if (!inv) return { error: 'invite' };
+      if (inv.used_by) return { error: 'invite_used' };
       presente = inv.tipo === 'fundador';
     } else role = 'owner';
     const agora = Date.now();
@@ -629,7 +630,7 @@ async function api(req, env, url) {
   if (p[0] === 'register' && m === 'POST') {
     const b = await readBody(req);
     const r = await R.register(String(b.invite || ''), url.origin);
-    if (r.error) return fail(r.error, 'Esse convite não vale ou já foi usado.', 403);
+    if (r.error) return fail(r.error, r.error === 'invite_used' ? 'Esse convite já foi usado.' : 'Não achei esse convite.', 403);
     return json({ ok: true, token: r.token, role: r.role }, 200, { 'set-cookie': cookie(r.token) });
   }
   if (p[0] === 'login' && m === 'POST') {
@@ -647,6 +648,21 @@ async function api(req, env, url) {
     return json({ ok: true });
   }
   if (p[0] === 'push' && p[1] === 'key' && m === 'GET') return json({ key: (await R.vapid()).publicKey });
+  // o iPhone separa o Safari do app da Tela de Início. Quem entrou pelo Safari e depois adicionou o ícone leva o
+  // cookie junto (o iPhone copia os cookies na hora), e o app recupera a chave por aqui. Sem cookie, volta vazio.
+  if (p[0] === 'a' && p[1] === 'sessao' && m === 'GET') {
+    const s = await who(req, env, true);
+    return json({ token: s ? s.tok : null });
+  }
+  // sair: apaga o cookie da conta neste aparelho, pra ele não trazer a conta de volta
+  if (p[0] === 'a' && p[1] === 'sair' && m === 'POST') return json({ ok: true }, 200, { 'set-cookie': 'gt=; Path=/api/a/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
+  // manifesto com o convite no endereço de abertura: o app da Tela de Início já abre com o código preenchido
+  if (p[0] === 'manifest' && m === 'GET') {
+    const c = String(url.searchParams.get('convite') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    const mf = { name: 'Desatou', short_name: 'Desatou', description: 'Uma conta de cada vez.', start_url: c.length >= 6 ? '/?convite=' + c : '/', scope: '/', display: 'standalone', background_color: '#34116C', theme_color: '#09090d', lang: 'pt-BR',
+      icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+    return new Response(JSON.stringify(mf), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+  }
 
   const isImg = p[0] === 'a' && m === 'GET';
   const u = await who(req, env, isImg);

@@ -24,6 +24,7 @@ const plusSub=pl=>pl&&pl.garantido?'Começa a contar quando o Plus passar a ser 
 
 /* ---------- servidor ---------- */
 async function carrega(forca){
+ if(!(window.claude&&window.claude.authed&&window.claude.authed()))return F.r;
  if(!forca&&F.r&&Date.now()-F.at<60000)return F.r;
  if(F.p)return F.p;
  F.p=GW.api('fundador').then(r=>{const antes=F.r&&F.r.status;F.r=r;F.at=Date.now();poeTrofeu();desenha();

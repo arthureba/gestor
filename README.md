@@ -279,6 +279,18 @@ Meu perfil › Seus convites (`web/painel.js`, `web/painel.css`): quem abriu o l
 
 Testes: `node test/api_painel.mjs` e `python3 test/ui_painel.py`, cada um com o servidor zerado.
 
+## Convite no iPhone
+
+O iPhone separa os dados do Safari e os do app da Tela de Início: o código que o link do convite guardou no Safari não aparecia no app aberto pelo ícone, e a pessoa tocava em "Criar meu acesso" com o campo vazio. Agora (`public/shim.js`):
+
+- O código vai também num cookie (`desatou-convite`, 30 dias), que o iPhone copia quando a pessoa adiciona o ícone, fica no endereço e entra no manifesto: sem conta, a página aponta pra `GET /api/manifest?convite=<código>`, que abre o app em `/?convite=<código>`.
+- No Safari, o cartão de instalar mostra o código, com "Copiar o código". No ícone, o campo diz "Seu código" (o exemplo antigo parecia um código de verdade) e tem "Colar", que tira o código da mensagem inteira ou do link copiados. Colar a mensagem no próprio campo também deixa só o código.
+- Campo vazio avisa antes de chamar o servidor. O servidor separa convite que não existe (`invite`) de convite já usado (`invite_used`), e cada um tem o seu aviso.
+- Quem entrou pelo Safari e depois adicionou o ícone entra direto: o cookie da conta (`gt`, que já existia pras fotos) vem junto, e `GET /api/a/sessao` devolve a chave. Sair apaga esse cookie (`POST /api/a/sair`) e marca `desatou-saiu`, pra conta não voltar sozinha.
+- Um pedido feito antes de a conta voltar não derruba a conta: o app só sai quando a chave recusada é a de agora.
+
+Teste: `python3 test/ui_convite.py`, depois de `./test/run.sh`.
+
 ## Time fundador
 
 Quem entrou por convite da conta principal vira fundador ao fazer 6 etapas até 31/01/2027, 23h59 de São Paulo (`FUND_ATE` em `src/worker.js`): instalar na Tela de Início, responder as perguntas, conectar o banco ou mandar um extrato, ligar os avisos, ligar o cofre e usar o app em 7 dias (dia com abertura ou com 20 s de tela, pela medição de uso).
