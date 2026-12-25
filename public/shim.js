@@ -112,7 +112,7 @@
     return { id: new Uint8Array(a.rawId), out: r.out };
   }
 
-  let token = ls.get(TK), role = null, dona = false, authed = false, justJoined = false, ia = null;
+  let token = ls.get(TK), role = null, authed = false, justJoined = false, ia = null;
   let authResolve;
   const authP = new Promise((r) => (authResolve = r));
   const waiters = [];
@@ -926,43 +926,16 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
   });
 
   /* quem é esta conta (principal ou não). Se a internet falhar na abertura, tenta de novo sem travar o app */
-  function setMe(me) { role = (me && me.role) || role; dona = !!(me && me.dona); if (me && typeof me.ia === 'boolean' && me.ia !== ia) { ia = me.ia; try { dispatchEvent(new Event('gw-ia')); } catch { /* ok */ } } }
+  function setMe(me) { role = (me && me.role) || role; if (me && typeof me.ia === 'boolean' && me.ia !== ia) { ia = me.ia; try { dispatchEvent(new Event('gw-ia')); } catch { /* ok */ } } }
   let meTry = null;
   function retryMe() {
     if (meTry) return;
     let n = 0;
     const go = async () => {
-      try { setMe(await api('me', { noLogout: true })); meTry = null; if (dona) setTimeout(askDona, 600); }
+      try { setMe(await api('me', { noLogout: true })); meTry = null; }
       catch (e) { if (e.status === 401) { meTry = null; lostAuth(); return; } if (++n < 6) meTry = setTimeout(go, 2000 * n); else meTry = null; }
     };
     meTry = setTimeout(go, 1500);
-  }
-
-  /* troca única da conta principal: pede o código que só o dono recebeu */
-  const CROWN = '<svg class="gw-lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l4.2 3.6L12 5.5l4.3 6.6 4.2-3.6-1.7 10H5.2z"/><path d="M5.5 21h13"/></svg>';
-  let donaAsked = false;
-  function askDona() {
-    if (donaAsked || !dona || role === 'owner' || V.ui || V.locked || !document.body) return;
-    donaAsked = true;
-    const $ = vaultOv(`${CROWN}<h1>Conta principal</h1><p class="gw-sub">Quer que esta seja a conta principal do app? É ela que convida pessoas e pode reiniciar o app. Digite o código de 6 letras que o Claude te mandou no chat.</p>
-<form id="dnForm"><label for="dnCode">Código<input class="gw-in" id="dnCode" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ABC123"></label><button class="gw-btn" id="dnOk" style="margin-top:14px">Confirmar</button></form>
-<button class="gw-link" id="dnX">Agora não</button><p class="gw-err" id="dnErr" role="alert"></p>`, 'Conta principal');
-    $('dnX').onclick = vaultClose;
-    $('dnForm').onsubmit = async (ev) => {
-      ev.preventDefault();
-      const b = $('dnOk'), c = $('dnCode').value.trim();
-      if (!c) { $('dnErr').textContent = 'Digite o código.'; return; }
-      b.disabled = true; b.textContent = 'Conferindo…'; $('dnErr').textContent = '';
-      try {
-        const j = await api('dona', { body: { code: c }, noLogout: true });
-        role = j.role || 'owner'; dona = false;
-        vaultOv(`${CROWN}<h1>Pronto</h1><p class="gw-sub">Esta agora é a conta principal. O app vai abrir de novo.</p>`, 'Conta principal');
-        setTimeout(() => location.reload(), 1600);
-      } catch (x) {
-        $('dnErr').textContent = (x && x.message) || 'Não deu certo agora. Tenta de novo.';
-        b.disabled = false; b.textContent = 'Confirmar';
-      }
-    };
   }
 
   function registerSW() {
@@ -1011,7 +984,6 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
     try { setMe(await api('me', { noLogout: true })); } catch (e) { if (e.status === 401) { lostAuth(); return; } retryMe(); }
     await loadVault();
     refresh();
-    if (dona) setTimeout(askDona, 1800);
     setTimeout(askCofre, 4000);
   }
   setInterval(() => { if (!document.hidden) refresh(); }, 30000);

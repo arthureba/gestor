@@ -4,12 +4,6 @@ import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNom
 import { buildPushes, norm, entrada, avisoBanco, chavePix } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
 
-// troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
-const DONA_HASH = 'f10a79b3dd426c314af97e45821cf3220def0a229117ca7b7e8bd16d45653d60';
-const DONA_ATE = Date.parse('2026-12-24T03:00:00Z');
-const DONA_MAX = 10;
-const DONA_CONTAS_ATE = Date.parse('2026-12-22T14:53:22Z'); // só contas que já existiam hoje; quem entrar depois nunca vê o pedido
-const donaCorte = (env) => (env.DEV_DONA_ATE ? +env.DEV_DONA_ATE : DONA_CONTAS_ATE);
 /* Fundadores da Desatou (beta): quem entrou por convite da conta principal e faz as etapas até 31/01/2027
    (23h59 em São Paulo) vira fundador: 12 meses de Plus e 3 convites. Quem entra por convite de fundador ganha 6 meses.
    O Plus ainda não é cobrado: os meses começam a contar em PLUS_DESDE (variável da Cloudflare, data ISO), ou
@@ -128,20 +122,6 @@ export class Registry extends DurableObject {
     if (presente) this.sql.exec("UPDATE users SET plus_meses=?, plus_em=?, plus_por='convite' WHERE id=?", CONV_MESES, agora, id);
     this.setOrigin(origin);
     return { id, token, role };
-  }
-  // troca única da conta principal: só com o código certo, uma vez, com limite de tentativas
-  donaPode(uid, corte) { const r = this.sql.exec('SELECT created FROM users WHERE id=?', uid).toArray()[0]; return !!r && +r.created < corte; }
-  donaAberta(uid, corte) { return !this.kv('owner-moved') && +(this.kv('dona-tries') || 0) < DONA_MAX && this.donaPode(uid, corte); }
-  virarDona(uid, h, corte) {
-    if (this.kv('owner-moved')) return 'usado';
-    const n = +(this.kv('dona-tries') || 0);
-    if (n >= DONA_MAX) return 'travado';
-    if (h !== DONA_HASH) { this.setKv('dona-tries', String(n + 1)); return n + 1 >= DONA_MAX ? 'travado' : 'codigo'; }
-    if (!this.donaPode(uid, corte)) return 'codigo';
-    this.sql.exec("UPDATE users SET role='user' WHERE role='owner'");
-    this.sql.exec("UPDATE users SET role='owner' WHERE id=?", uid);
-    this.setKv('owner-moved', String(Date.now()));
-    return 'ok';
   }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
   // entrar com a chave (tela de entrada): chave errada conta no limite do endereço. th = null quando a chave nem tem formato de chave
@@ -995,22 +975,9 @@ async function api(req, env, url, ctx) {
   const U = userStub(env, u.id);
   switch (p[0]) {
     case 'me': {
-      const dona = u.role !== 'owner' && Date.now() < DONA_ATE && (await R.donaAberta(u.id, donaCorte(env)));
       // sem a chave da Anthropic, a conta principal conversa com a versão de teste, de graça (Workers AI)
       const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
-      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}), ...(dona ? { dona: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
-    }
-    case 'dona': {
-      if (m !== 'POST') break;
-      if (u.role === 'owner') return json({ ok: true, role: 'owner' });
-      if (Date.now() >= DONA_ATE) return fail('expired', 'O prazo pra trocar a conta principal acabou. Me chama no chat.', 403);
-      const b = await readBody(req, 1e3);
-      const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
-      const r = await R.virarDona(u.id, await sha256('dona:' + code), donaCorte(env));
-      if (r === 'ok') return json({ ok: true, role: 'owner' });
-      if (r === 'codigo') return fail('bad_code', 'Esse código não confere. Confira as letras e tente de novo.', 403);
-      if (r === 'travado') return fail('locked', 'Muitas tentativas erradas. Me chama no chat que eu libero de novo.', 429);
-      return fail('used', 'A conta principal já foi trocada.', 409);
+      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
     }
     case 'reset': {
       if (m !== 'POST') break;

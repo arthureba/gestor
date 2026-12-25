@@ -294,9 +294,9 @@ No passo das dívidas, a pessoa grava um áudio (até 2 minutos) ou escreve, for
 
 No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que o servidor já viu) e abre o primeiro acesso de novo, com a mesma chave. Dá pra escolher manter o banco conectado. Ficam a conta, a chave, as notificações do aparelho, o cofre e os limites de uso do dia. Rota: `POST /api/reset {bank}` (só a dona; os outros recebem 403). O fim do menu também mostra a versão (data e hora do build). Teste: `python3 test/ui_reiniciar.py`.
 
-## Conta principal (troca única por código)
+## Conta principal
 
-A dona é a primeira conta criada. Pra passar a dona pra outra conta que já existia (no caso, a do celular), o servidor aceita, uma vez só, um código passado à dona pelo chat; no código fica só o hash (`DONA_HASH` em `src/worker.js`). A conta comum que já existia antes de `DONA_CONTAS_ATE` vê, ao abrir o app, a tela "Conta principal" (`askDona` em `public/shim.js`) até `DONA_ATE`. Código certo: a conta vira a dona e a antiga vira comum. Dez erros travam a troca. Quem entra depois nunca vê a tela.
+A dona é a primeira conta criada. De 22 a 24/12/2026 existiu uma troca única, por código, pra passar a dona pra conta do celular. O trecho que fazia isso (rota `/api/dona`, tela "Conta principal" e o hash do código) saiu do app em 25/12/2026: o prazo já tinha acabado, e o hash de um código curto, num repositório público, deixava tirar o código em minutos. Se um dia precisar trocar de novo: o código vai num segredo da Cloudflare (nunca no repositório, nem como hash), ou tem pelo menos 128 bits aleatórios.
 
 ## Teto de hoje e Dia Zero
 
