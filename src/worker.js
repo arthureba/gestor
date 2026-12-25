@@ -51,6 +51,16 @@ const rand = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); re
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
 const fail = (code, message, status = 400) => json({ error: { code, message } }, status);
 const cookie = (tok) => `gt=${encodeURIComponent(tok)}; Path=/api/a/; Max-Age=315360000; HttpOnly; Secure; SameSite=Strict`;
+/* Pra onde o servidor aceita mandar aviso: só os serviços de push dos navegadores (Apple, Google, Mozilla e Microsoft),
+   por https e na porta de sempre. Antes entrava qualquer endereço https, e o servidor fazia um pedido pra ele. */
+const PUSH_OK = /(^|\.)(push\.apple\.com|googleapis\.com|google\.com|mozilla\.com|notify\.windows\.com)$/;
+function pushOk(endpoint, dev) {
+  let u;
+  try { u = new URL(endpoint); } catch { return false; }
+  if (u.protocol !== 'https:' || u.username || u.password) return false;
+  if (dev && u.hostname === '127.0.0.1') return true; // receptor de mentira dos testes
+  return !u.port && PUSH_OK.test(u.hostname);
+}
 const UUIDISH = /^[A-Za-z0-9_-]{8,80}$/;
 const DOCID = /^[A-Za-z0-9_-]{1,80}$/;
 const IMG = /^image\/(jpeg|png|webp|gif|heic)$/;
@@ -710,7 +720,7 @@ export class UserDO extends DurableObject {
   /* notificações */
   subs() { return JSON.parse(this.meta('push') || '[]'); }
   addSub(sub) {
-    if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000 || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return { error: { code: 'bad_sub', message: 'Inscrição inválida' } };
+    if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000 || !pushOk(sub.endpoint, this.env.DEV_PUSH === '1') || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string' || !sub.keys.p256dh || !sub.keys.auth || sub.keys.p256dh.length > 200 || sub.keys.auth.length > 100) return { error: { code: 'bad_sub', message: 'Inscrição inválida' } };
     // endereço que a Apple ou o Google já disseram que morreu: o app tem que pedir um novo
     if (this.mortos().includes(sub.endpoint)) return { ok: false, morto: true };
     const list = this.subs().filter((s) => s.endpoint !== sub.endpoint);
@@ -1140,7 +1150,11 @@ async function api(req, env, url, ctx) {
     }
     case 'push': {
       if (p[1] === 'sub' && m === 'POST') { const b = await readBody(req); const r = await U.addSub(b.subscription); return r.error ? fail(r.error.code, r.error.message) : json(r); }
-      if (p[1] === 'test' && m === 'POST') return json(await U.pushTest());
+      if (p[1] === 'test' && m === 'POST') {
+        // o aviso de teste é um pedido que sai do servidor: 30 por dia por pessoa chegam e sobram
+        if (!(await U.aiTick('aviso-teste', 30))) return fail('limite', 'Muitos avisos de teste hoje. Amanhã dá de novo.', 429);
+        return json(await U.pushTest());
+      }
       if (p[1] === 'estado' && m === 'GET') return json(await U.pushEstado());
       if (p[1] === 'checkin' && m === 'POST') return json(await U.checkin());
       break;
