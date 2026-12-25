@@ -3,6 +3,7 @@ import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome, estadoDe } from './pluggy.js';
 import { buildPushes, norm, entrada, avisoBanco, chavePix } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
+import { temChave, fechado, fecha, abre, ROT_SEG, ROT_PK } from './guarda.js';
 
 /* Fundadores da Desatou (beta): quem entrou por convite da conta principal e faz as etapas até 31/01/2027
    (23h59 em São Paulo) vira fundador: 12 meses de Plus e 3 convites. Quem entra por convite de fundador ganha 6 meses.
@@ -616,9 +617,42 @@ export class UserDO extends DurableObject {
     if (!raw) return null;
     const c = JSON.parse(raw), items = itemsOf(c);
     if (!items.length) return null;
-    return { clientId: c.clientId, clientSecret: c.clientSecret, items };
+    return { clientId: c.clientId, clientSecret: c.clientSecret, sec: fechado(c.sec) ? c.sec : undefined, items };
   }
-  saveBank(c) { this.setMeta('bank', JSON.stringify({ clientId: c.clientId, clientSecret: c.clientSecret, items: c.items })); }
+  // o Client Secret fica guardado fechado (sec) quando o Worker tem o segredo BANK_KEY; sem ele, em texto, como antes
+  saveBank(c) { this.setMeta('bank', JSON.stringify({ clientId: c.clientId, ...(c.sec ? { sec: c.sec } : { clientSecret: c.clientSecret }), items: c.items })); }
+  // como guardar um Client Secret que acabou de chegar
+  async guardaSeg(clientId, clientSecret) { return temChave(this.env) ? { sec: await fecha(this.env, clientSecret, ROT_SEG + clientId) } : { clientSecret }; }
+  /* o acesso com o Client Secret aberto, só pra falar com a Pluggy. Registro de antes da cifra é regravado fechado aqui.
+     Se o embrulho não abre (o BANK_KEY sumiu ou mudou), é como a Pluggy recusar: a pessoa conecta de novo. */
+  async bankAberto() {
+    const c = this.bankCfg();
+    if (!c) return null;
+    if (c.sec) {
+      try {
+        if (!temChave(this.env)) throw new Error('sem BANK_KEY');
+        return { clientId: c.clientId, clientSecret: await abre(this.env, c.sec, ROT_SEG + c.clientId), items: c.items };
+      } catch (e) { throw Object.assign(new Error('Não consegui abrir o acesso guardado ao banco'), { code: 'needs_reauth' }); }
+    }
+    if (temChave(this.env) && c.clientSecret) {
+      const sec = await fecha(this.env, c.clientSecret, ROT_SEG + c.clientId), now = this.bankCfg();
+      // só regrava se ninguém mexeu no registro enquanto a cifra era feita
+      if (now && !now.sec && now.clientId === c.clientId && now.clientSecret === c.clientSecret) this.saveBank({ clientId: now.clientId, sec, items: now.items });
+    }
+    return { clientId: c.clientId, clientSecret: c.clientSecret, items: c.items };
+  }
+  // a chave temporária da Pluggy (vale umas 2 horas) segue a mesma regra
+  async pkLer() {
+    let o = null;
+    try { o = JSON.parse(this.meta('pk') || 'null'); } catch { return null; }
+    if (!o) return null;
+    if (fechado(o.key)) {
+      if (!temChave(this.env)) return null;
+      try { o.key = await abre(this.env, o.key, ROT_PK + o.id); } catch { return null; }
+    } else if (temChave(this.env)) return null; // guardada em texto antes da cifra: pede outra e grava fechada
+    return o;
+  }
+  async pkGuardar(o) { this.setMeta('pk', JSON.stringify({ ...o, key: temChave(this.env) ? await fecha(this.env, o.key, ROT_PK + o.id) : o.key })); }
   bankInfo() {
     const c = this.bankCfg();
     if (!c) return { connected: false, banks: [], max: MAXB };
@@ -641,6 +675,7 @@ export class UserDO extends DurableObject {
     this.delMeta('pk');
     try {
       const v = await validate(cfg, this);
+      const seg = await this.guardaSeg(cfg.clientId, cfg.clientSecret);
       const old = this.bankCfg();
       // mesma conta da Pluggy (só trocou o segredo ou reconectou um banco): os outros bancos continuam
       if (old && old.clientId === cfg.clientId) {
@@ -649,11 +684,11 @@ export class UserDO extends DurableObject {
           if (items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
           items.push({ itemId: cfg.itemId, institution: v.institution, fresh: true });
         }
-        this.saveBank({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, items });
+        this.saveBank({ clientId: cfg.clientId, ...seg, items });
         return { ok: true, ...v, banks: items.length };
       }
       this.dropRefresh(old);
-      this.saveBank({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, items: [{ itemId: cfg.itemId, institution: v.institution }] });
+      this.saveBank({ clientId: cfg.clientId, ...seg, items: [{ itemId: cfg.itemId, institution: v.institution }] });
       this.delMeta('seeded'); this.delMeta('vigia'); this.delMeta('saude');
       this.sql.exec('DELETE FROM seen');
       return { ok: true, ...v, banks: 1 };
@@ -674,8 +709,11 @@ export class UserDO extends DurableObject {
     if (c.items.some((x) => x.itemId === itemId)) return { error: { code: 'dup', message: 'Esse banco já está conectado.' } };
     if (c.items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
     try {
-      const v = await validate({ ...c, itemId }, this);
+      const a = await this.bankAberto();
+      if (!a) return { error: { code: 'not_configured', message: 'Conecte o primeiro banco antes.' } };
+      const v = await validate({ clientId: a.clientId, clientSecret: a.clientSecret, itemId }, this);
       const now = this.bankCfg();
+      if (!now) return { error: { code: 'not_configured', message: 'Conecte o primeiro banco antes.' } };
       if (now.items.some((x) => x.itemId === itemId)) return { error: { code: 'dup', message: 'Esse banco já está conectado.' } };
       if (now.items.length >= MAXB) return { error: { code: 'limit', message: `Dá pra conectar até ${MAXB} bancos.` } };
       // o primeiro olhar desse banco só marca o que já existe, pra não chegar uma enxurrada de avisos
@@ -702,11 +740,13 @@ export class UserDO extends DurableObject {
     const c = this.bankCfg();
     if (!c) return tool === 'list_connections' ? { payload: { items: [], next_cursor: null } } : { error: { code: 'not_configured', message: 'Banco não conectado' } };
     try {
+      const a = await this.bankAberto();
+      if (!a) return tool === 'list_connections' ? { payload: { items: [], next_cursor: null } } : { error: { code: 'not_configured', message: 'Banco não conectado' } };
       if (tool === 'list_connections') {
-        const pediu = await maybeRefresh(c, this, !!(input && input.atualizar));
-        return { payload: await bankCall(c, this, tool, { pediu }) };
+        const pediu = await maybeRefresh(a, this, !!(input && input.atualizar));
+        return { payload: await bankCall(a, this, tool, { pediu }) };
       }
-      return { payload: await bankCall(c, this, tool, input || {}) };
+      return { payload: await bankCall(a, this, tool, input || {}) };
     } catch (e) {
       return { error: { code: e.code || 'server', message: String(e.message || e), retryable: !!e.retryable } };
     }
@@ -792,20 +832,27 @@ export class UserDO extends DurableObject {
     this._itens = new Map();
     const c = this.bankCfg();
     if (!c) return { skip: 'sem banco' };
+    // registro de antes da cifra: a rotina fecha, mesmo de quem não tem aviso ligado nem abre o app
+    if (c.clientSecret && temChave(this.env)) { try { await this.bankAberto(); } catch (e) { /* segue: a leitura de baixo avisa */ } }
     if (!this.subs().length) return { skip: 'sem notificação' };
     await this.entregaFila();
     const today = spDate(new Date().toISOString()), ym = today.slice(0, 7);
     const d3 = spDate(new Date(Date.now() - 3 * 864e5).toISOString());
     const from = d3 < ym + '-01' ? d3 : ym + '-01';
-    let est;
-    try { est = await estadoDe(c, this); await maybeRefresh(c, this); } catch (e) { return { error: e.code || 'server' }; }
+    // o acesso ao banco, aberto uma vez só pra volta inteira (com o BANK_KEY ele fica guardado cifrado)
+    let est, a;
+    try {
+      a = await this.bankAberto();
+      if (!a) return { skip: 'sem banco' };
+      est = await estadoDe(a, this); await maybeRefresh(a, this);
+    } catch (e) { return { error: e.code || 'server' }; }
     const v0 = this.estado(), vivos = est.filter((x) => x.em), marca = est.map((x) => x.itemId + '@' + (x.em || '')).join(' ');
     this.anota({ olhou: Date.now(), banco: vivos.map((x) => x.em).sort().pop() || v0.banco || null, diario: vivos.length > 0 && vivos.every((x) => x.diario) });
     await this.saude(est);
     if (sozinha && this.meta('seeded') && !c.items.some((x) => x.fresh) && marca === v0.marca && Date.now() - (v0.leu || 0) < 6 * 3600e3) return { skip: 'sem dado novo' };
     let tx, avisos = [];
     try {
-      const r = await bankCall(c, this, 'open_finance_list_transactions', { start_date: from, end_date: today });
+      const r = await bankCall(a, this, 'open_finance_list_transactions', { start_date: from, end_date: today });
       tx = r.items; avisos = r.avisos || [];
     } catch (e) { return { error: e.code || 'server' }; }
     // só dá o dado por visto quando a leitura veio inteira e nenhum banco está no meio de uma busca

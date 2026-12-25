@@ -21,11 +21,9 @@ export const spDate = (iso) => {
 
 async function apiKey(cfg, store, force) {
   if (!force) {
-    const c = store.meta('pk');
-    if (c) {
-      const o = JSON.parse(c);
-      if (o.exp > Date.now() + 60e3 && o.id === cfg.clientId) return o.key;
-    }
+    // quem guarda (o espaço da pessoa) pode guardar a chave fechada: aí ele mesmo lê e grava
+    const o = store.pkLer ? await store.pkLer() : JSON.parse(store.meta('pk') || 'null');
+    if (o && typeof o.key === 'string' && o.exp > Date.now() + 60e3 && o.id === cfg.clientId) return o.key;
   }
   let r;
   try {
@@ -41,7 +39,8 @@ async function apiKey(cfg, store, force) {
   if (!r.ok) throw new BankError('pluggy', 'Pluggy respondeu ' + r.status, r.status >= 500 || r.status === 429);
   const j = await r.json();
   if (!j.apiKey) throw new BankError('needs_reauth', 'A Pluggy não devolveu a chave');
-  store.setMeta('pk', JSON.stringify({ key: j.apiKey, exp: Date.now() + 100 * 60e3, id: cfg.clientId }));
+  const guardar = { key: j.apiKey, exp: Date.now() + 100 * 60e3, id: cfg.clientId };
+  if (store.pkGuardar) await store.pkGuardar(guardar); else store.setMeta('pk', JSON.stringify(guardar));
   return j.apiKey;
 }
 
