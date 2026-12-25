@@ -60,6 +60,9 @@ let velhoH = 0; const atualiza = {}, recusa = new Set();
 let fixo = '', caiu = false, vence = '2027-12-20T00:00:00Z', leituras = 0, pushErro = { code: 0, n: 0 };
 // empréstimos de mentira (só quando o teste liga): um pessoal com parcelas atrasadas, um financiamento e um já quitado
 let emprOn = false;
+// nomes vindos do banco trocados por um texto do teste (ui_xss.py): conta, cartão, conector, empréstimo e investimento
+let nomes = '';
+const comNome = (l, ...campos) => (nomes ? l.map((x) => { const y = { ...x }; for (const c of campos) if (c in y || c === 'name' || c === 'productName') y[c] = nomes; return y; }) : l);
 const LOANS = {
   'item-123': [
     { id: 'loan-pessoal', itemId: 'item-123', productName: 'Empréstimo pessoal', type: 'EMPRESTIMO_CREDITO_PESSOAL_SEM_CONSIGNACAO', kind: 'LOAN', date: iso(0), contractAmount: 5000, dueDate: day(-300) + 'T03:00:00.000Z', CET: 1.6, interestRates: [{ taxType: 'EFFECTIVE', interestRateType: 'COMPOUND', taxPeriodicity: 'YEARLY', preFixedRate: 1.2 }], installments: { totalNumberOfInstallments: 24, paidInstallments: 10, dueInstallments: 12, pastDueInstallments: 2 }, payments: { contractOutstandingBalance: 3480.5, releases: [] } },
@@ -91,6 +94,7 @@ http.createServer(async (req, res) => {
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
   if (p === '/_stats') return send(res, 200, { authCalls, patchCalls, leituras });
   if (p === '/_pusherro') { pushErro = { code: +u.searchParams.get('code') || 503, n: +u.searchParams.get('n') || 0, txt: u.searchParams.get('txt') || '' }; return send(res, 200, pushErro); }
+  if (p === '/_nomes') { nomes = u.searchParams.get('t') || ''; return send(res, 200, { ok: true }); }
   // saldo da conta e vencimento da fatura (dias atrás; negativo = no futuro), pra testar o dia de gasto zero
   if (p === '/_set') { if (u.searchParams.has('fixo')) fixo = u.searchParams.get('fixo'); if (u.searchParams.has('caiu')) caiu = u.searchParams.get('caiu') === '1'; if (u.searchParams.has('consent')) vence = u.searchParams.get('consent'); if (u.searchParams.has('compe')) ACC['item-mp-mudo'][0].bankData = { transferNumber: u.searchParams.get('compe') + '/0001/333333-3' }; if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
   if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
@@ -103,11 +107,11 @@ http.createServer(async (req, res) => {
     if (req.method === 'PATCH') { patchCalls++; if (ITEMS[im[1]] === 'MeuPluggy') return send(res, 400, { code: 400, codeDescription: 'MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED' }); if (recusa.has(im[1])) return send(res, 400, { message: 'item não atualiza' }); atualiza[im[1]] = Date.now() + 4000; return send(res, 200, { id: im[1], status: 'UPDATING' }); }
     const fim = atualiza[im[1]], ocupado = fim && Date.now() < fim, feito = fim && Date.now() >= fim;
     const last = fixo ? fixo : feito ? new Date(fim).toISOString() : new Date(Date.now() - velhoH * 3600e3).toISOString();
-    return send(res, 200, { id: im[1], status: caiu ? 'LOGIN_ERROR' : ocupado ? 'UPDATING' : 'UPDATED', connector: { id: ITEMS[im[1]] === 'MeuPluggy' ? 200 : 1, name: ITEMS[im[1]] }, lastUpdatedAt: last, nextAutoSyncAt: new Date(Date.now() + 6 * 3600e3).toISOString(), consentExpiresAt: vence });
+    return send(res, 200, { id: im[1], status: caiu ? 'LOGIN_ERROR' : ocupado ? 'UPDATING' : 'UPDATED', connector: { id: ITEMS[im[1]] === 'MeuPluggy' ? 200 : 1, name: nomes || ITEMS[im[1]] }, lastUpdatedAt: last, nextAutoSyncAt: new Date(Date.now() + 6 * 3600e3).toISOString(), consentExpiresAt: vence });
   }
   if (p === '/items/item-preso') return send(res, 403, { message: 'forbidden' }); // existe, mas não foi liberado pra este acesso
   if (p.startsWith('/items/')) return send(res, 404, { message: 'not found' });
-  if (p === '/accounts') return send(res, 200, { results: ACC[u.searchParams.get('itemId')] || [] });
+  if (p === '/accounts') return send(res, 200, { results: comNome(ACC[u.searchParams.get('itemId')] || [], 'name', 'marketingName') });
   if (p === '/v2/transactions') {
     leituras++;
     const a = u.searchParams.get('accountId'), from = u.searchParams.get('dateFrom'), to = u.searchParams.get('dateTo'), after = u.searchParams.get('after');
@@ -125,11 +129,11 @@ http.createServer(async (req, res) => {
     const it = u.searchParams.get('itemId');
     if (!emprOn) return send(res, 200, { results: [], totalPages: 1 });
     if (it === 'item-789') return send(res, 404, { message: 'produto não disponível' });
-    return send(res, 200, { results: LOANS[it] || [], totalPages: 1 });
+    return send(res, 200, { results: comNome(LOANS[it] || [], 'productName'), totalPages: 1 });
   }
   if (p === '/investments') {
     if (u.searchParams.get('itemId') === 'item-456') return send(res, 200, { results: [{ id: 'inv-it', name: 'CDB', type: 'FIXED_INCOME', balance: 1000 }], totalPages: 1 });
-    return send(res, 200, { results: [{ id: 'inv-1', name: 'Caixinha', type: 'FIXED_INCOME', balance: 3200 }], totalPages: 1 });
+    return send(res, 200, { results: comNome([{ id: 'inv-1', name: 'Caixinha', type: 'FIXED_INCOME', balance: 3200 }], 'name'), totalPages: 1 });
   }
   send(res, 404, { message: 'nope ' + p });
 }).listen(PORT, '127.0.0.1', () => console.log('mock on', PORT));

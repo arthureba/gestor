@@ -329,7 +329,15 @@ Quem mexer no `lostAuth`, no `api()` ou na troca (`public/shim.js`) precisa mant
 
 Limite que fica: se o aparelho principal for perdido ou tiver os dados do navegador apagados, a conta continua funcionando com a chave, mas não troca mais. O caminho pra isso (e pra um lançamento aberto) é entrar com passkey e ter uma sessão por aparelho.
 
-Testes: `node test/api_seguranca.mjs` (o roteiro inteiro contra o servidor local), `node test/api_banco_guarda.mjs` (o segredo do banco: sobe o servidor quatro vezes sozinho, não precisa do `run.sh` antes) e `python3 test/ui_chave.py` (a troca da chave em dois navegadores, com o cofre ligado). O `./test/run.sh` sobe com um `BANK_KEY` de mentira; `BANK_KEY= ./test/run.sh` sobe sem ele e `MANTEM=1 ./test/run.sh` guarda os dados da rodada anterior.
+Testes: `node test/api_seguranca.mjs` (o roteiro inteiro contra o servidor local), `node test/api_banco_guarda.mjs` (o segredo do banco: sobe o servidor quatro vezes sozinho, não precisa do `run.sh` antes), `python3 test/ui_chave.py` (a troca da chave em dois navegadores, com o cofre ligado) e `python3 test/ui_xss.py` (a varredura de XSS, abaixo). O `./test/run.sh` sobe com um `BANK_KEY` de mentira; `BANK_KEY= ./test/run.sh` sobe sem ele e `MANTEM=1 ./test/run.sh` guarda os dados da rodada anterior.
+
+### Varredura de XSS
+
+`python3 test/ui_xss.py` (depois de `./test/run.sh`, uns 4 minutos) põe um texto com HTML em tudo o que chega de fora (descrição do movimento, nome de quem mandou e de quem recebeu o Pix, nome da loja, da conta, do cartão, do banco e do empréstimo), em tudo o que a pessoa digita (dívida, chave Pix, sonho, gasto, compromisso, nome do perfil, gasto em cuidado, mensagem na conversa) e no que vem de outra conta (nome de quem está na família, conta da casa, gasto, sonho e monstro em dupla). Depois passa pelas cinco abas, por todas as páginas (`PG`), pelo formulário e pela página de cada dívida, pelos sonhos, pelo menu do perfil e pela família nas duas contas.
+
+Passa se, em nenhuma tela, o texto rodou, virou `<img>` ou deixou um atributo `on...` em algum elemento, e se ele apareceu escrito onde devia (senão a varredura não estaria olhando pra nada). Antes de começar, o teste põe o mesmo texto como HTML de propósito e confere que o detector pega.
+
+**Tela nova que mostra texto de fora ou digitado: acrescente a página na lista do teste e rode.** O banco de mentira troca os nomes de conta, cartão, banco e empréstimo com `GET /_nomes?t=...` (`test/mock.mjs`).
 
 ## Teto de hoje e Dia Zero
 
