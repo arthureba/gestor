@@ -54,7 +54,7 @@ const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 const rand = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
-const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
 const fail = (code, message, status = 400) => json({ error: { code, message } }, status);
 const cookie = (tok) => `gt=${encodeURIComponent(tok)}; Path=/api/a/; Max-Age=315360000; HttpOnly; Secure; SameSite=Strict`;
 const UUIDISH = /^[A-Za-z0-9_-]{8,80}$/;
@@ -437,6 +437,15 @@ export class UserDO extends DurableObject {
     const n = c.day === day ? c.n : 0;
     if (n >= max) return false;
     this.setMeta(k, JSON.stringify({ day, n: n + 1 }));
+    return true;
+  }
+  // volume da conversa por pessoa e por dia, em letras: segura o gasto de quem manda todo pedido no teto de tamanho
+  aiGasta(kind, n, max) {
+    const day = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), k = 'ai:v:' + kind;
+    let c = {}; try { c = JSON.parse(this.meta(k) || '{}'); } catch {}
+    const v = (c.day === day ? +c.v || 0 : 0) + Math.max(0, Math.round(+n || 0));
+    if (v > max) return false;
+    this.setMeta(k, JSON.stringify({ day, v }));
     return true;
   }
   rev() { return +(this.meta('rev') || 0); }
@@ -882,10 +891,30 @@ export class UserDO extends DurableObject {
 }
 
 /* ---------------- rotas ---------------- */
+/* O corpo do pedido é lido contando os bytes. Antes o limite olhava só o cabeçalho content-length, que não vem quando
+   o corpo é mandado aos pedaços: um pedido de qualquer tamanho passava, até nas rotas que não pedem chave. */
+const grande = () => Object.assign(new Error('Pedido grande demais'), { code: 'too_big' });
+async function readBytes(req, max) {
+  if (+(req.headers.get('content-length') || 0) > max) throw grande();
+  if (!req.body) return new Uint8Array(0);
+  const rd = req.body.getReader(), partes = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { rd.cancel().catch(() => {}); throw grande(); }
+    partes.push(value);
+  }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of partes) { out.set(p, o); o += p.byteLength; }
+  return out;
+}
 async function readBody(req, max = 2e6) {
-  const len = +(req.headers.get('content-length') || 0);
-  if (len > max) throw Object.assign(new Error('Pedido grande demais'), { code: 'too_big' });
-  try { return await req.json(); } catch { return {}; }
+  const b = await readBytes(req, max);
+  if (!b.byteLength) return {};
+  try { const j = JSON.parse(new TextDecoder().decode(b)); return j && typeof j === 'object' ? j : {}; } catch { return {}; }
 }
 
 // o aviso não leva nome nem texto: a tela bloqueada do celular não é lugar pra isso
@@ -1130,8 +1159,8 @@ async function api(req, env, url, ctx) {
       if (m === 'POST') {
         const type = (req.headers.get('content-type') || '').split(';')[0];
         if (!IMG.test(type)) return fail('type', 'Só dá pra guardar imagem.');
-        const buf = await req.arrayBuffer();
-        if (buf.byteLength > 1.9e6) return fail('big', 'Foto grande demais.');
+        let buf;
+        try { buf = (await readBytes(req, 1.9e6)).buffer; } catch (e) { if (e.code === 'too_big') return fail('big', 'Foto grande demais.'); throw e; }
         return json({ id: await U.blobPut(type, buf) });
       }
       if (m === 'DELETE' && p[1]) return json(await U.blobDel(p[1]));
@@ -1155,15 +1184,16 @@ async function api(req, env, url, ctx) {
         if (!(await U.aiTick('voz', 30))) return fail('limit', 'Chegou no limite de áudios de hoje. Escreve aqui que eu entendo.', 429);
         const type = (req.headers.get('content-type') || '').split(';')[0];
         if (!/^audio\/(wav|x-wav|wave|mp4|m4a|mpeg|webm|ogg)$/.test(type)) return fail('type', 'Formato de áudio não suportado.');
-        const buf = await req.arrayBuffer();
+        let buf;
+        try { buf = (await readBytes(req, 6e6)).buffer; } catch (e) { if (e.code === 'too_big') return fail('big', 'Áudio grande demais. Fala até um minuto e meio.'); throw e; }
         if (buf.byteLength < 1000) return fail('short', 'Áudio curto demais.');
-        if (buf.byteLength > 6e6) return fail('big', 'Áudio grande demais. Fala até um minuto e meio.');
         try { return json({ text: await transcribe(env, buf) }); } catch { return fail('ai', 'Não consegui ouvir agora. Escreve que eu entendo.', 503); }
       }
       if (p[1] === 'chat') {
         const c = checkChat(await readBody(req, 4e6));
         if (!c) return fail('bad', 'Pedido inválido.');
-        if (!(await U.aiTick('chat', 150))) return fail('limit', 'Chegou no limite de conversa de hoje. Amanhã a gente continua.', 429);
+        // 150 pedidos e 8 milhões de letras por dia (uma pergunta com as leituras do app gasta umas 120 mil)
+        if (!(await U.aiTick('chat', 150)) || !(await U.aiGasta('chat', c.tam, 8e6))) return fail('limit', 'Chegou no limite de conversa de hoje. Amanhã a gente continua.', 429);
         // versão de teste (conta principal, sem a chave): 20 respostas do modelo por dia (umas 15 a 20 perguntas),
         // pra caber na cota grátis da Cloudflare e sobrar pro áudio e pro primeiro acesso de quem foi convidado
         const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
@@ -1235,7 +1265,11 @@ export default {
     try {
       return await api(req, env, url, ctx);
     } catch (e) {
-      return fail(e.code || 'server', e.code === 'too_big' ? 'Pedido grande demais.' : 'Deu erro aqui. Tenta de novo.', e.code === 'too_big' ? 413 : 500);
+      // o espaço de cada pessoa avisa pelo texto do erro (documento acima do limite, caminho inválido)
+      const txt = String((e && e.message) || ''), code = (e && e.code) || (/\btoo_big\b/.test(txt) ? 'too_big' : /\bbad_path\b/.test(txt) ? 'bad_path' : 'server');
+      if (code === 'too_big') return fail(code, 'Pedido grande demais.', 413);
+      if (code === 'bad_path') return fail(code, 'Caminho inválido.', 400);
+      return fail(code, 'Deu erro aqui. Tenta de novo.', 500);
     }
   },
   async scheduled(event, env, ctx) {

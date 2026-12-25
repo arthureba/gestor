@@ -172,14 +172,56 @@ export function tiraCara(content) {
 // texto vazio depois de tirar a etiqueta não pode voltar pra API (ela recusa bloco de texto vazio)
 const semVazio = (content) => content.filter((c) => c.type !== 'text' || String(c.text || '').trim());
 const limpaHist = (msgs) => msgs.map((m) => (m.role === 'assistant' && Array.isArray(m.content) ? { ...m, content: semVazio(m.content) } : m)).filter((m) => !Array.isArray(m.content) || m.content.length);
+/* O que o aparelho pode mandar pra conversa. O app fica bem abaixo disso (até 2 fotos reduzidas, resposta de ferramenta
+   cortada em 60 mil letras, 6 voltas); sem os tetos, uma conta usava a rota como acesso livre ao modelo, com texto e foto
+   de qualquer tamanho. Só passam os quatro tipos de bloco que o app usa, e cada um é remontado só com os campos dele.
+   letras = teto de um bloco; total = teto da conversa inteira; foto = teto de uma foto (em base64); esquema = teto de uma ferramenta. */
+const CH = { msgs: 16, tools: 16, letras: 100000, total: 500000, fotos: 2, foto: 2800000, esquema: 6000, entrada: 20000 };
+const FOTO = /^image\/(jpeg|png|webp|gif)$/, NOME = /^[a-z_]{2,64}$/;
+const tamJson = (o) => { try { return JSON.stringify(o).length; } catch { return Infinity; } };
 export function checkChat(b) {
   const msgs = Array.isArray(b && b.messages) ? b.messages : null;
   const tools = Array.isArray(b && b.tools) ? b.tools : [];
-  if (!msgs || !msgs.length || msgs.length > 16 || tools.length > 16) return null;
-  for (const m of msgs) if (!m || !ROLES.has(m.role) || !(typeof m.content === 'string' || Array.isArray(m.content))) return null;
-  if (msgs[0].role !== 'user') return null;
-  const T = tools.map((t) => ({ name: String(t.name || '').slice(0, 64), description: String(t.description || '').slice(0, 1000), input_schema: t.input_schema && typeof t.input_schema === 'object' ? t.input_schema : { type: 'object', properties: {} } })).filter((t) => /^[a-z_]{2,64}$/.test(t.name));
-  return { msgs, tools: T };
+  if (!msgs || !msgs.length || msgs.length > CH.msgs || tools.length > CH.tools) return null;
+  let tam = 0, fotos = 0;
+  const texto = (t) => { if (typeof t !== 'string' || t.length > CH.letras) return false; tam += t.length; return true; };
+  const out = [];
+  for (const m of msgs) {
+    if (!m || !ROLES.has(m.role)) return null;
+    if (typeof m.content === 'string') { if (!texto(m.content)) return null; out.push({ role: m.role, content: m.content }); continue; }
+    if (!Array.isArray(m.content) || m.content.length > 24) return null;
+    const blocos = [];
+    for (const c of m.content) {
+      if (!c || typeof c !== 'object') return null;
+      if (c.type === 'text') { if (!texto(c.text)) return null; blocos.push({ type: 'text', text: c.text }); }
+      else if (c.type === 'image' && m.role === 'user') {
+        const s = c.source;
+        if (!s || s.type !== 'base64' || !FOTO.test(String(s.media_type)) || typeof s.data !== 'string' || s.data.length > CH.foto || ++fotos > CH.fotos) return null;
+        tam += 6000; blocos.push({ type: 'image', source: { type: 'base64', media_type: s.media_type, data: s.data } });
+      } else if (c.type === 'tool_use' && m.role === 'assistant') {
+        const n = tamJson(c.input ?? {});
+        if (typeof c.id !== 'string' || c.id.length > 80 || !NOME.test(String(c.name)) || (c.input != null && typeof c.input !== 'object') || n > CH.entrada) return null;
+        tam += n; blocos.push({ type: 'tool_use', id: c.id, name: c.name, input: c.input ?? {} });
+      } else if (c.type === 'tool_result' && m.role === 'user') {
+        if (typeof c.tool_use_id !== 'string' || c.tool_use_id.length > 80) return null;
+        let cont = c.content;
+        if (Array.isArray(cont)) { if (cont.length > 8 || !cont.every((x) => x && x.type === 'text' && texto(x.text))) return null; cont = cont.map((x) => ({ type: 'text', text: x.text })); }
+        else if (!texto(cont)) return null;
+        blocos.push({ type: 'tool_result', tool_use_id: c.tool_use_id, content: cont, ...(c.is_error === true ? { is_error: true } : {}) });
+      } else return null;
+    }
+    out.push({ role: m.role, content: blocos });
+  }
+  if (out[0].role !== 'user' || tam > CH.total) return null;
+  const T = [];
+  for (const t of tools) {
+    const name = String((t && t.name) || '').slice(0, 64);
+    if (!NOME.test(name)) continue;
+    const esquema = t.input_schema && typeof t.input_schema === 'object' ? t.input_schema : { type: 'object', properties: {} };
+    if (tamJson(esquema) > CH.esquema) return null;
+    T.push({ name, description: String(t.description || '').slice(0, 1000), input_schema: esquema });
+  }
+  return { msgs: out, tools: T, tam };
 }
 
 export async function chat(env, { msgs, tools }) {

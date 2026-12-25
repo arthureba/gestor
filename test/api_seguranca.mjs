@@ -152,7 +152,7 @@ ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', con
 ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: 'https://exemplo.org/x.png' } }, { type: 'text', text: 'oi' }] }], tools: [] } })).s === 400, 'foto por link é recusada');
 ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', content: [{ type: 'document', source: {} }] }], tools: [] } })).s === 400, 'tipo de conteúdo desconhecido é recusado');
 ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', content: [img, { type: 'text', text: 'olha essa conta' }] }], tools: [{ name: 'ler_situacao', description: 'x', input_schema: { type: 'object', properties: {} } }] } })).s === 200, 'uma foto com texto e uma ferramenta passam');
-ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', content: 'oi' }], tools: [{ name: 'x', description: 'y', input_schema: { type: 'object', properties: { a: { description: 'z'.repeat(20000) } } } }] } })).s === 400, 'ferramenta com descrição gigante é recusada');
+ok((await call('/api/ai/chat', { tok: Bt, body: { messages: [{ role: 'user', content: 'oi' }], tools: [{ name: 'ler_teste', description: 'y', input_schema: { type: 'object', properties: { a: { description: 'z'.repeat(20000) } } } }] } })).s === 400, 'ferramenta com descrição gigante é recusada');
 ok((await call('/api/ai/dividas', { tok: Bt, body: { text: 'x'.repeat(30000) } })).s === 413, 'texto do primeiro acesso acima do limite é recusado');
 
 console.log('— 11. chutar o convite e a chave');
