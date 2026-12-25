@@ -498,7 +498,8 @@
         token = j.token; ls.set(TK, token); ls.del(SAIU); cvLimpa(); justJoined = true;
         done(j.role);
       } catch (x) {
-        err(x.code === 'invite_used' ? 'Esse convite já foi usado. Se foi você que entrou antes, toque em "Já tenho uma chave de acesso" e cole a chave de Meu perfil › Chave de acesso. Se não, peça um convite novo.'
+        err(x.status === 429 ? x.message
+          : x.code === 'invite_used' ? 'Esse convite já foi usado. Se foi você que entrou antes, toque em "Já tenho uma chave de acesso" e cole a chave de Meu perfil › Chave de acesso. Se não, peça um convite novo.'
           : x.code === 'invite' && curto ? 'Digite o código do convite: são 6 letras e números, no fim da mensagem que você recebeu.'
           : x.code === 'invite' ? 'Não achei esse convite. Confere as 6 letras e números que vieram na mensagem.'
           : x.code === 'offline' ? 'Sem internet agora. Tenta de novo.' : 'Não deu pra criar agora. Tenta de novo.');
@@ -518,7 +519,7 @@
         done(j.role);
       } catch (x) {
         token = null;
-        err(x.code === 'bad_token' ? 'Não achei essa chave. Confere se copiou inteira.' : 'Não deu pra entrar agora. Tenta de novo.');
+        err(x.status === 429 ? x.message : x.code === 'bad_token' ? 'Não achei essa chave. Confere se copiou inteira.' : 'Não deu pra entrar agora. Tenta de novo.');
         b.disabled = false; b.textContent = 'Entrar';
       }
     };

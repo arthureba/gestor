@@ -18,6 +18,10 @@ const FUND_ATE = Date.parse('2027-02-01T03:00:00Z');
 const FUND_CONVITES = 3, FUND_MESES = 12, CONV_MESES = 6, FUND_DIAS = 7;
 const plusDesde = (env) => { const t = Date.parse((env && env.PLUS_DESDE) || ''); return Number.isFinite(t) ? t : 0; };
 const maisMeses = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return +d; };
+/* Limite de tentativas erradas no cadastro e na entrada, por endereço de quem pede. Fica guardado só o hash do
+   endereço, e some quando a janela acaba. Estourou, o servidor nem confere mais o convite ou a chave: responde 429
+   até a janela fechar (sem isso, dava pra testar convites sem parar). [quantas, janela em ms] */
+const TENT = { reg: [10, 3600e3], log: [20, 3600e3] };
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil', 'gastos']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
@@ -84,6 +88,8 @@ export class Registry extends DurableObject {
     s.exec('CREATE TABLE IF NOT EXISTS fam_convites(busca TEXT PRIMARY KEY, fid TEXT, por TEXT, emb TEXT, criado INTEGER, expira INTEGER)');
     // opiniões: sem ROWID e com id sorteado, pra ordem de chegada não dizer a hora de quem mandou sem nome
     s.exec('CREATE TABLE IF NOT EXISTS opinioes(dia TEXT, id TEXT, uid TEXT, nome TEXT, em INTEGER, nota INTEGER, rec INTEGER, temas TEXT, txt TEXT, ver TEXT, lida INTEGER, avisada INTEGER, teste INTEGER, PRIMARY KEY(dia,id)) WITHOUT ROWID');
+    // tentativas erradas no cadastro e na entrada: k = tipo + hash do endereço, n = quantas, ate = quando a janela fecha
+    s.exec('CREATE TABLE IF NOT EXISTS tent(k TEXT PRIMARY KEY, n INTEGER, ate INTEGER)');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
     falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
     falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
@@ -91,15 +97,29 @@ export class Registry extends DurableObject {
   }
   kv(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k=?', k).toArray(); return r.length ? r[0].v : null; }
   setKv(k, v) { this.sql.exec('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, v); }
-  async register(invite, origin) {
+  /* ---- limite de tentativas (cadastro e entrada) ---- */
+  // quantos segundos faltam pra esse endereço poder tentar de novo (0 = pode)
+  tentEspera(tipo, quem) {
+    const r = this.sql.exec('SELECT n, ate FROM tent WHERE k=?', tipo + ':' + quem).toArray()[0], agora = Date.now();
+    return r && r.ate > agora && r.n >= TENT[tipo][0] ? Math.ceil((r.ate - agora) / 1000) : 0;
+  }
+  // mais uma errada: a janela começa na primeira e não se estica com as seguintes
+  tentErro(tipo, quem) {
+    const agora = Date.now();
+    this.sql.exec('DELETE FROM tent WHERE ate<=?', agora);
+    this.sql.exec('INSERT INTO tent(k,n,ate) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1', tipo + ':' + quem, agora + TENT[tipo][1]);
+  }
+  // quem = hash do endereço de quem pede (vem da rota). A conta das tentativas e o cadastro andam juntos, sem espera no meio
+  async register(invite, origin, quem) {
     const token = b64u(rand(32)), th = await sha256(token), id = crypto.randomUUID();
+    const espera = quem ? this.tentEspera('reg', quem) : 0;
+    if (espera) return { error: 'limite', espera };
     const n = this.sql.exec('SELECT COUNT(*) AS n FROM users').one().n;
     let role = 'user', code = '', presente = false;
     if (n > 0) {
       code = String(invite || '').trim().toUpperCase();
       const inv = this.sql.exec('SELECT used_by, tipo FROM invites WHERE code=?', code).toArray()[0];
-      if (!inv) return { error: 'invite' };
-      if (inv.used_by) return { error: 'invite_used' };
+      if (!inv || inv.used_by) { if (quem) this.tentErro('reg', quem); return { error: inv ? 'invite_used' : 'invite' }; }
       presente = inv.tipo === 'fundador';
     } else role = 'owner';
     const agora = Date.now();
@@ -124,6 +144,14 @@ export class Registry extends DurableObject {
     return 'ok';
   }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
+  // entrar com a chave (tela de entrada): chave errada conta no limite do endereço. th = null quando a chave nem tem formato de chave
+  entrar(th, quem) {
+    const espera = quem ? this.tentEspera('log', quem) : 0;
+    if (espera) return { error: 'limite', espera };
+    const u = th ? this.userFor(th) : null;
+    if (!u && quem) this.tentErro('log', quem);
+    return { user: u };
+  }
   // a conta principal convida sem limite; fundador, até 3 (cada um vale 6 meses de Plus pra quem entra)
   createInvite(uid) {
     const u = this.sql.exec('SELECT role, fund_em FROM users WHERE id=?', uid).toArray()[0];
@@ -862,6 +890,21 @@ async function readBody(req, max = 2e6) {
 
 // o aviso não leva nome nem texto: a tela bloqueada do celular não é lugar pra isso
 const opAviso = (a) => ({ title: a.novas > 1 ? `${a.novas} opiniões novas sobre a Desatou` : 'Opinião nova sobre a Desatou', body: a.novas > 1 || a.rec == null ? 'Toque pra ler.' : `Recomendaria: ${a.rec} de 10. Toque pra ler.`, tag: 'opiniao', url: '/#opinioes' });
+/* quem está pedindo, pro limite de tentativas: o IP que a Cloudflare informa. No IPv6 vale a rede (/64), porque cada
+   aparelho troca o resto do endereço quando quer. Sai daqui só o hash. No servidor de teste, x-dev-ip faz as vezes do IP. */
+const rede6 = (ip) => {
+  const [a, b] = ip.split('::'), h = a ? a.split(':') : [], t = b ? b.split(':') : [];
+  const g = b === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return g.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+};
+async function quemPede(req, env) {
+  const ip = String((env.DEV_PUSH === '1' && req.headers.get('x-dev-ip')) || req.headers.get('cf-connecting-ip') || 'sem-ip').trim().toLowerCase();
+  return (await sha256('tent:' + (ip.includes(':') ? rede6(ip) : ip))).slice(0, 32);
+}
+const muitas = (espera) => {
+  const min = Math.max(1, Math.ceil(espera / 60));
+  return json({ error: { code: 'limite', message: `Muitas tentativas seguidas. Tenta de novo em ${min === 1 ? '1 minuto' : min + ' minutos'}.` } }, 429, { 'retry-after': String(espera) });
+};
 
 async function who(req, env, allowCookie) {
   let tok = null;
@@ -878,15 +921,18 @@ async function api(req, env, url, ctx) {
   const m = req.method;
   const R = reg(env);
   if (p[0] === 'register' && m === 'POST') {
-    const b = await readBody(req);
-    const r = await R.register(String(b.invite || ''), url.origin);
+    const b = await readBody(req, 2e3);
+    const r = await R.register(String(b.invite || ''), url.origin, await quemPede(req, env));
+    if (r.error === 'limite') return muitas(r.espera);
     if (r.error) return fail(r.error, r.error === 'invite_used' ? 'Esse convite já foi usado.' : 'Não achei esse convite.', 403);
     return json({ ok: true, token: r.token, role: r.role }, 200, { 'set-cookie': cookie(r.token) });
   }
   if (p[0] === 'login' && m === 'POST') {
-    const b = await readBody(req);
+    const b = await readBody(req, 2e3);
     const tok = String(b.token || '').trim();
-    const u = tok.length >= 20 && tok.length <= 200 ? await R.userFor(await sha256(tok)) : null;
+    const e = await R.entrar(tok.length >= 20 && tok.length <= 200 ? await sha256(tok) : null, await quemPede(req, env));
+    if (e.error === 'limite') return muitas(e.espera);
+    const u = e.user;
     if (!u) return fail('bad_token', 'Não achei essa chave.', 401);
     await R.setOrigin(url.origin);
     return json({ ok: true, role: u.role }, 200, { 'set-cookie': cookie(tok) });
