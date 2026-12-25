@@ -22,6 +22,16 @@ const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'e
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
 const B64U = /^[A-Za-z0-9_-]*$/;
+/* Família: o espaço que quem divide casa escolhe juntar (contas da casa, sonho e monstro em dupla, a renda de quem quiser
+   mostrar). Cada família tem o seu FamiliaDO, só com documentos cifrados no aparelho, com a chave da família, que o
+   servidor nunca vê. Quem é de qual família fica no Registry (fam_membros), com um id de membro que não é o da conta.
+   O convite (48 horas, uma vez só) guarda a busca (o hash do código) e a chave embrulhada com outra tirada do código.
+   No beta, tudo liberado: até 5 pessoas pra todo mundo. Quando o Plus for cobrado, o grátis junta só o casal (FAM_GRATIS). */
+const FAM_MAX = 5, FAM_GRATIS = 2, FAM_CONV_H = 48, FAM_DOCS_MAX = 3000, FAM_CT_MAX = 30000;
+const FAM_JUNTO = new Set(['contas', 'sonhos', 'monstros', 'casa']);                       // da família: qualquer um muda
+const FAM_DONO = new Set(['membros', 'renda', 'pagos', 'gastos', 'aportes', 'golpes']);  // de quem anotou: só ele muda, e some quando ele sai
+const HEX64 = /^[0-9a-f]{64}$/;
+const famCifra = (b) => !!b && typeof b === 'object' && Object.keys(b).length === 2 && typeof b.iv === 'string' && b.iv.length >= 12 && b.iv.length <= 32 && B64U.test(b.iv) && typeof b.ct === 'string' && b.ct.length >= 16 && b.ct.length <= FAM_CT_MAX && B64U.test(b.ct);
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -38,6 +48,13 @@ const fromB64 = (s) => { const b = atob(s); const u = new Uint8Array(b.length); 
 
 const reg = (env) => env.REG.get(env.REG.idFromName('main'));
 const userStub = (env, uid) => env.USER.get(env.USER.idFromName(uid));
+const famStub = (env, fid) => env.FAM.get(env.FAM.idFromName('fam:' + fid));
+// sair da família: some o que a pessoa anotou; família que fica com uma pessoa só é desfeita
+async function famSai(env, uid) {
+  const r = await reg(env).famSair(uid);
+  if (r) { const F = famStub(env, r.fid); await (r.desfeita ? F.apagarTudo() : F.sair(r.mid)); }
+  return r;
+}
 
 /* ---------------- quem é quem: contas, convites e chaves de push ---------------- */
 export class Registry extends DurableObject {
@@ -49,6 +66,9 @@ export class Registry extends DurableObject {
     s.exec('CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)');
     // painel de convites: só sinais de uso (quando abriu, por quanto tempo, quantos toques). Nunca o conteúdo.
     s.exec('CREATE TABLE IF NOT EXISTS uso(uid TEXT, day TEXT, s INTEGER, t INTEGER, o INTEGER, PRIMARY KEY(uid,day))');
+    // família: quem é de qual (com um id de membro, mid) e os convites em aberto (a busca é o hash do código)
+    s.exec('CREATE TABLE IF NOT EXISTS fam_membros(uid TEXT PRIMARY KEY, fid TEXT, mid TEXT, ordem INTEGER, entrou INTEGER)');
+    s.exec('CREATE TABLE IF NOT EXISTS fam_convites(busca TEXT PRIMARY KEY, fid TEXT, por TEXT, emb TEXT, criado INTEGER, expira INTEGER)');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
     falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
     falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
@@ -204,6 +224,71 @@ export class Registry extends DurableObject {
     if (typeof b.teste === 'boolean') this.sql.exec(`UPDATE ${tab[0]} SET teste=? WHERE ${tab[1]}=?`, b.teste ? 1 : 0, k);
     return { ok: true };
   }
+  /* ---- família ---- */
+  famDe(uid) { return this.sql.exec('SELECT fid, mid, ordem FROM fam_membros WHERE uid=?', uid).toArray()[0] || null; }
+  famMembros(fid) { return this.sql.exec('SELECT mid, ordem, entrou FROM fam_membros WHERE fid=? ORDER BY ordem', fid).toArray(); }
+  famQuantos(fid) { return this.sql.exec('SELECT COUNT(*) AS n FROM fam_membros WHERE fid=?', fid).one().n; }
+  famLimpa() { this.sql.exec('DELETE FROM fam_convites WHERE expira<?', Date.now()); }
+  // quantas vezes por dia cada conta pode criar código ou procurar um (código de 60 bits não se adivinha, mas não custa)
+  famVez(uid, tipo, max) {
+    const k = 'famvez:' + tipo + ':' + uid, dia = spDate(new Date().toISOString());
+    let c = {}; try { c = JSON.parse(this.kv(k) || '{}'); } catch {}
+    const n = c.dia === dia ? c.n : 0;
+    if (n >= max) return false;
+    this.setKv(k, JSON.stringify({ dia, n: n + 1 }));
+    return true;
+  }
+  famPendentes(fid, uid) { this.famLimpa(); return this.sql.exec('SELECT expira, por FROM fam_convites WHERE fid=? ORDER BY criado', fid).toArray().map((r) => ({ expira: r.expira, meu: r.por === uid })); }
+  // cria o código: quem ainda não tem família ganha uma, com ele dentro
+  famConvite(uid, busca, emb, max) {
+    this.famLimpa();
+    if (!this.famVez(uid, 'conv', 12)) return { error: 'limite' };
+    let f = this.famDe(uid);
+    const agora = Date.now();
+    if (!f) {
+      f = { fid: b64u(rand(12)), mid: b64u(rand(6)), ordem: 0 };
+      this.sql.exec('INSERT INTO fam_membros(uid,fid,mid,ordem,entrou) VALUES(?,?,?,?,?)', uid, f.fid, f.mid, 0, agora);
+    }
+    const pend = this.sql.exec('SELECT COUNT(*) AS n FROM fam_convites WHERE fid=?', f.fid).one().n;
+    if (this.famQuantos(f.fid) + pend >= max) return { error: 'cheia', max };
+    if (this.sql.exec('SELECT busca FROM fam_convites WHERE busca=?', busca).toArray().length) return { error: 'repetido' };
+    const expira = agora + FAM_CONV_H * 3600e3;
+    this.sql.exec('INSERT INTO fam_convites(busca,fid,por,emb,criado,expira) VALUES(?,?,?,?,?,?)', busca, f.fid, uid, emb, agora, expira);
+    return { fid: f.fid, mid: f.mid, expira };
+  }
+  famVer(uid, busca) {
+    this.famLimpa();
+    if (!this.famVez(uid, 'ver', 40)) return { error: 'limite' };
+    const c = this.sql.exec('SELECT fid, por, emb, expira FROM fam_convites WHERE busca=?', busca).toArray()[0];
+    if (!c) return null;
+    return { emb: JSON.parse(c.emb), expira: c.expira, membros: this.famQuantos(c.fid), meu: c.por === uid };
+  }
+  famCancela(uid, busca) { this.sql.exec('DELETE FROM fam_convites WHERE busca=? AND por=?', busca, uid); return { ok: true }; }
+  famEntrar(uid, busca, max) {
+    this.famLimpa();
+    const c = this.sql.exec('SELECT fid, por FROM fam_convites WHERE busca=?', busca).toArray()[0];
+    if (!c) return { error: 'convite' };
+    if (c.por === uid) return { error: 'proprio' };
+    const f = this.famDe(uid);
+    if (f) return f.fid === c.fid ? { fid: f.fid, mid: f.mid, ordem: f.ordem } : { error: 'ja_tem' };
+    const n = this.famQuantos(c.fid);
+    if (!n) { this.sql.exec('DELETE FROM fam_convites WHERE busca=?', busca); return { error: 'convite' }; }
+    if (n >= max) return { error: 'cheia', max };
+    const ordem = this.sql.exec('SELECT COALESCE(MAX(ordem),0)+1 AS o FROM fam_membros WHERE fid=?', c.fid).one().o, mid = b64u(rand(6));
+    this.sql.exec('INSERT INTO fam_membros(uid,fid,mid,ordem,entrou) VALUES(?,?,?,?,?)', uid, c.fid, mid, ordem, Date.now());
+    this.sql.exec('DELETE FROM fam_convites WHERE busca=?', busca);
+    return { fid: c.fid, mid, ordem };
+  }
+  // sair não precisa do aceite de ninguém. Com uma pessoa só, a família é desfeita
+  famSair(uid) {
+    const f = this.famDe(uid);
+    if (!f) return null;
+    this.sql.exec('DELETE FROM fam_membros WHERE uid=?', uid);
+    this.sql.exec('DELETE FROM fam_convites WHERE fid=? AND por=?', f.fid, uid);
+    const desfeita = this.famQuantos(f.fid) < 2;
+    if (desfeita) { this.sql.exec('DELETE FROM fam_membros WHERE fid=?', f.fid); this.sql.exec('DELETE FROM fam_convites WHERE fid=?', f.fid); }
+    return { fid: f.fid, mid: f.mid, desfeita };
+  }
   listUsers() { return this.sql.exec('SELECT id FROM users').toArray().map((r) => r.id); }
   setOrigin(o) { if (o && /^https:\/\//.test(o)) this.setKv('origin', o); }
   origin() { return this.kv('origin'); }
@@ -215,6 +300,34 @@ export class Registry extends DurableObject {
     this.setKv('vapid', JSON.stringify(o));
     return o;
   }
+}
+
+/* ---------------- o espaço de cada família ----------------
+   Só documentos cifrados no aparelho de quem gravou: {col, id, by (o membro), at, iv, ct}. O servidor não sabe o que é
+   conta, sonho ou valor; sabe só quem gravou e quando. Do que é da família (FAM_JUNTO), qualquer membro muda; do que é
+   de quem anotou (FAM_DONO), só ele, e some quando ele sai. */
+export class FamiliaDO extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS docs(col TEXT, id TEXT, by TEXT, at INTEGER, iv TEXT, ct TEXT, PRIMARY KEY(col,id))');
+  }
+  todos() { return this.sql.exec('SELECT col, id, by, at, iv, ct FROM docs').toArray(); }
+  gravar(mid, col, id, iv, ct) {
+    const cur = this.sql.exec('SELECT by FROM docs WHERE col=? AND id=?', col, id).toArray()[0];
+    if (cur && FAM_DONO.has(col) && cur.by !== mid) return { error: 'dono' };
+    if (!cur && this.sql.exec('SELECT COUNT(*) AS n FROM docs').one().n >= FAM_DOCS_MAX) return { error: 'cheio' };
+    this.sql.exec('INSERT INTO docs(col,id,by,at,iv,ct) VALUES(?,?,?,?,?,?) ON CONFLICT(col,id) DO UPDATE SET at=excluded.at, iv=excluded.iv, ct=excluded.ct', col, id, cur ? cur.by : mid, Date.now(), iv, ct);
+    return { ok: true };
+  }
+  apagar(mid, col, id) {
+    const cur = this.sql.exec('SELECT by FROM docs WHERE col=? AND id=?', col, id).toArray()[0];
+    if (cur && FAM_DONO.has(col) && cur.by !== mid) return { error: 'dono' };
+    this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', col, id);
+    return { ok: true };
+  }
+  sair(mid) { const cs = [...FAM_DONO]; this.sql.exec(`DELETE FROM docs WHERE by=? AND col IN (${cs.map(() => '?').join(',')})`, mid, ...cs); return { ok: true }; }
+  apagarTudo() { this.sql.exec('DELETE FROM docs'); return { ok: true }; }
 }
 
 /* ---------------- os dados de cada pessoa, separados um do outro ---------------- */
@@ -691,6 +804,7 @@ async function api(req, env, url) {
       if (m !== 'POST') break;
       if (u.role !== 'owner') return fail('forbidden', 'Só quem criou o app pode reiniciar.', 403);
       const b = await readBody(req);
+      await famSai(env, u.id);
       return json(await U.resetAll(b && b.bank !== false));
     }
     case 'invite': if (m === 'POST') {
@@ -705,6 +819,54 @@ async function api(req, env, url) {
       return json({ ok: true });
     } break;
     case 'fundador': if (m === 'GET') return json(await R.fundador(u.id, await U.sinais(), plusDesde(env))); break;
+    case 'familia': {
+      const fam = await R.famDe(u.id), FS = fam ? famStub(env, fam.fid) : null;
+      const MSG = { limite: 'Muitas tentativas hoje. Amanhã dá de novo.', cheia: `A família já tem ${FAM_MAX} pessoas, contando os códigos em aberto.`, repetido: 'Esse código já existe. Crie outro.',
+        convite: 'Esse código não vale mais: já foi usado, passou de 48 horas ou a família foi desfeita. Peça um novo.', proprio: 'Esse código é seu. Mande pra quem vai entrar.',
+        ja_tem: 'Você já está numa família. Pra entrar em outra, saia da sua primeiro.' };
+      const erro = (e) => fail(e, MSG[e] || 'Não deu certo.', e === 'limite' ? 429 : e === 'convite' ? 404 : 409);
+      if (!p[1]) {
+        if (m !== 'GET') break;
+        if (!fam) return json({ familia: null });
+        const [membros, docs, convites] = await Promise.all([R.famMembros(fam.fid), FS.todos(), R.famPendentes(fam.fid, u.id)]);
+        return json({ familia: { fid: fam.fid, eu: fam.mid, max: FAM_MAX, gratis: FAM_GRATIS, membros, convites, docs } });
+      }
+      if (p[1] === 'convite') {
+        if (!p[2] && m === 'POST') {
+          const b = await readBody(req, 8e3);
+          if (!HEX64.test(String(b.busca || '')) || !famCifra(b.emb) || b.emb.ct.length > 2000) return fail('bad', 'Código inválido.');
+          const r = await R.famConvite(u.id, b.busca, JSON.stringify(b.emb), FAM_MAX);
+          return r.error ? erro(r.error) : json(r);
+        }
+        if (p[2] && HEX64.test(p[2])) {
+          if (m === 'GET') { const r = await R.famVer(u.id, p[2]); return !r ? erro('convite') : r.error ? erro(r.error) : json(r); }
+          if (m === 'DELETE') return json(await R.famCancela(u.id, p[2]));
+        }
+        break;
+      }
+      if (p[1] === 'entrar' && m === 'POST') {
+        const busca = String((await readBody(req, 1e3)).busca || '');
+        if (!HEX64.test(busca)) return erro('convite');
+        const r = await R.famEntrar(u.id, busca, FAM_MAX);
+        return r.error ? erro(r.error) : json(r);
+      }
+      if (p[1] === 'doc' && p[2] && p[3]) {
+        if (!fam) return fail('sem_familia', 'Você não está numa família.', 404);
+        const col = p[2], id = decodeURIComponent(p[3]);
+        if (!(FAM_JUNTO.has(col) || FAM_DONO.has(col)) || !DOCID.test(id)) return fail('bad_path', 'Caminho inválido.');
+        if ((col === 'membros' || col === 'renda') && id !== fam.mid) return fail('dono', 'Esse é de outra pessoa.', 403);
+        if (m === 'PUT') {
+          const b = await readBody(req, 64e3);
+          if (!famCifra(b)) return fail('bad', 'Na família, tudo vai cifrado.');
+          const r = await FS.gravar(fam.mid, col, id, b.iv, b.ct);
+          return r.error ? fail(r.error, r.error === 'dono' ? 'Só quem anotou pode mudar.' : 'O espaço da família está cheio.', r.error === 'dono' ? 403 : 413) : json({ ok: true });
+        }
+        if (m === 'DELETE') { const r = await FS.apagar(fam.mid, col, id); return r.error ? fail('dono', 'Só quem anotou pode apagar.', 403) : json({ ok: true }); }
+        break;
+      }
+      if (p[1] === 'sair' && m === 'POST') { const r = await famSai(env, u.id); return json({ ok: true, desfeita: !!(r && r.desfeita) }); }
+      break;
+    }
     case '_dev': if (env.DEV_PUSH === '1' && m === 'POST') return json(await R.devAjusta(u.id, (await readBody(req, 1e3)) || {})); break;
     case 'painel': {
       if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal vê os convites.', 403);

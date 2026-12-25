@@ -396,6 +396,20 @@ Testes: `node test/api_chat_gratis.mjs` e `python3 test/ui_chat_gratis.py`, cada
 
 Teste: `python3 test/ui_negociar.py`, depois de `./test/run.sh`.
 
+## Família (dividir a casa sem misturar o resto)
+
+`web/familia.js` e `web/familia.css` (no fim do script e do estilo, com as marcas `/*@familia.js@*/` e `/*@familia.css@*/`). No servidor, o `FamiliaDO` (um por família, migração `v2`) e as tabelas `fam_membros` e `fam_convites` do `Registry`. Fica em Meu perfil › Família.
+
+- O que fica junto: contas da casa (meio a meio, pela renda ou uma pessoa paga tudo), o "Eu paguei" de cada mês, gastos da casa (mercado, farmácia), sonho e monstro em dupla, e a renda de quem quiser mostrar. O acerto do mês diz quem passa quanto pra quem, com o menor número de Pix. Saldo, teto de hoje, gasto em cuidado e a conversa com o Dito continuam de cada um.
+- Entrar: um cria o código (`DESATA-XXXX-XXXX-XXXX`: 12 letras e números, sem os que se confundem, uns 60 bits), que vale 48 horas e uma vez só, e manda pelo WhatsApp com o link `/#familia=...`. O código vai depois do #, que não chega no servidor. O outro digita (ou abre o link), vê de quem é a família e o que vai ser dividido, e confirma. Cabem até 5 pessoas (`FAM_MAX`, contando os códigos em aberto). Quando o Plus for cobrado, o grátis fica com o casal (`FAM_GRATIS`, ainda sem trava).
+- Cofre da família: a chave (AES-GCM, 256 bits) nasce no aparelho de quem cria. No convite, ela vai embrulhada com uma chave tirada do código (PBKDF2-SHA-256, 600 mil voltas, com a busca no sal), junto com o nome de quem chamou. O servidor guarda só a busca (o SHA-256 do código) e o embrulho. Cada documento vai cifrado, com a família, a coleção e o id como dado associado, e o servidor guarda `{col, id, by, at, iv, ct}`. A chave fica no `localStorage` (`desatou-familia-k:<fid>`) e, com o cofre ligado, também nas configurações, que o cofre cifra, pra ir junto pros outros aparelhos da pessoa.
+- O que é de quem: contas, sonhos, monstros e `casa` são da família (qualquer um muda). O nome (`membros`), a renda, os pagamentos (`pagos`), os gastos, o que cada um pôs no sonho (`aportes`) e os golpes no monstro (`golpes`) são de quem anotou: só ele muda ou apaga.
+- Sair: não precisa do aceite de ninguém. Na hora, o que a pessoa anotou some pra todo mundo e ela perde o acesso. A família que fica com uma pessoa só é desfeita, e tudo é apagado. Reiniciar o app também tira a pessoa da família.
+- Troféus: Monstro em dupla e Sonho em dupla (grupo Família), quando a dívida cai ou o sonho chega.
+- Rotas: `GET /api/familia`, `POST /api/familia/convite` (`{busca, emb}`), `GET` e `DELETE /api/familia/convite/<busca>`, `POST /api/familia/entrar` (`{busca}`), `PUT` e `DELETE /api/familia/doc/<col>/<id>` (`{iv, ct}`) e `POST /api/familia/sair`. Por dia, cada conta cria até 12 códigos e consulta até 40.
+
+Testes: `node test/api_familia.mjs` e `python3 test/ui_familia.py` (duas contas, o link, o acerto, os troféus e sair), cada um depois de `./test/run.sh`.
+
 ## Gasto na mão, categorias e tetos
 
 `web/gasto.js` e `web/gasto.css`, depois das parcelas (usa `window.VIO`). No servidor, a coleção `gastos` entrou em `COLS`.

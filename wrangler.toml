@@ -18,9 +18,18 @@ class_name = "UserDO"
 name = "REG"
 class_name = "Registry"
 
+[[durable_objects.bindings]]
+name = "FAM"
+class_name = "FamiliaDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["UserDO", "Registry"]
+
+# o espaço de cada família (só documentos cifrados no aparelho)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["FamiliaDO"]
 
 # de 2 em 2 horas, das 8h36 às 20h36 de São Paulo (UTC-3)
 [triggers]
