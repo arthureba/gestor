@@ -62,6 +62,15 @@ function pushOk(endpoint, dev) {
   if (dev && u.hostname === '127.0.0.1') return true; // receptor de mentira dos testes
   return !u.port && PUSH_OK.test(u.hostname);
 }
+/* Aparelho: um número aleatório num cookie que o navegador não deixa o app ler (HttpOnly). O servidor guarda só o hash.
+   O aparelho principal da conta é o que criou a conta, e só dele sai a troca da chave de acesso: quem pegou a chave
+   e entrou por outro aparelho não consegue trocar a chave e deixar a pessoa de fora.
+   ap.novo = o pedido veio sem o cookie e este acabou de ser entregue. Fora do cadastro, um aparelho só entra na lista
+   da conta quando volta trazendo o cookie: assim o principal nunca é um navegador que não guardou o cookie. */
+const gaCookie = (id) => `ga=${id}; Path=/api/; Max-Age=315360000; HttpOnly; Secure; SameSite=Strict`;
+const gaDe = (req) => { const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)ga=([A-Za-z0-9_-]{20,80})(?:;|$)/); return m ? m[1] : ''; };
+const aparelhoDe = async (req) => { let ga = gaDe(req); const novo = !ga; if (novo) ga = b64u(rand(24)); return { dh: await sha256('aparelho:' + ga), novo, cookie: novo ? gaCookie(ga) : '' }; };
+const comAparelho = (res, ap) => { if (ap.cookie) res.headers.append('set-cookie', ap.cookie); return res; };
 const UUIDISH = /^[A-Za-z0-9_-]{8,80}$/;
 const DOCID = /^[A-Za-z0-9_-]{1,80}$/;
 const IMG = /^image\/(jpeg|png|webp|gif|heic)$/;
@@ -95,6 +104,8 @@ export class Registry extends DurableObject {
     s.exec('CREATE TABLE IF NOT EXISTS opinioes(dia TEXT, id TEXT, uid TEXT, nome TEXT, em INTEGER, nota INTEGER, rec INTEGER, temas TEXT, txt TEXT, ver TEXT, lida INTEGER, avisada INTEGER, teste INTEGER, PRIMARY KEY(dia,id)) WITHOUT ROWID');
     // tentativas erradas no cadastro e na entrada: k = tipo + hash do endereço, n = quantas, ate = quando a janela fecha
     s.exec('CREATE TABLE IF NOT EXISTS tent(k TEXT PRIMARY KEY, n INTEGER, ate INTEGER)');
+    // aparelhos de cada conta: dh = hash do cookie do aparelho, orig = 1 no principal (o primeiro que a conta registrou)
+    s.exec('CREATE TABLE IF NOT EXISTS aparelhos(uid TEXT, dh TEXT, visto INTEGER, orig INTEGER, PRIMARY KEY(uid,dh))');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
     falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
     falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
@@ -115,7 +126,7 @@ export class Registry extends DurableObject {
     this.sql.exec('INSERT INTO tent(k,n,ate) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1', tipo + ':' + quem, agora + TENT[tipo][1]);
   }
   // quem = hash do endereço de quem pede (vem da rota). A conta das tentativas e o cadastro andam juntos, sem espera no meio
-  async register(invite, origin, quem) {
+  async register(invite, origin, quem, dh) {
     const token = b64u(rand(32)), th = await sha256(token), id = crypto.randomUUID();
     const espera = quem ? this.tentEspera('reg', quem) : 0;
     if (espera) return { error: 'limite', espera };
@@ -131,10 +142,38 @@ export class Registry extends DurableObject {
     this.sql.exec('INSERT INTO users(id,th,role,created) VALUES(?,?,?,?)', id, th, role, agora);
     if (code) this.sql.exec('UPDATE invites SET used_by=?, usado=? WHERE code=?', id, agora, code);
     if (presente) this.sql.exec("UPDATE users SET plus_meses=?, plus_em=?, plus_por='convite' WHERE id=?", CONV_MESES, agora, id);
+    if (dh) this.sql.exec('INSERT INTO aparelhos(uid,dh,visto,orig) VALUES(?,?,?,1)', id, dh, agora);
     this.setOrigin(origin);
     return { id, token, role };
   }
   userFor(th) { const r = this.sql.exec('SELECT id, role FROM users WHERE th=?', th).toArray(); return r.length ? { id: r[0].id, role: r[0].role } : null; }
+  /* ---- aparelhos e troca da chave de acesso ---- */
+  // anota o aparelho na conta (só quem já voltou trazendo o cookie chega aqui). O principal é o de quem criou a conta;
+  // nas contas de antes desta regra, que não têm nenhum anotado, é o primeiro que abrir o app.
+  // Guarda até 30 por conta (os mais parados saem, menos o principal)
+  aparelho(uid, dh) {
+    const agora = Date.now(), r = this.sql.exec('SELECT orig, visto FROM aparelhos WHERE uid=? AND dh=?', uid, dh).toArray()[0];
+    if (r) { if (agora - r.visto > 864e5) this.sql.exec('UPDATE aparelhos SET visto=? WHERE uid=? AND dh=?', agora, uid, dh); return { orig: !!r.orig }; }
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM aparelhos WHERE uid=?', uid).one().n;
+    if (n >= 30) this.sql.exec('DELETE FROM aparelhos WHERE uid=? AND orig=0 AND dh IN (SELECT dh FROM aparelhos WHERE uid=? AND orig=0 ORDER BY visto LIMIT 1)', uid, uid);
+    this.sql.exec('INSERT INTO aparelhos(uid,dh,visto,orig) VALUES(?,?,?,?)', uid, dh, agora, n === 0 ? 1 : 0);
+    return { orig: n === 0 };
+  }
+  // troca a chave: o aparelho principal manda o hash da chave nova (feita nele). A antiga morre na hora e os outros
+  // aparelhos saem da lista. Até 5 trocas por dia por conta
+  trocaChave(uid, dh, th) {
+    const a = this.sql.exec('SELECT orig FROM aparelhos WHERE uid=? AND dh=?', uid, dh).toArray()[0];
+    if (!a || !a.orig) return { error: 'aparelho' };
+    const k = 'troca:' + uid, dia = spDate(new Date().toISOString());
+    let c = {}; try { c = JSON.parse(this.kv(k) || '{}'); } catch {}
+    const n = c.dia === dia ? c.n : 0;
+    if (n >= 5) return { error: 'limite' };
+    if (this.sql.exec('SELECT id FROM users WHERE th=?', th).toArray().length) return { error: 'repetida' };
+    this.sql.exec('UPDATE users SET th=? WHERE id=?', th, uid);
+    this.sql.exec('DELETE FROM aparelhos WHERE uid=? AND dh<>?', uid, dh);
+    this.setKv(k, JSON.stringify({ dia, n: n + 1 }));
+    return { ok: true };
+  }
   // entrar com a chave (tela de entrada): chave errada conta no limite do endereço. th = null quando a chave nem tem formato de chave
   entrar(th, quem) {
     const espera = quem ? this.tentEspera('log', quem) : 0;
@@ -179,6 +218,7 @@ export class Registry extends DurableObject {
     if ('hora' in b) { this.setKv('dev-hora', String(+b.hora || 0)); this.setKv('op-resumo', ''); }
     if ('prazo' in b) this.setKv('dev-fund-ate', String(+b.prazo || 0));
     if ('desde' in b) this.setKv('dev-plus-desde', String(+b.desde || 0));
+    if (b.semAparelho) this.sql.exec('DELETE FROM aparelhos WHERE uid=?', uid); // conta como as de antes da regra do aparelho principal
     return { ok: true };
   }
   fundPendente(uid) { const u = this.sql.exec('SELECT id, role, fund_em FROM users WHERE id=?', uid).toArray()[0]; return !!u && this.fundStatus(u) === 'candidato'; }
@@ -769,6 +809,8 @@ export class UserDO extends DurableObject {
     return { ok: true, devices: Math.min(list.length, 5) };
   }
   mortos() { return JSON.parse(this.meta('mortos') || '[]'); }
+  // troca da chave: os aparelhos que saíram não recebem mais aviso (o que ficou se inscreve de novo sozinho)
+  subsLimpa() { this.setMeta('push', '[]'); return { ok: true }; }
   /* manda cada aviso pra cada aparelho. Um aviso que não chegou em nenhum por falha de passagem (rede, 429, 5xx)
      vai pra fila e sai na próxima volta da vigia; aparelho que não existe mais sai da lista. */
   async sendPush(msgs, daFila = false) {
@@ -988,10 +1030,11 @@ async function api(req, env, url, ctx) {
   const R = reg(env);
   if (p[0] === 'register' && m === 'POST') {
     const b = await readBody(req, 2e3);
-    const r = await R.register(String(b.invite || ''), url.origin, await quemPede(req, env));
+    const ap = await aparelhoDe(req);
+    const r = await R.register(String(b.invite || ''), url.origin, await quemPede(req, env), ap.dh);
     if (r.error === 'limite') return muitas(r.espera);
     if (r.error) return fail(r.error, r.error === 'invite_used' ? 'Esse convite já foi usado.' : 'Não achei esse convite.', 403);
-    return json({ ok: true, token: r.token, role: r.role }, 200, { 'set-cookie': cookie(r.token) });
+    return comAparelho(json({ ok: true, token: r.token, role: r.role }, 200, { 'set-cookie': cookie(r.token) }), ap);
   }
   if (p[0] === 'login' && m === 'POST') {
     const b = await readBody(req, 2e3);
@@ -1001,7 +1044,9 @@ async function api(req, env, url, ctx) {
     const u = e.user;
     if (!u) return fail('bad_token', 'Não achei essa chave.', 401);
     await R.setOrigin(url.origin);
-    return json({ ok: true, role: u.role }, 200, { 'set-cookie': cookie(tok) });
+    const ap = await aparelhoDe(req);
+    if (!ap.novo) await R.aparelho(u.id, ap.dh);
+    return comAparelho(json({ ok: true, role: u.role }, 200, { 'set-cookie': cookie(tok) }), ap);
   }
   // o link do convite foi aberto. Responde igual pra qualquer código, pra não servir de teste de convite
   if (p[0] === 'convite' && p[1] === 'visto' && m === 'POST') {
@@ -1034,8 +1079,22 @@ async function api(req, env, url, ctx) {
     case 'me': {
       // sem a chave da Anthropic, a conta principal conversa com a versão de teste, de graça (Workers AI)
       const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
-      return json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) });
+      // aparelhoNovo: o cookie do aparelho acabou de ser entregue; o app pergunta de novo, já com ele, e aí o aparelho é anotado
+      const ap = await aparelhoDe(req), principal = !ap.novo && (await R.aparelho(u.id, ap.dh)).orig;
+      return comAparelho(json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}), ...(principal ? { trocaChave: true } : {}), ...(ap.novo ? { aparelhoNovo: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) }), ap);
     }
+    // trocar a chave de acesso: só do aparelho principal. O corpo traz o hash (sha-256) da chave nova, que nasce no aparelho
+    case 'chave': if (m === 'POST') {
+      const th = String((await readBody(req, 1e3)).th || ''), ga = gaDe(req);
+      if (!HEX64.test(th)) return fail('bad', 'Pedido inválido.');
+      const r = ga ? await R.trocaChave(u.id, await sha256('aparelho:' + ga), th) : { error: 'aparelho' };
+      if (r.error === 'aparelho') return fail('aparelho', 'A chave só troca no aparelho principal da conta: o primeiro em que você entrou.', 403);
+      if (r.error === 'limite') return fail('limite', 'Muitas trocas hoje. Amanhã dá de novo.', 429);
+      if (r.error) return fail('bad', 'Não deu pra trocar a chave. Tenta de novo.', 409);
+      // os avisos param em todos os aparelhos; o que fez a troca se inscreve de novo em seguida. Se isso falhar, a troca já valeu
+      try { await U.subsLimpa(); } catch (e) { console.error('troca da chave: não limpou os avisos', e && e.message); }
+      return json({ ok: true });
+    } break;
     case 'reset': {
       if (m !== 'POST') break;
       if (u.role !== 'owner') return fail('forbidden', 'Só quem criou o app pode reiniciar.', 403);

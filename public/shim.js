@@ -7,7 +7,7 @@
   /* primeira pintura: a tela de lançamento nasce no roxo, vazia (o visual completo só chega no fim do index.html).
      O index já traz isso no <head> (web/critico.css); aqui é a garantia, caso um build novo deixe o trecho de fora. */
   try { if (!document.getElementById('v-critico')) { const s = document.createElement('style'); s.id = 'v-critico'; s.textContent = 'html .launch{background:#34116C!important}html .launch>*{display:none!important}'; document.head.appendChild(s); } } catch { /* segue sem */ }
-  const TK = 'gestor-token', CK = 'gestor-cache-v1', IK = 'gestor-invite';
+  const TK = 'gestor-token', CK = 'gestor-cache-v1', IK = 'gestor-invite', PEND = 'gestor-token-novo';
   const ls = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } },
@@ -112,7 +112,7 @@
     return { id: new Uint8Array(a.rawId), out: r.out };
   }
 
-  let token = ls.get(TK), role = null, authed = false, justJoined = false, ia = null;
+  let token = ls.get(TK), role = null, authed = false, justJoined = false, ia = null, principal = false;
   let authResolve;
   const authP = new Promise((r) => (authResolve = r));
   const waiters = [];
@@ -142,7 +142,14 @@
     }
     let j = null;
     try { j = await r.json(); } catch { /* sem corpo */ }
-    if (r.status === 401 && usado && usado === token && !o.noLogout) lostAuth();
+    if (r.status === 401 && usado && usado === token) {
+      // a chave antiga não vale mais: se uma troca ficou pela metade (a resposta se perdeu), a nova assume e o pedido vai de novo
+      if (!o.denovo && (await adotaPendente())) return api(path, { ...o, denovo: true });
+      if (!o.noLogout) lostAuth();
+    } else if (r.status === 401 && usado && token && usado !== token && !o.denovo) {
+      // o pedido saiu com a chave antiga e a troca aconteceu no meio do caminho: vai de novo com a nova
+      return api(path, { ...o, denovo: true });
+    }
     if (!r.ok || (j && j.error)) {
       const er = (j && j.error) || {};
       throw new ApiError(er.code || 'server', er.message || 'Deu erro (' + r.status + ')', r.status, er.retryable || r.status >= 500 || r.status === 429);
@@ -152,13 +159,67 @@
   function lostAuth() {
     const k = dkKey();
     token = null; V.dk = null;
-    ls.del(TK); ls.del(CK); ls.del('desatou-trava'); ls.set(SAIU, '1');
+    ls.del(TK); ls.del(PEND); ls.del(CK); ls.del('desatou-trava'); ls.set(SAIU, '1');
     let gone = false;
     const go = () => { if (!gone) { gone = true; location.reload(); } };
     const sai = fetch('/api/a/sair', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => null);
     // o que a pessoa contou no "cuidado" (web/cuidado.js) mora só neste aparelho: sai junto com a conta
     const conta = new Promise((r) => { try { const q = indexedDB.deleteDatabase('desatou-cuidado'); q.onsuccess = q.onerror = q.onblocked = () => r(); } catch { r(); } });
     Promise.all([idbDel(k), sai, conta]).then(go, go); setTimeout(go, 1500);
+  }
+
+  /* ---------- trocar a chave de acesso ----------
+     A chave nova nasce aqui no aparelho e fica guardada como "pendente" antes de o pedido sair; o servidor recebe só o
+     hash dela. Se a resposta se perder no caminho, na próxima abertura (ou no primeiro pedido recusado) o app confere
+     qual das duas vale. Sem isso, uma troca que deu certo no servidor e falhou na volta deixava a pessoa de fora.
+     O cofre, o cache e a trava deste aparelho são amarrados ao fim da chave: mudam junto. */
+  async function mudaChave(novo) {
+    const velho = token, kv = 'dk:' + String(velho || '').slice(-10), kn = 'dk:' + novo.slice(-10);
+    let dk = V.dk, levou = false;
+    if (!dk && velho) dk = await idbGet(kv);
+    if (dk && kn !== kv) { try { await idbSet(kn, dk); levou = true; } catch { /* se não der, o cofre abre depois com o Face ID ou o código */ } }
+    // a cópia dos dados e a trava deste aparelho mudam de etiqueta antes da chave; a pendente só sai depois que a chave nova
+    // ficou guardada de verdade. Se o app morrer no meio, a pendente ainda está lá e a próxima abertura termina o serviço
+    const fim = novo.slice(-10);
+    for (const k of [CK, 'desatou-trava']) { try { const c = JSON.parse(ls.get(k) || 'null'); if (c && c.k) { c.k = fim; ls.set(k, JSON.stringify(c)); } } catch { /* segue */ } }
+    token = novo;
+    if (ls.set(TK, novo)) ls.del(PEND);
+    if (levou) idbDel(kv);
+  }
+  async function adotaPendente() {
+    const p = ls.get(PEND);
+    if (!p || p === token) { if (p) ls.del(PEND); return false; }
+    try {
+      const r = await fetch('/api/me', { headers: { accept: 'application/json', authorization: 'Bearer ' + p }, credentials: 'same-origin', cache: 'no-store' });
+      if (r.ok) { await mudaChave(p); return true; }
+      if (r.status === 401) ls.del(PEND);
+    } catch { /* sem internet: fica pra próxima */ }
+    return false;
+  }
+  async function trocaChave() {
+    if (!token) throw new ApiError('auth', 'Entre na sua conta primeiro.', 0);
+    if (ls.get(PEND)) {
+      // uma troca anterior ficou sem resposta: antes de fazer outra, descobre se ela valeu (fazer outra por cima perderia a chave)
+      if (await adotaPendente()) { try { await pegaMe(); } catch { /* segue */ } return true; }
+      if (ls.get(PEND)) throw new ApiError('offline', 'Sem internet agora.', 0, true);
+    }
+    const novo = b64u(rnd(32)), th = await hexHash(novo);
+    if (!ls.set(PEND, novo)) throw new ApiError('local', 'Este aparelho está sem espaço pra guardar a chave nova.', 0);
+    try { await api('chave', { body: { th }, noLogout: true, denovo: true }); }
+    catch (e) {
+      // só um "não" claro do servidor (4xx) apaga a pendente. Sem resposta ou com erro do servidor, a troca pode ter valido:
+      // a pendente fica guardada e o app confere qual das duas chaves vale no próximo pedido ou na próxima abertura
+      if (e.status >= 400 && e.status < 500) ls.del(PEND);
+      throw e;
+    }
+    await mudaChave(novo);
+    try { await pegaMe(); } catch { /* o cookie da chave nova entra na próxima abertura */ }
+    return true;
+  }
+  // este aparelho pode trocar a chave? true, false, ou null quando não deu pra perguntar (sem internet)
+  async function podeTrocar() {
+    if (!token) return null;
+    try { await pegaMe(); return principal; } catch { return null; }
   }
 
   /* ---------- dados: mesma cara do banco de dados do Claude ---------- */
@@ -405,6 +466,7 @@
     whenAuthed,
     web: {
       api, refresh: () => refresh(true), role: () => role, ia: () => ia, token: () => token, fresh: () => store.fresh,
+      chave: { pode: () => podeTrocar(), trocar: () => trocaChave() },
       isIOS, isStandalone, isNative, justJoined: () => justJoined,
       logout: () => lostAuth(),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
@@ -926,13 +988,21 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
   });
 
   /* quem é esta conta (principal ou não). Se a internet falhar na abertura, tenta de novo sem travar o app */
-  function setMe(me) { role = (me && me.role) || role; if (me && typeof me.ia === 'boolean' && me.ia !== ia) { ia = me.ia; try { dispatchEvent(new Event('gw-ia')); } catch { /* ok */ } } }
+  // Na primeira vez num navegador, o servidor entrega o cookie do aparelho junto com a resposta. A segunda pergunta já
+  // vai com ele, e é ela que anota o aparelho na conta (uma vez só: se o navegador não guarda cookie, fica por isso)
+  async function pegaMe() {
+    let me = await api('me', { noLogout: true });
+    if (me && me.aparelhoNovo) { try { me = await api('me', { noLogout: true }); } catch { /* fica pra próxima abertura */ } }
+    setMe(me);
+    return me;
+  }
+  function setMe(me) { role = (me && me.role) || role; principal = !!(me && me.trocaChave); if (me && typeof me.ia === 'boolean' && me.ia !== ia) { ia = me.ia; try { dispatchEvent(new Event('gw-ia')); } catch { /* ok */ } } }
   let meTry = null;
   function retryMe() {
     if (meTry) return;
     let n = 0;
     const go = async () => {
-      try { setMe(await api('me', { noLogout: true })); meTry = null; }
+      try { await pegaMe(); meTry = null; }
       catch (e) { if (e.status === 401) { meTry = null; lostAuth(); return; } if (++n < 6) meTry = setTimeout(go, 2000 * n); else meTry = null; }
     };
     meTry = setTimeout(go, 1500);
@@ -976,12 +1046,13 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
         else api('convite/visto', { body: { code: c }, noLogout: true }).catch(() => {});
       }
     } catch { /* ok */ }
+    if (token && ls.get(PEND)) await adotaPendente();
     if (!token) { const t = await restaura(); if (t) { token = t; ls.set(TK, t); cvLimpa(); } }
     if (!token) { cvManifesto(cvGuardado()); showAuth(); return; }
     if (trCfg()) { trMostra(); trCapaNativa(true); }
     await loadCache();
     becomeAuthed(null);
-    try { setMe(await api('me', { noLogout: true })); } catch (e) { if (e.status === 401) { lostAuth(); return; } retryMe(); }
+    try { await pegaMe(); } catch (e) { if (e.status === 401) { lostAuth(); return; } retryMe(); }
     await loadVault();
     refresh();
     setTimeout(askCofre, 4000);

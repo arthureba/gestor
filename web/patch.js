@@ -71,6 +71,8 @@ async function webInviteSheet(){openSheet(wTop()+`<h2 class="ftitle">Convidar al
 function webKeySheet(){openSheet(wTop()+`<h2 class="ftitle">Chave de acesso</h2><p class="dsub">É com ela que você entra no Gestor em outro aparelho. Quem tiver essa chave abre seus dados: guarde num lugar seguro e não mande pra ninguém.</p>
  <div class="wkey" id="wkBox">••••••••••••••••••••••••</div><button class="bigbtn glass" id="wkShow">Mostrar a chave</button><button class="bigbtn yel" id="wkCopy">Copiar a chave</button>
  <button class="del red" id="wkOut">Sair deste aparelho</button>`,'rgba(150,110,255,.25)')}
+/* trocar a chave: só no aparelho principal da conta (o servidor confere). Entra no painel da chave, antes do Sair */
+async function webKeyTroca(){if(!GW||!GW.chave)return;const p=await GW.chave.pode(),o=$('#wkOut');if(!o||p==null||$('#wkTrocaTx'))return;o.insertAdjacentHTML('beforebegin',p?`<p class="dsub" id="wkTrocaTx">Acha que alguém viu sua chave? Troque por uma nova. A antiga para de valer na hora e os outros aparelhos saem da conta.</p><button class="bigbtn glass" id="wkTroca">Trocar a chave</button>`:`<p class="dsub" id="wkTrocaTx">A chave só troca no aparelho principal da conta: o primeiro em que você entrou.</p>`)}
 async function wCopy(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 
 /* cópia dos dados */
@@ -89,7 +91,7 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
  if(t.id==='mwPush'){webPushSheet();return}
  if(t.id==='mwCuid'){webCuidSheet();return}
  if(t.id==='mwInv'){webInviteSheet();return}
- if(t.id==='mwKey'){webKeySheet();return}
+ if(t.id==='mwKey'){webKeySheet();webKeyTroca();return}
  if(t.id==='mwVault'){closeSheet();GW.vault.open();return}
  if(t.id==='mwData'){webDataSheet();return}
  if(t.id==='mwChat'){const u=S.settings&&S.settings.gestorUrl;if(u&&/^https:\/\/claude\.ai\//.test(u))window.open(u,'_blank','noopener');return}
@@ -105,6 +107,7 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
  if(t.id==='wiCopy'){toast(await wCopy(t.dataset.link)?'Link copiado':'Não deu pra copiar');return}
  if(t.id==='wkShow'){const b=$('#wkBox');if(b){b.textContent=GW.token()||'';b.classList.add('on')}t.remove();return}
  if(t.id==='wkCopy'){toast(await wCopy(GW.token()||'')?'Chave copiada. Guarde num lugar seguro.':'Não deu pra copiar');return}
+ if(t.id==='wkTroca'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo: a chave antiga para de valer';return}t.disabled=true;try{await GW.chave.trocar();webPushSync();webKeySheet();webKeyTroca();toast('Chave trocada. Guarde a nova num lugar seguro.')}catch(x){t.disabled=false;delete t.dataset.sure;t.textContent='Trocar a chave';toast(x.message||'Não deu pra trocar agora')}return}
  if(t.id==='wkOut'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo. Sem a chave, você não entra de novo.';return}GW.logout();return}
  if(t.id==='wdExp'){t.disabled=true;try{const j=await (GW.exportData?GW.exportData():GW.api('export'));await webShareFile('gestor-copia-'+TODAY+'.json',JSON.stringify(j,null,1))}catch{toast('Não deu pra baixar agora')}t.disabled=false;return}
  if(t.id==='wdImpB'){const i=$('#wdImp');if(i)i.click();return}

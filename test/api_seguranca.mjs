@@ -19,12 +19,18 @@ async function call(path, { tok, method, body, raw, ctype, cookie, ip, headers }
   return { s: r.status, j, h: r.headers, t };
 }
 // corpo mandado aos pedaços, sem dizer o tamanho antes (sem content-length)
+// O servidor responde "grande demais" e fecha a conexão com o envio ainda no meio. Às vezes quem manda leva o corte antes de
+// conseguir ler a resposta (dá erro de rede, não um status): isso é do lado de quem testa, então tenta de novo algumas vezes.
 async function aosPedacos(path, bytes, { tok, ctype } = {}) {
-  let i = 0; const total = bytes.length, body = new ReadableStream({ pull(c) { if (i >= total) return c.close(); c.enqueue(bytes.subarray(i, i + 65536)); i += 65536; } });
   const h = { 'x-dev-ip': IP, 'content-type': ctype || 'application/json' }; if (tok) h.authorization = 'Bearer ' + tok;
-  try { const r = await fetch(B + path, { method: 'POST', headers: h, body, duplex: 'half' }); await r.text().catch(() => ''); return r.status; } catch { return 0; }
+  for (let vez = 0; vez < 5; vez++) {
+    let i = 0; const total = bytes.length, body = new ReadableStream({ pull(c) { if (i >= total) return c.close(); c.enqueue(bytes.subarray(i, i + 65536)); i += 65536; } });
+    try { const r = await fetch(B + path, { method: 'POST', headers: h, body, duplex: 'half' }); await r.text().catch(() => ''); return r.status; } catch { await new Promise((f) => setTimeout(f, 200)); }
+  }
+  return 0;
 }
 const cookieDe = (r) => (r.h.get('set-cookie') || '').split(';')[0];
+const sub = (endpoint) => ({ subscription: { endpoint, keys: { p256dh: 'BPk', auth: 'abc' } } });
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 console.log('— contas');
@@ -111,6 +117,7 @@ const gordo = Buffer.from(JSON.stringify({ invite: 'x'.repeat(3e6) }));
 ok(await aosPedacos('/api/register', gordo) === 413, 'pedido gigante sem dizer o tamanho é barrado no cadastro');
 ok(await aosPedacos('/api/login', gordo) === 413, 'e na entrada');
 ok(await aosPedacos('/api/state', Buffer.from(JSON.stringify({ data: { x: 'y'.repeat(9e6) } })), { tok: A }) === 413, 'e num pedido com chave');
+r = await call('/api/data', { tok: A }); ok(r.s === 200 && r.t.length < 100000 && !(r.j.state && r.j.state.x), 'e nada do pedido gigante ficou guardado');
 ok(await aosPedacos('/api/assets', Buffer.alloc(3e6, 1), { tok: A, ctype: 'image/png' }) === 400, 'foto gigante mandada aos pedaços é recusada');
 
 console.log('— 12. texto com aspas e comandos de banco');
@@ -178,6 +185,51 @@ ok((await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8
 ok((await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8f5d::1' })).s === 403, 'outra rede IPv6 tem a conta dela');
 r = await call('/api/convite/visto', { body: { code: 'ZZZZZZ' } }); const r2 = await call('/api/convite/visto', { body: { code: c } }); ok(r.t === r2.t, 'o aviso de "link aberto" responde igual pra código certo e errado');
 
+console.log('— a chave de acesso troca, e só no aparelho principal da conta');
+novoIp();
+const sha = (t) => crypto.createHash('sha256').update(t).digest('hex'), nova = () => crypto.randomBytes(32).toString('base64url');
+const biscoitos = (x) => x.h.getSetCookie().map((k) => k.split(';')[0]), ga = (x) => biscoitos(x).find((k) => k.startsWith('ga='));
+r = await call('/api/register', { body: { invite: await conv() } }); let K = r.j.token; const ap1 = ga(r), gt1 = biscoitos(r).find((k) => k.startsWith('gt='));
+const gaInteiro = r.h.getSetCookie().find((k) => k.startsWith('ga='));
+ok(ap1 && /HttpOnly/.test(gaInteiro) && /Secure/.test(gaInteiro) && /SameSite=Strict/.test(gaInteiro) && !gaInteiro.includes(K), 'o aparelho que cria a conta ganha um cookie que o app não lê, sem a chave dentro');
+r = await call('/api/me', { tok: K, cookie: ap1 }); ok(r.j.trocaChave === true && !r.j.aparelhoNovo && !ga(r), 'esse é o aparelho principal: pode trocar a chave');
+await call('/api/state', { tok: K, method: 'PUT', body: { data: { perfil: { nome: 'Dona da chave' } } } });
+r = await call('/api/assets', { tok: K, raw: PNG, ctype: 'image/png' }); const fotoK = r.j.id;
+await call('/api/push/sub', { tok: K, body: sub('https://127.0.0.1:8790/push/aparelho-antigo') });
+// outro aparelho entra com a chave (é o que faria quem pegou a chave de alguém)
+r = await call('/api/login', { body: { token: K } }); const ap2 = ga(r); ok(r.s === 200 && ap2 && ap2 !== ap1, 'quem entra com a chave em outro aparelho ganha outro cookie');
+r = await call('/api/me', { tok: K, cookie: ap2 }); ok(!r.j.trocaChave && !r.j.aparelhoNovo, 'o segundo aparelho não é o principal');
+let k2 = nova();
+ok((await call('/api/chave', { tok: K, cookie: ap2, body: { th: sha(k2) } })).s === 403, 'o segundo aparelho não troca a chave');
+ok((await call('/api/chave', { tok: K, body: { th: sha(k2) } })).s === 403 && (await call('/api/chave', { tok: K, cookie: 'ga=inventado-0123456789-abcdefghij', body: { th: sha(k2) } })).s === 403, 'nem sem cookie, nem com cookie inventado');
+ok((await call('/api/chave', { cookie: ap1, body: { th: sha(k2) } })).s === 401 && (await call('/api/chave', { cookie: ap1 + '; ' + gt1, body: { th: sha(k2) } })).s === 401, 'só o cookie, sem a chave, não troca nada');
+ok((await call('/api/chave', { tok: K, cookie: ap1, body: { th: 'xyz' } })).s === 400 && (await call('/api/chave', { tok: K, cookie: ap1, body: { th: k2 } })).s === 400 && (await call('/api/chave', { tok: K, cookie: ap1, body: {} })).s === 400, 'o pedido precisa trazer o hash da chave nova');
+ok((await call('/api/chave', { tok: K, cookie: ap1, body: { th: sha(K) } })).s === 409 && (await call('/api/chave', { tok: K, cookie: ap1, body: { th: sha(A) } })).s === 409, 'a chave nova não pode ser a atual nem a de outra conta');
+ok((await call('/api/me', { tok: K })).s === 200 && (await call('/api/me', { tok: k2 })).s === 401, 'até aqui nada mudou: a chave de sempre vale, a nova não');
+r = await call('/api/chave', { tok: K, cookie: ap1, body: { th: sha(k2) } }); ok(r.s === 200 && r.j.ok && !r.t.includes(k2), 'o aparelho principal troca a chave');
+ok((await call('/api/me', { tok: K })).s === 401 && (await call('/api/data', { tok: K })).s === 401 && (await call('/api/login', { body: { token: K } })).s === 401, 'a chave antiga morre na hora');
+ok((await call('/api/a/sessao', { cookie: gt1 })).j.token === null && (await call('/api/a/' + fotoK, { cookie: gt1 })).s === 401, 'o cookie da chave antiga também');
+r = await call('/api/me', { tok: k2, cookie: ap1 }); const gt2 = biscoitos(r).find((k) => k.startsWith('gt='));
+ok(r.s === 200 && r.j.trocaChave === true && gt2 && gt2 !== gt1, 'a chave nova entra, e o aparelho continua sendo o principal');
+r = await call('/api/data', { tok: k2 }); ok(r.j.state.perfil.nome === 'Dona da chave' && (await call('/api/a/' + fotoK, { cookie: gt2 })).s === 200, 'os dados e as fotos continuam lá');
+r = await call('/api/push/test', { tok: k2, method: 'POST' }); ok(r.j.sent === 0 && r.j.devices === 0, 'os avisos dos aparelhos antigos param de sair');
+r = await call('/api/login', { body: { token: k2 }, cookie: ap2 }); ok(r.s === 200 && !ga(r), 'o outro aparelho entra de novo com a chave nova');
+ok(!(await call('/api/me', { tok: k2, cookie: ap2 })).j.trocaChave && (await call('/api/chave', { tok: k2, cookie: ap2, body: { th: sha(nova()) } })).s === 403, 'e continua sem poder trocar');
+r = await call('/api/me', { tok: k2 }); ok(r.j.aparelhoNovo === true && !r.j.trocaChave && ga(r), 'pedido sem cookie: ganha um e o app pergunta de novo (ainda não entra na lista da conta)');
+for (let i = 0; i < 40; i++) await call('/api/me', { tok: k2, cookie: 'ga=' + nova() }); // quarenta aparelhos de passagem, cada um com o seu cookie
+ok((await call('/api/me', { tok: k2, cookie: ap1 })).j.trocaChave === true && !(await call('/api/me', { tok: k2, cookie: ap2 })).j.trocaChave, 'aparelhos de passagem não tiram o principal do lugar');
+for (let i = 0; i < 4; i++) { const n = nova(); r = await call('/api/chave', { tok: k2, cookie: ap1, body: { th: sha(n) } }); if (r.s === 200) k2 = n; }
+ok(r.s === 200 && (await call('/api/chave', { tok: k2, cookie: ap1, body: { th: sha(nova()) } })).s === 429 && (await call('/api/me', { tok: k2 })).s === 200, 'cinco trocas por dia, depois espera até amanhã (e a última chave continua valendo)');
+// conta que já existia antes desta regra: o primeiro aparelho que abre o app vira o principal
+r = await call('/api/register', { body: { invite: await conv() } }); const V1 = r.j.token; await call('/api/_dev', { tok: V1, body: { semAparelho: true } });
+for (let i = 0; i < 3; i++) r = await call('/api/me', { tok: V1 }); // pedidos sem cookie (um script, um navegador que não guarda cookie) não ocupam a vaga
+const apV = ga(r); ok(r.j.aparelhoNovo === true && !r.j.trocaChave && apV, 'conta antiga: a primeira resposta entrega o cookie do aparelho');
+ok((await call('/api/chave', { tok: V1, cookie: apV, body: { th: sha(nova()) } })).s === 403, 'antes de o aparelho ser anotado, a chave não troca');
+r = await call('/api/me', { tok: V1, cookie: apV }); ok(r.j.trocaChave === true && !r.j.aparelhoNovo, 'na pergunta seguinte, já com o cookie, o primeiro aparelho vira o principal');
+r = await call('/api/me', { tok: V1 }); const apW = ga(r); r = await call('/api/me', { tok: V1, cookie: apW }); ok(apW && apW !== apV && !r.j.trocaChave, 'e o segundo aparelho, não');
+ok((await call('/api/me', { tok: V1, cookie: apV })).j.trocaChave === true, 'o primeiro continua sendo, nas próximas aberturas');
+r = await call('/api/login', { body: { token: V1 }, cookie: apV }); ok(r.s === 200 && !ga(r) && (await call('/api/me', { tok: V1, cookie: apV })).j.trocaChave === true, 'sair e entrar de novo no aparelho principal não muda nada');
+
 console.log('— 13. o que não pode estar no código');
 const fonte = ['src/worker.js', 'src/ai.js', 'src/pluggy.js', 'src/alerts.js', 'public/shim.js'].map((f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
 ok(!/\b[0-9a-f]{64}\b/.test(fonte), 'nenhum hash de código ou de senha no servidor e na ponte');
@@ -188,7 +240,6 @@ const ign = fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8'); 
 
 console.log('— avisos: pra onde o servidor manda');
 novoIp();
-const sub = (endpoint) => ({ subscription: { endpoint, keys: { p256dh: 'BPk', auth: 'abc' } } });
 for (const e of ['https://exemplo.org/coleta', 'https://169.254.169.254/latest/meta-data', 'https://fcm.googleapis.com.exemplo.org/x', 'https://exemplo.org/fcm.googleapis.com', 'http://fcm.googleapis.com/x', 'https://usuario:senha@exemplo.org/x', 'javascript:alert(1)'])
   ok((await call('/api/push/sub', { tok: Bt, body: sub(e) })).s === 400, 'endereço de aviso recusado: ' + e);
 for (const e of ['https://fcm.googleapis.com/fcm/send/abc', 'https://web.push.apple.com/QGk', 'https://updates.push.services.mozilla.com/wpush/v2/abc', 'https://wns2-by3p.notify.windows.com/w/?token=abc', 'https://127.0.0.1:8790/push/teste'])
