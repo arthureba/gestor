@@ -34,14 +34,14 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
    const dados=as.length>0&&!fora.has(id),caiu=fora.has(id)||['pluggy','network','server'].includes(c.error_code);
    return {id,inst:bankInst(c),dados,problema:c.status==='valid'&&dados?'':caiu?'fora':'expirou',conta:soma(contas),poup:soma(poup),contaAt:contas.map(a=>a.collected_at).filter(Boolean).sort().pop()||null,
     cartoes:cards.map(a=>({id:a.account_id,nome:a.name||'Cartão',used:+a.balance?.current||0,limit:+a.credit_data?.credit_limit||0,inst:bankInst(c)})),syncedAt:c.last_synced_at||null,caix:null,
-    atualizando:!!c.updating,proxSync:c.next_sync_at||null}}).concat(xb);
+    atualizando:!!c.updating,proxSync:c.next_sync_at||null,diario:!!c.daily}}).concat(xb);
   const vivos=bancos.filter(b=>b.dados),cards=vivos.flatMap(b=>b.cartoes),n=bancos.length,sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   if(!vivos.length)throw Object.assign(new Error('sem dados'),{code:bancos.some(b=>b.problema==='expirou')?'needs_reauth':'pluggy'});
   const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte em meu.pluggy.ai.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
   const sync=vivos.filter(b=>!b.arquivo).map(b=>b.syncedAt).filter(Boolean).sort(),atu=bancos.some(b=>b.atualizando);
   S.bank={status:'ok',fonte:'pluggy',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
    cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn,
-   atualizando:atu,proxSync:bancos.map(b=>b.proxSync).filter(Boolean).sort()[0]||null,lidoEm:Date.now()};renderAll();
+   atualizando:atu,diario:bancos.some(b=>b.diario),proxSync:bancos.map(b=>b.proxSync).filter(Boolean).sort()[0]||null,lidoEm:Date.now()};renderAll();
   S.tx=extPoe(await pages('open_finance_list_transactions',{start_date:TXFROM,end_date:TODAY,page_size:20}),'tx');S.txOk=true;renderAll();
   S.bills=await pages('open_finance_list_bills',{page_size:4},8);S.billsOk=true;renderAll();
   const inv=await pages('open_finance_list_investments',{page_size:16},12);

@@ -249,6 +249,21 @@ export async function validate(cfg, store) {
 export const MAXB = 3;
 export const itemsOf = (cfg) => (Array.isArray(cfg?.items) && cfg.items.length ? cfg.items : cfg?.itemId ? [{ itemId: cfg.itemId, institution: cfg.institution || '' }] : []);
 
+/* Quem conecta pelo Meu Pluggy: a conexão é um espelho. Quem busca no banco é o próprio Meu Pluggy, uma vez a cada
+   24 h, e o pedido de dado novo pela API é recusado (400 MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED). Então nem pede. */
+const espelho = (it) => it?.connector?.id === 200 || AGREGADOR.test(it?.connector?.name || '');
+/* o estado de cada banco sem ler movimentação nenhuma: a hora do último dado e se a conexão está de pé */
+export async function estadoDe(cfg, store) {
+  const its = itemsOf(cfg);
+  const rs = await Promise.allSettled(its.map((x) => getItem(cfg, store, x.itemId)));
+  return rs.map((r, i) => {
+    const b = { itemId: its[i].itemId, institution: temNome(its[i].institution) ? its[i].institution : '' };
+    if (r.status !== 'fulfilled') return { ...b, erro: r.reason?.code || 'server', passa: !!r.reason?.retryable };
+    const it = r.value;
+    return { ...b, em: it.lastUpdatedAt || null, lendo: it.status === 'UPDATING', caiu: itemStatus(it) === 'invalid', diario: espelho(it), vence: it.consentExpiresAt || null };
+  });
+}
+
 /* dado em dia: quando o banco está há mais de 4 h sem dado novo na Pluggy, pede pra ela buscar de novo.
    No máximo um pedido por hora por banco (10 min quando a pessoa toca em "Atualizar agora"); se a Pluggy
    recusar o pedido, espera um dia pra tentar de novo. Nunca trava a leitura: segue com o que tem. */
@@ -262,7 +277,7 @@ export async function maybeRefresh(cfg, store, ja = false) {
     let item;
     try { item = await getItem(cfg, store, id); } catch (e) { continue; }
     const upd = Date.parse(item.lastUpdatedAt || '') || 0;
-    if (Date.now() - upd < (ja ? PARADO_JA : PARADO) || OCUPADO.has(item.status)) continue;
+    if (Date.now() - upd < (ja ? PARADO_JA : PARADO) || OCUPADO.has(item.status) || espelho(item)) continue;
     store.setMeta('refreshAt:' + id, String(Date.now()));
     try {
       await req(cfg, store, 'PATCH', 'items/' + encodeURIComponent(id), null, {});
@@ -405,6 +420,7 @@ export async function bankCall(cfg, store, tool, input = {}) {
           consent_expires_at: r.value.consentExpiresAt || null,
           updating: r.value.status === 'UPDATING' || (input.pediu instanceof Set && input.pediu.has(its[i].itemId)),
           next_sync_at: r.value.nextAutoSyncAt || null,
+          daily: espelho(r.value), // Meu Pluggy: o banco só manda dado novo uma vez por dia
         } : {
           connection_id: its[i].itemId,
           institution: { display_name: nomes[i], name: temNome(nomes[i]) ? nomes[i] : '' },

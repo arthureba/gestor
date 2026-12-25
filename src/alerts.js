@@ -63,6 +63,22 @@ function monthSpent(monthTx, st, ym) {
   return o;
 }
 
+// de quanto pra cima vira notificação: o que a pessoa pagou e o que recebeu, sem encher por causa de troco
+const MIN = 20;
+
+/* A leitura do banco tem que ter quem avise quando para. x: o estado de um banco (estadoDe, em pluggy.js).
+   Falha de passagem (rede, Pluggy fora do ar) não vira aviso: a vigia tenta de novo em 15 minutos. */
+export function avisoBanco(x, agora = Date.now()) {
+  const b = x.institution ? ' do ' + x.institution : ' do banco', D = 864e5;
+  if (x.erro && (x.passa || !['needs_reauth', 'not_found'].includes(x.erro))) return null;
+  const vence = Date.parse(x.vence || '');
+  if (x.erro || x.caiu || vence < agora) return { k: 'caiu', title: 'Parei de receber os dados' + b, body: 'A conexão expirou. Reconecta em meu.pluggy.ai pra eu voltar a te avisar.' };
+  const h = (agora - Date.parse(x.em || '')) / 36e5;
+  if (h > 48) return { k: 'parado', title: `Faz ${Math.floor(h / 24)} dias sem dado novo` + b, body: x.diario ? 'Abre o Meu Pluggy e atualiza a conexão. Até lá, o que você vê no app é o de antes.' : 'Abre o app e toca em Atualizar. Até lá, o que você vê é o de antes.' };
+  if (vence - agora < 7 * D) { const n = Math.max(1, Math.ceil((vence - agora) / D)); return { k: 'vence', title: `A conexão${b} vence em ${n === 1 ? '1 dia' : n + ' dias'}`, body: 'Renova em meu.pluggy.ai pra eu não parar de ler.' }; }
+  return null;
+}
+
 export function buildPushes(news, monthTx, st, ym, ctx = {}) {
   const tom = st?.perfil?.tom || 'lata';
   let zero = ctx.zero || null;
@@ -72,9 +88,11 @@ export function buildPushes(news, monthTx, st, ym, ctx = {}) {
   for (const t of news) {
     const v = val(t), d = norm(t.description), k = kindOf(t, st);
     if (t.type === 'INFLOW') {
-      if (v < 100 || /RESGATE|RDB|CAIXINHA|APLICA|ESTORNO|REEMBOLSO|CASHBACK|PAGAMENTO RECEBIDO|FATURA/.test(d)) continue;
-      zero = null; // caiu dinheiro: o dia zero espera o app fazer a conta de novo
-      out.push({ title: 'Caiu ' + brl0(v), body: 'Antes de gastar, abre o app e toca em Dividir.', tag: t.transaction_id });
+      if (v < MIN || t.account_type === 'CREDIT' || /RESGATE|RDB|CAIXINHA|APLICA|ESTORNO|REEMBOLSO|CASHBACK|PAGAMENTO RECEBIDO|FATURA/.test(d)) continue;
+      if (v >= 100) zero = null; // caiu dinheiro: o dia zero espera o app fazer a conta de novo
+      // dinheiro que volta de quem é "gasto em cuidado" também chega sem nome
+      const b = norm(st?.cuidado?.busca || '').trim(), quieto = t._cuid === true || (b && d.includes(b));
+      out.push({ title: 'Caiu ' + brl0(v), body: (quieto ? 'Entrou na conta.' : `De ${who(t)}.`) + (v >= 100 ? ' Antes de gastar, abre o app e toca em Dividir.' : ''), tag: t.transaction_id });
       continue;
     }
     // dinheiro entre as contas da própria pessoa não vira aviso
@@ -92,7 +110,7 @@ export function buildPushes(news, monthTx, st, ym, ctx = {}) {
       out.push({ title: pix ? `Saiu ${brl0(v)} pra ${who(t)}` : `${brl0(v)} em ${who(t)}`, body: head + (tom === 'pistola' ? 'Precisava disso?' : ZERO[tom] || ZERO.lata), tag: t.transaction_id, zero: true });
       continue;
     }
-    if ((k === 'comida' || k === 'transporte') && v >= 25) {
+    if ((k === 'comida' || k === 'transporte') && v >= MIN) {
       const cap = +caps[k] || 0, over = cap && sp[k] > cap;
       const head = over ? (tom === 'pistola' ? 'Passou do teto, porra. ' : tom === 'calmo' ? 'Passou do teto. ' : 'Passou do teto. ') : '';
       out.push({ title: `${brl0(v)} em ${who(t)}`, body: `${head}No mês: ${brl0(sp[k])} de ${brl0(cap)} em ${LAB[k]}.`, tag: t.transaction_id });
@@ -106,7 +124,8 @@ export function buildPushes(news, monthTx, st, ym, ctx = {}) {
       out.push({ title: 'Fatura paga', body: `${brl0(v)} pra fatura. Isso tira juros do caminho.`, tag: t.transaction_id });
       continue;
     }
-    if (v >= 150 && t.account_type !== 'CREDIT') out.push({ title: 'Saiu ' + brl0(v), body: `Pra ${who(t)}.`, tag: t.transaction_id });
+    // o resto do que foi pago: no débito, no Pix ou no cartão
+    if (v >= MIN && !/FATURA/.test(d)) out.push(t.account_type === 'CREDIT' ? { title: `${brl0(v)} em ${who(t)}`, body: 'No cartão de crédito.', tag: t.transaction_id } : { title: 'Saiu ' + brl0(v), body: `Pra ${who(t)}.`, tag: t.transaction_id });
   }
   return out;
 }

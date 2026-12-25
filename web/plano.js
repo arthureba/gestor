@@ -41,7 +41,7 @@ const NAO_E=/Invest|Loan|Financ|Same person|Mesma titularidade|Credit card payme
 const catDe=t=>String(t.category||'')+' '+String(t.subcategory||'');
 let MEDE={k:'',v:null};
 function mede(){const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])];
- const k=all.length+'|'+YM+'|'+(S.debts||[]).reduce((a,d)=>a+(d.payments||[]).length,0);if(MEDE.k===k)return MEDE.v;
+ const k=all.length+'|'+YM+'|'+Object.keys((S.settings||{}).passou||{}).length+'|'+(S.debts||[]).reduce((a,d)=>a+(d.payments||[]).length,0);if(MEDE.k===k)return MEDE.v;
  const por={},vistos=new Set();
  for(const t of all){if(!t)continue;const id=String(t.transaction_id||t.id||'');if(id){if(vistos.has(id))continue;vistos.add(id)}
   const d=String(t.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const mo=d.slice(0,7);if(mo>=YM)continue;
@@ -66,7 +66,7 @@ const SAL=/SALARIO|FOLHA|PROVENTO|REMUNERA|ADIANTAMENTO|PRO LABORE|PROLABORE/;
 let RD={k:'',v:null};
 function rendaDia(){const st=sett()||{},esc_=+st.diaRenda;
  if(esc_>=1&&esc_<=31)return {dia:esc_,fonte:'voce',nome:''};
- const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],k=all.length+'|'+TODAY+'|'+(S.agenda||[]).length;
+ const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],k=all.length+'|'+TODAY+'|'+(S.agenda||[]).length+'|'+Object.keys((S.settings||{}).passou||{}).length;
  let banco=RD.k===k?RD.v:null;
  if(RD.k!==k){const por={},tot={},vistos=new Set();
   for(const t of all){if(!t||t.type!=='INFLOW'||t.internal||t.account_type==='CREDIT')continue;const id=String(t.transaction_id||t.id||'');if(id){if(vistos.has(id))continue;vistos.add(id)}

@@ -11,7 +11,7 @@ const ETAPA={
  inst:['Instalar o app','Na Tela de Início do iPhone ou o app da Desatou'],
  perfil:['Responder as perguntas de entrada','Pro Dito entender o seu momento'],
  banco:['Conectar o banco ou mandar o extrato','Pra ver o seu dinheiro de verdade'],
- avisos:['Ligar as notificações','Pra saber na hora quando entra ou sai dinheiro'],
+ avisos:['Ligar as notificações','Pra saber quando entra ou sai dinheiro, sem abrir o app'],
  cofre:['Trancar seus dados no cofre','Pra ninguém ler, nem quem faz o app'],
  dias:['Usar o app em 7 dias','Um pouquinho por dia já conta']};
 const SP={timeZone:'America/Sao_Paulo'};

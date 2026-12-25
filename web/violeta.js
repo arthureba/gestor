@@ -119,7 +119,7 @@ function frescor(relido){const b=S.bank;if(!b||(b.status!=='ok'&&!relido))return
   return {txt:dd<=0?'Extrato de hoje':dd===1?'Extrato até ontem':'Extrato até '+diaMes(a),warn:dd>=3,acao:'extrato',lab:'Mandar o novo'}}
  if(b.atualizando)return {txt:'Buscando dado novo no banco…',warn:false,busy:true};
  if(!b.syncedAt)return null;const h=(Date.now()-new Date(b.syncedAt))/36e5;
- if(h>30){const dd=Math.max(1,Math.round(h/24));return {txt:'Sem dado novo do banco há '+(dd===1?'1 dia':dd+' dias')+'.',warn:true,acao:'atualizar',lab:'Atualizar'}}
+ if(h>30){const dd=Math.max(1,Math.round(h/24));return {txt:'Sem dado novo do banco há '+(dd===1?'1 dia':dd+' dias')+'.',warn:true,acao:b.diario?'meupluggy':'atualizar',lab:'Atualizar'}}
  return {txt:'Atualizado '+quando(b.syncedAt),warn:false}}
 const frescoHtml=f=>f?`<p class="vnote vfresh${f.warn?' warn':''}">${f.busy?'<i class="vspin" aria-hidden="true"></i>':f.warn?'':'<span class="dot" aria-hidden="true"></span>'}<span>${esc(f.txt)}</span>${f.acao?`<button type="button" class="vlink" data-vact="${f.acao}">${esc(f.lab)}</button>`:''}</p>`:'';
 const dueLabel=iso=>{if(!iso)return '';const n=Math.round((pd(iso)-pd(TODAY))/864e5);return n===0?'Vence hoje':n===1?'Vence amanhã':n<0?(n===-1?'Venceu ontem':'Venceu há '+(-n)+' dias'):dayLong(iso)};
@@ -147,7 +147,7 @@ function setH(el,h){if(!el)return false;if(el._vh===h)return false;el._vh=h;el.i
 
 /* ---------- categorias das movimentações ---------- */
 function txCat(t){const inn=t.type==='INFLOW',d=String(t.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),k=kind(t);
- if(t.type==='TRANSFER')return t.internal==='fatura'?{ic:'card',col:'#a9a3b8',lab:'Pagamento da fatura',grp:'interno'}:{ic:'arrows',col:'#a9a3b8',lab:'Entre suas contas',grp:'interno'};
+ if(t.type==='TRANSFER')return t.internal==='fatura'?{ic:'card',col:'#a9a3b8',lab:'Pagamento da fatura',grp:'interno'}:t.internal==='passou'?{ic:'arrows',col:'#a9a3b8',lab:'Não é seu',grp:'interno'}:{ic:'arrows',col:'#a9a3b8',lab:'Entre suas contas',grp:'interno'};
  if(t.internal==='fatura')return {ic:'card',col:'#c5adff',lab:'Pagamento da fatura',grp:'interno'};
  if(inn)return {ic:'downLeft',col:'var(--v-mint)',lab:/SALARIO|FOLHA|PAGTO|REMUNER/.test(d)?'Renda':'Entrada',grp:'in'};
  /* categoria que a pessoa escolheu (ou do gasto anotado na mão): web/gasto.js */
@@ -554,6 +554,7 @@ PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?(so?'Seus extratos':'Seus bancos'):esc(b.inst||'Banco')}</b>${VI(so?'doc':'bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${ok?esc(f?f.txt:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
  ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${ok&&f&&f.acao?`<div class="vacts">${B(`data-vact="${f.acao}"`,(f.acao==='extrato'?VI('doc',20):VI('repeat',20))+esc(f.acao==='extrato'?'Mandar extrato novo':f.lab),'vbtn s')}</div>`:''}
  ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
+ ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Meu Pluggy busca no banco 1 vez por dia'),''):''}
  ${cartao}
  ${so?panel(row('data-vpage="bancos"','doc','Extratos',esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'Extrato'),''),''):panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')}
  ${PG.assinRow?PG.assinRow():''}
@@ -653,10 +654,11 @@ PG.historico=function(){const all=txSorted(),list=all.filter(t=>HF.f===0||(HF.f=
  ${panel(list.slice(0,80).map(txRow).join('')||`<p class="vempty">${S.bank.status==='ok'?'Nada por aqui.':'Conecte o banco pra ver as movimentações.'}</p>`,'')+''}`.replace('<div class="vpanel ">','<div class="vpanel" style="margin-top:20px">'),{reopen:PG.historico,right:R('data-vpage="resumo"','chart','Gastos por categoria')})};
 PG.movimento=function(id){const t=S.tx.find(x=>txKey(x)===String(id));if(!t)return;const c=txCat(t),tr=t.type==='TRANSFER',inn=txIn(t),v=val(t),iso=String(t.date||'').slice(0,10);
  const tipo=t.internal==='fatura'?(tr?'Pagamento recebido no cartão':'Saída'):inn?'Entrada':'Saída',ondeB=t.institution||(multiBank()?'':S.bank.inst)||'Banco',r=txRota(t);
- const nota=t.internal==='contas'?'Não conta como gasto nem como entrada: o dinheiro só mudou de uma conta sua pra outra.':t.internal==='fatura'?(tr?'Não conta como entrada: é o pagamento da fatura chegando no cartão.':'Não entra na soma dos gastos: as compras do cartão já foram contadas uma por uma.'):'';
+ const nota=t.internal==='contas'?'Não conta como gasto nem como entrada: o dinheiro só mudou de uma conta sua pra outra.':t.internal==='fatura'?(tr?'Não conta como entrada: é o pagamento da fatura chegando no cartão.':'Não entra na soma dos gastos: as compras do cartão já foram contadas uma por uma.'):t.internal==='passou'?'Você disse que esse dinheiro não é seu. Não conta como entrada nem como gasto.':'';
  V_page('mov:'+id,'Movimentação',`<div class="vpay">${icon(c.ic,inn&&!tr?'var(--v-mint)':c.col)}<h2>${esc(txName(t))}</h2><div class="vbig">${signed(inn?v:-v)}</div><small class="vsmall">${iso?esc(dayLong(iso,true)):''}</small></div>
  ${facts(r?[['Categoria',esc(c.lab)],['Saiu de',esc(r.de||'—')],['Chegou em',esc(r.pra||'—')],['Estado',t.status==='PENDING'?'Pendente':'Concluída']]:[['Categoria',esc(c.lab)],['Tipo',tipo],['Conta',t.account_type==='CREDIT'||(S.bank.cardId&&t.account_id===S.bank.cardId)?'Cartão de crédito'+(t.institution&&multiBank()?' · '+esc(t.institution):''):esc(ondeB)],['Estado',t.status==='PENDING'?'Pendente':'Concluída']])}
  ${nota?`<p class="vfine" style="margin:14px 2px 0">${nota}</p>`:''}
+ ${window.ENTRADA&&!t.manual&&S.settingsFresh?`<div class="ent-nao">${t.internal==='passou'?panel(row(`data-entsim="${esc(String(t.transaction_id||t.id||''))}"`,'arrows','Esse dinheiro é meu','Volta a contar','','var(--v-act)',false),''):!t.internal&&(inn||kind(t)!=='cuid')&&t.account_type!=='CREDIT'?panel(row(`data-entnao="${esc(String(t.transaction_id||t.id||''))}"`,'arrows','Esse dinheiro não é meu',inn?'Só passou pela conta: não conta como entrada':'Só passou pela conta: não conta como gasto','','var(--v-act)',false),''):''}</div>`:''}
  <div class="vbottom">${inn&&!tr?B('id="splitBtn"','Dividir entrada','vbtn p'):B('data-vpage="historico"','Ver movimentações','vbtn s')}</div>`,{reopen:()=>PG.movimento(id),right:eyeBtn()})};
 PG.resumo=function(){const out=S.tx.filter(t=>t.type==='OUTFLOW'&&!t.internal&&!isDep(t)&&String(t.date).slice(0,7)===YM),G={};for(const t of out){const c=txCat(t);(G[c.lab]=G[c.lab]||{c,v:0}).v+=val(t)}
  const cats=Object.values(G).sort((a,b)=>b.v-a.v),tot=cats.reduce((a,x)=>a+x.v,0);let acc=0;
@@ -668,8 +670,8 @@ function avisosList(){const all=[...S.alerts].sort((a,b)=>(b.at||0)-(a.at||0)).s
  const nov=all.filter(a=>!a.read),old=all.filter(a=>a.read);
  return (nov.length?`<h2 class="vgh">Novos</h2>`+nov.map(aviso).join(''):'')+(old.length?`<h2 class="vgh">Anteriores</h2>`+old.map(aviso).join(''):'')}
 function aviso(a){{const inn=a.kind==='in',ic=inn?'downLeft':a.debt?'card':a.cat==='cuid'?'heart':a.cat==='comida'?'food':a.cat==='transporte'?'car':'upRight',col=inn?'var(--v-mint)':a.cat==='cuid'?'#ffb3c7':'var(--v-act)';
-  const act=isFree()?B('data-paywall="aviso"','Ver conselho'+VI('next',16),'vlink'):a.debt&&S.debts.some(d=>d.id===a.debt)?B(`data-apay="${esc(a.id)}"`,'Registrar pagamento'+VI('next',16),'vlink'):inn?B(`data-asplit="${esc(a.id)}"`,'Dividir entrada'+VI('next',16),'vlink'):'';
-  return `<div class="vnotice${a.read?' read':''}" data-vaid="${esc(a.id)}"><span class="vinline">${ditoImg(isFree()?'oi':ditoAviso(a),{cls:'vdav vdn-f'})}<strong>${esc(a.title)}</strong></span><p>${isFree()?'O conselho do Dito vem no Plus.':esc(a.msg)}</p><small>${esc(ago(a.at))}</small>${act||!a.read?`<div class="acts">${act}${a.read?'':B(`data-aok="${esc(a.id)}"`,'Ok','vlink')}</div>`:''}</div>`}}
+  const act=isFree()?B('data-paywall="aviso"','Ver conselho'+VI('next',16),'vlink'):a.debt&&S.debts.some(d=>d.id===a.debt)?B(`data-apay="${esc(a.id)}"`,'Registrar pagamento'+VI('next',16),'vlink'):inn?B(`data-asplit="${esc(a.id)}"`,'Dividir entrada'+VI('next',16),'vlink')+(a.read||!window.ENTRADA?'':B(`data-entnao="${esc(a.id)}"`,'Não é meu','vlink')):'';
+  return `<div class="vnotice${a.read?' read':''}" data-vaid="${esc(a.id)}"><span class="vinline">${ditoImg(isFree()?'oi':ditoAviso(a),{cls:'vdav vdn-f'})}<strong>${esc(a.title)}</strong></span><p>${isFree()?'O conselho do Dito vem no Plus.':esc(window.ENTRADA?ENTRADA.msg(a):a.msg)}</p><small>${esc(ago(a.at))}</small>${act||!a.read?`<div class="acts">${act}${a.read?'':B(`data-aok="${esc(a.id)}"`,'Ok','vlink')}</div>`:''}</div>`}}
 alertsSheet=function(){V_page('avisos','Avisos',`<div id="vAvisos">${avisosList()}</div><div class="vbottom">${S.alerts.some(a=>!a.read)?B('data-aall','Marcar como lidos','vbtn s'):'<p class="vsmall" style="text-align:center">Todos os avisos foram lidos.</p>'}</div>`,{reopen:alertsSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
 const _ra=readAlert;readAlert=async function(id){const el=document.querySelector(`.vnotice[data-vaid="${CSS.escape(String(id))}"]`);
  if(el&&!calm()){if(!el._gone)await anim(el,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-14px)'}],{duration:220,easing:E_OUT,fill:'forwards'});
@@ -834,6 +836,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vact]')){e.stopImmediatePropagation();const a=t.dataset.vact;
   if(a==='retry'){S.bank={status:'idle'};loadBank()}
   else if(a==='atualizar'){hap('leve');S.bankForce=true;if(S.bank.status!=='loading')loadBank();toast('Pedindo dado novo pro banco…')}
+  else if(a==='meupluggy'&&PG.meuPluggy){hap('leve');PG.meuPluggy()}
   else if(a==='extrato'&&PG.extrato){hap('leve');PG.extrato()}
   else if(a==='contar'&&PG.contar){hap('leve');PG.contar()}
   else if(GW&&PG.conectar){hap('leve');PG.conectar()}

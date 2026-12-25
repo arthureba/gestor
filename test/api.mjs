@@ -159,9 +159,9 @@ ok(msgs.some((m) => /R\$ 62/.test(m.title) && /teto/i.test(m.body + m.title) ===
 r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news === 0, 'não repete aviso');
 r = await call('/api/push/checkin', { tok: Bt, method: 'POST' }); ok(r.j.skip, 'amiga sem banco: nada acontece');
 
-console.log('— rotina de 2 em 2 horas');
+console.log('— a vigia (de 15 em 15 minutos)');
 await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id: 't-new-uber2', accountId: 'acc-cc', type: 'DEBIT', amount: 31, description: 'UBER *TRIP', date: new Date().toISOString(), category: 'Taxi and ride-hailing' }) });
-x = await fetch(B + '/__scheduled?cron=' + encodeURIComponent('36 11-23/2 * * *')); ok(x.status === 200, 'rotina disparada');
+x = await fetch(B + '/__scheduled?cron=' + encodeURIComponent('6,21,36,51 * * * *')); ok(x.status === 200, 'rotina disparada');
 await new Promise((res) => setTimeout(res, 2500));
 ps = await (await fetch(M + '/_pushes')).json(); const m2 = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
 ok(m2.length === 1 && /R\$ 31/.test(m2[0].title), 'a rotina avisou do uber: ' + (m2[0] && m2[0].title));

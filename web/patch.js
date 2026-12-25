@@ -38,26 +38,26 @@ function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off"><div clas
 function swReady(){if(!('serviceWorker' in navigator))return Promise.resolve(null);return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),2500))])}
 function b64u(buf){if(!buf)return '';return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function u8key(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
-async function webPushSheet(){const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,need=GW.isIOS()&&!GW.isStandalone(),perm=ok?Notification.permission:'x';
- let sub=null;if(ok&&!need&&perm==='granted'){try{const reg=await swReady();sub=reg&&await reg.pushManager.getSubscription()}catch{}}
- const what=`<p class="dsub">Eu olho o banco de 2 em 2 horas, das 8h às 20h, e aviso quando entra dinheiro, quando um gasto pesa no teto e quando você guarda. O gasto em cuidado chega sem nome, só você entende.</p>`;
- openSheet(wTop()+`<h2 class="ftitle">Notificações</h2>${need?`<p class="dsub">No iPhone, a notificação só funciona com o Gestor instalado.</p><ol class="wsteps"><li>Abra este endereço no Safari.</li><li>Toque em Compartilhar e escolha <b>Adicionar à Tela de Início</b>.</li><li>Abra pelo ícone e ligue aqui.</li></ol>`
- :!ok?`<p class="dsub">Este navegador não recebe notificação de site.</p>`
- :perm==='denied'?`<p class="dsub">As notificações estão bloqueadas pra este app. Libere em Ajustes › Notificações › Gestor e volte aqui.</p>`
- :sub?`<div class="grp"><div class="cell"><span>Neste aparelho</span><b class="wok">Ligadas</b></div></div>${what}<button class="bigbtn glass" id="wpTest">Mandar um teste</button>`
- :what+`<button class="bigbtn yel" id="wpOn">Ligar notificações</button>`}`,'rgba(255,196,60,.2)')}
-async function webPushOn(btn){let perm='default';try{perm=await Notification.requestPermission()}catch{}
- if(perm!=='granted'){toast('Sem permissão, não dá pra avisar');webPushSheet();return}
- btn.disabled=true;btn.textContent='Ligando…';
- try{const reg=await swReady();if(!reg)throw new Error('sw');const {key}=await GW.api('push/key');
-  let sub=await reg.pushManager.getSubscription();
-  if(sub&&b64u(sub.options&&sub.options.applicationServerKey)!==key){try{await sub.unsubscribe()}catch{}sub=null}
+// a página de Notificações e o cartão do Início ficam em web/avisos.js
+async function webPushSheet(){}
+/* inscreve este aparelho. Se o servidor disser que o endereço morreu (a Apple desliga inscrições), pede um novo */
+async function webPushInsc(){const reg=await swReady();if(!reg)throw new Error('sw');const {key}=await GW.api('push/key');
+ const pega=async novo=>{let sub=await reg.pushManager.getSubscription();const k=sub?b64u(sub.options&&sub.options.applicationServerKey):'';
+  if(sub&&(novo||(k&&k!==key))){try{await sub.unsubscribe()}catch{}sub=null}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(key)});
-  await GW.api('push/sub',{body:{subscription:sub.toJSON()}});
-  const r=await GW.api('push/test',{method:'POST'});
-  toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere em Ajustes.');webPushSheet()}
- catch{toast('Não deu pra ligar agora');btn.disabled=false;btn.textContent='Ligar notificações'}}
-async function webPushSync(){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const reg=await swReady(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await GW.api('push/sub',{body:{subscription:sub.toJSON()}})}catch{}}
+  return GW.api('push/sub',{body:{subscription:sub.toJSON()}})};
+ let r=await pega(false);if(r&&r.morto)r=await pega(true);if(!r||!r.ok)throw new Error('sub');return r}
+// liga pelo toque da pessoa: true (ligou), false (não deixou) ou erro
+async function webPushLiga(){let perm='default';try{perm=await Notification.requestPermission()}catch{}
+ if(perm!=='granted')return false;await webPushInsc();
+ const r=await GW.api('push/test',{method:'POST'});GW.api('push/checkin',{method:'POST'}).catch(()=>{}); // a primeira olhada só marca o que já existe
+ toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere em Ajustes.');return true}
+async function webPushOn(btn){btn.disabled=true;const t=btn.textContent;btn.textContent='Ligando…';
+ try{if(!(await webPushLiga()))toast('Sem permissão, não dá pra avisar');webPushSheet()}
+ catch{toast('Não deu pra ligar agora');btn.disabled=false;btn.textContent=t}}
+// toda vez que o app abre: a permissão continua dada, então a inscrição tem que existir (no iPhone ela some sozinha).
+// true: inscrito · false: o aparelho não deixou · null: sem resposta do servidor agora, não dá pra saber
+async function webPushSync(){try{if(!('Notification' in window)||!('PushManager' in window)||Notification.permission!=='granted')return false;await webPushInsc();return true}catch(x){return x instanceof DOMException||x&&['sw','sub'].includes(x.message)?false:null}}
 
 /* convite (só quem criou o app) */
 async function webInviteSheet(){openSheet(wTop()+`<h2 class="ftitle">Convidar alguém</h2><p class="dsub">Criando o convite…</p>`,'rgba(255,196,60,.2)');
@@ -132,7 +132,7 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia do Gestor');return}
   const r=await (GW.importData?GW.importData(j):GW.api('import',{body:j}));await GW.refresh();closeSheet();toast('Pronto: '+r.imported+' itens trazidos');if(S.bank.status!=='ok'){S.bank={status:'idle'};loadBank()}}
  catch{toast('Não deu pra trazer essa cópia')}});
-if(GW)claude.whenAuthed(()=>{setTimeout(webPushSync,4000);if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
+if(GW)claude.whenAuthed(()=>{if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
 const MFAM=[
  ['cartao','Cartão de crédito','fogo',15.19],

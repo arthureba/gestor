@@ -20,7 +20,7 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
-NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css']  # arquivo novo: entra no fim, nesta ordem
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css']  # arquivo novo: entra no fim, nesta ordem
 FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)

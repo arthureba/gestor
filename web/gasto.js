@@ -74,7 +74,9 @@ function gtTx(g){const on=/^\d{4}-\d{2}-\d{2}$/.test(g.on||'')?g.on:TODAY,v=gtR2
 const GT={base:{tx:S.tx||[],txPrev:S.txPrev||[],txHist:S.txHist||[]},cur:{tx:[],txPrev:[],txHist:[]}};
 const gtJanela=t=>{const d=String(t.date).slice(0,10);return d>=TXFROM?'tx':d>=PM.start?'txPrev':'txHist'};
 const gtDias=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
-function gtCalc(){const base=GT.base,banco=[...base.tx,...base.txPrev,...base.txHist].filter(t=>t.type==='OUTFLOW'&&!t.internal&&!t.manual);
+// "não é meu" (web/entrada.js): dinheiro que só passou pela conta não é entrada nem gasto
+const gtPassou=l=>{const p=(S.settings||{}).passou;if(!p||!Object.keys(p).length)return l;return l.map(t=>p[gtId(t)]&&!t.internal&&(t.type==='INFLOW'||t.type==='OUTFLOW')?{...t,dir:t.type==='OUTFLOW'?'out':'in',type:'TRANSFER',internal:'passou'}:t)};
+function gtCalc(){const base={tx:gtPassou(GT.base.tx),txPrev:gtPassou(GT.base.txPrev),txHist:gtPassou(GT.base.txHist)},banco=[...base.tx,...base.txPrev,...base.txHist].filter(t=>t.type==='OUTFLOW'&&!t.internal&&!t.manual);
  const par={},usado=new Set(),add={tx:[],txPrev:[],txHist:[]};
  for(const g of [...S.gastos].sort((a,b)=>String(a.on).localeCompare(String(b.on))||(+a.at||0)-(+b.at||0))){if(!(+g.v>0))continue;
   if(g.pago&&g.pago!=='dinheiro'){const m=banco.find(t=>{const id=gtId(t);if(usado.has(id))return false;const d=gtDias(g.on||TODAY,String(t.date).slice(0,10));
@@ -90,7 +92,8 @@ function gtSaldo(){const b=S.bank,m=typeof extManual==='function'?extManual():nu
 if(typeof extSemBanco==='function'){const e0=extSemBanco;extSemBanco=function(){const r=e0.apply(this,arguments);try{gtSaldo()}catch(x){}return r}}
 /* a categoria escolhida também vale pros tetos do app (comida, transporte, gasto em cuidado) */
 {const k0=kind;kind=function(t){const k=CATX.ovr(t);if(k){const c=gcDe(k);return c&&c.kind||null}return k0(t)}}
-{let sig='';const liga=()=>{if(!root){setTimeout(liga,150);return}
+{let sig='',sigP='';const liga=()=>{if(!root){setTimeout(liga,150);return}
+  root.onSnapshot(()=>{const k=Object.keys((S.settings||{}).passou||{}).join('|');if(k===sigP)return;sigP=k;gtCalc();try{renderAll()}catch(x){}},()=>{});
   root.collection('gastos').onSnapshot(q=>{S.gastos=q.docs.map(d=>({...d.data(),id:d.id}));S.loaded.gastos=1;
    const s=S.gastos.map(g=>[g.id,g.v,g.on,g.cat,g.pago,g.at].join(':')).join('|');if(s===sig)return;sig=s;gtCalc();gtSaldo();try{renderAll()}catch(x){}
    try{if(window.VIO&&VIO.P&&(VIO.P.key==='resumo'||VIO.P.key==='historico'||VIO.P.key==='tetos')&&VIO.sh.classList.contains('on')&&VIO.P.reopen){VIO.P.replay=true;VIO.P.reopen()}}catch(x){}},()=>{S.loaded.gastos=1})};

@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='24/12 às 22h50';
+const APP_VER='25/12 às 17h02';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -2285,26 +2285,26 @@ function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off"><div clas
 function swReady(){if(!('serviceWorker' in navigator))return Promise.resolve(null);return Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),2500))])}
 function b64u(buf){if(!buf)return '';return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function u8key(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))}
-async function webPushSheet(){const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,need=GW.isIOS()&&!GW.isStandalone(),perm=ok?Notification.permission:'x';
- let sub=null;if(ok&&!need&&perm==='granted'){try{const reg=await swReady();sub=reg&&await reg.pushManager.getSubscription()}catch{}}
- const what=`<p class="dsub">Eu olho o banco de 2 em 2 horas, das 8h às 20h, e aviso quando entra dinheiro, quando um gasto pesa no teto e quando você guarda. O gasto em cuidado chega sem nome, só você entende.</p>`;
- openSheet(wTop()+`<h2 class="ftitle">Notificações</h2>${need?`<p class="dsub">No iPhone, a notificação só funciona com a Desatou instalada.</p><ol class="wsteps"><li>Abra este endereço no Safari.</li><li>Toque em Compartilhar e escolha <b>Adicionar à Tela de Início</b>.</li><li>Abra pelo ícone e ligue aqui.</li></ol>`
- :!ok?`<p class="dsub">Este navegador não recebe notificação de site.</p>`
- :perm==='denied'?`<p class="dsub">As notificações estão bloqueadas pra este app. Libere em Ajustes › Notificações › Desatou e volte aqui.</p>`
- :sub?`<div class="grp"><div class="cell"><span>Neste aparelho</span><b class="wok">Ligadas</b></div></div>${what}<button class="bigbtn glass" id="wpTest">Mandar um teste</button>`
- :what+`<button class="bigbtn yel" id="wpOn">Ligar notificações</button>`}`,'rgba(255,196,60,.2)')}
-async function webPushOn(btn){let perm='default';try{perm=await Notification.requestPermission()}catch{}
- if(perm!=='granted'){toast('Sem permissão, não dá pra avisar');webPushSheet();return}
- btn.disabled=true;btn.textContent='Ligando…';
- try{const reg=await swReady();if(!reg)throw new Error('sw');const {key}=await GW.api('push/key');
-  let sub=await reg.pushManager.getSubscription();
-  if(sub&&b64u(sub.options&&sub.options.applicationServerKey)!==key){try{await sub.unsubscribe()}catch{}sub=null}
+// a página de Notificações e o cartão do Início ficam em web/avisos.js
+async function webPushSheet(){}
+/* inscreve este aparelho. Se o servidor disser que o endereço morreu (a Apple desliga inscrições), pede um novo */
+async function webPushInsc(){const reg=await swReady();if(!reg)throw new Error('sw');const {key}=await GW.api('push/key');
+ const pega=async novo=>{let sub=await reg.pushManager.getSubscription();const k=sub?b64u(sub.options&&sub.options.applicationServerKey):'';
+  if(sub&&(novo||(k&&k!==key))){try{await sub.unsubscribe()}catch{}sub=null}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(key)});
-  await GW.api('push/sub',{body:{subscription:sub.toJSON()}});
-  const r=await GW.api('push/test',{method:'POST'});
-  toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere em Ajustes.');webPushSheet()}
- catch{toast('Não deu pra ligar agora');btn.disabled=false;btn.textContent='Ligar notificações'}}
-async function webPushSync(){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const reg=await swReady(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await GW.api('push/sub',{body:{subscription:sub.toJSON()}})}catch{}}
+  return GW.api('push/sub',{body:{subscription:sub.toJSON()}})};
+ let r=await pega(false);if(r&&r.morto)r=await pega(true);if(!r||!r.ok)throw new Error('sub');return r}
+// liga pelo toque da pessoa: true (ligou), false (não deixou) ou erro
+async function webPushLiga(){let perm='default';try{perm=await Notification.requestPermission()}catch{}
+ if(perm!=='granted')return false;await webPushInsc();
+ const r=await GW.api('push/test',{method:'POST'});GW.api('push/checkin',{method:'POST'}).catch(()=>{}); // a primeira olhada só marca o que já existe
+ toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere em Ajustes.');return true}
+async function webPushOn(btn){btn.disabled=true;const t=btn.textContent;btn.textContent='Ligando…';
+ try{if(!(await webPushLiga()))toast('Sem permissão, não dá pra avisar');webPushSheet()}
+ catch{toast('Não deu pra ligar agora');btn.disabled=false;btn.textContent=t}}
+// toda vez que o app abre: a permissão continua dada, então a inscrição tem que existir (no iPhone ela some sozinha).
+// true: inscrito · false: o aparelho não deixou · null: sem resposta do servidor agora, não dá pra saber
+async function webPushSync(){try{if(!('Notification' in window)||!('PushManager' in window)||Notification.permission!=='granted')return false;await webPushInsc();return true}catch(x){return x instanceof DOMException||x&&['sw','sub'].includes(x.message)?false:null}}
 
 /* convite (só quem criou o app) */
 async function webInviteSheet(){openSheet(wTop()+`<h2 class="ftitle">Convidar alguém</h2><p class="dsub">Criando o convite…</p>`,'rgba(255,196,60,.2)');
@@ -2379,7 +2379,7 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia da Desatou');return}
   const r=await (GW.importData?GW.importData(j):GW.api('import',{body:j}));await GW.refresh();closeSheet();toast('Pronto: '+r.imported+' itens trazidos');if(S.bank.status!=='ok'){S.bank={status:'idle'};loadBank()}}
  catch{toast('Não deu pra trazer essa cópia')}});
-if(GW)claude.whenAuthed(()=>{setTimeout(webPushSync,4000);if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
+if(GW)claude.whenAuthed(()=>{if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
 const MFAM=[
  ['cartao','Cartão de crédito','fogo',15.19],
@@ -3287,14 +3287,14 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
    const dados=as.length>0&&!fora.has(id),caiu=fora.has(id)||['pluggy','network','server'].includes(c.error_code);
    return {id,inst:bankInst(c),dados,problema:c.status==='valid'&&dados?'':caiu?'fora':'expirou',conta:soma(contas),poup:soma(poup),contaAt:contas.map(a=>a.collected_at).filter(Boolean).sort().pop()||null,
     cartoes:cards.map(a=>({id:a.account_id,nome:a.name||'Cartão',used:+a.balance?.current||0,limit:+a.credit_data?.credit_limit||0,inst:bankInst(c)})),syncedAt:c.last_synced_at||null,caix:null,
-    atualizando:!!c.updating,proxSync:c.next_sync_at||null}}).concat(xb);
+    atualizando:!!c.updating,proxSync:c.next_sync_at||null,diario:!!c.daily}}).concat(xb);
   const vivos=bancos.filter(b=>b.dados),cards=vivos.flatMap(b=>b.cartoes),n=bancos.length,sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   if(!vivos.length)throw Object.assign(new Error('sem dados'),{code:bancos.some(b=>b.problema==='expirou')?'needs_reauth':'pluggy'});
   const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte em meu.pluggy.ai.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
   const sync=vivos.filter(b=>!b.arquivo).map(b=>b.syncedAt).filter(Boolean).sort(),atu=bancos.some(b=>b.atualizando);
   S.bank={status:'ok',fonte:'pluggy',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
    cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn,
-   atualizando:atu,proxSync:bancos.map(b=>b.proxSync).filter(Boolean).sort()[0]||null,lidoEm:Date.now()};renderAll();
+   atualizando:atu,diario:bancos.some(b=>b.diario),proxSync:bancos.map(b=>b.proxSync).filter(Boolean).sort()[0]||null,lidoEm:Date.now()};renderAll();
   S.tx=extPoe(await pages('open_finance_list_transactions',{start_date:TXFROM,end_date:TODAY,page_size:20}),'tx');S.txOk=true;renderAll();
   S.bills=await pages('open_finance_list_bills',{page_size:4},8);S.billsOk=true;renderAll();
   const inv=await pages('open_finance_list_investments',{page_size:16},12);
@@ -3439,7 +3439,7 @@ function frescor(relido){const b=S.bank;if(!b||(b.status!=='ok'&&!relido))return
   return {txt:dd<=0?'Extrato de hoje':dd===1?'Extrato até ontem':'Extrato até '+diaMes(a),warn:dd>=3,acao:'extrato',lab:'Mandar o novo'}}
  if(b.atualizando)return {txt:'Buscando dado novo no banco…',warn:false,busy:true};
  if(!b.syncedAt)return null;const h=(Date.now()-new Date(b.syncedAt))/36e5;
- if(h>30){const dd=Math.max(1,Math.round(h/24));return {txt:'Sem dado novo do banco há '+(dd===1?'1 dia':dd+' dias')+'.',warn:true,acao:'atualizar',lab:'Atualizar'}}
+ if(h>30){const dd=Math.max(1,Math.round(h/24));return {txt:'Sem dado novo do banco há '+(dd===1?'1 dia':dd+' dias')+'.',warn:true,acao:b.diario?'meupluggy':'atualizar',lab:'Atualizar'}}
  return {txt:'Atualizado '+quando(b.syncedAt),warn:false}}
 const frescoHtml=f=>f?`<p class="vnote vfresh${f.warn?' warn':''}">${f.busy?'<i class="vspin" aria-hidden="true"></i>':f.warn?'':'<span class="dot" aria-hidden="true"></span>'}<span>${esc(f.txt)}</span>${f.acao?`<button type="button" class="vlink" data-vact="${f.acao}">${esc(f.lab)}</button>`:''}</p>`:'';
 const dueLabel=iso=>{if(!iso)return '';const n=Math.round((pd(iso)-pd(TODAY))/864e5);return n===0?'Vence hoje':n===1?'Vence amanhã':n<0?(n===-1?'Venceu ontem':'Venceu há '+(-n)+' dias'):dayLong(iso)};
@@ -3467,7 +3467,7 @@ function setH(el,h){if(!el)return false;if(el._vh===h)return false;el._vh=h;el.i
 
 /* ---------- categorias das movimentações ---------- */
 function txCat(t){const inn=t.type==='INFLOW',d=String(t.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),k=kind(t);
- if(t.type==='TRANSFER')return t.internal==='fatura'?{ic:'card',col:'#a9a3b8',lab:'Pagamento da fatura',grp:'interno'}:{ic:'arrows',col:'#a9a3b8',lab:'Entre suas contas',grp:'interno'};
+ if(t.type==='TRANSFER')return t.internal==='fatura'?{ic:'card',col:'#a9a3b8',lab:'Pagamento da fatura',grp:'interno'}:t.internal==='passou'?{ic:'arrows',col:'#a9a3b8',lab:'Não é seu',grp:'interno'}:{ic:'arrows',col:'#a9a3b8',lab:'Entre suas contas',grp:'interno'};
  if(t.internal==='fatura')return {ic:'card',col:'#c5adff',lab:'Pagamento da fatura',grp:'interno'};
  if(inn)return {ic:'downLeft',col:'var(--v-mint)',lab:/SALARIO|FOLHA|PAGTO|REMUNER/.test(d)?'Renda':'Entrada',grp:'in'};
  /* categoria que a pessoa escolheu (ou do gasto anotado na mão): web/gasto.js */
@@ -3874,6 +3874,7 @@ PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?(so?'Seus extratos':'Seus bancos'):esc(b.inst||'Banco')}</b>${VI(so?'doc':'bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${ok?esc(f?f.txt:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
  ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${ok&&f&&f.acao?`<div class="vacts">${B(`data-vact="${f.acao}"`,(f.acao==='extrato'?VI('doc',20):VI('repeat',20))+esc(f.acao==='extrato'?'Mandar extrato novo':f.lab),'vbtn s')}</div>`:''}
  ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
+ ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Meu Pluggy busca no banco 1 vez por dia'),''):''}
  ${cartao}
  ${so?panel(row('data-vpage="bancos"','doc','Extratos',esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'Extrato'),''),''):panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')}
  ${PG.assinRow?PG.assinRow():''}
@@ -3973,10 +3974,11 @@ PG.historico=function(){const all=txSorted(),list=all.filter(t=>HF.f===0||(HF.f=
  ${panel(list.slice(0,80).map(txRow).join('')||`<p class="vempty">${S.bank.status==='ok'?'Nada por aqui.':'Conecte o banco pra ver as movimentações.'}</p>`,'')+''}`.replace('<div class="vpanel ">','<div class="vpanel" style="margin-top:20px">'),{reopen:PG.historico,right:R('data-vpage="resumo"','chart','Gastos por categoria')})};
 PG.movimento=function(id){const t=S.tx.find(x=>txKey(x)===String(id));if(!t)return;const c=txCat(t),tr=t.type==='TRANSFER',inn=txIn(t),v=val(t),iso=String(t.date||'').slice(0,10);
  const tipo=t.internal==='fatura'?(tr?'Pagamento recebido no cartão':'Saída'):inn?'Entrada':'Saída',ondeB=t.institution||(multiBank()?'':S.bank.inst)||'Banco',r=txRota(t);
- const nota=t.internal==='contas'?'Não conta como gasto nem como entrada: o dinheiro só mudou de uma conta sua pra outra.':t.internal==='fatura'?(tr?'Não conta como entrada: é o pagamento da fatura chegando no cartão.':'Não entra na soma dos gastos: as compras do cartão já foram contadas uma por uma.'):'';
+ const nota=t.internal==='contas'?'Não conta como gasto nem como entrada: o dinheiro só mudou de uma conta sua pra outra.':t.internal==='fatura'?(tr?'Não conta como entrada: é o pagamento da fatura chegando no cartão.':'Não entra na soma dos gastos: as compras do cartão já foram contadas uma por uma.'):t.internal==='passou'?'Você disse que esse dinheiro não é seu. Não conta como entrada nem como gasto.':'';
  V_page('mov:'+id,'Movimentação',`<div class="vpay">${icon(c.ic,inn&&!tr?'var(--v-mint)':c.col)}<h2>${esc(txName(t))}</h2><div class="vbig">${signed(inn?v:-v)}</div><small class="vsmall">${iso?esc(dayLong(iso,true)):''}</small></div>
  ${facts(r?[['Categoria',esc(c.lab)],['Saiu de',esc(r.de||'—')],['Chegou em',esc(r.pra||'—')],['Estado',t.status==='PENDING'?'Pendente':'Concluída']]:[['Categoria',esc(c.lab)],['Tipo',tipo],['Conta',t.account_type==='CREDIT'||(S.bank.cardId&&t.account_id===S.bank.cardId)?'Cartão de crédito'+(t.institution&&multiBank()?' · '+esc(t.institution):''):esc(ondeB)],['Estado',t.status==='PENDING'?'Pendente':'Concluída']])}
  ${nota?`<p class="vfine" style="margin:14px 2px 0">${nota}</p>`:''}
+ ${window.ENTRADA&&!t.manual&&S.settingsFresh?`<div class="ent-nao">${t.internal==='passou'?panel(row(`data-entsim="${esc(String(t.transaction_id||t.id||''))}"`,'arrows','Esse dinheiro é meu','Volta a contar','','var(--v-act)',false),''):!t.internal&&(inn||kind(t)!=='cuid')&&t.account_type!=='CREDIT'?panel(row(`data-entnao="${esc(String(t.transaction_id||t.id||''))}"`,'arrows','Esse dinheiro não é meu',inn?'Só passou pela conta: não conta como entrada':'Só passou pela conta: não conta como gasto','','var(--v-act)',false),''):''}</div>`:''}
  <div class="vbottom">${inn&&!tr?B('id="splitBtn"','Dividir entrada','vbtn p'):B('data-vpage="historico"','Ver movimentações','vbtn s')}</div>`,{reopen:()=>PG.movimento(id),right:eyeBtn()})};
 PG.resumo=function(){const out=S.tx.filter(t=>t.type==='OUTFLOW'&&!t.internal&&!isDep(t)&&String(t.date).slice(0,7)===YM),G={};for(const t of out){const c=txCat(t);(G[c.lab]=G[c.lab]||{c,v:0}).v+=val(t)}
  const cats=Object.values(G).sort((a,b)=>b.v-a.v),tot=cats.reduce((a,x)=>a+x.v,0);let acc=0;
@@ -3988,8 +3990,8 @@ function avisosList(){const all=[...S.alerts].sort((a,b)=>(b.at||0)-(a.at||0)).s
  const nov=all.filter(a=>!a.read),old=all.filter(a=>a.read);
  return (nov.length?`<h2 class="vgh">Novos</h2>`+nov.map(aviso).join(''):'')+(old.length?`<h2 class="vgh">Anteriores</h2>`+old.map(aviso).join(''):'')}
 function aviso(a){{const inn=a.kind==='in',ic=inn?'downLeft':a.debt?'card':a.cat==='cuid'?'heart':a.cat==='comida'?'food':a.cat==='transporte'?'car':'upRight',col=inn?'var(--v-mint)':a.cat==='cuid'?'#ffb3c7':'var(--v-act)';
-  const act=isFree()?B('data-paywall="aviso"','Ver conselho'+VI('next',16),'vlink'):a.debt&&S.debts.some(d=>d.id===a.debt)?B(`data-apay="${esc(a.id)}"`,'Registrar pagamento'+VI('next',16),'vlink'):inn?B(`data-asplit="${esc(a.id)}"`,'Dividir entrada'+VI('next',16),'vlink'):'';
-  return `<div class="vnotice${a.read?' read':''}" data-vaid="${esc(a.id)}"><span class="vinline">${ditoImg(isFree()?'oi':ditoAviso(a),{cls:'vdav vdn-f'})}<strong>${esc(a.title)}</strong></span><p>${isFree()?'O conselho do Dito vem no Plus.':esc(a.msg)}</p><small>${esc(ago(a.at))}</small>${act||!a.read?`<div class="acts">${act}${a.read?'':B(`data-aok="${esc(a.id)}"`,'Ok','vlink')}</div>`:''}</div>`}}
+  const act=isFree()?B('data-paywall="aviso"','Ver conselho'+VI('next',16),'vlink'):a.debt&&S.debts.some(d=>d.id===a.debt)?B(`data-apay="${esc(a.id)}"`,'Registrar pagamento'+VI('next',16),'vlink'):inn?B(`data-asplit="${esc(a.id)}"`,'Dividir entrada'+VI('next',16),'vlink')+(a.read||!window.ENTRADA?'':B(`data-entnao="${esc(a.id)}"`,'Não é meu','vlink')):'';
+  return `<div class="vnotice${a.read?' read':''}" data-vaid="${esc(a.id)}"><span class="vinline">${ditoImg(isFree()?'oi':ditoAviso(a),{cls:'vdav vdn-f'})}<strong>${esc(a.title)}</strong></span><p>${isFree()?'O conselho do Dito vem no Plus.':esc(window.ENTRADA?ENTRADA.msg(a):a.msg)}</p><small>${esc(ago(a.at))}</small>${act||!a.read?`<div class="acts">${act}${a.read?'':B(`data-aok="${esc(a.id)}"`,'Ok','vlink')}</div>`:''}</div>`}}
 alertsSheet=function(){V_page('avisos','Avisos',`<div id="vAvisos">${avisosList()}</div><div class="vbottom">${S.alerts.some(a=>!a.read)?B('data-aall','Marcar como lidos','vbtn s'):'<p class="vsmall" style="text-align:center">Todos os avisos foram lidos.</p>'}</div>`,{reopen:alertsSheet,right:GW&&typeof webPushSheet==='function'?R('data-vpush','settings','Notificações'):''})};
 const _ra=readAlert;readAlert=async function(id){const el=document.querySelector(`.vnotice[data-vaid="${CSS.escape(String(id))}"]`);
  if(el&&!calm()){if(!el._gone)await anim(el,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-14px)'}],{duration:220,easing:E_OUT,fill:'forwards'});
@@ -4154,6 +4156,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vact]')){e.stopImmediatePropagation();const a=t.dataset.vact;
   if(a==='retry'){S.bank={status:'idle'};loadBank()}
   else if(a==='atualizar'){hap('leve');S.bankForce=true;if(S.bank.status!=='loading')loadBank();toast('Pedindo dado novo pro banco…')}
+  else if(a==='meupluggy'&&PG.meuPluggy){hap('leve');PG.meuPluggy()}
   else if(a==='extrato'&&PG.extrato){hap('leve');PG.extrato()}
   else if(a==='contar'&&PG.contar){hap('leve');PG.contar()}
   else if(GW&&PG.conectar){hap('leve');PG.conectar()}
@@ -5078,7 +5081,7 @@ const NAO_E=/Invest|Loan|Financ|Same person|Mesma titularidade|Credit card payme
 const catDe=t=>String(t.category||'')+' '+String(t.subcategory||'');
 let MEDE={k:'',v:null};
 function mede(){const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])];
- const k=all.length+'|'+YM+'|'+(S.debts||[]).reduce((a,d)=>a+(d.payments||[]).length,0);if(MEDE.k===k)return MEDE.v;
+ const k=all.length+'|'+YM+'|'+Object.keys((S.settings||{}).passou||{}).length+'|'+(S.debts||[]).reduce((a,d)=>a+(d.payments||[]).length,0);if(MEDE.k===k)return MEDE.v;
  const por={},vistos=new Set();
  for(const t of all){if(!t)continue;const id=String(t.transaction_id||t.id||'');if(id){if(vistos.has(id))continue;vistos.add(id)}
   const d=String(t.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue;const mo=d.slice(0,7);if(mo>=YM)continue;
@@ -5103,7 +5106,7 @@ const SAL=/SALARIO|FOLHA|PROVENTO|REMUNERA|ADIANTAMENTO|PRO LABORE|PROLABORE/;
 let RD={k:'',v:null};
 function rendaDia(){const st=sett()||{},esc_=+st.diaRenda;
  if(esc_>=1&&esc_<=31)return {dia:esc_,fonte:'voce',nome:''};
- const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],k=all.length+'|'+TODAY+'|'+(S.agenda||[]).length;
+ const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],k=all.length+'|'+TODAY+'|'+(S.agenda||[]).length+'|'+Object.keys((S.settings||{}).passou||{}).length;
  let banco=RD.k===k?RD.v:null;
  if(RD.k!==k){const por={},tot={},vistos=new Set();
   for(const t of all){if(!t||t.type!=='INFLOW'||t.internal||t.account_type==='CREDIT')continue;const id=String(t.transaction_id||t.id||'');if(id){if(vistos.has(id))continue;vistos.add(id)}
@@ -5491,7 +5494,7 @@ const ETAPA={
  inst:['Instalar o app','Na Tela de Início do iPhone ou o app da Desatou'],
  perfil:['Responder as perguntas de entrada','Pro Dito entender o seu momento'],
  banco:['Conectar o banco ou mandar o extrato','Pra ver o seu dinheiro de verdade'],
- avisos:['Ligar as notificações','Pra saber na hora quando entra ou sai dinheiro'],
+ avisos:['Ligar as notificações','Pra saber quando entra ou sai dinheiro, sem abrir o app'],
  cofre:['Trancar seus dados no cofre','Pra ninguém ler, nem quem faz o app'],
  dias:['Usar o app em 7 dias','Um pouquinho por dia já conta']};
 const SP={timeZone:'America/Sao_Paulo'};
@@ -6909,7 +6912,9 @@ function gtTx(g){const on=/^\d{4}-\d{2}-\d{2}$/.test(g.on||'')?g.on:TODAY,v=gtR2
 const GT={base:{tx:S.tx||[],txPrev:S.txPrev||[],txHist:S.txHist||[]},cur:{tx:[],txPrev:[],txHist:[]}};
 const gtJanela=t=>{const d=String(t.date).slice(0,10);return d>=TXFROM?'tx':d>=PM.start?'txPrev':'txHist'};
 const gtDias=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
-function gtCalc(){const base=GT.base,banco=[...base.tx,...base.txPrev,...base.txHist].filter(t=>t.type==='OUTFLOW'&&!t.internal&&!t.manual);
+// "não é meu" (web/entrada.js): dinheiro que só passou pela conta não é entrada nem gasto
+const gtPassou=l=>{const p=(S.settings||{}).passou;if(!p||!Object.keys(p).length)return l;return l.map(t=>p[gtId(t)]&&!t.internal&&(t.type==='INFLOW'||t.type==='OUTFLOW')?{...t,dir:t.type==='OUTFLOW'?'out':'in',type:'TRANSFER',internal:'passou'}:t)};
+function gtCalc(){const base={tx:gtPassou(GT.base.tx),txPrev:gtPassou(GT.base.txPrev),txHist:gtPassou(GT.base.txHist)},banco=[...base.tx,...base.txPrev,...base.txHist].filter(t=>t.type==='OUTFLOW'&&!t.internal&&!t.manual);
  const par={},usado=new Set(),add={tx:[],txPrev:[],txHist:[]};
  for(const g of [...S.gastos].sort((a,b)=>String(a.on).localeCompare(String(b.on))||(+a.at||0)-(+b.at||0))){if(!(+g.v>0))continue;
   if(g.pago&&g.pago!=='dinheiro'){const m=banco.find(t=>{const id=gtId(t);if(usado.has(id))return false;const d=gtDias(g.on||TODAY,String(t.date).slice(0,10));
@@ -6925,7 +6930,8 @@ function gtSaldo(){const b=S.bank,m=typeof extManual==='function'?extManual():nu
 if(typeof extSemBanco==='function'){const e0=extSemBanco;extSemBanco=function(){const r=e0.apply(this,arguments);try{gtSaldo()}catch(x){}return r}}
 /* a categoria escolhida também vale pros tetos do app (comida, transporte, gasto em cuidado) */
 {const k0=kind;kind=function(t){const k=CATX.ovr(t);if(k){const c=gcDe(k);return c&&c.kind||null}return k0(t)}}
-{let sig='';const liga=()=>{if(!root){setTimeout(liga,150);return}
+{let sig='',sigP='';const liga=()=>{if(!root){setTimeout(liga,150);return}
+  root.onSnapshot(()=>{const k=Object.keys((S.settings||{}).passou||{}).join('|');if(k===sigP)return;sigP=k;gtCalc();try{renderAll()}catch(x){}},()=>{});
   root.collection('gastos').onSnapshot(q=>{S.gastos=q.docs.map(d=>({...d.data(),id:d.id}));S.loaded.gastos=1;
    const s=S.gastos.map(g=>[g.id,g.v,g.on,g.cat,g.pago,g.at].join(':')).join('|');if(s===sig)return;sig=s;gtCalc();gtSaldo();try{renderAll()}catch(x){}
    try{if(window.VIO&&VIO.P&&(VIO.P.key==='resumo'||VIO.P.key==='historico'||VIO.P.key==='tetos')&&VIO.sh.classList.contains('on')&&VIO.P.reopen){VIO.P.replay=true;VIO.P.reopen()}}catch(x){}},()=>{S.loaded.gastos=1})};
@@ -8105,6 +8111,200 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
 if(window.GWdev)window.GWdev.novidades={LEVAS,abre:(id,o)=>abre(LEVAS.find(x=>x.id===id),o||{}),fecha:()=>fecha(),proxima:()=>{const L=proxima();return L?L.id:null},vistos,quieto,get on(){return NV.on},get fase(){return NV.fase}};
 })();
 /*@/novidades.js@*/
+/*@entrada.js@*/
+/* ================= DESATOU · Caiu dinheiro: pra onde vai =================
+   A mesma conta serve pro aviso de entrada, pra página "Dividir entrada" e pra conversa.
+   1. Quanto dá pra dividir: o que caiu, ou o que sobrou na conta se uma parte já saiu.
+   2. O que tem que pagar até a próxima entrada (no mínimo 15 dias), na ordem da consequência de atrasar:
+      0 casa, luz, pensão, e cartão marcado "Não pode atrasar" · 1 cartão e fatura (o juro mais alto) ·
+      2 o que a pessoa marcou "Não pode atrasar" · 3 o resto com data · 4 o plano do Dito e o que pode esperar.
+      Dentro do grupo, pela data.
+   3. O saldo que já estava na conta cobre primeiro; o que caiu continua de onde ele parou.
+   4. Só o que sobrar depois disso segue a regra da pessoa (dívidas, caixinha e livre).
+   Nunca pede pra separar mais do que tem: quando não dá, diz quanto falta.
+   Usa a prioridade da dívida (nivelDe, web/divida.js) e o catálogo de consequências (window.SABER). */
+const ENTX={id:null}; // a movimentação que abriu a divisão (o id do banco)
+const entDia=n=>{const d=pd(TODAY);d.setDate(d.getDate()+n);return ymd(d)};
+function entGrupo(titulo,d,x){let c={id:'',cons:4};
+ if(x.fatura)c={id:'cartao',cons:3};else try{if(window.SABER)c=SABER.classifica(d?d.name:titulo,d?mFam(d)[0]:'',!!(d&&d.familia))}catch(e){}
+ const nv=d?(+d.nivel||(d.urgent?1:0)):0,cartao=c.id==='cartao';
+ if(nv===4||(x.plano&&nv!==1))return {g:4,cartao};
+ if(c.cons===1&&!c.desconhecida||(cartao&&nv===1))return {g:0,cartao};
+ return {g:cartao?1:nv===1?2:3,cartao}}
+// tudo que tem data até a próxima entrada, sem repetir a fatura
+function entContas(){const ini=entDia(-40),venc=entDia(-15);
+ const rec=itemsBetween(pd(entDia(1)),pd(entDia(45))).filter(x=>x.kind==='receber'&&!x.done&&+x.amount>0)[0]||null;
+ const ate=rec?(rec.on>entDia(15)?rec.on:entDia(15)):entDia(30),l=[];
+ const bl=typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean),varias=bl.length>1;
+ for(const b of bl)if(b.open>.5&&b.due&&b.due<=ate)l.push({nome:varias&&typeof billName==='function'?'Fatura '+billName(b):'Fatura do cartão',v:+b.open,on:b.due,fatura:true,...entGrupo('',null,{fatura:true})});
+ for(const x of itemsBetween(pd(ini),pd(ate))){if(x.bill||x.done||x.pix||x.kind==='receber'||!(+x.amount>.5))continue;
+  const nm=String(x.title||'').trim(),d=x.debt?(S.debts||[]).find(y=>y.id===x.debt):(S.debts||[]).find(y=>y.status!=='quitada'&&nm&&nrm(y.name)===nrm(nm));
+  if(!x.debt&&x.on<venc)continue; // compromisso antigo que ninguém marcou como feito não vira conta
+  l.push({nome:nm||'Conta',v:+x.amount,on:x.on,ag:x.debt?'':String(x.id||''),debt:d?d.id:'',plano:!!x.plano,...entGrupo(nm,d,x)})}
+ return {l:l.sort((a,b)=>a.g-b.g||a.on.localeCompare(b.on)||a.v-b.v),ate,rec}}
+const entR=n=>Math.round((+n||0)*100)/100;
+/* v: o que caiu. dentro: o saldo que o app mostra já conta esse dinheiro (veio do banco) */
+function entConta(v,dentro){const {l,ate,rec}=entContas(),b=S.bank||{},temSaldo=b.conta!=null&&!b.semSaldo&&['ok','loading'].includes(b.status),saldo=temSaldo?+b.conta||0:null;
+ // uma parte já saiu da conta: só divide o que ficou
+ const disp=dentro&&saldo!=null?Math.max(0,Math.min(v,saldo)):v,foi=entR(v-disp);
+ let antes=saldo==null?0:Math.max(0,saldo-(dentro?disp:0)),resto=disp;const antes0=entR(antes);
+ for(const x of l){x.ja=entR(Math.min(x.v,antes));antes-=x.ja;x.vai=entR(Math.min(x.v-x.ja,resto));resto-=x.vai;x.falta=entR(x.v-x.ja-x.vai)}
+ const s=sett(),r=s.rule,need=Math.max(0,fixedTotal()-(+(s.covered||{})[YM]||0)),toFixed=entR(Math.min(resto,need));resto-=toFixed;
+ const full=(b.caix??0)>=r.reserveCap;let debt=resto*r.debt/100,res=resto*r.reserve/100,free=resto*r.free/100;
+ const abertas=(S.debts||[]).filter(d=>d.status!=='quitada'&&remOf(d)>.5);
+ if(full){debt+=res;res=0}if(!abertas.length){res+=debt;debt=0}
+ const alloc=[];let left=debt;
+ for(const d of [...abertas].sort((a,z)=>nivelDe(a)-nivelDe(z)||(+(mJuros(z)??0)||0)-(+(mJuros(a)??0)||0)||pOrd(a)-pOrd(z))){if(left<1)break;
+  const ja=l.filter(x=>x.debt===d.id).reduce((a,x)=>a+x.ja+x.vai,0),q=Math.min(Math.max(0,remOf(d)-ja),left);if(q<1)continue;alloc.push([d,entR(q)]);left-=q}
+ const dividas=alloc.length>0;res+=Math.max(0,left);debt-=Math.max(0,left);
+ return {v,disp,foi,antes:antes0,saldo,l,ate,rec,vai:l.filter(x=>x.vai>.005),sobra:entR(resto),toFixed,need,debt:entR(debt),res:entR(res),free:entR(free),full,alloc,dividas}}
+const entD=on=>{const d=pd(on);return d.getDate()+' '+MES[d.getMonth()].slice(0,3).toLowerCase()};
+const entQuando=on=>on<TODAY?'venceu '+entD(on):on===TODAY?'vence hoje':'vence '+entD(on);
+/* a frase: pra onde vai, em até duas contas, e quanto falta pra fechar a que não coube */
+function entFala(r){const a=r.vai;if(!a.length)return '';
+ const x=a[0],y=a[1],u=a.length===1?x:a.length===2?y:null,f=u&&u.falta>.5?` Ainda faltam ${brl0(u.falta)}${a.length>1?' pra fechar '+u.nome:''}.`:'';
+ if(a.length===1)return (x.falta>.5||x.vai>=r.disp-.5?'separa tudo pra ':`separa ${brl0(x.vai)} pra `)+`${x.nome} (${entQuando(x.on)}).`+f;
+ return `separa ${brl0(x.vai)} pra ${x.nome} (${entQuando(x.on)}) e ${brl0(y.vai)} pra ${y.nome} (${entQuando(y.on)})${a.length>2?', e o resto pras próximas':''}.`+f}
+const entM=s=>s.charAt(0).toUpperCase()+s.slice(1);
+/* o aviso de entrada: de quem veio e o que fazer com esse dinheiro, no tom da pessoa */
+inMsg=function(v,who){const r=entConta(v,(S.bank||{}).fonte!=='manual'),f=entFala(r),P=tom()==='pistola',de=who?`De ${who}. `:'';
+ if(r.disp<1)return de+(P?'E já saiu tudo, porra.':'Já saiu tudo da conta.')+' Se só passou por aqui, marca que não é seu.';
+ const ficou=r.foi>=Math.max(20,v*.05)?`Uma parte já saiu: ficaram ${brl0(r.disp)}. `:'';
+ if(f)return de+ficou+(P?`Nem pensa em torrar, porra. ${entM(f)}`:ficou?entM(f):`Antes de gastar, ${f}`);
+ return de+ficou+(P?'Nem pensa em torrar, porra. Toca em Dividir primeiro.':'As contas até '+entD(r.ate)+' já têm dinheiro. Toca em Dividir pra ver o resto.')};
+/* a conversa responde com a mesma ordem */
+{const sn0=snapshot;snapshot=function(){const o=sn0();try{const {l,ate}=entContas();
+ o.ordem_pra_pagar={ate,regra:'Se cair dinheiro, paga nesta ordem. Nunca mande separar mais do que caiu: se não cobre, diga quanto falta.',contas:l.slice(0,10).map(x=>({o_que:safeTxt(x.nome,60),valor:entR(x.v),vence:x.on,por_que:x.g===0?'não pode atrasar':x.cartao?'cartão: o atraso vira o juro mais alto':x.g===2?'marcada como não pode atrasar':x.plano?'plano do Dito':'tem data'}))}}catch(x){}return o}}
+
+(function(){const V=window.VIO;if(!V)return;const {VI,B,panel,head,row,icon,V_page,PG,hap,cash,money,P,eyeBtn}=V;
+const COR=['var(--v-coral)','#ffb48f','#ffd98a','var(--v-act)','#a9a3b8'];
+const porque=x=>x.on<TODAY?'atrasada':x.g===0?'não pode atrasar':x.g===1?'atraso vira juro alto':x.g===2?'não pode atrasar':x.plano?'plano do Dito':'';
+const ic=x=>x.cartao?'card':x.g===0?'home':x.debt?'knot':'calendar';
+const alvo=x=>x.debt?`data-debt="${esc(x.debt)}"`:x.ag&&x.ag[0]!=='_'?`data-ag="${esc(x.ag)}" data-on="${esc(x.on)}"`:'data-vpage="saldo"';
+const linha=(x,val,sub)=>row(alvo(x),ic(x),esc(x.nome),esc(sub),val,COR[x.g]);
+const info=(i,col,t,sub,val)=>`<div class="vrow vinfo">${icon(i,col)}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="val">${val}</span></div>`;
+// o que a pessoa digitou já está no saldo? Só se o banco mostrou uma entrada desse valor nos últimos dias
+function achaTx(v){const de=entDia(-3);return (S.tx||[]).filter(t=>t.type==='INFLOW'&&String(t.date).slice(0,10)>=de&&Math.abs(val(t)-v)<.5).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null}
+PG.dividir=function(v){const t=ENTX.id?(S.tx||[]).find(x=>gtId(x)===ENTX.id):null,tx=t&&Math.abs(val(t)-v)<.5?t:achaTx(v),r=entConta(v,!!tx);
+ lastSplit=r;const T=tom(),f=entFala(r);
+ const seg=[...r.vai.map(x=>[x.vai,COR[x.g]]),[r.toFixed,'#8e8e93'],[r.debt,'#ff9fc7'],[r.res,'#8ea2ff'],[r.free,'#ffd98a']].filter(x=>x[0]>.5);
+ const ja=r.l.filter(x=>x.ja>=x.v-.005),fora=r.l.filter(x=>x.falta>.5&&!(x.vai>.005)&&x.g<4),falta=r.l.filter(x=>x.g<4).reduce((a,x)=>a+x.falta,0);
+ const diz=r.disp<1?'Esse dinheiro já saiu da conta. Não sobrou nada pra dividir.':f?(T==='pistola'?`Nem pensa em torrar, porra. ${entM(f)}`:entM(f)):r.sobra>.5?`As contas até ${entD(r.ate)} já têm dinheiro. O resto segue a sua regra.`:'';
+ const regra=[r.toFixed>.5?info('coins','#8e8e93','Pote do mês','Completa o custo fixo',cash(r.toFixed)):'',
+  r.debt>.5?info('knot','#ff9fc7','Adiantar dívidas',esc(r.alloc.map(([d,g])=>d.name+' '+brl0(g)).join(' · ')),cash(r.debt)):'',
+  r.res>.5?info('coins','#8ea2ff','Caixinha',r.full?'Reserva cheia: bom pra um sonho':r.dividas?'Até a reserva chegar a '+brl0(sett().rule.reserveCap):'Sem dívida pra adiantar agora',cash(r.res)):'',
+  r.free>.5?info('sparkle','#ffd98a','Livre','Seu, sem culpa',cash(r.free)):''].join('');
+ V_page('dividir','Dividir entrada',`<p class="vsmall">Caiu</p>${money(v,{k:'div'})}
+ ${r.foi>=Math.max(20,v*.05)&&r.disp>=1?`<p class="vfine" style="margin:4px 2px 0">Uma parte já saiu da conta. Estou dividindo os ${cash(r.disp)} que ficaram.</p>`:''}
+ ${seg.length?`<div class="ent-bar" aria-hidden="true">${seg.map(([n,c])=>`<i style="flex:${n};background:${c}"></i>`).join('')}</div>`:''}
+ ${diz?`<div class="vnotice"><span class="vinline">${ditoImg(r.disp<1||falta>.5?'teto':'ok',{cls:'vdav vdn-f'})}<strong>Dito</strong></span><p>${esc(diz)}</p></div>`:''}
+ ${r.vai.length?head('Pra onde vai')+panel(r.vai.map(x=>linha(x,cash(x.vai),[entM(entQuando(x.on)),x.falta>.5?'faltam '+brl0(x.falta):porque(x)].filter(Boolean).join(' · '))).join('')):''}
+ ${regra?head(r.vai.length?'O que sobra':'Pra onde vai')+panel(regra):''}
+ ${fora.length?head('Ainda sem dinheiro')+panel(fora.slice(0,6).map(x=>linha(x,cash(x.falta),[entM(entQuando(x.on)),porque(x)].filter(Boolean).join(' · '))).join('')):''}
+ ${falta>.5&&r.l.length?`<p class="vfine" style="margin:12px 2px 0">Até ${entD(r.ate)}, faltam ${cash(falta)} pras contas com data.</p>`:''}
+ ${ja.length?head('O saldo já cobre')+panel(ja.slice(0,6).map(x=>linha(x,cash(x.v),entM(entQuando(x.on)))).join('')):''}
+ <p class="vfine" style="margin:14px 2px 0">A ordem: casa e contas básicas, depois cartão, depois o que você marcou “Não pode atrasar”, depois o resto pela data. Comida e remédio vêm antes de tudo. Pra mudar a ordem de uma dívida, toque nela e troque a prioridade.</p>
+ ${r.toFixed>.5&&S.settingsFresh?`<div class="vacts">${B('id="markCov"',`Marcar ${cash(r.toFixed)} no pote do mês`,'vbtn s')}</div>`:''}
+ <div class="ent-fim">${panel((tx?row(`data-entnao="${esc(gtId(tx))}"`,'arrows','Esse dinheiro não é meu','Só passou pela conta: para de contar','','var(--v-act)',false):'')+row('id="kpBack"','edit','Mudar o valor','Digitar outro valor pra dividir','','var(--v-act)',false))}</div>`,{reopen:()=>PG.dividir(v),right:eyeBtn()})};
+splitResult=function(){const v=num(kp.s);if(!(v>0))return;kp.on=false;PG.dividir(v)};
+
+/* "não é meu": dinheiro que só passou pela conta. A movimentação deixa de contar como entrada (ou como gasto), e a
+   saída do mesmo valor, nos 2 dias seguintes, sai junto. Fica em settings.passou {id: dia}; dá pra desfazer. */
+async function marca(id,on){const p={...((S.settings||{}).passou||{})},t=(S.tx||[]).concat(S.txPrev||[],S.txHist||[]).find(x=>gtId(x)===id);if(!t)return;let par=null;
+ if(on){p[id]=TODAY;
+  if(t.type==='INFLOW'){const d0=String(t.date).slice(0,10),lim=pd(d0);lim.setDate(lim.getDate()+2);const d1=ymd(lim);
+   par=(S.tx||[]).find(x=>x.type==='OUTFLOW'&&!x.internal&&x.account_type!=='CREDIT'&&kind(x)!=='cuid'&&!p[gtId(x)]&&Math.abs(val(x)-val(t))<.01&&String(x.date).slice(0,10)>=d0&&String(x.date).slice(0,10)<=d1);if(par)p[gtId(par)]=TODAY}}
+ else delete p[id];
+ await saveSettings({passou:Object.fromEntries(Object.entries(p).slice(-300))});
+ if(on){const a=(S.alerts||[]).find(x=>x.id===id);if(a&&!a.read)readAlert(id)}
+ toast(on?(par?'Certo. A entrada e a saída não contam mais':t.type==='INFLOW'?'Certo. Não conta mais como entrada':'Certo. Não conta mais como gasto'):'Voltou a contar')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,a');if(!t)return;
+ // do aviso e da movimentação vai direto pra divisão, já com o valor
+ const da=t.dataset.asplit?S.alerts.find(x=>x.id===t.dataset.asplit):null;
+ if(da&&+da.amount>0){e.preventDefault();e.stopImmediatePropagation();hap('leve');ENTX.id=da.id;kp.on=false;kp.s=String(Math.round(+da.amount*100)/100).replace('.',',');if(!da.read)readAlert(da.id);PG.dividir(+da.amount);return}
+ if(t.id==='splitBtn'){ENTX.id=null;const k=String(P.key||'');if(k.startsWith('mov:')){const m=(S.tx||[]).find(x=>txKey(x)===k.slice(4));if(m){e.preventDefault();e.stopImmediatePropagation();hap('leve');ENTX.id=gtId(m);kp.on=false;kp.s=String(Math.round(val(m)*100)/100).replace('.',',');PG.dividir(val(m))}}return}
+ if(t.dataset.act==='split'){ENTX.id=null;return}
+ if(t.dataset.entnao||t.dataset.entsim){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;t.disabled=true;hap('sel');const on=!!t.dataset.entnao,id=t.dataset.entnao||t.dataset.entsim;
+  marca(id,on).then(()=>{if(P.key==='dividir')closeSheet();else if(P.reopen&&String(P.key||'').startsWith('mov:'))setTimeout(()=>{P.replay=true;P.reopen()},120)}).catch(()=>{t.disabled=false;toast('Não salvou. Tenta de novo.')});return}
+},true);
+/* aviso de entrada ainda não lido: a conta é refeita com o que a pessoa tem agora (o texto guardado é o do dia) */
+window.ENTRADA={msg:a=>{if(!a||a.kind!=='in'||a.read||!(+a.amount>0))return a&&a.msg;try{return inMsg(+a.amount,a.desc?pretty(a.desc):'')}catch(x){return a.msg}},passou:id=>!!((S.settings||{}).passou||{})[id]};
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.entrada={conta:(v,d)=>entConta(v,d!==false),contas:()=>entContas(),msg:(v,w)=>inMsg(v,w||''),abre:(v,id)=>{ENTX.id=id||null;PG.dividir(v)},marca}},0);
+})();
+/*@/entrada.js@*/
+/*@avisos.js@*/
+/* ================= DESATOU · avisos no celular =================
+   - Cartão no Início enquanto os avisos estão desligados neste aparelho (o iPhone zera a permissão quando o ícone
+     da Tela de Início é trocado, e ninguém fica sabendo). "Agora não" esconde por 7 dias.
+   - Página Notificações: se está ligado aqui, a última olhada no banco, o último dado que o banco mandou e o último
+     aviso que saiu (GET /api/push/estado), pra dar pra conferir sem adivinhar.
+   - Meu Pluggy: quem conecta por ele recebe dado novo do banco uma vez por dia; a página ensina a puxar na hora.
+   A vigia que lê o banco e manda os avisos roda no servidor (checkin, em src/worker.js). */
+(function(){const V=window.VIO,GW=window.claude&&claude.web;if(!V||!GW||!GW.api)return;const {VI,B,panel,head,row,icon,V_page,PG,hap,setH,P,quando}=V;
+const DEPOIS='desatou-avisos-depois',lst=k=>{try{return localStorage.getItem(k)}catch(x){return null}};
+const TESTE=!!window.GWdev; // nos testes o cartão só aparece com localStorage['desatou-avisos-teste']='1'
+const AV={on:null,est:null,ja:false}; // on: true ligado, false desligado, null sem saber
+const instalar=()=>GW.isIOS()&&!GW.isStandalone();
+const da=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!instalar();
+const perm=()=>{try{return Notification.permission}catch(x){return 'default'}};
+/* o servidor sabe se este aparelho está inscrito: a permissão sozinha não garante que o aviso chega */
+async function confere(){if(!da()){AV.on=false;return}AV.on=perm()==='granted'?await webPushSync():false;AV.ja=true;desenha()}
+
+/* ---------- cartão no Início ---------- */
+{const f=document.getElementById('vDito');if(f){const d=document.createElement('div');d.id='vAvs';f.before(d)}}
+function cartao(){if(!da()||AV.on!==false||(TESTE&&lst('desatou-avisos-teste')!=='1'))return '';
+ const b=S.bank||{};if(b.fonte!=='pluggy'||!sett().perfil)return '';
+ if(Date.now()<(+lst(DEPOIS)||0))return '';
+ const bloq=perm()==='denied';
+ return `<div class="vnotice av-c"><button type="button" class="x" data-avx aria-label="Agora não">${VI('close',16)}</button><span class="vinline">${icon('bell','var(--v-act)')}<strong>${bloq?'Os avisos estão bloqueados':'Quer que eu te avise?'}</strong></span><p>${bloq?'Libere em Ajustes › Notificações › Desatou, e eu volto a te contar quando entra ou sai dinheiro.':'Quando entrar ou sair dinheiro, eu te conto aqui no celular, mesmo com o app fechado.'}</p>${bloq?'':`<div class="av-b">${B('data-avliga','Ligar os avisos','vbtn p')}</div>`}</div>`}
+function desenha(){const el=document.getElementById('vAvs');if(el)setH(el,cartao())}
+{const rb=renderBank;renderBank=function(){const r=rb.apply(this,arguments);try{desenha()}catch(x){}return r}}
+
+/* ---------- página ---------- */
+const linha=(ic,t,v,col)=>`<div class="vrow vinfo">${icon(ic,col||'var(--v-act)')}<span class="info"><strong>${t}</strong><small>${v}</small></span></div>`;
+function corpo(){const e=AV.est,ligado=AV.on===true;
+ if(instalar())return `<p class="vlead">No iPhone, o aviso só chega com a Desatou instalada na Tela de Início.</p><div class="vbottom">${B('data-avinst','Ver como instalar','vbtn p')}</div>`;
+ if(!da())return '<p class="vlead">Este navegador não recebe notificação de site.</p>';
+ if(perm()==='denied')return `<p class="vlead">As notificações estão bloqueadas pra Desatou. Libere em Ajustes › Notificações › Desatou e volte aqui.</p>`;
+ const diz=!e?'…':null,falhou=e&&e.recusa;
+ return `${panel(linha(ligado?'check':'bell','Neste aparelho',AV.on==null?(AV.ja?'Não deu pra conferir agora':'Conferindo…'):ligado?'Ligadas':'Desligadas',ligado?'var(--v-mint)':'var(--v-coral)')
+   +(ligado?linha('repeat','Última olhada no banco',diz||(e.olhou?quando(e.olhou):'Ainda não olhei. Leva até 15 minutos'))
+   +linha('bank','Último dado que o banco mandou',diz||(e.banco?quando(e.banco):e.conectado?'Ainda sem leitura':'Nenhum banco conectado'))
+   +linha('bell','Último aviso que saiu',diz||(falhou?'O último não chegou. Vou tentar de novo':e.aviso?quando(e.aviso):'Nenhum ainda'),falhou?'var(--v-coral)':''):''))}
+ <p class="vsmall" style="margin:16px 2px 0;line-height:1.5">Eu olho o banco sozinho, de 15 em 15 minutos, das 7h às 23h, mesmo com o app fechado. Aviso o que entrou e o que saiu a partir de R$ 20, e quando a leitura do banco para. O gasto em cuidado chega sem nome.</p>
+ ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Meu Pluggy busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
+ <div class="vbottom">${ligado?B('id="wpTest"','Mandar um teste','vbtn s'):AV.on===false?B('id="wpOn"','Ligar os avisos','vbtn p'):''}</div>`}
+webPushSheet=async function(){V_page('push','Notificações',`<div id="avPg">${corpo()}</div>`,{reopen:()=>webPushSheet()});
+ const poe=()=>{const el=document.getElementById('avPg');if(el&&P.key==='push')setH(el,corpo())};
+ confere().then(poe);
+ try{AV.est=await GW.api('push/estado')}catch(x){}poe()};
+
+/* ---------- Meu Pluggy: puxar o dado do banco agora ---------- */
+const passo=(n,t)=>`<div class="vrow vinfo"><span class="vfund-i">${n}</span><span class="info"><strong>${t}</strong></span></div>`;
+PG.meuPluggy=function(){const f=V.frescor();V_page('meupluggy','Dado novo do banco',`<h1 class="vt">Buscar agora no banco</h1><p class="vlead">Quem busca no seu banco é o Meu Pluggy, uma vez por dia. ${f&&S.bank.syncedAt?'A última foi '+esc(quando(S.bank.syncedAt))+'. ':''}Se não quiser esperar, dá pra pedir por lá.</p>
+ ${panel(passo(1,'Abra o Meu Pluggy e entre na sua conta')+passo(2,'Toque na conexão do banco e atualize')+passo(3,'Volte aqui: eu leio de novo sozinho'))}
+ <div class="vbottom">${`<a class="vbtn p" href="https://meu.pluggy.ai" target="_blank" rel="noopener" data-avmp>Abrir o Meu Pluggy</a>`}</div>`,{reopen:PG.meuPluggy})};
+let foi=0,tm=0;
+/* voltou do Meu Pluggy: lê de novo até o dado mudar (no máximo 6 vezes, por uns 5 minutos) */
+function volta(n=0,era=S.bank.syncedAt){clearTimeout(tm);if(n>=6||document.hidden)return;if(S.bank.status!=='loading')loadBank();
+ tm=setTimeout(()=>{if(S.bank.syncedAt&&S.bank.syncedAt!==era){toast('Chegou dado novo do banco');return}volta(n+1,era)},n<2?20000:60000)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+ if(foi&&Date.now()-foi<30*6e4){foi=0;setTimeout(()=>volta(),600)}
+ if(perm()==='granted'&&AV.on===false||perm()!=='granted'&&AV.on)confere()});
+
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button,a');if(!t)return;
+ if('avmp' in t.dataset){foi=Date.now();return}
+ if('avx' in t.dataset){e.preventDefault();e.stopImmediatePropagation();hap('sel');try{localStorage.setItem(DEPOIS,String(Date.now()+7*864e5))}catch(x){}desenha();return}
+ if('avinst' in t.dataset){e.preventDefault();e.stopImmediatePropagation();hap('leve');if(PG.instalar)PG.instalar();return}
+ if('avliga' in t.dataset){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;t.disabled=true;hap('leve');
+  // a permissão do iPhone só abre se for pedida na hora do toque
+  webPushLiga().then(ok=>{AV.on=ok;if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em Ajustes › Notificações › Desatou':'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
+   .catch(()=>{t.disabled=false;toast('Não deu pra ligar agora. Tenta de novo.')});return}
+},true);
+claude.whenAuthed(()=>setTimeout(confere,4200));
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.avisos={AV,confere,desenha,pagina:()=>webPushSheet(),poe:(on,est)=>{AV.on=on;if(est)AV.est=est;desenha()},corpo}},0);
+})();
+/*@/avisos.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }
@@ -9826,6 +10026,18 @@ html.nvvon,html.nvvon body{overflow:hidden}
 .nvcard .vbtn svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.nvv-play{-webkit-backdrop-filter:none;backdrop-filter:none;background:#09090dcc}}
 /*@/novidades.css@*/
+/*@avisos.css@*/
+/* ---------- avisos no celular e divisão da entrada ---------- */
+.av-c .vinline strong{padding-right:34px}
+.av-c .vico{width:34px;height:34px}
+.av-b{margin-top:14px}
+.av-b .vbtn{width:100%}
+a.vbtn{text-decoration:none}
+.ent-bar{display:flex;gap:3px;height:10px;margin:16px 0 2px;border-radius:9px;overflow:hidden}
+.ent-bar i{display:block;min-width:4px;border-radius:3px}
+.ent-fim{margin:18px 0 8px}
+.ent-nao{margin-top:14px}
+/*@/avisos.css@*/
 </style>
 </body>
 </html>

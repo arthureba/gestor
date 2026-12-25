@@ -4,7 +4,7 @@ App de dinheiro que funciona como site instalado na Tela de Início do iPhone, c
 
 - **Servidor:** um Worker da Cloudflare (`src/worker.js`) com Durable Objects. Cada pessoa tem o próprio espaço de dados; ninguém lê o de ninguém pelo app.
 - **Banco:** só leitura, pela Pluggy (Meu Pluggy › Acesso à API). Os códigos ficam no espaço de cada pessoa e nunca voltam pro app.
-- **Notificações:** Web Push (iPhone 16.4+ com o app instalado). A rotina olha o banco de 2 em 2 horas, das 8h36 às 20h36 de São Paulo.
+- **Notificações:** Web Push (iPhone 16.4+ com o app instalado). A vigia olha o banco de 15 em 15 minutos, das 7h às 23h de São Paulo, com o app aberto ou fechado (seção "Avisos no celular").
 - **Entrada:** a primeira pessoa vira dona; as outras entram com convite de uso único. Cada aparelho guarda uma chave de acesso.
 
 ## Publicar
@@ -121,6 +121,7 @@ Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 
 - Todos usam o mesmo acesso da Pluggy (Client ID e Client Secret). Cada banco é uma conexão própria, com o seu Item ID: em meu.pluggy.ai, conecte o banco e inclua essa conexão em Acesso à API. No app: Menu › Banco › Adicionar outro banco, só com o Item ID.
 - Servidor (`src/pluggy.js`): `meta 'bank'` guarda `{clientId, clientSecret, items:[{itemId, institution}]}` (quem tinha um banco só continua igual). Contas, cartões, faturas, caixinhas e movimentações de todos os bancos vêm juntos, cada um com `connection_id` e `institution`. Se um banco não responde, os outros chegam mesmo assim e o banco com problema vem em `avisos`. Banco novo entra marcado, pra primeira olhada não mandar enxurrada de notificação.
 - Dado em dia (`maybeRefresh`): quando a Pluggy está há mais de 4 h sem dado novo de um banco, o servidor pede dado novo (`PATCH /items/<id>`), no máximo uma vez por hora por banco; "Atualizar" no app (`list_connections` com `{atualizar:true}`) baixa isso pra 30 min de dado e 10 min entre pedidos. Se a Pluggy recusa o pedido, espera 24 h. `list_connections` devolve `updating` (a Pluggy está buscando) e `next_sync_at`; o app lê de novo depois de 40 s e de 70 s, até 3 vezes. O item lido duas vezes no mesmo pedido vai uma vez só na Pluggy.
+- **Meu Pluggy é um espelho.** Quem conecta por ele recebe dado novo uma vez a cada 24 h, e a Pluggy recusa o pedido de atualização pela API (400 `MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED`). O servidor não pede (`espelho` em `src/pluggy.js`), a conexão volta com `daily: true` (`S.bank.diario`) e o app explica como puxar na hora em meu.pluggy.ai (`PG.meuPluggy`, em `web/avisos.js`). Pra ter dado novo mais vezes por dia, só com conexão direta (plano pago da Pluggy).
 - Rotas: `POST /api/bank/config/item {itemId}` junta um banco; `DELETE /api/bank/config/item/<itemId>` tira um. Reconectar com os mesmos códigos mantém os outros bancos.
 - Nada conta duas vezes (`marcaInternas`): o pagamento que chega no cartão vira `TRANSFER` (não é entrada); Pix ou TED entre contas da pessoa (mesmo valor, até 1 dia, mesmo dono pelo CPF ou pelo nome) vira `TRANSFER` com `internal:'contas'` nos dois lados; a saída que pagou a fatura continua saída (o aviso "Fatura paga" segue), mas com `internal:'fatura'`, só quando o cartão pago está conectado. Na dúvida, não marca. O CPF e o nome usados na comparação não saem do servidor.
 - App (`web/bancos.js` e `web/violeta.js`): saldo somado, cada banco na Minha conta e na página do banco, um cartão por bloco, uma fatura por cartão na agenda, a fatura que vence primeiro no Início, "Entre suas contas" com de onde pra onde, e os gastos do mês sem transferência, sem pagamento de fatura e sem o que foi pra caixinha.
@@ -409,6 +410,29 @@ Teste: `python3 test/ui_negociar.py`, depois de `./test/run.sh`.
 - Rotas: `GET /api/familia`, `POST /api/familia/convite` (`{busca, emb}`), `GET` e `DELETE /api/familia/convite/<busca>`, `POST /api/familia/entrar` (`{busca}`), `PUT` e `DELETE /api/familia/doc/<col>/<id>` (`{iv, ct}`) e `POST /api/familia/sair`. Por dia, cada conta cria até 12 códigos e consulta até 40.
 
 Testes: `node test/api_familia.mjs` e `python3 test/ui_familia.py` (duas contas, o link, o acerto, os troféus e sair), cada um depois de `./test/run.sh`.
+
+## Avisos no celular (a vigia do banco)
+
+A pessoa tem que saber o que entrou e o que saiu sem abrir o app.
+
+- **A vigia (`checkin`, em `src/worker.js`):** o cron do `wrangler.toml` roda de 15 em 15 minutos; o servidor só trabalha das 7h às 23h de São Paulo. Pra cada conta com banco e aparelho inscrito, primeiro pergunta só a hora do último dado de cada banco (`estadoDe`, um pedido por banco). Mudou desde a última volta: lê as movimentações, compara com as já vistas (`seen`) e avisa do que é novo. Não mudou: para por aí. A cada 6 h lê tudo de novo, por garantia. A primeira olhada só marca o que já existe.
+- **O que vira aviso (`src/alerts.js`):** entrada e saída a partir de R$ 20 (`MIN`), com de quem veio ou pra onde foi, inclusive compra no cartão; comida e transporte com o total do mês; a pergunta do dia de gasto zero. Mais de 3 de uma vez vira resumo. O gasto em cuidado, e o dinheiro que volta dele, chega sem nome.
+- **Aviso que não chegou:** falha de passagem (rede, 429, 5xx) vai pra fila (`fila`) e sai na volta seguinte, por até 12 h. Aparelho que não existe mais (404, 410) ou inscrição com chave velha (`VapidPkHashMismatch`, `BadDeviceToken`) sai da lista e o endereço fica em `mortos`; quando o app abre e manda o mesmo endereço, o servidor responde `{morto: true}` e o app pede um novo.
+- **A leitura parou (`saude`, `avisoBanco`):** conexão expirada, 48 h sem dado novo ou conexão a 7 dias de vencer viram aviso, um por problema e por banco, de novo só depois de 3 dias. Pluggy fora do ar por um momento não assusta.
+- **No app (`web/avisos.js`):** cartão no Início enquanto os avisos estão desligados neste aparelho (trocar o ícone da Tela de Início zera a permissão no iPhone, sem avisar), com "agora não" por 7 dias. Toda vez que o app abre com a permissão dada, ele confere a inscrição e refaz se sumiu (`webPushSync`, em `web/patch.js`). A página Notificações mostra a última olhada, o último dado que o banco mandou e o último aviso que saiu (`GET /api/push/estado`).
+- Nos testes, o cartão só aparece com `localStorage['desatou-avisos-teste'] = '1'`.
+- Testes, cada um depois de `./test/run.sh`: `node test/api_vigia.mjs` e `python3 test/ui_avisos.py`. O banco de mentira ganhou `/_set?fixo=<hora do último dado>`, `caiu=1`, `consent=<data>` e `/_pusherro?code=503&n=1`.
+
+## Caiu dinheiro: pra onde vai
+
+Uma conta só (`entConta`, em `web/entrada.js`) pro aviso de entrada, pra página Dividir entrada e pra conversa (`ordem_pra_pagar`).
+
+- **Nunca pede pra separar mais do que caiu.** Quando não cobre, diz quanto falta. Se uma parte já saiu da conta, divide só o que ficou; se saiu tudo, não manda separar nada.
+- **A ordem é pela consequência de atrasar** (`entGrupo`, com o catálogo do `SABER`): 0 casa, luz, pensão e cartão marcado "Não pode atrasar"; 1 cartão e fatura; 2 o que a pessoa marcou "Não pode atrasar"; 3 o resto com data; 4 o plano do Dito e o que pode esperar. Dentro do grupo, pela data. Entram as contas com data até a próxima entrada marcada (no mínimo 15 dias; sem entrada marcada, 30).
+- **O saldo que já estava na conta cobre primeiro**, e o que caiu continua de onde ele parou. A antiga divisão de 70, 20 e 10 vale só pro que sobrar.
+- O toque em Dividir no aviso ou na movimentação abre a divisão direto, com o valor certo. O texto do aviso de entrada não lido é refeito na hora de mostrar, com o que a pessoa tem agora.
+- **"Esse dinheiro não é meu":** no aviso, na divisão e na movimentação. Fica em `settings.passou` `{id: dia}` e a movimentação vira `TRANSFER` com `internal: 'passou'` (`gtPassou`, em `web/gasto.js`): não conta como entrada, gasto, renda nem teto. Marcar uma entrada leva junto a saída do mesmo valor nos 2 dias seguintes. Gasto em cuidado não tem essa opção. Dá pra desfazer na movimentação.
+- Teste: `python3 test/ui_caiu.py`, depois de `./test/run.sh`.
 
 ## Novidades (o aviso das atualizações grandes)
 

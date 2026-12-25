@@ -1,0 +1,10 @@
+/* ---------- avisos no celular e divisão da entrada ---------- */
+.av-c .vinline strong{padding-right:34px}
+.av-c .vico{width:34px;height:34px}
+.av-b{margin-top:14px}
+.av-b .vbtn{width:100%}
+a.vbtn{text-decoration:none}
+.ent-bar{display:flex;gap:3px;height:10px;margin:16px 0 2px;border-radius:9px;overflow:hidden}
+.ent-bar i{display:block;min-width:4px;border-radius:3px}
+.ent-fim{margin:18px 0 8px}
+.ent-nao{margin-top:14px}

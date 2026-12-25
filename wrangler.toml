@@ -31,9 +31,9 @@ new_sqlite_classes = ["UserDO", "Registry"]
 tag = "v2"
 new_sqlite_classes = ["FamiliaDO"]
 
-# de 2 em 2 horas, das 8h36 às 20h36 de São Paulo (UTC-3)
+# a vigia do banco: de 15 em 15 minutos (o servidor só trabalha das 7h às 23h de São Paulo)
 [triggers]
-crons = ["36 11-23/2 * * *"]
+crons = ["6,21,36,51 * * * *"]
 
 [observability]
 enabled = true

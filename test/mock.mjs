@@ -56,6 +56,8 @@ let billDue = -7, billAmt = 1850.4;
 let authCalls = 0, patchCalls = 0;
 // dado em dia: há quantas horas a Pluggy não traz dado novo (0 = agora); depois de um PATCH, fica "atualizando" 4 s
 let velhoH = 0; const atualiza = {}, recusa = new Set();
+// a vigia: hora fixa do último dado, conexão caída, e o receptor de push falhando (código e quantas vezes)
+let fixo = '', caiu = false, vence = '2027-12-20T00:00:00Z', leituras = 0, pushErro = { code: 0, n: 0 };
 // empréstimos de mentira (só quando o teste liga): um pessoal com parcelas atrasadas, um financiamento e um já quitado
 let emprOn = false;
 const LOANS = {
@@ -83,12 +85,14 @@ http.createServer(async (req, res) => {
   let body = Buffer.alloc(0);
   for await (const c of req) body = Buffer.concat([body, c]);
   const p = u.pathname;
+  if (p.startsWith('/push/') && pushErro.n > 0) { pushErro.n--; res.writeHead(pushErro.code); return res.end(pushErro.txt || ''); }
   if (p.startsWith('/push/')) { pushes.push({ path: p, headers: req.headers, body: body.toString('base64') }); res.writeHead(201); return res.end(); }
   if (p === '/_pushes') return send(res, 200, pushes.splice(0));
   if (p === '/_add' && req.method === 'POST') { const t = JSON.parse(body.toString()); t.date ||= new Date().toISOString(); tx.push(t); return send(res, 200, { ok: true }); }
-  if (p === '/_stats') return send(res, 200, { authCalls, patchCalls });
+  if (p === '/_stats') return send(res, 200, { authCalls, patchCalls, leituras });
+  if (p === '/_pusherro') { pushErro = { code: +u.searchParams.get('code') || 503, n: +u.searchParams.get('n') || 0, txt: u.searchParams.get('txt') || '' }; return send(res, 200, pushErro); }
   // saldo da conta e vencimento da fatura (dias atrás; negativo = no futuro), pra testar o dia de gasto zero
-  if (p === '/_set') { if (u.searchParams.has('compe')) ACC['item-mp-mudo'][0].bankData = { transferNumber: u.searchParams.get('compe') + '/0001/333333-3' }; if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
+  if (p === '/_set') { if (u.searchParams.has('fixo')) fixo = u.searchParams.get('fixo'); if (u.searchParams.has('caiu')) caiu = u.searchParams.get('caiu') === '1'; if (u.searchParams.has('consent')) vence = u.searchParams.get('consent'); if (u.searchParams.has('compe')) ACC['item-mp-mudo'][0].bankData = { transferNumber: u.searchParams.get('compe') + '/0001/333333-3' }; if (u.searchParams.has('empr')) emprOn = u.searchParams.get('empr') === '1'; if (u.searchParams.has('saldo')) ACC['item-123'][0].balance = +u.searchParams.get('saldo'); if (u.searchParams.has('vence')) billDue = +u.searchParams.get('vence'); if (u.searchParams.has('velho')) { velhoH = +u.searchParams.get('velho'); for (const k in atualiza) delete atualiza[k]; } if (u.searchParams.has('recusa')) { u.searchParams.get('recusa') ? recusa.add(u.searchParams.get('recusa')) : recusa.clear(); } if (u.searchParams.has('assin') && !tx.some((t) => t.id === 't-netflix-0')) tx.push(...ASSIN); if (u.searchParams.has('fatura')) billAmt = +u.searchParams.get('fatura'); return send(res, 200, { ok: true }); }
   if (p === '/_down') { const it = u.searchParams.get('item'); u.searchParams.get('off') ? down.delete(it) : down.add(it); return send(res, 200, { down: [...down] }); }
   if (p === '/auth' && req.method === 'POST') { authCalls++; const j = JSON.parse(body.toString() || '{}'); if (String(j.clientSecret).startsWith('bad')) return send(res, 401, { message: 'invalid' }); return send(res, 200, { apiKey: 'k-' + Date.now() }); }
   if (!req.headers['x-api-key']) return send(res, 403, { message: 'no key' });
@@ -96,14 +100,15 @@ http.createServer(async (req, res) => {
   if (qi && down.has(qi)) return send(res, 503, { message: 'banco fora do ar' });
   const im = /^\/items\/([^/]+)$/.exec(p);
   if (im && ITEMS[im[1]]) {
-    if (req.method === 'PATCH') { patchCalls++; if (recusa.has(im[1])) return send(res, 400, { message: 'item não atualiza' }); atualiza[im[1]] = Date.now() + 4000; return send(res, 200, { id: im[1], status: 'UPDATING' }); }
+    if (req.method === 'PATCH') { patchCalls++; if (ITEMS[im[1]] === 'MeuPluggy') return send(res, 400, { code: 400, codeDescription: 'MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED' }); if (recusa.has(im[1])) return send(res, 400, { message: 'item não atualiza' }); atualiza[im[1]] = Date.now() + 4000; return send(res, 200, { id: im[1], status: 'UPDATING' }); }
     const fim = atualiza[im[1]], ocupado = fim && Date.now() < fim, feito = fim && Date.now() >= fim;
-    const last = feito ? new Date(fim).toISOString() : new Date(Date.now() - velhoH * 3600e3).toISOString();
-    return send(res, 200, { id: im[1], status: ocupado ? 'UPDATING' : 'UPDATED', connector: { name: ITEMS[im[1]] }, lastUpdatedAt: last, nextAutoSyncAt: new Date(Date.now() + 6 * 3600e3).toISOString(), consentExpiresAt: '2027-12-20T00:00:00Z' });
+    const last = fixo ? fixo : feito ? new Date(fim).toISOString() : new Date(Date.now() - velhoH * 3600e3).toISOString();
+    return send(res, 200, { id: im[1], status: caiu ? 'LOGIN_ERROR' : ocupado ? 'UPDATING' : 'UPDATED', connector: { id: ITEMS[im[1]] === 'MeuPluggy' ? 200 : 1, name: ITEMS[im[1]] }, lastUpdatedAt: last, nextAutoSyncAt: new Date(Date.now() + 6 * 3600e3).toISOString(), consentExpiresAt: vence });
   }
   if (p.startsWith('/items/')) return send(res, 404, { message: 'not found' });
   if (p === '/accounts') return send(res, 200, { results: ACC[u.searchParams.get('itemId')] || [] });
   if (p === '/v2/transactions') {
+    leituras++;
     const a = u.searchParams.get('accountId'), from = u.searchParams.get('dateFrom'), to = u.searchParams.get('dateTo'), after = u.searchParams.get('after');
     const all = tx.filter((t) => t.accountId === a && sp(t.date) >= from && sp(t.date) <= (to || '9999'));
     // duas páginas pra testar o cursor

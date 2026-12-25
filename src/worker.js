@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
-import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome } from './pluggy.js';
-import { buildPushes, norm, entrada } from './alerts.js';
+import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome, estadoDe } from './pluggy.js';
+import { buildPushes, norm, entrada, avisoBanco } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
 
 // troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
@@ -518,7 +518,7 @@ export class UserDO extends DurableObject {
     this.sql.exec('DELETE FROM docs');
     this.sql.exec('DELETE FROM blobs');
     this.sql.exec('DELETE FROM seen');
-    const fica = (k) => k === 'rev' || k === 'push' || k === 'vault' || k.startsWith('ai:') || (!bank && (k === 'bank' || k === 'pk' || k.startsWith('refreshAt')));
+    const fica = (k) => k === 'rev' || k === 'push' || k === 'mortos' || k === 'vault' || k.startsWith('ai:') || (!bank && (k === 'bank' || k === 'pk' || k.startsWith('refreshAt')));
     for (const r of this.sql.exec('SELECT k FROM meta').toArray()) if (!fica(r.k)) this.delMeta(r.k);
     return { ok: true, rev: this.bump(), bank: !bank && !!this.bankCfg() };
   }
@@ -564,7 +564,7 @@ export class UserDO extends DurableObject {
       }
       this.dropRefresh(old);
       this.saveBank({ clientId: cfg.clientId, clientSecret: cfg.clientSecret, items: [{ itemId: cfg.itemId, institution: v.institution }] });
-      this.delMeta('seeded');
+      this.delMeta('seeded'); this.delMeta('vigia'); this.delMeta('saude');
       this.sql.exec('DELETE FROM seen');
       return { ok: true, ...v, banks: 1 };
     } catch (e) {
@@ -572,7 +572,7 @@ export class UserDO extends DurableObject {
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o Client ID e o Client Secret.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora. Tenta de novo.' } };
     }
   }
-  clearBank() { this.dropRefresh(this.bankCfg()); this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); return { ok: true }; }
+  clearBank() { this.dropRefresh(this.bankCfg()); this.delMeta('bank'); this.delMeta('pk'); this.delMeta('seeded'); this.delMeta('vigia'); this.delMeta('saude'); return { ok: true }; }
   /* outro banco, com o mesmo acesso da Pluggy */
   async addBank(b) {
     const c = this.bankCfg();
@@ -628,54 +628,95 @@ export class UserDO extends DurableObject {
   subs() { return JSON.parse(this.meta('push') || '[]'); }
   addSub(sub) {
     if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000 || !/^https:\/\//.test(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return { error: { code: 'bad_sub', message: 'Inscrição inválida' } };
+    // endereço que a Apple ou o Google já disseram que morreu: o app tem que pedir um novo
+    if (this.mortos().includes(sub.endpoint)) return { ok: false, morto: true };
     const list = this.subs().filter((s) => s.endpoint !== sub.endpoint);
     list.push({ endpoint: sub.endpoint, expirationTime: null, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
     this.setMeta('push', JSON.stringify(list.slice(-5)));
     return { ok: true, devices: Math.min(list.length, 5) };
   }
-  async sendPush(msgs) {
+  mortos() { return JSON.parse(this.meta('mortos') || '[]'); }
+  /* manda cada aviso pra cada aparelho. Um aviso que não chegou em nenhum por falha de passagem (rede, 429, 5xx)
+     vai pra fila e sai na próxima volta da vigia; aparelho que não existe mais sai da lista. */
+  async sendPush(msgs, daFila = false) {
     const subs = this.subs();
     if (!subs.length) return { sent: 0, devices: 0 };
     const R = reg(this.env);
     const v = await R.vapid();
     const keys = { subject: (await R.origin()) || 'mailto:gestor@example.org', publicKey: v.publicKey, privateKey: v.privateKey };
-    let sent = 0;
-    const keep = [];
+    const mortos = new Set(), chegou = msgs.map(() => false), depois = msgs.map(() => false);
+    let sent = 0, recusa = '';
     for (const sub of subs) {
-      let alive = true;
-      for (const m of msgs) {
+      for (const [i, m] of msgs.entries()) {
         try {
-          const payload = await buildPushPayload({ data: m, options: { ttl: 6 * 3600, urgency: 'normal' } }, sub, keys);
+          const payload = await buildPushPayload({ data: m, options: { ttl: 12 * 3600, urgency: 'high' } }, sub, keys);
           // só em teste local: o receptor de mentira roda sem https
           const to = this.env.DEV_PUSH === '1' ? sub.endpoint.replace(/^https:\/\/127\.0\.0\.1:/, 'http://127.0.0.1:') : sub.endpoint;
           const r = await fetch(to, payload);
-          if (r.status === 404 || r.status === 410) { alive = false; break; }
-          if (r.ok) sent++;
-          else console.error('push recusado', r.status, (await r.text()).slice(0, 200));
-        } catch (e) { console.error('push falhou', e && (e.stack || e.message)); }
+          if (r.ok) { sent++; chegou[i] = true; continue; }
+          const txt = r.status === 404 || r.status === 410 ? '' : (await r.text()).slice(0, 200);
+          // 404 e 410: o aparelho saiu. VapidPkHashMismatch e BadDeviceToken (Apple): a inscrição não vale mais
+          if (r.status === 404 || r.status === 410 || /VapidPkHashMismatch|BadDeviceToken|Unregistered/.test(txt)) { mortos.add(sub.endpoint); break; }
+          if (r.status === 429 || r.status >= 500) depois[i] = true;
+          recusa = String(r.status);
+          console.error('push recusado', r.status, txt);
+        } catch (e) { depois[i] = true; recusa = 'rede'; console.error('push falhou', e && (e.stack || e.message)); }
       }
-      if (alive) keep.push(sub);
     }
-    this.setMeta('push', JSON.stringify(keep));
-    return { sent, devices: keep.length };
+    // a lista pode ter mudado enquanto os avisos saíam (aparelho novo se inscrevendo): tira só os que morreram
+    if (mortos.size) {
+      this.setMeta('push', JSON.stringify(this.subs().filter((s) => !mortos.has(s.endpoint))));
+      this.setMeta('mortos', JSON.stringify([...this.mortos(), ...mortos].slice(-10)));
+    }
+    if (sent) this.anota({ aviso: Date.now(), recusa: '' });
+    else if (recusa) this.anota({ recusa });
+    const falta = msgs.filter((m, i) => !chegou[i] && depois[i]);
+    if (falta.length && !daFila) this.setMeta('fila', JSON.stringify([...this.fila(), ...falta.map((m) => ({ m, at: Date.now() }))].slice(-12)));
+    return { sent, devices: subs.length - mortos.size, ...(falta.length ? { fila: falta.length } : {}), falta: daFila ? falta : undefined };
+  }
+  fila() { return JSON.parse(this.meta('fila') || '[]'); }
+  // o que não saiu na volta passada; depois de 12 h não adianta mais avisar (continua no app)
+  async entregaFila() {
+    const tudo = this.fila(); if (!tudo.length) return;
+    this.delMeta('fila');
+    const vale = tudo.filter((x) => Date.now() - x.at < 12 * 3600e3); if (!vale.length) return;
+    const r = await this.sendPush(vale.map((x) => x.m), true), volta = new Set(r.falta || []);
+    const resta = vale.filter((x) => volta.has(x.m));
+    if (resta.length) this.setMeta('fila', JSON.stringify([...resta, ...this.fila()].slice(-12)));
   }
   pushTest() { return this.sendPush([{ title: 'Notificações ligadas', body: 'É assim que os avisos do Dito vão chegar.', tag: 'teste', url: '/#inicio' }]); }
 
-  /* olha o banco e avisa do que entrou ou saiu (roda de 2 em 2 horas) */
-  async checkin() {
+  /* a vigia: roda sozinha de 15 em 15 minutos, das 7h às 23h, com o app aberto ou fechado.
+     Primeiro só pergunta a hora do último dado de cada banco, que é barato. Se mudou, lê as movimentações e avisa
+     do que é novo; se não mudou, para por aí. Mesmo sem mudança, lê tudo de novo a cada 6 h, por garantia. */
+  estado() { return JSON.parse(this.meta('vigia') || '{}'); }
+  anota(p) { this.setMeta('vigia', JSON.stringify({ ...this.estado(), ...p })); }
+  async pushEstado() {
+    const v = this.estado(), n = this.subs().length;
+    return { aparelhos: n, olhou: v.olhou || null, banco: v.banco || null, aviso: v.aviso || null, diario: !!v.diario, recusa: v.recusa || '', fila: this.fila().length, conectado: !!this.bankCfg() };
+  }
+  async checkin(sozinha = false) {
     this._itens = new Map();
     const c = this.bankCfg();
     if (!c) return { skip: 'sem banco' };
     if (!this.subs().length) return { skip: 'sem notificação' };
+    await this.entregaFila();
     const today = spDate(new Date().toISOString()), ym = today.slice(0, 7);
     const d3 = spDate(new Date(Date.now() - 3 * 864e5).toISOString());
     const from = d3 < ym + '-01' ? d3 : ym + '-01';
+    let est;
+    try { est = await estadoDe(c, this); await maybeRefresh(c, this); } catch (e) { return { error: e.code || 'server' }; }
+    const v0 = this.estado(), vivos = est.filter((x) => x.em), marca = est.map((x) => x.itemId + '@' + (x.em || '')).join(' ');
+    this.anota({ olhou: Date.now(), banco: vivos.map((x) => x.em).sort().pop() || v0.banco || null, diario: vivos.length > 0 && vivos.every((x) => x.diario) });
+    await this.saude(est);
+    if (sozinha && this.meta('seeded') && !c.items.some((x) => x.fresh) && marca === v0.marca && Date.now() - (v0.leu || 0) < 6 * 3600e3) return { skip: 'sem dado novo' };
     let tx, avisos = [];
     try {
-      await maybeRefresh(c, this);
       const r = await bankCall(c, this, 'open_finance_list_transactions', { start_date: from, end_date: today });
       tx = r.items; avisos = r.avisos || [];
     } catch (e) { return { error: e.code || 'server' }; }
+    // só dá o dado por visto quando a leitura veio inteira e nenhum banco está no meio de uma busca
+    this.anota(avisos.length || est.some((x) => x.lendo || x.erro) ? { leu: Date.now(), marca: '' } : { leu: Date.now(), marca });
     const seen = new Set(this.sql.exec('SELECT id FROM seen').toArray().map((r) => r.id));
     const first = !this.meta('seeded');
     const falhou = new Set(avisos.map((a) => a.connection_id));
@@ -715,7 +756,23 @@ export class UserDO extends DurableObject {
     }
     msgs = msgs.map(({ zero: _z, ...m }) => m);
     if (!msgs.length) return { news: news.length, sent: 0 };
-    return { news: news.length, ...(await this.sendPush(msgs)) };
+    const { falta: _f, ...env } = await this.sendPush(msgs);
+    return { news: news.length, ...env };
+  }
+  /* a leitura parou? A pessoa tem que saber, senão acha que está tudo certo e o silêncio é que é o problema.
+     Um aviso por problema e por banco, repetido só depois de 3 dias se continuar igual. */
+  async saude(est) {
+    const g = JSON.parse(this.meta('saude') || '{}'), n = {}, msgs = [];
+    for (const x of est) {
+      const m = avisoBanco(x);
+      if (!m) { if (x.erro && g[x.itemId]) n[x.itemId] = g[x.itemId]; continue; } // falha de passagem não apaga nem cria aviso
+      const a = g[x.itemId];
+      if (a && a.k === m.k && Date.now() - a.at < 3 * 864e5) { n[x.itemId] = a; continue; }
+      n[x.itemId] = { k: m.k, at: Date.now() };
+      msgs.push({ title: m.title, body: m.body, tag: 'banco-' + m.k, url: '/#inicio' });
+    }
+    if (JSON.stringify(g) !== JSON.stringify(n)) this.setMeta('saude', JSON.stringify(n));
+    if (msgs.length) await this.sendPush(msgs);
   }
 }
 
@@ -945,6 +1002,7 @@ async function api(req, env, url) {
     case 'push': {
       if (p[1] === 'sub' && m === 'POST') { const b = await readBody(req); const r = await U.addSub(b.subscription); return r.error ? fail(r.error.code, r.error.message) : json(r); }
       if (p[1] === 'test' && m === 'POST') return json(await U.pushTest());
+      if (p[1] === 'estado' && m === 'GET') return json(await U.pushEstado());
       if (p[1] === 'checkin' && m === 'POST') return json(await U.checkin());
       break;
     }
@@ -1038,7 +1096,10 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    // de madrugada ninguém quer notificação: o que chegar depois das 23h sai na primeira volta das 7h
+    const h = new Date(Date.now() - 3 * 3600e3).getUTCHours();
+    if ((h < 7 || h >= 23) && env.DEV_PUSH !== '1') return;
     const ids = await reg(env).listUsers();
-    for (const id of ids) ctx.waitUntil(userStub(env, id).checkin().catch(() => null));
+    for (const id of ids) ctx.waitUntil(userStub(env, id).checkin(true).catch(() => null));
   },
 };
