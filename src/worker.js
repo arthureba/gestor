@@ -15,8 +15,11 @@ const plusDesde = (env) => { const t = Date.parse((env && env.PLUS_DESDE) || '')
 const maisMeses = (t, m) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + m); return +d; };
 /* Limite de tentativas erradas no cadastro e na entrada, por endereço de quem pede. Fica guardado só o hash do
    endereço, e some quando a janela acaba. Estourou, o servidor nem confere mais o convite ou a chave: responde 429
-   até a janela fechar (sem isso, dava pra testar convites sem parar). [quantas, janela em ms] */
-const TENT = { reg: [10, 3600e3], log: [20, 3600e3] };
+   até a janela fechar (sem isso, dava pra testar convites sem parar). [quantas, janela em ms]
+   No cadastro conta o convite que não existe; convite já usado não conta (é o erro de quem toca duas vezes ou abre
+   o link de novo, e não ajuda quem está chutando). 20 em 15 minutos deixa folga pra um wi-fi com muita gente
+   entrando ao mesmo tempo e ainda segura o chute: de um endereço só, são décadas até acertar um convite de 6 letras. */
+const TENT = { reg: [20, 900e3], log: [20, 900e3] };
 const COLS = new Set(['debts', 'agenda', 'notes', 'dreams', 'alerts', 'chat', 'extrato', 'perfil', 'gastos']);
 // cofre: documento cifrado no aparelho da pessoa. Aqui só chega o embrulho, que ninguém abre sem a chave dela.
 const isEnv = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && o.$c === 1 && typeof o.iv === 'string' && o.iv.length <= 32 && typeof o.ct === 'string' && Object.keys(o).length === 3;
@@ -135,7 +138,8 @@ export class Registry extends DurableObject {
     if (n > 0) {
       code = String(invite || '').trim().toUpperCase();
       const inv = this.sql.exec('SELECT used_by, tipo FROM invites WHERE code=?', code).toArray()[0];
-      if (!inv || inv.used_by) { if (quem) this.tentErro('reg', quem); return { error: inv ? 'invite_used' : 'invite' }; }
+      if (!inv) { if (quem) this.tentErro('reg', quem); return { error: 'invite' }; }
+      if (inv.used_by) return { error: 'invite_used' };
       presente = inv.tipo === 'fundador';
     } else role = 'owner';
     const agora = Date.now();

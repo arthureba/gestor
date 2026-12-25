@@ -89,6 +89,7 @@ with sync_playwright() as pw:
 
     a = contexto('Ana'); ta = entra(a, 'k7q2mz')
     cb = api(a, ta, 'invite', 'POST')['j']['code']
+    api(a, ta, 'painel/' + cb, 'PATCH', {'nome': P('XMIN')})  # o nome que a dona dá pro convite (o servidor guarda 40 letras)
     perfil(a, ta, P('XMNA'))
     a.reload(); a.wait_for_timeout(5000); a.keyboard.press('Escape'); a.wait_for_timeout(400)
     confere(a, 'início sem banco')
@@ -131,8 +132,9 @@ with sync_playwright() as pw:
 
     print('— páginas')
     for nome in ['saldo', 'bancos', 'bancoNovo', 'teto', 'historico', 'resumo', 'adicionar', 'tom', 'plano', 'convites', 'fundador', 'instalar', 'conectar', 'extrato', 'contar', 'manual',
-                 'assinaturas', 'score', 'negativadas', 'parcelas', 'gasto', 'tetos', 'negociar', 'familia', 'novidades', 'trava', 'reiniciar']:
+                 'assinaturas', 'score', 'negativadas', 'parcelas', 'gasto', 'gastoDet', 'tetos', 'negociar', 'familia', 'fmTenho', 'novidades', 'trava', 'reiniciar']:
         pagina(a, nome)
+    pagina(a, 'convites', '', 1800); a.evaluate(f"(()=>{{try{{GWdev.PG.convite({json.dumps(cb)})}}catch(e){{}}}})()"); a.wait_for_timeout(1200); confere(a, 'página do convite (com o nome dado pela dona)')
     pagina(a, 'banco', "'item-123'")
     for k in a.evaluate("GWdev.S.tx.map(t=>t.id||t.key||'').filter(Boolean)")[:60]:
         if 'xss' in str(k): pagina(a, 'movimento', json.dumps(k), 600); pagina(a, 'gtCat', json.dumps(k), 500)
@@ -221,6 +223,7 @@ with sync_playwright() as pw:
         for x in ((est.get('d') or {}).get(col) or [])[:2]:
             pagina(a, pg, (json.dumps(tipo) + ',' if tipo else '') + json.dumps(x['id']), 800)
             pagina(a, 'fmForm', json.dumps(tipo or 'conta') + ',' + json.dumps(x['id']), 800)
+    for nome in ['fmCodigo', 'fmSair']: pagina(a, nome, '', 800)
     fecha(a); a.goto(B + '/#inicio'); a.wait_for_timeout(2500); fecha(a); confere(a, 'início da Ana depois da família')
     a.click('[data-vprofile] >> visible=true'); a.wait_for_timeout(900); confere(a, 'menu do perfil com a família')
     br.close()
@@ -230,7 +233,7 @@ ok(not achados, 'nenhum texto de ataque virou HTML em nenhuma tela' if not achad
 for x in achados: print('       ✗ ' + x)
 # de onde o texto precisava ter aparecido escrito (senão a varredura não olhou pra ele)
 precisa = {'XMDE': 'descrição do movimento', 'XMPG': 'nome de quem mandou o Pix', 'XMRC': 'nome de quem recebeu o Pix', 'XMDV': 'nome da dívida', 'XMSO': 'nome do sonho',
-           'XMGA': 'nome do gasto anotado', 'XMNA': 'nome do perfil', 'XMCH': 'mensagem na conversa', 'XMCT': 'nome de conta, cartão ou banco', 'XMDP': 'chave Pix da dívida',
+           'XMGA': 'nome do gasto anotado', 'XMNA': 'nome do perfil', 'XMIN': 'nome dado ao convite', 'XMCH': 'mensagem na conversa', 'XMCT': 'nome de conta, cartão ou banco', 'XMDP': 'chave Pix da dívida',
            'XMFB': 'nome de outra pessoa da família', 'XMFC': 'conta da casa criada por outra pessoa', 'XMFS': 'sonho em dupla criado por outra pessoa', 'XMFM': 'monstro em dupla criado por outra pessoa'}
 for m, oque in precisa.items(): ok(m in vistos, f'apareceu escrito na tela: {oque} ({m})')
 outros = sorted(vistos - set(precisa))

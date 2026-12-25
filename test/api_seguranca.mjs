@@ -164,9 +164,9 @@ ok((await call('/api/ai/dividas', { tok: Bt, body: { text: 'x'.repeat(30000) } }
 
 console.log('— 11. chutar o convite e a chave');
 novoIp(); const ipA = IP;
-rs = []; for (let i = 0; i < 12; i++) rs.push(await call('/api/register', { body: { invite: 'ERRADO' } }));
-ok(rs.slice(0, 10).every((x) => x.s === 403), 'os 10 primeiros convites errados: "não achei"');
-ok(rs[10].s === 429 && rs[11].s === 429 && rs[10].j.error.code === 'limite' && +rs[10].h.get('retry-after') > 0, 'do 11º em diante: muitas tentativas (' + rs[10].s + ')');
+rs = []; for (let i = 0; i < 22; i++) rs.push(await call('/api/register', { body: { invite: 'ERRADO' } }));
+ok(rs.slice(0, 20).every((x) => x.s === 403), 'os 20 primeiros convites errados: "não achei"');
+ok(rs[20].s === 429 && rs[21].s === 429 && rs[20].j.error.code === 'limite' && +rs[20].h.get('retry-after') > 0 && +rs[20].h.get('retry-after') <= 900 && /minuto/.test(rs[20].j.error.message), 'do 21º em diante: muitas tentativas, com a espera de até 15 minutos ("' + rs[20].j.error.message + '")');
 c = await conv();
 ok((await call('/api/register', { body: { invite: c } })).s === 429, 'travado, nem o convite certo passa: o servidor não confere mais nada desse endereço');
 novoIp();
@@ -180,10 +180,15 @@ ok((await call('/api/login', { body: { token: A } })).s === 200, 'de outro ender
 ok((await call('/api/register', { body: { invite: 'ERRADO' }, ip: ipA })).s === 429, 'o primeiro endereço continua travado');
 // IPv6: os endereços da mesma rede (/64) contam juntos
 novoIp();
-for (let i = 0; i < 10; i++) await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8f5c::' + (i + 1) });
+for (let i = 0; i < 20; i++) await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8f5c::' + (i + 1) });
 ok((await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8f5c:aaaa:bbbb:cccc:dddd' })).s === 429, 'trocar o fim do endereço IPv6 não zera a conta');
 ok((await call('/api/register', { body: { invite: 'ERRADO' }, ip: '2804:14c:5b:8f5d::1' })).s === 403, 'outra rede IPv6 tem a conta dela');
 r = await call('/api/convite/visto', { body: { code: 'ZZZZZZ' } }); const r2 = await call('/api/convite/visto', { body: { code: c } }); ok(r.t === r2.t, 'o aviso de "link aberto" responde igual pra código certo e errado');
+// convite já usado (quem toca duas vezes, quem abre o link de novo) não conta como chute: não trava o endereço
+novoIp();
+rs = []; for (let i = 0; i < 25; i++) rs.push(await call('/api/register', { body: { invite: c } }));
+ok(rs.every((x) => x.s === 403 && x.j.error.code === 'invite_used'), '25 tentativas com um convite já usado: "já foi usado" em todas, sem travar');
+ok((await call('/api/register', { body: { invite: await conv() } })).s === 200, 'e um convite novo entra em seguida, do mesmo endereço');
 
 console.log('— a chave de acesso troca, e só no aparelho principal da conta');
 novoIp();
