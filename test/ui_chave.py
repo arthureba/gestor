@@ -27,6 +27,7 @@ ME = "(t)=>fetch('/api/me',{headers:{authorization:'Bearer '+t},cache:'no-store'
 RAW = "fetch('/api/data',{headers:{authorization:'Bearer '+claude.web.token()},cache:'no-store'}).then(r=>r.json())"
 GET = "(async()=>{const db=await claude.use('db');const d=await db.collection('debts').doc('teste0001').get();return d.exists?d.data().paid:null})()"
 PEND = "localStorage.getItem('gestor-token-novo')"
+PENDK = "((localStorage.getItem('gestor-token-novo')||'').split('.')[0]||null)"  # só a chave pendente, sem a hora do pedido
 TOAST = "(document.getElementById('toast')||{}).textContent||''"
 
 def novo_aparelho(br, nome):
@@ -141,13 +142,18 @@ with sync_playwright() as p:
     a1.route('**/api/chave', perde)
     abre_chave(a1); troca_pela_tela(a1)
     ok(ate(a1, f"({TOAST}).includes('Sem internet')"), 'o app avisa que não deu: "' + a1.evaluate(TOAST) + '"')
-    pend = a1.evaluate(PEND)
+    pend = a1.evaluate(PENDK)
     ok(bool(pend) and pend != k1 and a1.evaluate(TOK) == k1, 'a chave nova fica guardada como pendente; o app segue com a de antes')
     ok(a1.is_visible('#wkTroca') and a1.inner_text('#wkTroca') == 'Trocar a chave' and a1.is_enabled('#wkTroca'), 'o botão volta ao normal')
     a1.unroute('**/api/chave')
     ok(a1.evaluate(f"({ME})('{k1}')") == 401 and a1.evaluate(f"({ME})('{pend}')") == 200, 'no servidor, quem vale é a pendente')
+    # a internet continua ruim: o pedido seguinte é recusado e a conferência da pendente também não passa
+    a1.route('**/api/me', lambda route: route.abort())
+    a1.evaluate('claude.web.refresh().catch(()=>0)'); a1.wait_for_timeout(2500)
+    ok(a1.evaluate("localStorage.getItem('gestor-token')") == k1 and a1.evaluate(PENDK) == pend and not a1.is_visible('#gwHave'), 'com a internet ruim, o pedido recusado não tira a conta do aparelho: as duas chaves continuam guardadas')
+    a1.unroute('**/api/me')
     a1.evaluate('claude.web.refresh().catch(()=>0)')
-    ok(ate(a1, f"{TOK}==='{pend}'&&!{PEND}", 12000), 'no primeiro pedido recusado, o app assume a pendente sozinho')
+    ok(ate(a1, f"{TOK}==='{pend}'&&!{PEND}", 12000), 'quando a internet volta, o app assume a pendente sozinho')
     fecha(a1)
     ok(not a1.is_visible('#gwHave') and a1.evaluate(GET) == 100, 'ninguém foi posto pra fora e os dados seguem abertos')
     k2 = pend
@@ -158,7 +164,7 @@ with sync_playwright() as p:
     a1.route('**/api/chave', perde)
     abre_chave(a1); troca_pela_tela(a1)
     ok(ate(a1, f"({TOAST}).includes('Sem internet')"), 'o app avisa que não deu')
-    pend = a1.evaluate(PEND); a1.unroute('**/api/chave')
+    pend = a1.evaluate(PENDK); a1.unroute('**/api/chave')
     a1.reload(); a1.wait_for_timeout(3500)
     ok(bool(pend) and a1.evaluate(TOK) == pend and a1.evaluate(PEND) is None and not a1.is_visible('#gwHave'), 'na abertura seguinte o app confere e já entra com a chave certa')
     ok(not a1.is_visible('#vlPk') and a1.evaluate(GET) == 100, 'e o cofre abre sozinho')
@@ -168,17 +174,56 @@ with sync_playwright() as p:
     a1.route('**/api/chave', lambda route: route.abort())
     abre_chave(a1); troca_pela_tela(a1)
     ok(ate(a1, f"({TOAST}).includes('Sem internet')"), 'o app avisa que não deu')
-    pend = a1.evaluate(PEND); a1.unroute('**/api/chave')
+    pend = a1.evaluate(PENDK); a1.unroute('**/api/chave')
     ok(bool(pend) and a1.evaluate(f"({ME})('{k3}')") == 200 and a1.evaluate(f"({ME})('{pend}')") == 401, 'no servidor nada mudou')
+    a1.wait_for_timeout(2600); troca_pela_tela(a1)
+    ok(ate(a1, f"({TOAST}).includes('troca anterior')"), 'tentar de novo na hora: o app espera a anterior se resolver: "' + a1.evaluate(TOAST) + '"')
+    ok(a1.evaluate(PENDK) == pend and a1.evaluate(TOK) == k3 and a1.evaluate(f"({ME})('{k3}')") == 200, 'a pendente fica onde estava e nada muda no servidor')
+    a1.wait_for_timeout(2600); a1.click('#wkOut'); a1.wait_for_timeout(200); a1.click('#wkOut')
+    ok(ate(a1, f"({TOAST}).includes('troca da chave ainda')") and a1.evaluate("localStorage.getItem('gestor-token')") == k3 and not a1.is_visible('#gwHave'), '"Sair deste aparelho" com a troca pendente não sai (sair jogava fora a única cópia da chave nova)')
     a1.reload(); a1.wait_for_timeout(3500)
-    ok(a1.evaluate(TOK) == k3 and a1.evaluate(PEND) is None and not a1.is_visible('#gwHave') and a1.evaluate(GET) == 100, 'na abertura seguinte o app descarta a pendente e segue com a chave de sempre')
+    ok(a1.evaluate(TOK) == k3 and a1.evaluate(PENDK) == pend and not a1.is_visible('#gwHave') and a1.evaluate(GET) == 100, 'reabrindo antes de 2 minutos: segue com a chave de sempre e ainda guarda a pendente (o pedido pode estar a caminho)')
+    a1.evaluate("localStorage.setItem('gestor-token-novo', localStorage.getItem('gestor-token-novo').replace(/\\.\\d+$/, '.' + (Date.now() - 180000)))")  # como se tivessem passado 3 minutos
+    a1.reload(); a1.wait_for_timeout(3500)
+    ok(a1.evaluate(TOK) == k3 and a1.evaluate(PEND) is None and not a1.is_visible('#gwHave') and a1.evaluate(GET) == 100, 'passados 2 minutos sem o servidor aceitar, a pendente some e fica a chave de sempre')
+
+    print('— o pedido chega atrasado no servidor (internet ruim entrega depois)')
+    guardado = {}
+    def segura(route):
+        guardado['dados'] = route.request.post_data; guardado['auth'] = route.request.headers.get('authorization'); route.abort()
+    a1.route('**/api/chave', segura)
+    abre_chave(a1); troca_pela_tela(a1)
+    ok(ate(a1, f"({TOAST}).includes('Sem internet')"), 'o app avisa que não deu')
+    pend = a1.evaluate(PENDK); a1.unroute('**/api/chave')
+    a1.wait_for_timeout(2600); troca_pela_tela(a1)
+    ok(ate(a1, f"({TOAST}).includes('troca anterior')") and a1.evaluate(PENDK) == pend, 'tentar de novo na hora não faz outra troca por cima da primeira')
+    ga = [c['value'] for c in ctx1.cookies() if c['name'] == 'ga'][0]
+    r = ctx1.request.post(B + '/api/chave', data=guardado['dados'], headers={'authorization': guardado['auth'], 'content-type': 'application/json', 'cookie': 'ga=' + ga})
+    ok(r.status == 200 and a1.evaluate(f"({ME})('{k3}')") == 401 and a1.evaluate(f"({ME})('{pend}')") == 200, 'o pedido atrasado chega e o servidor troca pra chave pendente')
+    a1.evaluate('claude.web.refresh().catch(()=>0)')
+    ok(ate(a1, f"{TOK}==='{pend}'&&!{PEND}", 12000) and not a1.is_visible('#gwHave'), 'o app assume a pendente: ninguém ficou de fora')
+    fecha(a1); k4 = pend
+    ok(a1.evaluate(GET) == 100, 'e os dados seguem abertos')
+
+    print('— duas abas do app no mesmo navegador')
+    a3 = ctx1.new_page()
+    a3.on('pageerror', lambda e: errs.append('aba 2 pageerror: ' + str(e)))
+    a3.add_init_script("addEventListener('storage',e=>e.stopImmediatePropagation(),true)")  # como uma aba parada, que não recebeu o aviso da outra
+    a3.goto(B + '/'); a3.wait_for_timeout(3500)
+    ok(a3.evaluate(TOK) == k4 and a3.evaluate(GET) == 100, 'a segunda aba abre na mesma conta')
+    r = a1.evaluate("Promise.all([claude.web.chave.trocar(),claude.web.chave.trocar()]).then(()=>'ok',e=>e.status+' '+e.message)")
+    k5 = a1.evaluate(TOK)
+    ok(r == 'ok' and k5 != k4 and a1.evaluate(f"({ME})('{k5}')") == 200, 'a primeira aba troca a chave (dois pedidos ao mesmo tempo viram uma troca só)')
+    ok(a3.evaluate(TOK) == k4, 'a segunda aba ainda está com a chave antiga na memória')
+    a3.evaluate('claude.web.refresh().catch(()=>0)')
+    ok(ate(a3, f"{TOK}==='{k5}'", 12000), 'no primeiro pedido recusado, ela passa a usar a chave nova em vez de sair da conta')
+    a3.wait_for_timeout(1800)
+    ok(not a3.is_visible('#gwHave') and a1.evaluate("localStorage.getItem('gestor-token')") == k5 and a3.evaluate(GET) == 100, 'ninguém saiu e a chave nova continua guardada no navegador')
+    a3.close()
 
     print('— limite do dia')
-    r = a1.evaluate("(async()=>{const o=[];for(let i=0;i<2;i++)o.push(await claude.web.chave.trocar().then(()=>'ok',e=>e.status+' '+e.message));return o})()")
-    ok(r == ['ok', 'ok'], 'quarta e quinta trocas do dia passam: ' + str(r))
-    k5 = a1.evaluate(TOK)
     abre_chave(a1); troca_pela_tela(a1)
-    ok(ate(a1, f"({TOAST}).includes('Muitas trocas')"), 'a sexta é recusada com aviso: "' + a1.evaluate(TOAST) + '"')
+    ok(ate(a1, f"({TOAST}).includes('Muitas trocas')"), 'a sexta troca do dia é recusada com aviso: "' + a1.evaluate(TOAST) + '"')
     a1.screenshot(path=f'{OUT}/5-limite.png')
     ok(a1.evaluate(TOK) == k5 and a1.evaluate(PEND) is None and a1.evaluate(f"({ME})('{k5}')") == 200 and a1.inner_text('#wkTroca') == 'Trocar a chave', 'a chave atual continua valendo e o botão volta ao normal')
 

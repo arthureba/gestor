@@ -143,8 +143,9 @@
     let j = null;
     try { j = await r.json(); } catch { /* sem corpo */ }
     if (r.status === 401 && usado && usado === token) {
-      // a chave antiga não vale mais: se uma troca ficou pela metade (a resposta se perdeu), a nova assume e o pedido vai de novo
-      if (!o.denovo && (await adotaPendente())) return api(path, { ...o, denovo: true });
+      // a chave que esta aba conhece não vale mais. Antes de sair da conta: outra aba deste navegador trocou a chave? Uma
+      // troca ficou pela metade (a resposta se perdeu)? Nos dois casos a nova assume e o pedido vai de novo
+      if (!o.denovo && (chaveDeOutraAba() || (await adotaPendente()))) return api(path, { ...o, denovo: true });
       if (!o.noLogout) lostAuth();
     } else if (r.status === 401 && usado && token && usado !== token && !o.denovo) {
       // o pedido saiu com a chave antiga e a troca aconteceu no meio do caminho: vai de novo com a nova
@@ -156,7 +157,27 @@
     }
     return j || {};
   }
-  function lostAuth() {
+  // aviso curto na tela, no mesmo lugar dos avisos do app (o app guarda o dele dentro de um bloco, daqui não dá pra chamar)
+  let avisaT = 0;
+  const avisa = (t) => {
+    try {
+      const e = document.getElementById('toast');
+      if (!e) { alert(t); return; }
+      e.textContent = t; e.classList.add('on'); clearTimeout(avisaT); avisaT = setTimeout(() => e.classList.remove('on'), 3500);
+    } catch { /* sem aviso */ }
+  };
+  // pedido = a pessoa tocou em "Sair deste aparelho". Sem ele, é o app saindo sozinho porque a chave foi recusada
+  function lostAuth(pedido) {
+    // Troca da chave ainda sem resposta: a chave nova só existe neste aparelho. Sair agora jogava fora a única cópia dela.
+    // O app espera: o próximo pedido confere de novo qual das duas chaves vale (e a pendente recusada some em 2 minutos)
+    if (pendente()) {
+      if (pedido) adotaPendente().then((ok) => {
+        if (ok) avisa('A troca da chave terminou agora. Guarde a chave nova antes de sair.');
+        else if (!pendente()) lostAuth(true);
+        else avisa('A troca da chave ainda não terminou. Abre o app com internet e tenta de novo.');
+      });
+      return;
+    }
     const k = dkKey();
     token = null; V.dk = null;
     ls.del(TK); ls.del(PEND); ls.del(CK); ls.del('desatou-trava'); ls.set(SAIU, '1');
@@ -172,12 +193,31 @@
      A chave nova nasce aqui no aparelho e fica guardada como "pendente" antes de o pedido sair; o servidor recebe só o
      hash dela. Se a resposta se perder no caminho, na próxima abertura (ou no primeiro pedido recusado) o app confere
      qual das duas vale. Sem isso, uma troca que deu certo no servidor e falhou na volta deixava a pessoa de fora.
-     O cofre, o cache e a trava deste aparelho são amarrados ao fim da chave: mudam junto. */
+     O cofre, o cache e a trava deste aparelho são amarrados ao fim da chave: mudam junto.
+     A pendente é a única cópia da chave nova até a troca fechar. Por isso ela só some em três casos: a troca fechou, o
+     servidor disse não ao pedido, ou ela foi recusada e já passaram 2 minutos (antes disso o pedido ainda pode estar a
+     caminho: internet ruim entrega atrasado). E enquanto ela existir, o app não sai da conta sozinho. */
+  const PEND_ESPERA = 120000;
+  // guardada como "chave.hora do pedido"
+  function pendente() { const m = /^([A-Za-z0-9_-]{20,200})\.(\d{10,16})$/.exec(ls.get(PEND) || ''); return m ? { k: m[1], at: +m[2] } : null; }
+  // Outra aba deste navegador trocou a chave: esta passa a usar a que ficou guardada. Sem isso, o primeiro pedido
+  // recusado aqui tirava a conta do navegador inteiro, e a chave nova ia embora junto
+  function chaveDeOutraAba() {
+    const g = ls.get(TK);
+    if (!g || !token || g === token) return false;
+    token = g; return true;
+  }
+  addEventListener('storage', (e) => { if (e.key === TK && e.newValue && token && e.newValue !== token) token = e.newValue; });
   async function mudaChave(novo) {
     const velho = token, kv = 'dk:' + String(velho || '').slice(-10), kn = 'dk:' + novo.slice(-10);
-    let dk = V.dk, levou = false;
-    if (!dk && velho) dk = await idbGet(kv);
-    if (dk && kn !== kv) { try { await idbSet(kn, dk); levou = true; } catch { /* se não der, o cofre abre depois com o Face ID ou o código */ } }
+    // A chave do cofre muda de etiqueta junto. Se o banco do navegador travar (acontece no iPhone), a troca não espera por
+    // ele mais que 3 segundos: nesse caso o cofre abre depois com o Face ID ou com o código de recuperação
+    const levou = await Promise.race([(async () => {
+      let dk = V.dk;
+      if (!dk && velho) dk = await idbGet(kv);
+      if (!dk || kn === kv) return false;
+      try { await idbSet(kn, dk); return true; } catch { return false; }
+    })(), new Promise((ok) => setTimeout(() => ok(false), 3000))]);
     // a cópia dos dados e a trava deste aparelho mudam de etiqueta antes da chave; a pendente só sai depois que a chave nova
     // ficou guardada de verdade. Se o app morrer no meio, a pendente ainda está lá e a próxima abertura termina o serviço
     const fim = novo.slice(-10);
@@ -186,30 +226,40 @@
     if (ls.set(TK, novo)) ls.del(PEND);
     if (levou) idbDel(kv);
   }
+  // confere no servidor se a pendente já vale. Vale: assume. Recusada há mais de 2 minutos: o pedido não chegou, some
   async function adotaPendente() {
-    const p = ls.get(PEND);
-    if (!p || p === token) { if (p) ls.del(PEND); return false; }
+    const p = pendente();
+    if (!p) return false;
+    if (p.k === token) { ls.del(PEND); return false; }
     try {
-      const r = await fetch('/api/me', { headers: { accept: 'application/json', authorization: 'Bearer ' + p }, credentials: 'same-origin', cache: 'no-store' });
-      if (r.ok) { await mudaChave(p); return true; }
-      if (r.status === 401) ls.del(PEND);
+      const r = await fetch('/api/me', { headers: { accept: 'application/json', authorization: 'Bearer ' + p.k }, credentials: 'same-origin', cache: 'no-store' });
+      if (r.ok) { await mudaChave(p.k); return true; }
+      if (r.status === 401 && Math.abs(Date.now() - p.at) > PEND_ESPERA) ls.del(PEND);
     } catch { /* sem internet: fica pra próxima */ }
     return false;
   }
-  async function trocaChave() {
+  // duas trocas pedidas ao mesmo tempo viram uma só
+  let trocando = null;
+  function trocaChave() {
+    if (!trocando) trocando = trocaUma().finally(() => { trocando = null; });
+    return trocando;
+  }
+  async function trocaUma() {
     if (!token) throw new ApiError('auth', 'Entre na sua conta primeiro.', 0);
-    if (ls.get(PEND)) {
+    chaveDeOutraAba();
+    if (pendente()) {
       // uma troca anterior ficou sem resposta: antes de fazer outra, descobre se ela valeu (fazer outra por cima perderia a chave)
       if (await adotaPendente()) { try { await pegaMe(); } catch { /* segue */ } return true; }
-      if (ls.get(PEND)) throw new ApiError('offline', 'Sem internet agora.', 0, true);
+      if (pendente()) throw new ApiError('andamento', 'A troca anterior ainda não terminou. Espera um minuto e tenta de novo.', 0, true);
     }
     const novo = b64u(rnd(32)), th = await hexHash(novo);
-    if (!ls.set(PEND, novo)) throw new ApiError('local', 'Este aparelho está sem espaço pra guardar a chave nova.', 0);
+    if (!ls.set(PEND, novo + '.' + Date.now())) throw new ApiError('local', 'Este aparelho está sem espaço pra guardar a chave nova.', 0);
     try { await api('chave', { body: { th }, noLogout: true, denovo: true }); }
     catch (e) {
       // só um "não" claro do servidor (4xx) apaga a pendente. Sem resposta ou com erro do servidor, a troca pode ter valido:
       // a pendente fica guardada e o app confere qual das duas chaves vale no próximo pedido ou na próxima abertura
-      if (e.status >= 400 && e.status < 500) ls.del(PEND);
+      const q = pendente();
+      if (e.status >= 400 && e.status < 500 && q && q.k === novo) ls.del(PEND);
       throw e;
     }
     await mudaChave(novo);
@@ -468,7 +518,7 @@
       api, refresh: () => refresh(true), role: () => role, ia: () => ia, token: () => token, fresh: () => store.fresh,
       chave: { pode: () => podeTrocar(), trocar: () => trocaChave() },
       isIOS, isStandalone, isNative, justJoined: () => justJoined,
-      logout: () => lostAuth(),
+      logout: () => lostAuth(true),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
       trava: { status: () => trStatus(), disponivel: () => trDisp(), ligar: () => trLigar(), desligar: () => trDesligar(), agora: () => trMostra() },
       exportData, importData,
@@ -870,7 +920,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
       const b = $('vlRcB'); b.disabled = true;
       try { await vaultUnlock('rc', $('vlCode').value); ok(); } catch (x) { err(pkErr(x)); b.disabled = false; }
     };
-    $('vlOut').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo pra sair'; return; } lostAuth(); };
+    $('vlOut').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toque de novo pra sair'; return; } lostAuth(true); };
   }
 
   /* ---------- trava: Face ID pra abrir o app. Vale só neste aparelho ----------
@@ -1046,13 +1096,13 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
         else api('convite/visto', { body: { code: c }, noLogout: true }).catch(() => {});
       }
     } catch { /* ok */ }
-    if (token && ls.get(PEND)) await adotaPendente();
+    if (token && pendente()) await adotaPendente();
     if (!token) { const t = await restaura(); if (t) { token = t; ls.set(TK, t); cvLimpa(); } }
     if (!token) { cvManifesto(cvGuardado()); showAuth(); return; }
     if (trCfg()) { trMostra(); trCapaNativa(true); }
     await loadCache();
     becomeAuthed(null);
-    try { await pegaMe(); } catch (e) { if (e.status === 401) { lostAuth(); return; } retryMe(); }
+    try { await pegaMe(); } catch (e) { if (e.status === 401 && !pendente()) { lostAuth(); return; } retryMe(); }
     await loadVault();
     refresh();
     setTimeout(askCofre, 4000);

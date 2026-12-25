@@ -28,6 +28,7 @@ python3 test/ui_compartilhar.py # compartilhar uma conquista: o botão, a foto, 
 node test/api_opiniao.mjs     # opinião: o que entra, quem lê, o limite por dia e o resumo sem nome
 python3 test/ui_opiniao.py    # opinião: os três passos, a leitura da conta principal e quando o app pede
 python3 test/ui_espalhou.py # quem compartilha ganha: pontos em dobro, troféus e a Edição Desatou
+node test/api_seguranca.mjs   # roteiro de segurança: tenta entrar onde não pode, do jeito que um invasor tentaria
 ```
 
 ## Atualizar o app
@@ -297,6 +298,38 @@ No fim do menu, "Reiniciar o app" apaga tudo da conta (documentos, fotos e o que
 ## Conta principal
 
 A dona é a primeira conta criada. De 22 a 24/12/2026 existiu uma troca única, por código, pra passar a dona pra conta do celular. O trecho que fazia isso (rota `/api/dona`, tela "Conta principal" e o hash do código) saiu do app em 25/12/2026: o prazo já tinha acabado, e o hash de um código curto, num repositório público, deixava tirar o código em minutos. Se um dia precisar trocar de novo: o código vai num segredo da Cloudflare (nunca no repositório, nem como hash), ou tem pelo menos 128 bits aleatórios.
+
+## Segurança
+
+A auditoria de 25/12/2026 seguiu o roteiro dos 14 testes de Marcos Coladello (https://mvcoladello.dev/artigos/14-testes-de-seguranca). O relatório, com o que foi achado e o que ainda falta, fica no projeto do Claude, no doc `desatou-seguranca.md`. O que o app faz por causa dela:
+
+- **Tentativas erradas no cadastro e na entrada.** O servidor conta os erros por endereço de quem pede: 10 convites errados ou 20 chaves erradas em uma hora, e daí responde 429 com a espera (`retry-after` e a mensagem "Muitas tentativas seguidas. Tenta de novo em N minutos."), até pra quem mandar o código certo. Acerto não conta. Guarda só o hash do endereço (no IPv6, da rede /64), na tabela `tent` do `Registry`. As telas de cadastro e de entrada mostram a mensagem do servidor.
+- **Tamanho dos pedidos.** O limite conta os bytes que chegam de verdade (`readBytes`), não o que o cabeçalho diz: 2 mil no cadastro e na entrada, 2 MB nos outros, 1,9 MB na foto. Passou, volta 413 (na foto e no áudio, a mensagem de sempre).
+- **Conversa com a IA.** O `checkChat` (`src/ai.js`) só deixa passar texto, foto (até 2, em jpeg, png, webp ou gif), chamada e resultado de ferramenta, com teto de letras por mensagem e no total, e monta cada bloco de novo só com os campos conhecidos. Além das 150 conversas por dia, cada conta tem um teto de volume por dia.
+- **Avisos.** A inscrição só aceita endereço de serviço de push de navegador (Apple, Google, Mozilla, Microsoft), e o aviso de teste tem limite de 30 por dia.
+- **Acesso ao banco guardado fechado.** Com o segredo `BANK_KEY` cadastrado na Cloudflare (tipo Secret, com 24 caracteres ou mais, sorteados), o Client Secret e a chave temporária da Pluggy ficam cifrados no servidor (AES-256-GCM, `src/guarda.js`). O que já estava guardado aberto é fechado na primeira leitura do banco ou na ronda dos avisos. Sem o segredo, tudo segue como antes. **Depois de cadastrado, o segredo não pode ser trocado nem apagado:** o que foi fechado com ele não abre com outro, e cada pessoa teria que conectar o banco de novo (o app pede, com `needs_reauth`).
+- **Respostas da API** saem com `nosniff`, além do `no-store` de antes.
+
+### Trocar a chave de acesso
+
+Meu perfil › Chave de acesso › Trocar a chave. A chave nova é sorteada no aparelho e o servidor recebe só o hash dela (`POST /api/chave`). A antiga para de valer na hora, os outros aparelhos saem (voltam pra tela de entrada no primeiro pedido) e os avisos param neles.
+
+Só o **aparelho principal** da conta troca: o que criou a conta. Quem pegou a chave de alguém e entrou em outro aparelho não consegue trocar e deixar a pessoa de fora. O servidor reconhece o aparelho por um cookie que o app não lê (`ga`: `HttpOnly`, `Secure`, `SameSite=Strict`, só em `/api/`) e guarda só o hash dele (tabela `aparelhos` do `Registry`). Nas contas que já existiam antes dessa regra, o principal é o primeiro aparelho que abrir o app depois da publicação. Nos outros aparelhos, o painel da chave mostra só o aviso. São até 5 trocas por dia.
+
+O que o aparelho guarda pelo fim da chave (a chave do cofre no IndexedDB, a cópia dos dados e a trava) muda junto, então o cofre continua abrindo sozinho.
+
+Antes de pedir a troca, o app guarda a chave nova como pendente (`gestor-token-novo`, com a hora do pedido). Até a troca fechar, essa é a única cópia da chave nova, então:
+
+- se a resposta do servidor se perder, o app confere qual das duas chaves vale no primeiro pedido recusado ou na abertura seguinte, e assume a que vale;
+- a pendente só some quando a troca fecha, quando o servidor diz não ao pedido, ou quando ela foi recusada e já passaram 2 minutos (antes disso o pedido ainda pode estar a caminho, e uma segunda troca por cima perderia a primeira);
+- enquanto existe pendente, o app não sai da conta sozinho, e "Sair deste aparelho" avisa em vez de sair;
+- com duas abas abertas no mesmo navegador, a aba que não trocou passa a usar a chave nova em vez de sair da conta.
+
+Quem mexer no `lostAuth`, no `api()` ou na troca (`public/shim.js`) precisa manter essas quatro regras: quebrar qualquer uma deixa a pessoa de fora da própria conta, sem volta. O `test/ui_chave.py` confere cada uma.
+
+Limite que fica: se o aparelho principal for perdido ou tiver os dados do navegador apagados, a conta continua funcionando com a chave, mas não troca mais. O caminho pra isso (e pra um lançamento aberto) é entrar com passkey e ter uma sessão por aparelho.
+
+Testes: `node test/api_seguranca.mjs` (o roteiro inteiro contra o servidor local), `node test/api_banco_guarda.mjs` (o segredo do banco: sobe o servidor quatro vezes sozinho, não precisa do `run.sh` antes) e `python3 test/ui_chave.py` (a troca da chave em dois navegadores, com o cofre ligado). O `./test/run.sh` sobe com um `BANK_KEY` de mentira; `BANK_KEY= ./test/run.sh` sobe sem ele e `MANTEM=1 ./test/run.sh` guarda os dados da rodada anterior.
 
 ## Teto de hoje e Dia Zero
 
