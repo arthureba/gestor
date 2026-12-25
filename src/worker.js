@@ -1001,7 +1001,7 @@ function done(r) {
   return json(r);
 }
 
-// Vídeo dos monstros em pedaços: o Safari só toca vídeo se o servidor responder "Range" com 206.
+// Vídeo dos monstros e das novidades em pedaços: o Safari só toca vídeo se o servidor responder "Range" com 206.
 async function rangeAsset(req, env) {
   const full = await env.ASSETS.fetch(new Request(req.url, { method: 'GET' }));
   if (!full.ok) return full;
@@ -1029,7 +1029,7 @@ export default {
   async fetch(req, env) {
     setApi(env.PLUGGY_API);
     const url = new URL(req.url);
-    if (url.pathname.startsWith('/monstros/') && (req.method === 'GET' || req.method === 'HEAD')) return rangeAsset(req, env);
+    if ((url.pathname.startsWith('/monstros/') || url.pathname.startsWith('/novidades/')) && (req.method === 'GET' || req.method === 'HEAD')) return rangeAsset(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       return await api(req, env, url);

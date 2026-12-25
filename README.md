@@ -410,6 +410,19 @@ Teste: `python3 test/ui_negociar.py`, depois de `./test/run.sh`.
 
 Testes: `node test/api_familia.mjs` e `python3 test/ui_familia.py` (duas contas, o link, o acerto, os troféus e sair), cada um depois de `./test/run.sh`.
 
+## Novidades (o aviso das atualizações grandes)
+
+`web/novidades.js` e `web/novidades.css` (no fim do script e do estilo, entre as marcas `/*@novidades.js@*/` e `/*@novidades.css@*/`). Quando sai uma leva grande, o Início mostra uma vez um aviso com o vídeo de apresentação e, depois dele, a lista do que mudou, com um atalho pra cada coisa. Meu perfil › Novidades mostra tudo de novo.
+
+- Uma leva é um item de `LEVAS` (a mais nova primeiro): `id` (ex.: `2026-12`), `mes`, `titulo`, `pra`, `desde`, `video`, `capa` e `itens` (`k` é a página que o atalho abre, `PG[k]`; `se` esconde o item de quem não tem aquilo).
+- `pra: 'dona'` deixa a leva só pra conta principal, pra conferir no celular; `pra: 'todos'` manda pra todo mundo. A leva de dezembro (família, negociar, Raio-X e parcelas) está só pra conta principal até o vídeo ficar pronto.
+- Quem vê: quem fez o primeiro acesso antes de `desde` (`perfil.at`). Quem chega depois já encontra tudo pronto. O que foi visto fica em `settings.novidades.visto` (o cofre tranca). Uma leva vista sem vídeo aparece de novo, uma vez, quando o vídeo chega.
+- Quando abre: no Início, com o app quieto por uns 2 segundos (sem primeiro acesso, trava, comemoração, "Dito e feito!" ou página aberta). Nos testes (127.0.0.1), só abre sozinho com `localStorage['desatou-novidades-teste'] = '1'`.
+- O vídeo: `public/novidades/<id>.mp4`, vertical (1080x1920), uns 20 segundos, H.264 com AAC, `+faststart`, até uns 10 MB, e a capa `public/novidades/<id>.webp` (o primeiro quadro). Passa pelo Worker com "Range" (`/novidades/*` em `run_worker_first`), como o dos monstros. Começa sozinho e sem som (o iPhone só deixa assim); tem botão de som, de pular e de pausar (tocando no vídeo). Com "reduzir movimento", vai direto pra lista e o vídeo fica num botão. Sem o arquivo, vai direto pra lista.
+- Pra soltar o vídeo: ponha os dois arquivos em `public/novidades/`, preencha `video` e `capa` da leva e troque `pra` pra `'todos'`.
+
+Teste: `python3 test/ui_novidades.py`, depois de `./test/run.sh`.
+
 ## Gasto na mão, categorias e tetos
 
 `web/gasto.js` e `web/gasto.css`, depois das parcelas (usa `window.VIO`). No servidor, a coleção `gastos` entrou em `COLS`.

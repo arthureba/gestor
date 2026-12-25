@@ -14,6 +14,7 @@ const {VI,panel,head,row,track,PG}=V;
 let FORCA=null; // só nos testes, pelo GWdev
 const dona=()=>{try{return typeof GW!=='undefined'&&!!GW&&!!GW.role&&GW.role()==='owner'}catch(e){return false}};
 const ligado=()=>FORCA!=null?!!FORCA:PRA_TODOS||dona();
+window.RXT={ligado}; // quem mais precisa saber se o Raio-X aparece (as Novidades)
 const dinheiro=n=>V.cash(Math.round(Number(n)||0),true); // respeita o olhinho
 
 /* ---------- o retrato: tudo o que a conta precisa, tirado do que o app já sabe ---------- */

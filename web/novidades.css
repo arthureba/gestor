@@ -1,0 +1,30 @@
+/* ================= Novidades: o aviso das atualizações grandes (web/novidades.js) ================= */
+html.nvvon,html.nvvon body{overflow:hidden}
+.nvv{position:fixed;inset:0;z-index:2147482000;background:var(--v-bg);color:var(--v-tx);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--side) max(16px,env(safe-area-inset-bottom));font-family:var(--sf);overflow:hidden;outline:none}
+.nvv[hidden],.nvv [hidden]{display:none!important}
+.nvv-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;flex:none}
+.nvv-lb{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.nvv-filme,.nvv-lista{flex:1;min-height:0;display:flex;flex-direction:column}
+.nvv-acts{display:grid;gap:10px;flex:none;padding-top:12px}
+/* o filme: vertical, do maior tamanho que couber, com a barrinha de progresso de story */
+.nvv-tela{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 0 4px;container-type:size}
+.nvv-quadro{position:relative;width:min(100cqw,calc(100cqh * 9 / 16));aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--v-edge);cursor:pointer;-webkit-tap-highlight-color:transparent}
+@supports not (width:1cqw){.nvv-quadro{width:auto;height:100%;max-width:100%}}
+.nvv-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.nvv-prog{position:absolute;top:12px;left:14px;right:14px;height:3px;border-radius:3px;background:#ffffff47;overflow:hidden;pointer-events:none}
+.nvv-prog i{position:absolute;inset:0;background:#fff;border-radius:inherit;transform-origin:left center;transform:scaleX(0)}
+.nvv-play{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:0;background:#09090d99;color:#fff;display:grid;place-items:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.nvv-play svg{width:30px;height:30px;margin-left:4px}
+/* a lista do que mudou */
+.nvv-rola{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:22px 0 8px}
+.nvv-mes{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;background:var(--v-panel2);color:var(--v-act);font-size:13px;font-weight:600;letter-spacing:-.01em}
+.nvv h1{font-size:34px;line-height:1.09;letter-spacing:-.045em;font-weight:600;margin:14px 0 20px;text-wrap:balance}
+.nvv-dona{margin:14px 4px 0;color:var(--v-dim2);font-size:13px;line-height:1.4;text-wrap:pretty}
+.nvv-vervideo svg{width:18px;height:18px}
+/* Meu perfil › Novidades */
+.nvlinha{margin-top:12px}
+.nvnova{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--v-act);color:var(--v-ink);font-size:12px;font-weight:700;letter-spacing:0}
+.nvcard{display:flex;flex-direction:column;gap:14px;padding:16px;margin-bottom:10px}
+.nvcard p{margin:0;color:var(--v-dim);font-size:15px;line-height:1.4;text-wrap:pretty}
+.nvcard .vbtn svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.nvv-play{-webkit-backdrop-filter:none;backdrop-filter:none;background:#09090dcc}}
