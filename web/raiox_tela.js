@@ -5,11 +5,11 @@
    Entrega o mesmo estudo pra conversa com o Dito (campo raio_x de ler_situacao) e guarda uma foto por mês
    neste aparelho (localStorage 'vio-raiox': nota, frentes e fase, sem valor em reais), pra mostrar o que
    mudou de um mês pro outro. Nada sai do aparelho: o estudo é feito aqui, com os dados de quem está usando.
-   Por enquanto só a conta principal vê (PRA_TODOS = false). Pra liberar pra todo mundo, troque pra true. */
+   Liberado pra todo mundo em 25/12/2026 (PRA_TODOS = true). Com false, só a conta principal vê. */
 (function(){
 const V=window.VIO,K=window.SABER,X=window.RAIOX;
 if(!V||!K||!X||!window.PLANO||typeof PERFIS==='undefined')return;
-const PRA_TODOS=false;
+const PRA_TODOS=true;
 const {VI,panel,head,row,track,PG}=V;
 let FORCA=null; // só nos testes, pelo GWdev
 const dona=()=>{try{return typeof GW!=='undefined'&&!!GW&&!!GW.role&&GW.role()==='owner'}catch(e){return false}};

@@ -1,6 +1,6 @@
 # Raio-X: o estudo da pessoa em "Seu perfil e roteiro" (a nota, as quatro frentes, a fase com os passos, a triagem
-# e os alertas), o mesmo estudo indo pra conversa (raio_x), a foto do mês só no aparelho e a trava: enquanto
-# PRA_TODOS for false, só a conta principal vê. Roda depois de ./test/run.sh (servidor zerado).
+# e os alertas), o mesmo estudo indo pra conversa (raio_x), a foto do mês só no aparelho e a trava:
+# com PRA_TODOS, todo mundo vê; com a trava fechada, nada aparece. Roda depois de ./test/run.sh (servidor zerado).
 import json, os, datetime
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
@@ -104,17 +104,19 @@ with sync_playwright() as pw:
     ok('Seu roteiro' in dona.evaluate("document.querySelector('#sheetBody').innerText"), 'o resto do perfil segue igual')
     dona.evaluate("GWdev.raiox.liga(null)")
 
-    print('— quem entrou por convite ainda não vê')
+    print('— quem entrou por convite também vê')
     cod = dona.evaluate(API, ['invite', 'POST', None])['code']
     ami, put2 = conta(br, cod)
     put2('state', {'perfil': perfil('Bia', 2500, 300)}); put2('doc/debts/c', divida('Cartão', 1800, familia='cartao'))
     ami.reload(); ami.wait_for_timeout(7000)
-    ok(ami.evaluate("!!GWdev.raiox&&GWdev.raiox.ligado()") is False, 'a conta convidada não tem o Raio-X ligado')
+    ok(ami.evaluate("!!GWdev.raiox&&GWdev.raiox.ligado()") is True, 'a conta convidada tem o Raio-X ligado')
+    t3 = abre(ami) or ''
+    ok('Sua fase: Estancar o juro' in t3, 'e vê o dela')
+    mostra(ami, '.vrx-box', 'convidada')
+    print('— com a trava fechada')
+    ami.evaluate("localStorage.removeItem('vio-raiox');GWdev.raiox.liga(false)")
     ok(abre(ami) is None and 'Seu roteiro' in ami.evaluate("document.querySelector('#sheetBody').innerText"), 'o perfil dela abre como antes, sem a seção')
     ok('raio_x' not in ami.evaluate("GWdev.raiox.situacao()") and ami.evaluate("localStorage.getItem('vio-raiox')") is None, 'sem raio_x na conversa e sem foto guardada')
-    ami.evaluate("GWdev.raiox.liga(true)"); t3 = abre(ami) or ''
-    ok('Sua fase: Estancar o juro' in t3, 'ligando (como vai ser quando liberar), ela vê o dela')
-    mostra(ami, '.vrx-box', 'convidada-ligado')
     br.close()
 
 for e in errs: print('  ERRO NO CONSOLE:', e)

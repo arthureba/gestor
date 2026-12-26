@@ -2,7 +2,7 @@
 # quieto (não abre com página aberta); os atalhos abrem as páginas; não volta depois de visto; Meu perfil › Novidades
 # mostra de novo. Com o vídeo: começa sem som, liga o som, pula pra lista, toca de novo até o fim, e sem o arquivo vai
 # direto pra lista. A leva vista sem vídeo volta uma vez quando o vídeo chega. Outra conta não vê leva "só da dona";
-# com "pra todos", vê sem o Raio-X (que é só da principal). Quem fez o primeiro acesso depois da leva não vê.
+# com "pra todos", vê, e o Raio-X sai da lista se a trava dele estiver fechada. Quem fez o primeiro acesso depois da leva não vê.
 # Roda depois de ./test/run.sh.
 import json, os, subprocess
 from playwright.sync_api import sync_playwright
@@ -74,6 +74,30 @@ with sync_playwright() as pw:
     perfil(a, ta, 'Ana'); perfil(b, tb, 'Beto')
     a.reload(); b.reload()
 
+    print('— a leva de dezembro, com o vídeo de verdade, pra todo mundo')
+    for p, nome in ((a, 'Ana'), (b, 'Beto')):
+        ok(espera(p, ABERTO, 20) and p.evaluate(FASE) == 'filme', nome + ': o aviso abre sozinho, pelo vídeo')
+        ok(espera(p, "(()=>{const v=document.querySelector('#nvv video');return v&&v.currentTime>1&&!v.paused&&v.muted})()", 10), nome + ': o vídeo toca sozinho, sem som')
+        ok(p.evaluate("(()=>{const v=document.querySelector('#nvv video');return v.src.endsWith('/novidades/2026-12.mp4')&&v.poster.endsWith('/novidades/2026-12.webp')&&v.videoWidth===1080&&v.videoHeight===1920&&v.duration>20&&v.duration<=30.1})()"), nome + ': é o arquivo da leva (1080x1920, até 30 s)')
+        shot(p, 'de-verdade-' + nome)
+        ok(espera(p, "GWdev.novidades.vistos().includes('2026-12:v')", 6), nome + ': ficou visto')
+    r = b.evaluate("fetch('/novidades/2026-12.mp4',{headers:{range:'bytes=0-99'}}).then(async r=>[r.status,r.headers.get('content-range'),r.headers.get('content-type'),(await r.arrayBuffer()).byteLength])")
+    ok(r[0] == 206 and r[3] == 100 and 'video/mp4' in (r[2] or ''), 'o servidor manda o vídeo em pedaços (o iPhone precisa): ' + str(r))
+    ok(b.evaluate("fetch('/novidades/2026-12.webp').then(r=>r.status)") == 200, 'a capa está no lugar')
+    b.click('[data-nvv="som"]'); b.wait_for_timeout(300)
+    ok(not b.evaluate("document.querySelector('#nvv video').muted"), 'Beto: o botão liga o som')
+    ok(espera(b, "document.getElementById('nvv').dataset.fase==='lista'", 40), 'Beto: o vídeo vai até o fim e vem a lista')
+    t = nb(b.evaluate(TX)); ok('Só você vê' not in t and 'Família' in t and 'Negociar' in t and 'Raio-X' in t, 'Beto: a lista com o Raio-X, sem o recado da conta principal')
+    b.wait_for_timeout(700); shot(b, 'de-verdade-lista')
+    b.click('[data-nvv="ok"]'); b.wait_for_timeout(500); a.keyboard.press('Escape'); a.wait_for_timeout(400)
+    b.reload(); b.wait_for_timeout(9000)
+    ok(not b.evaluate(ABERTO), 'Beto: depois de visto, não volta')
+
+    # daqui pra baixo, a leva volta a ser só da principal e sem vídeo, pra conferir os outros caminhos
+    def recarrega(p):
+        p.reload(); espera(p, "!!(window.GWdev&&GWdev.novidades)", 15); p.evaluate("Object.assign(GWdev.novidades.LEVAS[0],{video:'',capa:'',pra:'dona'})")
+    for p, tk, nm in ((a, ta, 'Ana'), (b, tb, 'Beto')): perfil(p, tk, nm, extra={'novidades': {'visto': []}}); recarrega(p)
+
     print('— a conta principal vê a leva uma vez, com o app quieto')
     ok(espera(a, ABERTO, 20), 'o aviso abre sozinho no Início')
     t = nb(a.evaluate(TX))
@@ -88,7 +112,7 @@ with sync_playwright() as pw:
     a.click('[data-nvv-abre="familia"]'); a.wait_for_timeout(1200)
     ok(not a.evaluate(ABERTO) and 'Família' in nb(a.inner_text('#sheetBody')), 'o atalho fecha o aviso e abre a Família')
     fecha_folha(a)
-    a.reload(); a.wait_for_timeout(9000)
+    recarrega(a); a.wait_for_timeout(9000)
     ok(not a.evaluate(ABERTO), 'depois de visto, não volta')
 
     print('— outra conta')
@@ -167,12 +191,13 @@ with sync_playwright() as pw:
     ok(a.evaluate(FASE) == 'lista' and a.is_visible('[data-nvv="video"]'), 'com "reduzir movimento", vai pra lista e o vídeo fica no botão')
     a.keyboard.press('Escape'); a.wait_for_timeout(300); a.emulate_media(reduced_motion='no-preference')
 
-    print('— pra todos: o Beto vê, sem o Raio-X')
+    print('— pra todos, com o Raio-X trancado')
+    b.evaluate("GWdev.raiox.liga(false)")
     b.route('**/novidades/teste.*', serve)
     b.evaluate("GWdev.novidades.LEVAS[0].pra='todos'")
     ok(espera(b, ABERTO, 10), 'com a leva pra todos, o aviso abre pro Beto')
     t = nb(b.evaluate(TX))
-    ok('Família' in t and 'Raio-X' not in t and 'Só você vê' not in t, 'sem o Raio-X (só da principal) e sem o recado da principal')
+    ok('Família' in t and 'Raio-X' not in t and 'Só você vê' not in t, 'sem o Raio-X (trancado) e sem o recado da principal')
     b.keyboard.press('Escape'); b.wait_for_timeout(400)
 
     print('— quem chega depois da leva não vê')

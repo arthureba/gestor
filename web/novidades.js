@@ -1,5 +1,5 @@
 /* ================= DESATOU · Novidades: o aviso das atualizações grandes =================
-   Quando sai uma leva grande, o Início mostra uma vez um aviso com o vídeo de apresentação (vertical, uns 20
+   Quando sai uma leva grande, o Início mostra uma vez um aviso com o vídeo de apresentação (vertical, até 30
    segundos) e, depois dele, a lista do que mudou, com um atalho pra cada coisa.
     - O vídeo começa sozinho e sem som (o iPhone só deixa tocar sozinho assim), com botão de som, de pular, e
       pausa tocando no vídeo. Acabou ou pulou, vem a lista. Leva sem vídeo vai direto pra lista. Com "reduzir
@@ -11,9 +11,9 @@
     - Espera o app ficar quieto: no Início, sem primeiro acesso, trava, comemoração, aviso do Dito ou página aberta.
     - Meu perfil › Novidades mostra as levas de novo, com os atalhos e o vídeo.
     - pra:'dona' deixa a leva só pra conta principal (pra conferir no celular antes de mandar pro mundo);
-      pra:'todos' manda pra todo mundo. Item com "se" só aparece pra quem tem aquilo (o Raio-X, por enquanto,
-      só a conta principal vê).
-   O vídeo fica em public/novidades/<id>.mp4 (H.264, 1080x1920, uns 20 s, até uns 10 MB) e passa pelo servidor com
+      pra:'todos' manda pra todo mundo. Item com "se" só aparece pra quem tem aquilo (o Raio-X, se a
+      trava dele estiver fechada, some da lista).
+   O vídeo fica em public/novidades/<id>.mp4 (H.264, 1080x1920, até 30 s, até uns 10 MB) e passa pelo servidor com
    "Range" (o Safari pede vídeo em pedaços), como o dos monstros. A capa (primeiro quadro, .webp) evita o preto.
    Nos testes (127.0.0.1), o aviso só abre sozinho com localStorage 'desatou-novidades-teste' = '1'. */
 (function(){
@@ -21,9 +21,9 @@ const V=window.VIO;if(!V||typeof S==='undefined')return;
 const {VI,B,head,row,panel,PG,V_page,hap,calm,E_OUT}=V;
 
 const LEVAS=[ // da mais nova pra mais antiga
- {id:'2026-12',mes:'Dezembro de 2026',titulo:'Família, negociação com noção, Raio-X e parcelas',pra:'dona',desde:Date.UTC(2026,11,25,3),
-  video:'',   // '/novidades/2026-12.mp4' quando o filme ficar pronto
-  capa:'',    // '/novidades/2026-12.webp'
+ {id:'2026-12',mes:'Dezembro de 2026',titulo:'Família, negociação com noção, Raio-X e parcelas',pra:'todos',desde:Date.UTC(2026,11,26,3),
+  video:'/novidades/2026-12.mp4',
+  capa:'/novidades/2026-12.webp',
   itens:[
    {k:'familia',ic:'home',cor:'#ffd27a',n:'Família',t:'Dividam as contas da casa e vejam quem passa quanto pra quem no fim do mês. O resto continua de cada um.'},
    {k:'negociar',ic:'chat',cor:'#8ec9ff',n:'Negociar',t:'Quanto oferecer pra cada dívida, em degraus que cabem no seu mês, e a mensagem pronta pra mandar.'},
