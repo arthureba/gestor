@@ -739,7 +739,7 @@
     if ((+ls.get(CX) || 0) > Date.now()) return;
     const sh = document.getElementById('sheet');
     const busy = !document.body || V.ui || V.locked || document.hidden || !store.fresh || document.body.classList.contains('onb') || (sh && sh.classList.contains('on'))
-      || document.querySelector('.gw-ov,.ds-abre,#vDitoF,#t3:not([hidden]),#cqv:not([hidden])');
+      || document.querySelector('.gw-ov,.ds-abre,#nvv:not([hidden]),#vDitoF,#t3:not([hidden]),#cqv:not([hidden])');
     if (busy) { if (n < 400) setTimeout(() => askCofre(n + 1), 3000); return; }
     cofreAsked = true; vaultOffer({ auto: true });
   }

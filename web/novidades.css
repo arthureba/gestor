@@ -6,13 +6,22 @@ html.nvvon,html.nvvon body{overflow:hidden}
 .nvv-lb{font-size:16px;font-weight:600;letter-spacing:-.02em}
 .nvv-filme,.nvv-lista{flex:1;min-height:0;display:flex;flex-direction:column}
 .nvv-acts{display:grid;gap:10px;flex:none;padding-top:12px}
-/* o filme: vertical, do maior tamanho que couber, com a barrinha de progresso de story */
-.nvv-tela{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 0 4px;container-type:size}
-.nvv-quadro{position:relative;width:min(100cqw,calc(100cqh * 9 / 16));aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--v-edge);cursor:pointer;-webkit-tap-highlight-color:transparent}
-@supports not (width:1cqw){.nvv-quadro{width:auto;height:100%;max-width:100%}}
-.nvv-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000}
-.nvv-prog{position:absolute;top:12px;left:14px;right:14px;height:3px;border-radius:3px;background:#ffffff47;overflow:hidden;pointer-events:none}
-.nvv-prog i{position:absolute;inset:0;background:#fff;border-radius:inherit;transform-origin:left center;transform:scaleX(0)}
+/* o filme: tela cheia, com os controles pequenos por cima. O vídeo é 1080x2340 (a tela dos iPhones de hoje); em tela
+   mais curta corta em cima e embaixo até 9:16, e em tela larga (computador, tablet) fica no meio, de alto a baixo */
+.nvv[data-fase=filme]{padding:0;background:#09090d}
+.nvv-filme{align-items:center}
+.nvv-quadro{position:relative;width:min(100%,calc(100vh * 9 / 16));height:100%;overflow:hidden;background:#09090d;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@supports (width:1dvh){.nvv-quadro{width:min(100%,calc(100dvh * 9 / 16))}}
+.nvv-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#09090d}
+.nvv-prog{position:absolute;top:max(8px,env(safe-area-inset-top));left:16px;right:16px;height:2px;border-radius:2px;background:#ffffff33;overflow:hidden;pointer-events:none}
+.nvv-prog i{position:absolute;inset:0;background:#ffffffd9;border-radius:inherit;transform-origin:left center;transform:scaleX(0)}
+.nvv-cima{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 10px);left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none}
+.nvv-mini{position:relative;pointer-events:auto;height:28px;min-width:28px;padding:0;border:0;border-radius:14px;background:#ffffff1f;color:#ffffffd9;font:600 13px/28px var(--sf);letter-spacing:-.01em;display:grid;place-items:center;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.nvv-mini::after{content:"";position:absolute;inset:-8px} /* pequeno pra ver, 44 px pra tocar */
+.nvv-mini:active{background:#ffffff38}
+.nvv-pula{padding:0 11px}
+.nvv-som svg{width:16px;height:16px}
+.nvv-vao{width:44px}
 .nvv-play{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:0;background:#09090d99;color:#fff;display:grid;place-items:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .nvv-play svg{width:30px;height:30px;margin-left:4px}
 /* a lista do que mudou */
@@ -27,4 +36,4 @@ html.nvvon,html.nvvon body{overflow:hidden}
 .nvcard{display:flex;flex-direction:column;gap:14px;padding:16px;margin-bottom:10px}
 .nvcard p{margin:0;color:var(--v-dim);font-size:15px;line-height:1.4;text-wrap:pretty}
 .nvcard .vbtn svg{width:18px;height:18px}
-@media (prefers-reduced-motion:reduce){.nvv-play{-webkit-backdrop-filter:none;backdrop-filter:none;background:#09090dcc}}
+@media (prefers-reduced-motion:reduce){.nvv-play,.nvv-mini{-webkit-backdrop-filter:none;backdrop-filter:none;background:#26262ecc}}
