@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='27/12 às 15h09';
+const APP_VER='27/12 às 15h25';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -6714,7 +6714,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const 
   if(w.dataset.pri!==String(nivelDe(d))){w.dataset.pri=String(nivelDe(d));w.innerHTML=pChip(d)}
  }catch(x){console.warn('prioridade',x)}return r}}
 function dvComo(d){const fo=dvForma(d);
- if(fo==='parcelas'){const p=dvParc(d);return {ic:'calendar',t:p.n===1?`Última parcela: ${dvBRL(p.v)}`:`Faltam ${p.n} parcelas de ${dvBRL(p.v)}`,s:p.n===1?`Vence ${dayLongS(p.next)}`:`A próxima ${dayLongS(p.next)} · a última em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar a parcela'}}
+ if(fo==='parcelas'){const p=dvParc(d);return {ic:'calendar',t:p.n===1?`Última parcela: ${dvBRL(p.v)}`:`Faltam ${p.n} parcelas de ${dvBRL(p.v)}`,s:p.n===1?venceS(p.next):`A próxima ${dayLongS(p.next)} · a última em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar a parcela'}}
  let ag=null;try{ag=PLANO.agora()}catch(e){}
  const conta=()=>{try{return ag?ag.porque(d.id):[]}catch(e){return []}};
  if(fo==='mensal'){const p=dvMes(d);if(!p)return null;const a=ag&&ag.ap.find(z=>z.x.id===d.id);
@@ -6728,6 +6728,7 @@ function dvComo(d){const fo=dvForma(d);
  return {ic:'sparkle',t:k<0?'O Dito decide':`${k===0?'Este mês':'Em '+MES[pd(on).getMonth()]}: ${dvBRL(ag.al[k][d.id])}`,s:ct?`${ct.charAt(0).toUpperCase()+ct.slice(1)}${acaba?' · acaba em '+dvMesNome(fim,true):''}`:k<0?(fim?`No roteiro, ela acaba em ${dvMesNome(fim)}`:'Ela entra no plano depois das que vêm antes'):`O Dito decide pelo plano${fim?' · acaba em '+dvMesNome(fim):''}`,
   conta:conta(),at:k<0?'data-vpage="roteiro"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
 const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?'vence hoje':r===1?'vence amanhã':r<0?'venceu dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]:'dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]};
+const venceS=iso=>{const t=dayLongS(iso);return /^venc/.test(t)?t.charAt(0).toUpperCase()+t.slice(1):'Vence '+t}; // sozinha na frase: "Venceu dia 18", "Vence hoje", "Vence dia 5"
 {const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=(S.debts||[]).find(x=>x.id===id),sb=document.getElementById('sheetBody');
   if(d&&sb&&d.status!=='quitada'&&!sb.querySelector('.vdpri')){const ms=sb.querySelectorAll('.vdmeta'),ref=sb.querySelector('.vdamt')||ms[ms.length-1];
    // a lista de baixo fala a mesma língua do cartão: o prazo de verdade e o nível de prioridade
@@ -6735,6 +6736,8 @@ const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?
     if(k==='Prazo'){const fo=dvForma(d),pm=fo==='mensal'?dvMes(d):null,pp=fo==='parcelas'?dvParc(d):null;
      dd.textContent=pm&&pm.prazo?'Até '+dvDiaMes(pm.ate):pm?dvBRL(pm.v)+' por mês'+(pm.vAt?', em degraus':''):pp?`${pp.n}x de ${dvBRL(pp.v)}`:fo==='acordo'?'Acordo':'O Dito decide'}
     else if(k==='Prioridade'){try{dd.textContent=pNome(d)}catch(x){}}}
+   // a etiqueta da prioridade já diz "Não pode atrasar": a frase antiga, embaixo, sai
+   if(ref)for(const z of sb.querySelectorAll('p.dsub'))if(z.textContent.trim()==='Não pode atrasar')z.remove();
    if(ref){const c=dvComo(d);ref.insertAdjacentHTML('afterend',`<div class="vdpri">${pChip(d)}</div>`+(c?`<div class="vcard dvcomo">${VIO.icon(c.ic,'var(--v-act)')}<div class="dvcomo-t"><strong>${esc(c.t)}</strong><small>${esc(c.s)}</small>${c.w?`<small class="dvcomo-w">${esc(c.w)}</small>`:''}${c.conta&&c.conta.length?`<details class="dvcomo-d"><summary>De onde vem essa conta</summary><ul>${c.conta.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${VIO.B(c.at,esc(c.cta),'vpill on')}</div></div>`:''))}}
  }catch(x){console.warn('prioridade',x)}return r}}
 
@@ -9305,8 +9308,8 @@ body.vio .scrim{display:block;position:fixed;inset:0;z-index:40;background:#000;
 body.vio .scrim.on{opacity:.5;pointer-events:auto}
 body.vio .sheet{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;max-width:none;width:100%;height:100%;max-height:none!important;margin:0;z-index:41;border-radius:0;
  padding:max(12px,env(safe-area-inset-top)) 0 0;transform:translate3d(104%,0,0);transition:transform var(--t-page) var(--e-nav),box-shadow var(--t-page);
- background:var(--v-bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:-30px 0 60px #00000080;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-body.vio .sheet.on{transform:none}
+ background:var(--v-bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:-30px 0 60px #0000;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.vio .sheet.on{transform:none;box-shadow:-30px 0 60px #00000080} /* fechada, sem sombra: ela vazava na borda direita das abas */
 body.vio .sheet.drag{transition:none!important}
 body.vio .sheet .grab,body.vio .sheet>.glow{display:none!important}
 body.vio .sheet:before{content:none}
@@ -9544,6 +9547,7 @@ body.vio .composer form{display:flex;align-items:center;gap:7px;border-radius:33
 body.vio .composer .inbox{flex:1;display:flex;align-items:center;background:none!important;box-shadow:none!important;border:0;padding:0;min-height:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.vio .composer textarea{background:none;font-size:16px;color:#fff;padding:10px 0}
 body.vio .composer .cmic,body.vio .composer .cbtn,body.vio .composer .cplus{width:41px;height:41px;border-radius:50%;display:grid;place-items:center;background:#ffffff08;color:var(--v-tx);flex:none;box-shadow:none}
+body.vio .composer .cmic.rec{color:#2b1013;background:var(--red)} /* gravando: o botão acende, não só o aro */
 body.vio .composer .cbtn.send{color:#201331;background:var(--v-act)}
 body.vio .composer .cbtn.send svg,body.vio .composer .cmic svg{width:20px;height:20px}
 body.vio .composer .vsim{text-align:center;margin:11px 0 0;font-size:12px;color:var(--v-dim)}

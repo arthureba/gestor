@@ -255,7 +255,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='debtForm')return;const 
   if(w.dataset.pri!==String(nivelDe(d))){w.dataset.pri=String(nivelDe(d));w.innerHTML=pChip(d)}
  }catch(x){console.warn('prioridade',x)}return r}}
 function dvComo(d){const fo=dvForma(d);
- if(fo==='parcelas'){const p=dvParc(d);return {ic:'calendar',t:p.n===1?`Última parcela: ${dvBRL(p.v)}`:`Faltam ${p.n} parcelas de ${dvBRL(p.v)}`,s:p.n===1?`Vence ${dayLongS(p.next)}`:`A próxima ${dayLongS(p.next)} · a última em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar a parcela'}}
+ if(fo==='parcelas'){const p=dvParc(d);return {ic:'calendar',t:p.n===1?`Última parcela: ${dvBRL(p.v)}`:`Faltam ${p.n} parcelas de ${dvBRL(p.v)}`,s:p.n===1?venceS(p.next):`A próxima ${dayLongS(p.next)} · a última em ${dvMesNome(p.fim)}`,at:`data-vpg="${esc(d.id)}" data-on="${esc(p.next)}"`,cta:'Pagar a parcela'}}
  let ag=null;try{ag=PLANO.agora()}catch(e){}
  const conta=()=>{try{return ag?ag.porque(d.id):[]}catch(e){return []}};
  if(fo==='mensal'){const p=dvMes(d);if(!p)return null;const a=ag&&ag.ap.find(z=>z.x.id===d.id);
@@ -269,6 +269,7 @@ function dvComo(d){const fo=dvForma(d);
  return {ic:'sparkle',t:k<0?'O Dito decide':`${k===0?'Este mês':'Em '+MES[pd(on).getMonth()]}: ${dvBRL(ag.al[k][d.id])}`,s:ct?`${ct.charAt(0).toUpperCase()+ct.slice(1)}${acaba?' · acaba em '+dvMesNome(fim,true):''}`:k<0?(fim?`No roteiro, ela acaba em ${dvMesNome(fim)}`:'Ela entra no plano depois das que vêm antes'):`O Dito decide pelo plano${fim?' · acaba em '+dvMesNome(fim):''}`,
   conta:conta(),at:k<0?'data-vpage="roteiro"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
 const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?'vence hoje':r===1?'vence amanhã':r<0?'venceu dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]:'dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]};
+const venceS=iso=>{const t=dayLongS(iso);return /^venc/.test(t)?t.charAt(0).toUpperCase()+t.slice(1):'Vence '+t}; // sozinha na frase: "Venceu dia 18", "Vence hoje", "Vence dia 5"
 {const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=(S.debts||[]).find(x=>x.id===id),sb=document.getElementById('sheetBody');
   if(d&&sb&&d.status!=='quitada'&&!sb.querySelector('.vdpri')){const ms=sb.querySelectorAll('.vdmeta'),ref=sb.querySelector('.vdamt')||ms[ms.length-1];
    // a lista de baixo fala a mesma língua do cartão: o prazo de verdade e o nível de prioridade
@@ -276,6 +277,8 @@ const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?
     if(k==='Prazo'){const fo=dvForma(d),pm=fo==='mensal'?dvMes(d):null,pp=fo==='parcelas'?dvParc(d):null;
      dd.textContent=pm&&pm.prazo?'Até '+dvDiaMes(pm.ate):pm?dvBRL(pm.v)+' por mês'+(pm.vAt?', em degraus':''):pp?`${pp.n}x de ${dvBRL(pp.v)}`:fo==='acordo'?'Acordo':'O Dito decide'}
     else if(k==='Prioridade'){try{dd.textContent=pNome(d)}catch(x){}}}
+   // a etiqueta da prioridade já diz "Não pode atrasar": a frase antiga, embaixo, sai
+   if(ref)for(const z of sb.querySelectorAll('p.dsub'))if(z.textContent.trim()==='Não pode atrasar')z.remove();
    if(ref){const c=dvComo(d);ref.insertAdjacentHTML('afterend',`<div class="vdpri">${pChip(d)}</div>`+(c?`<div class="vcard dvcomo">${VIO.icon(c.ic,'var(--v-act)')}<div class="dvcomo-t"><strong>${esc(c.t)}</strong><small>${esc(c.s)}</small>${c.w?`<small class="dvcomo-w">${esc(c.w)}</small>`:''}${c.conta&&c.conta.length?`<details class="dvcomo-d"><summary>De onde vem essa conta</summary><ul>${c.conta.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${VIO.B(c.at,esc(c.cta),'vpill on')}</div></div>`:''))}}
  }catch(x){console.warn('prioridade',x)}return r}}
 

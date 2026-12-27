@@ -15,6 +15,9 @@ with sync_playwright() as p:
     assert pg.is_visible('.vorbb'), 'botão do gestor não aparece'
     pg.click('.vorbb'); pg.wait_for_timeout(1200); pg.screenshot(path='/tmp/ui/ch-1.png')
     assert pg.evaluate("document.body.dataset.tab") == 'gestor'
+    tem = pg.evaluate("(()=>{const m=document.querySelector('.composer .cmic');if(m)m.classList.add('rec');return !!m})()"); pg.wait_for_timeout(500)
+    cor = tem and pg.evaluate("(()=>{const m=document.querySelector('.composer .cmic'),c=getComputedStyle(m).backgroundColor;m.classList.remove('rec');return c})()")
+    assert cor == 'rgb(255, 146, 143)', 'gravando a voz, o microfone tem que acender: ' + str(cor)
     pg.fill('#chatIn', 'Quanto posso gastar hoje?'); pg.click('#sendBtn')
     t0 = time.time()
     while time.time() - t0 < 15:
