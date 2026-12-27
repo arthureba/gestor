@@ -1,10 +1,11 @@
 # Novidades: o app JÁ ABRE no vídeo, em tela cheia, sem o Início aparecer antes (conferido quadro a quadro, com o app
 # rápido, com a internet lenta, com a trava do Face ID e entrando agora na conta); "Pular" e o som pequenos por cima;
 # saiu e voltou, continua. Se o servidor não responde a tempo e o aparelho não sabe de nada, abre normal e não joga o vídeo
-# por cima do Início. Depois: a lista, os atalhos, não volta depois de visto, Meu perfil › Novidades mostra de novo, leva
+# por cima do Início. Um vídeo por abertura, o da leva mais nova; a anterior que a pessoa não viu fica no fim da lista.
+# Depois: a lista, os atalhos, não volta depois de visto, Meu perfil › Novidades mostra de novo, leva
 # sem vídeo, leva "só da dona", Raio-X trancado, reduzir movimento e quem chegou depois da leva.
 # Roda depois de ./test/run.sh.
-import json, os, subprocess
+import json, os, re, subprocess
 from playwright.sync_api import sync_playwright
 B = 'http://127.0.0.1:8787'
 OUT = '/tmp/ui_novidades'; os.makedirs(OUT, exist_ok=True)
@@ -83,24 +84,43 @@ with sync_playwright() as pw:
     perfil(a, ta, 'Ana'); perfil(b, tb, 'Beto')
     a.reload(); b.reload()
 
-    print('— a leva de dezembro, com o vídeo de verdade, pra todo mundo')
+    print('— a leva mais nova (Meu cuidado), com o vídeo de verdade, pra todo mundo')
+    LV, ARQ = '2026-12-cuidado', '/novidades/2026-12-cuidado'
     for p, nome in ((a, 'Ana'), (b, 'Beto')):
         ok(espera(p, ABERTO, 20) and p.evaluate(FASE) == 'filme', nome + ': o aviso abre sozinho, pelo vídeo')
-        ok(espera(p, "(()=>{const v=document.querySelector('#nvv video');return v&&v.currentTime>1&&!v.paused&&v.muted})()", 10), nome + ': o vídeo toca sozinho, sem som')
-        ok(p.evaluate("(()=>{const v=document.querySelector('#nvv video');return v.src.endsWith('/novidades/2026-12-tela.mp4')&&v.poster.endsWith('/novidades/2026-12-tela.webp')&&v.videoWidth===1080&&v.videoHeight===2340&&v.duration>20&&v.duration<=30.1})()"), nome + ': é o arquivo da leva (1080x2340, até 30 s)')
+        ok(espera(p, "(()=>{const v=document.querySelector('#nvv video');return v&&v.currentTime>1&&!v.paused&&v.muted&&!v.controls})()", 10), nome + ': o vídeo toca sozinho, sem som e sem tocador')
+        ok(p.evaluate("ARQ=>{const v=document.querySelector('#nvv video');return v.src.endsWith(ARQ+'.mp4')&&v.poster.endsWith(ARQ+'.webp')&&v.videoWidth===1080&&v.videoHeight===2340&&v.duration>20&&v.duration<=30.1}", ARQ), nome + ': é o arquivo da leva (1080x2340, até 30 s)')
         shot(p, 'de-verdade-' + nome)
-        ok(espera(p, "GWdev.novidades.vistos().includes('2026-12:v')", 6), nome + ': ficou visto')
-    r = b.evaluate("fetch('/novidades/2026-12-tela.mp4',{headers:{range:'bytes=0-99'}}).then(async r=>[r.status,r.headers.get('content-range'),r.headers.get('content-type'),(await r.arrayBuffer()).byteLength])")
+        ok(espera(p, f"GWdev.novidades.vistos().includes('{LV}:v')", 6), nome + ': ficou visto')
+    r = b.evaluate("ARQ=>fetch(ARQ+'.mp4',{headers:{range:'bytes=0-99'}}).then(async r=>[r.status,r.headers.get('content-range'),r.headers.get('content-type'),(await r.arrayBuffer()).byteLength])", ARQ)
     ok(r[0] == 206 and r[3] == 100 and 'video/mp4' in (r[2] or ''), 'o servidor manda o vídeo em pedaços (o iPhone precisa): ' + str(r))
-    ok(b.evaluate("fetch('/novidades/2026-12-tela.webp').then(r=>r.status)") == 200, 'a capa está no lugar')
+    ok(b.evaluate("ARQ=>fetch(ARQ+'.webp').then(r=>r.status)", ARQ) == 200, 'a capa está no lugar')
     b.click('[data-nvv="som"]'); b.wait_for_timeout(300)
     ok(not b.evaluate("document.querySelector('#nvv video').muted"), 'Beto: o botão liga o som')
     ok(espera(b, "document.getElementById('nvv').dataset.fase==='lista'", 40), 'Beto: o vídeo vai até o fim e vem a lista')
-    t = nb(b.evaluate(TX)); ok('Só você vê' not in t and 'Família' in t and 'Negociar' in t and 'Raio-X' in t, 'Beto: a lista com o Raio-X, sem o recado da conta principal')
+    t = nb(b.evaluate(TX)); ok('Só você vê' not in t and 'Meu cuidado' in t and 'Ajuda de graça' in t and 'Freio no Pix' in t, 'Beto: a lista da leva, sem o recado da conta principal')
     b.wait_for_timeout(700); shot(b, 'de-verdade-lista')
+    print('— a leva anterior, que ele ainda não viu, entra no fim da lista')
+    ok('Você ainda não viu' in t and 'Família, negociação com noção, Raio-X e parcelas.' in t and 'Ver de novo' in t, 'Beto: a de antes aparece em "Você ainda não viu", e o que ele acabou de ver vira "Ver de novo"')
+    b.evaluate("document.querySelector('[data-nvv-outra]').scrollIntoView({block:'center'})"); b.wait_for_timeout(200); shot(b, 'lista-com-a-anterior')
+    b.click('[data-nvv-outra="2026-12"]')
+    ok(espera(b, "(()=>{const v=document.querySelector('#nvv video');return document.getElementById('nvv').dataset.fase==='filme'&&v.src.endsWith('/novidades/2026-12-tela.mp4')&&v.currentTime>.4&&!v.paused})()", 10), 'o botão toca o vídeo dela')
+    b.click('[data-nvv="pula"]'); b.wait_for_timeout(600); t = nb(b.evaluate(TX))
+    ok('Família' in t and 'Negociar' in t and 'Raio-X' in t and 'Freio no Pix' not in t and 'Você ainda não viu' not in t, 'depois dele, a lista dela, com o Raio-X')
     b.click('[data-nvv="ok"]'); b.wait_for_timeout(500); a.keyboard.press('Escape'); a.wait_for_timeout(400)
     b.reload(); b.wait_for_timeout(9000)
-    ok(not b.evaluate(ABERTO), 'Beto: depois de visto, não volta')
+    ok(not b.evaluate(ABERTO), 'Beto: depois de visto, não volta (nem a leva nova nem a de antes)')
+    print('— quem já viu a de antes vê só a nova')
+    for _ in range(6):
+        perfil(b, tb, 'Beto', extra={'novidades': {'visto': ['2026-12:v']}}); b.wait_for_timeout(500)
+        if (estado(b, tb).get('novidades') or {}).get('visto') == ['2026-12:v']: break
+    b.reload(); ok(espera(b, ABERTO, 20) and b.evaluate("ARQ=>document.querySelector('#nvv video').src.endsWith(ARQ+'.mp4')", ARQ), 'abre na nova')
+    b.click('[data-nvv="pula"]'); b.wait_for_timeout(500); ok('Você ainda não viu' not in nb(b.evaluate(TX)), 'sem a de antes na lista')
+    b.click('[data-nvv-abre="cuidado"]'); b.wait_for_timeout(1200)
+    ok(not b.evaluate(ABERTO) and 'O que você quer mudar?' in nb(b.inner_text('#sheetBody')), 'o atalho abre o Conta pro Dito'); fecha_folha(b)
+    for k, q in (('cdAjuda', '188'), ('cdFreio', 'Põe um freio no Pix')):
+        b.evaluate("GWdev.novidades.abre('2026-12-cuidado')"); b.wait_for_timeout(500); b.evaluate("document.querySelector('[data-nvv=\"pula\"]').click()"); b.wait_for_timeout(500)
+        b.click(f'[data-nvv-abre="{k}"]'); b.wait_for_timeout(1200); ok(q in nb(b.inner_text('#sheetBody')), f'o atalho {k} abre a página certa'); fecha_folha(b)
 
     print('— como ele abre')
     def zera(p, tk, nm): # o app aberto pode estar salvando o visto agora: insiste até valer
@@ -145,6 +165,29 @@ with sync_playwright() as pw:
     ok(c5.evaluate("document.querySelector('#nvv video').currentTime") == 0, 'parado no começo')
     c5.click('#trKey'); c5.fill('#trTok', tb); c5.click('#trTokB')
     ok(espera(c5, tocando, 6) and c5.evaluate("window.__home") == 0, 'destrancou: toca, sem passar pelo Início'); shot(c5, 'depois-da-trava'); c5.evaluate("localStorage.removeItem('desatou-trava')"); c5.close()
+    # modo de pouca energia: o iPhone recusa o "tocar sozinho", e o app desenha o vídeo ele mesmo, sem botão de tocar
+    zera(b, tb, 'Beto')
+    c6 = b.context.new_page(); c6.add_init_script("(()=>{const P=HTMLMediaElement.prototype,pl=P.play;window.__gesto=0;addEventListener('pointerdown',()=>{window.__gesto=1},true);P.play=function(){return window.__gesto?pl.call(this):Promise.reject(new DOMException('sem gesto','NotAllowedError'))}})()"); c6.goto(B + '/')
+    CINE = "(()=>{const c=document.querySelector('#nvv .nvv-c');return !!c&&!c.hidden&&c.width===1080&&c.height===2340&&document.querySelector('#nvv video').paused})()"
+    ok(espera(c6, CINE, 20), 'pouca energia: o vídeo roda sozinho, desenhado pelo app'); ok(not c6.is_visible('.nvv-play') and c6.evaluate("window.__home") == 0, 'sem botão de tocar e sem passar pelo Início')
+    PR = "+(/scaleX\\(([\\d.]+)\\)/.exec(document.querySelector('.nvv-prog i').style.transform)||[0,0])[1]"
+    SOMA = "(()=>{const c=document.querySelector('#nvv .nvv-c'),x=document.createElement('canvas');x.width=54;x.height=117;const g=x.getContext('2d');g.drawImage(c,0,0,54,117);return [...g.getImageData(0,0,54,117).data].reduce((a,b,i)=>(a*31+b)%1000000007,7)})()"
+    p0, q0, w0 = c6.evaluate(PR), c6.evaluate(SOMA), c6.evaluate('performance.now()'); c6.wait_for_timeout(2500); p1, q1, w1 = c6.evaluate(PR), c6.evaluate(SOMA), c6.evaluate('performance.now()'); shot(c6, 'pouca-energia')
+    ok(q0 != q1 and p1 > p0, f'os quadros mudam e a barrinha anda ({p0:.3f} -> {p1:.3f})'); print(f'     andou {(p1 - p0) * 29.9:.2f} s de vídeo em {(w1 - w0) / 1000:.2f} s')
+    c6.mouse.click(195, 600); c6.wait_for_timeout(300); ok(c6.is_visible('.nvv-play') and not c6.evaluate(CINE), 'tocar pausa'); t0 = c6.evaluate("document.querySelector('#nvv video').currentTime")
+    c6.click('.nvv-play'); ok(espera(c6, "(()=>{const v=document.querySelector('#nvv video');return !v.paused&&v.currentTime>%f})()" % (t0 + .3), 8) and t0 > 1.5, f'e o play continua de onde estava ({t0:.1f} s), agora pelo tocador'); c6.close()
+    zera(b, tb, 'Beto')
+    c7 = b.context.new_page(); c7.add_init_script("(()=>{const P=HTMLMediaElement.prototype,pl=P.play;window.__gesto=0;addEventListener('pointerdown',()=>{window.__gesto=1},true);P.play=function(){return window.__gesto?pl.call(this):Promise.reject(new DOMException('sem gesto','NotAllowedError'))}})()"); c7.goto(B + '/')
+    ok(espera(c7, CINE, 20), 'pouca energia, de novo'); c7.wait_for_timeout(1500); c7.click('[data-nvv="som"]')
+    ok(espera(c7, "(()=>{const v=document.querySelector('#nvv video'),c=document.querySelector('#nvv .nvv-c');return !v.paused&&!v.muted&&v.currentTime>1&&c.hidden})()", 8), 'ligar o som passa pro tocador, com som, do mesmo ponto')
+    c7.click('[data-nvv="pula"]'); c7.wait_for_timeout(400); ok(c7.evaluate(FASE) == 'lista', '"Pular" vai pra lista'); c7.close()
+    # o cinema vai até o fim sozinho (com um vídeo curto) e, sem como decodificar, aparece o botão de tocar
+    c8 = b.context.new_page(); c8.goto(B + '/'); espera(c8, "!!(window.GWdev&&GWdev.novidades)", 15); c8.evaluate("(()=>{HTMLMediaElement.prototype.play=function(){return Promise.reject(new DOMException('x','NotAllowedError'))}})()")
+    c8.route('**/novidades/curto.mp4', lambda r: r.fulfill(status=200, body=VID['mp4'], headers={'content-type': 'video/mp4', 'content-length': str(len(VID['mp4']))}))
+    c8.evaluate("GWdev.novidades.fecha()"); c8.wait_for_timeout(500); c8.evaluate("(()=>{const L=GWdev.novidades.LEVAS[0];L.video='/novidades/curto.mp4';GWdev.novidades.abre(L.id,{video:true})})()")
+    ok(espera(c8, "(()=>{const c=document.querySelector('#nvv .nvv-c');return !c.hidden&&c.width===360})()", 8), 'um vídeo curto, desenhado pelo app'); ok(espera(c8, "document.getElementById('nvv').dataset.fase==='lista'", 8), 'acabou, vem a lista')
+    c8.evaluate("GWdev.novidades.fecha()"); c8.wait_for_timeout(500); c8.evaluate("window.VideoDecoder=undefined;GWdev.novidades.abre(GWdev.novidades.LEVAS[0].id,{video:true})")
+    ok(espera(c8, "!document.querySelector('.nvv-play').hidden", 5), 'aparelho antigo, sem decodificador: aí sim, o botão de tocar'); c8.close()
     # entrando agora na conta, num aparelho novo
     zera(b, tb, 'Beto')
     d = contexto('Beto2'); d.goto(B + '/'); d.wait_for_timeout(3500); entra_chave(d, tb)
@@ -156,16 +199,17 @@ with sync_playwright() as pw:
         z = e.evaluate("(()=>{const x=document.querySelector('.nvv-quadro').getBoundingClientRect();return [Math.round(x.width),Math.round(x.height)]})()")
         ok(z == ([w, h] if w < 1000 else [450, 800]), f'{w}x{h}: de alto a baixo ' + str(z)); e.close()
     # a conta principal já viu: vê a troca mais uma vez; os outros, não
-    for p, tk, nm in ((a, ta, 'Ana'), (b, tb, 'Beto')): perfil(p, tk, nm, extra={'novidades': {'visto': ['2026-12:v']}}); p.reload()
+    for p, tk, nm in ((a, ta, 'Ana'), (b, tb, 'Beto')): perfil(p, tk, nm, extra={'novidades': {'visto': ['2026-12:v', '2026-12-cuidado:v']}}); p.reload()
     ok(espera(a, ABERTO, 12), 'a principal, que já tinha visto, vê a troca uma vez pra conferir')
     ok(espera(a, "GWdev.novidades.vistos().includes('2026-12:v:tela')", 6), 'e fica marcado')
     b.wait_for_timeout(5000); ok(not b.evaluate(ABERTO), 'quem já tinha visto não vê de novo')
     a.reload(); a.wait_for_timeout(7000); ok(not a.evaluate(ABERTO), 'nem a principal, da segunda vez')
 
-    # daqui pra baixo, a leva volta a ser só da principal e sem vídeo, pra conferir os outros caminhos
+    # daqui pra baixo, só a leva de dezembro, que volta a ser só da principal e sem vídeo, pra conferir os outros caminhos
     TROCA = {}
     def pagina(route):
         r_ = route.fetch(); h = r_.text()
+        h, tirou = re.subn(r"\{id:'2026-12-cuidado'.*?\]\},\n", '', h, flags=re.S); assert tirou == 1, tirou
         for x, y in TROCA.items():
             assert x in h, x
             h = h.replace(x, y)

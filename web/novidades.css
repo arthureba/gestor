@@ -13,6 +13,8 @@ html.nvvon,html.nvvon body{overflow:hidden}
 .nvv-quadro{position:relative;width:min(100%,calc(100vh * 9 / 16));height:100%;overflow:hidden;background:#09090d;cursor:pointer;-webkit-tap-highlight-color:transparent}
 @supports (width:1dvh){.nvv-quadro{width:min(100%,calc(100dvh * 9 / 16))}}
 .nvv-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#09090d}
+/* nada do tocador do iPhone por cima: nem botão, nem barra */
+.nvv-v::-webkit-media-controls,.nvv-v::-webkit-media-controls-panel,.nvv-v::-webkit-media-controls-start-playback-button,.nvv-v::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 .nvv-prog{position:absolute;top:max(8px,env(safe-area-inset-top));left:16px;right:16px;height:2px;border-radius:2px;background:#ffffff33;overflow:hidden;pointer-events:none}
 .nvv-prog i{position:absolute;inset:0;background:#ffffffd9;border-radius:inherit;transform-origin:left center;transform:scaleX(0)}
 .nvv-cima{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 10px);left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none}
@@ -33,6 +35,7 @@ html.nvvon,html.nvvon body{overflow:hidden}
 /* Meu perfil › Novidades */
 .nvlinha{margin-top:12px}
 .nvnova{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--v-act);color:var(--v-ink);font-size:12px;font-weight:700;letter-spacing:0}
+.nvv-itens .nvcard{margin-bottom:10px}
 .nvcard{display:flex;flex-direction:column;gap:14px;padding:16px;margin-bottom:10px}
 .nvcard p{margin:0;color:var(--v-dim);font-size:15px;line-height:1.4;text-wrap:pretty}
 .nvcard .vbtn svg{width:18px;height:18px}
