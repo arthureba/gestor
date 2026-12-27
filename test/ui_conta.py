@@ -60,6 +60,8 @@ with sync_playwright() as pw:
         page.reload(); page.wait_for_timeout(7000)
         page.evaluate("([a,b])=>{GWdev.S.txHist=a;GWdev.S.txPrev=b;GWdev.renderAll()}", [H2, H1]); page.wait_for_timeout(600)
     abre()
+    def abre_dia():
+        page.click('[data-vpf-dia]'); page.wait_for_timeout(600); return page.inner_text('.vpf-fo')
 
     print('— o dia que o dinheiro cai')
     r = page.evaluate("PLANO.renda()")
@@ -86,13 +88,16 @@ with sync_playwright() as pw:
     print('— a página do roteiro')
     page.evaluate("GWdev.PG.plano()"); page.wait_for_timeout(1500)
     t = page.evaluate("document.querySelector('#sheetBody').textContent")
-    for k in ['Você recebe dia 6 (vi no banco: Produtora Aurora Ltda)', 'Os pagamentos do plano ficam pro dia 7', 'O prazo não cabe no que sobra',
-              f'Pra quitar Empréstimo do banco até {dia_mes(prazo)}, são R$\u00a03.333 por mês, de {mesc(prox)} a {mesc(soma_mes(prox, np - 1))}.',
-              'Hoje sobram R$\u00a01.000 por mês pro plano: faltam R$\u00a02.333 por mês.', 'no mês passado foram', f'O prazo mais perto que cabe é {dia_mes(fit_ate)}: 20 pagamentos de R$\u00a01.000.',
+    reais = lambda x: 'R$ ' + f'{x:,.2f}'.replace(',', '_').replace('.', ',').replace('_', '.')
+    for k in ['O prazo não cabe no que sobra',
+              f'Pra quitar Empréstimo do banco até {dia_mes(prazo)}, são {reais(v)} por mês, de {mesc(prox)} a {mesc(soma_mes(prox, np - 1))}.',
+              f'Hoje sobram {reais(1000)} por mês pro plano: faltam {reais(v - 1000)} por mês.', 'no mês passado foram', f'O prazo mais perto que cabe é {dia_mes(fit_ate)}: 20 pagamentos de {reais(1000)}.',
               f'Mudar o prazo pra {dia_mes(fit_ate)}', f'por mês até {dia_mes(prazo)} · não cabe no que sobra', 'pro plano, que é o que sobra de verdade', 'todo dia 7']:
         ok(k.replace('\u00a0', ' ') in t.replace('\u00a0', ' '), 'roteiro mostra: ' + k.replace('\u00a0', ' '))
     ok('a partir do 3º mês' not in t, 'a conta não usa mais a meta de 10% como se já sobrasse')
-    page.evaluate("(()=>{const e=document.querySelector('.vpl-dia'),sc=document.querySelector('#sheet');sc.scrollTop+=e.getBoundingClientRect().top-120})()"); page.wait_for_timeout(400); shot(page, 'roteiro-dia-e-prazo')
+    dia = abre_dia(); shot(page, 'mudar-o-dia')
+    ok('Você recebe dia 6 (vi no banco: Produtora Aurora Ltda)' in dia and 'Os pagamentos do plano ficam pro dia 7' in dia, 'Mudar o dia diz de onde veio o dia e o dia do plano')
+    page.click('.vpf-fo [data-vpf-fecha]'); page.wait_for_timeout(500)
     page.evaluate("document.querySelector('.vpl-ap').scrollIntoView({block:'start'})"); page.wait_for_timeout(400); shot(page, 'roteiro-prazo')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(600)
 
@@ -163,14 +168,13 @@ with sync_playwright() as pw:
     shot(page, 'roteiro-prazo-novo')
 
     print('— Mudar o dia')
-    page.evaluate("document.querySelector('[data-vpl-dia]').scrollIntoView({block:'center'})"); page.wait_for_timeout(300)
-    page.select_option('[data-vpl-dia]', '15'); page.wait_for_timeout(2200)
+    abre_dia(); page.select_option('[data-vpl-dia]', '15'); page.wait_for_timeout(2200)
+    ok(not page.evaluate("PERFIL.aberta()") and page.evaluate("document.querySelector('#toast,.toast').textContent").find('dia 16') > 0, 'escolheu: o painel fecha e o aviso confirma o dia do plano')
     ok(page.evaluate("(GWdev.divida.sett()||{}).diaRenda") == 15 and page.evaluate("PLANO.dia()") == 16, 'guardou "recebo dia 15": o plano paga dia 16')
     ms = page.evaluate("GWdev.divida.mes('g1')")
     ok(ms and ms['next'][8:] == '16' and ms['next'][:7] == iso(soma_mes(prox, 1))[:7], 'o pagamento que o app marcou foi pro dia 16, no mesmo mês: ' + (ms and ms['next']))
-    t = page.evaluate("document.querySelector('#sheetBody').textContent")
-    ok('Você recebe dia 15 (você escolheu)' in t and 'ficam pro dia 16' in t, 'a página mostra o dia novo')
-    page.evaluate("(()=>{const e=document.querySelector('.vpl-dia'),sc=document.querySelector('#sheet');sc.scrollTop+=e.getBoundingClientRect().top-120})()"); page.wait_for_timeout(300); shot(page, 'roteiro-dia-15')
+    dia = abre_dia(); shot(page, 'mudar-o-dia-15')
+    ok('Você recebe dia 15 (você escolheu)' in dia and 'ficam pro dia 16' in dia, 'o painel mostra o dia novo')
     page.select_option('[data-vpl-dia]', ''); page.wait_for_timeout(2200)
     ok(not page.evaluate("(GWdev.divida.sett()||{}).diaRenda") and page.evaluate("PLANO.dia()") == 7, 'volta a achar pelo banco: dia 7')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(500)
@@ -183,7 +187,7 @@ with sync_playwright() as pw:
     ok(len(ap) == 1 and ap[0]['fit'] is None and ap[0]['sem'] and ap[0]['cabe'] < 1, 'sem prazo que caiba agora, mas o Dito consegue quitar: ' + json.dumps(ap))
     page.evaluate("GWdev.PG.plano()"); page.wait_for_timeout(1500)
     t = page.evaluate("document.querySelector('#sheetBody').textContent").replace('\u00a0', ' ')
-    ok('e R$ 1.000 já vão pro que vem antes dela: faltam R$ 3.333 por mês' in t and 'Nenhum prazo cabe agora' in t and 'Deixar o Dito decidir' in t, 'explica por que não cabe e oferece deixar com o Dito')
+    ok(f'e R$ 1.000,00 já vão pro que vem antes dela: faltam {reais(v)} por mês' in t and 'Nenhum prazo cabe agora' in t and 'Deixar o Dito decidir' in t, 'explica por que não cabe e oferece deixar com o Dito')
     page.evaluate("document.querySelector('.vpl-ap').scrollIntoView({block:'start'})"); page.wait_for_timeout(300); shot(page, 'roteiro-nada-cabe')
     page.click('[data-vpl-solta]'); page.wait_for_timeout(2500)
     d = page.evaluate("(GWdev.S.debts||[]).find(d=>d.id==='g1')")

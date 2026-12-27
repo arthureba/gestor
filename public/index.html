@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='27/12 às 01h00';
+const APP_VER='27/12 às 15h09';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3349,6 +3349,7 @@ function VI(name,size=24){
    bank:body('M3.05 7.42 9.9 3.3q2.1-1.28 4.2 0l6.85 4.12c1.42.84.86 2.42-.62 2.42H3.67c-1.48 0-2.04-1.58-.62-2.42Z')+dot(12,6.55,1.02)+line('M5.15 12.95v4.43M9.71 12.95v4.43M14.29 12.95v4.43M18.85 12.95v4.43M2.97 20.82h18.06'),
    coins:body('M2.48 6.5c0-1.94 2.87-3.4 6.54-3.4s6.54 1.46 6.54 3.4-2.87 3.4-6.54 3.4-6.54-1.46-6.54-3.4Z')+line('M2.48 6.5v9.05c0 1.79 2.21 3.13 5.29 3.37M2.48 11c0 1.8 2.18 3.09 5.22 3.37M15.56 6.5v.83')+dot(15.96,15.65,5.74,.26)+ring(15.96,15.65,5.74)+turn(line('M15.96 13.77v3.76'),28,15.96,15.65),
    upRight:line('M5.22 18.78 18.7 5.3M7.42 5.3H17.43q1.27 0 1.27 1.27v10.01'),downLeft:line('M18.78 5.22 5.3 18.7M16.58 18.7H6.57q-1.27 0-1.27-1.27V7.42'),
+   sunrise:body('M5.5 18a6.5 6.5 0 1 1 13 0Z')+line('M2 18h20M12 4v3M3.6 8.6l2.2 1.6m14.6-1.6-2.2 1.6'),
    sparkle:body(flare,.29),
    magic:body('M10 4.72c.86 5.79 2.6 7.66 8.25 8.52-5.65.84-7.39 2.71-8.25 8.48-.86-5.77-2.59-7.64-8.24-8.48C7.41 12.38 9.14 10.51 10 4.72Z')+line('M18.65 2.12v5.69M15.8 4.96h5.69')+dot(19.78,19.22,1.25),
    mic:body('M8.3 6a3.7 3.7 0 0 1 7.4 0v5.37a3.7 3.7 0 0 1-7.4 0Z')+line('M4.88 11.5a7.12 7.12 0 0 0 14.24 0M12 18.66v3.06'),
@@ -3593,16 +3594,18 @@ renderWx=function(){};
 /* já teve uma leitura boa e o banco está sendo lido de novo (rotina, puxar pra atualizar): o que está na tela
    fica onde está. Antes, o saldo virava esqueleto, o teto virava traço e o recado do Dito sumia e voltava. */
 const relendo=()=>S.bank.status==='loading'&&!!S.bank.lidoEm&&S.bank.conta!=null;
+/* o recado de quando o banco não veio (Início e "Seu perfil" dizem o mesmo) */
+const BMSG={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
+const bancoMsg=b=>b.warn||BMSG[b.code]||BMSG[b.status]||'Não deu pra ler o banco agora.';
 renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null,lendo=relendo(),st=lendo?'ok':b.status;
  const chip=`<span class="vchip">${esc(b.inst||'Banco')} ${VI('down',15)}</span>`;
- const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
  let h;
  if(st==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
   const so=b.fonte==='manual'||b.fonte==='arquivo',ch=b.fonte==='manual'?'':chip;
   h=b.fonte==='manual'?`<span class="vbar"><span class="lbl">Saldo que você contou</span></span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Sem banco conectado</span><span><b>Conectar ou mandar extrato</b></span></span>`
    :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${so?(used?`<span>Cartão <b>${cash(used)}</b></span>`:`<span>Pelo extrato</span>`)+`<span>${esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'')}</span>`:`<span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span>`}</span>${lim?track(used/lim*100):''}`}
  else if(st==='loading'||st==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
- else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[st]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
+ else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(bancoMsg(b))}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
  const fr=frescoHtml(frescor(lendo)),key=st+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
  const act=st==='ok'||st==='loading'||st==='idle'?'data-vpage="saldo"':st==='noconn'?'data-vact="banco"':'data-vact="retry"';
  box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${st==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':st==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&st==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${st==='ok'?fr:''}`;
@@ -3757,9 +3760,14 @@ function chrome(){const meta=P;let bar=sb.querySelector('.shbar');let right='';c
 function navScroll(){const n=sb.querySelector(':scope>.vnav');if(!n)return;const y=sh.scrollTop;n.style.setProperty('--nb',String(Math.min(1,y/24)));
  if(n._ft){const r=n._ft.getBoundingClientRect();n.style.setProperty('--nt',r.bottom<70?'1':'0')}}
 sh.addEventListener('scroll',navScroll,{passive:true});
-function ghost(){const g=document.createElement('div');g.className='vghost';const inner=document.createElement('div');inner.innerHTML=sb.innerHTML;inner.style.transform=`translateY(${-sh.scrollTop}px)`;g.appendChild(inner);
- const n=inner.querySelector('.vnav');if(n){n.style.transform=`translateY(${sh.scrollTop}px)`}
- document.body.appendChild(g);return g}
+/* a cópia de uma página que passa por baixo ou por cima fica no ponto em que a pessoa estava, com o que é preso no
+   alto no lugar certo: o cabeçalho; em "Seu perfil", onde ele rola junto, a barra de abas e a faixa do relógio */
+function prende(inner,y){inner.style.transform=`translateY(${-y}px)`;const n=inner.querySelector('.vnav'),ab=inner.querySelector('.vpf-nav'),mc=inner.querySelector('.vpf-marca'),cp=inner.querySelector('.vpf-capa');
+ if(!ab||!mc){if(n)n.style.transform=`translateY(${y}px)`;return}
+ if(cp)cp.style.transform=`translateY(${y}px)`;
+ if(getComputedStyle(ab).position==='sticky')ab.style.transform=`translateY(${Math.max(0,y-(mc.getBoundingClientRect().top-inner.getBoundingClientRect().top))}px)`}
+function ghost(){const g=document.createElement('div');g.className='vghost';const inner=document.createElement('div');inner.innerHTML=sb.innerHTML;g.appendChild(inner);
+ document.body.appendChild(g);prende(inner,sh.scrollTop);return g}
 function anim(el,kf,o){if(!el||calm())return Promise.resolve();try{return el.animate(kf,o).finished.catch(()=>{})}catch{return Promise.resolve()}}
 const TRANS=/Conferindo a conexão…|Criando o convite…|Carregando…/;
 openSheet=function(html,glow){const was=sh.classList.contains('on'),replay=P.replay;P.replay=false;
@@ -3804,7 +3812,7 @@ sh.addEventListener('touchstart',e=>{if(!sh.classList.contains('on')||e.touches.
  G={x0:t.clientX,y0:t.clientY,x:t.clientX,t:performance.now(),v:0,on:false,w:sh.offsetWidth}},{passive:true});
 sh.addEventListener('touchmove',e=>{if(!G)return;const t=e.touches[0],dx=t.clientX-G.x0,dy=t.clientY-G.y0;
  if(!G.on){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){G=null;return}if(dx<8)return;G.on=true;sh.classList.add('drag');
-  G.under=P.stack.length?(()=>{const g=document.createElement('div');g.className='vghost';g.style.zIndex='40';const i=document.createElement('div');i.innerHTML=P.stack[P.stack.length-1].html;g.appendChild(i);document.body.appendChild(g);return g})():null;
+  G.under=P.stack.length?(()=>{const e=P.stack[P.stack.length-1],g=document.createElement('div');g.className='vghost';g.style.zIndex='40';const i=document.createElement('div');i.innerHTML=e.html;g.appendChild(i);document.body.appendChild(g);prende(i,e.y||0);return g})():null;
   if(G.under){document.body.classList.remove('vpaged')}}
  e.preventDefault();const now=performance.now();G.v=(t.clientX-G.x)/Math.max(1,now-G.t);G.x=t.clientX;G.t=now;
  const x=Math.max(0,dx),k=x/G.w;sh.style.transform=`translate3d(${x}px,0,0)`;
@@ -4493,7 +4501,7 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={bancoMsg,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();
 
 /* ================= DESATOU · VIOLETA: Conquistas, detalhe da meta e comemoração =================
@@ -5034,11 +5042,14 @@ document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.targ
    as dívidas e os sonhos do app. O dinheiro do plano segue a regra do app ("Dividir entrada").
    Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.
    "Onde investir" é educação financeira, não recomendação de produto.
-   Abre sozinha no fim do primeiro acesso e fica em Meu perfil. */
+   Abre sozinha no fim do primeiro acesso e fica em Meu perfil. Desde o desenho 08-01 são três abas:
+   Hoje, Raio-X e Roteiro. As peças e o movimento ficam no web/perfil.js. */
 (function(){
 const V=window.VIO;if(!V||typeof PERFIS==='undefined')return;
-const {VI,B,panel,head,row,track,V_page,PG,calm,E_OUT,MESL}=V;
-const cash=n=>V.cash(Math.round(Number(n)||0),true); // estimativa: sem centavos
+const {VI,B,V_page,PG,MESL}=V;
+let CENT=false; // em "Seu perfil" a estimativa também sai com centavos (R$ 4.800,00); nas outras telas, sem
+const cash=n=>V.cash(Math.round(Number(n)||0),!CENT);
+const certo=n=>CENT?V.cash(Number(n)||0):cash(n); // valor combinado (parcela, prazo): os centavos são os de verdade
 const r10=x=>Math.round(x/10)*10,r100=x=>Math.round(x/100)*100;
 const pc=x=>Math.max(0,Math.min(100,Math.round((Number(x)||0)*100)));
 const BARATAS=['financiamento','consignado']; // juros baixos e parcelas longas: seguem nas parcelas
@@ -5199,9 +5210,9 @@ function prazos(b,s){const out=[],dia=diaPlano();
   out.push({x,falta:f,cabe,sem,fit})}
  return out}
 function apTxt(a,b){const x=a.x,m=t=>mesC(ymOff(t)),fimT=x.fimOn?dvDiaMes(x.fimOn):'';
- const t1=x.prazo?`Pra quitar ${x.nome} até ${dvDiaMes(x.ate)}, são ${cash(x.v)} por mês${x.n>1?`, de ${m(x.ini)} a ${m(x.ini+x.n-1)}`:''}.`
-  :`Você escolheu pagar ${cash(x.v)} por mês em ${x.nome}${fimT?`, pra quitar em ${fimT}`:''}.`;
- const t2=`Hoje sobram ${cash(b.G)} por mês pro plano${a.cabe<b.G-10?`, e ${cash(b.G-a.cabe)} já vão pro que vem antes dela`:''}: faltam ${cash(a.falta)} por mês.`;
+ const t1=x.prazo?`Pra quitar ${x.nome} até ${dvDiaMes(x.ate)}, são ${certo(x.v)} por mês${x.n>1?`, de ${m(x.ini)} a ${m(x.ini+x.n-1)}`:''}.`
+  :`Você escolheu pagar ${certo(x.v)} por mês em ${x.nome}${fimT?`, pra quitar em ${fimT}`:''}.`;
+ const t2=`Hoje sobram ${cash(b.G)} por mês pro plano${a.cabe<b.G-10?`, e ${cash(b.G-a.cabe)} já vão pro que vem antes dela`:''}: faltam ${certo(a.falta)} por mês.`;
  return [t1,t2]}
 
 /* ---------- a conta de cada dívida: quanto por mês, de quando a quando ---------- */
@@ -5236,7 +5247,7 @@ function porque(s,b,id){const c=cron(s,id),r=rendaDia(),av=antes(s,b,id,c),out=[
 function marcos(b,s,tipo,nasc){let prev=0;const nD=b.todas.length;return H.map(h=>{const z=s.snap[h],it=[],sn=b.sonho;let tit;
  const novas=z.pagas.filter(x=>x.m>prev&&x.m<=h).map(x=>x.nome);
  if(h===3){tit='Casa arrumada';
-  it.push(b.alvo>b.G?`Liberar ${cash(b.alvo)} por mês pro plano (hoje sobram ${cash(b.G)})`:`Separar ${cash(b.alvo)} por mês, no dia em que o dinheiro cai`);
+  it.push(b.alvo>b.G?`Liberar ${cash(b.alvo)} por mês pro plano${b.R>0||b.G>0?` (hoje sobram ${cash(b.G)})`:''}`:`Separar ${cash(b.alvo)} por mês, no dia em que o dinheiro cai`);
   const alta=b.caras.filter(d=>d.j>=6).slice(0,2).map(d=>d.nome);if(alta.length)it.push(`Renegociar ${lista(alta)} pra parar o juro alto`);
   it.push(HAB[tipo]||HAB.recomeco)}
  else if(nD&&z.div>.005)tit='Dívidas encolhendo';
@@ -5301,7 +5312,7 @@ const PASSOS=[['Colchão','Um pouco guardado pra imprevisto não virar dívida n
  ['Futuro','Pra objetivos de anos, vale estudar e diversificar com calma. Pra escolher produtos, fale com um profissional certificado.']];
 function passoAtual(b){if(b.caras.length)return 1;if(((b.a&&b.a.hoje)||'')!=='reserva')return 2;return b.sonho?3:4}
 
-const ICP=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(PERFIS[t]||PERFIS.construtor).ic}</svg>`;
+const ICP=t=>t==='recomeco'?VI('sunrise',20):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(PERFIS[t]||PERFIS.construtor).ic}</svg>`;
 
 /* ---------- o roteiro pronto pro resto do app (agenda, dívidas, formulário) ---------- */
 let AG={k:'',v:null};
@@ -5313,82 +5324,132 @@ function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d
 window.PLANO={base,simula:o=>simula(base(),o),agora,dia:diaPlano,renda:rendaDia,cap:()=>base().G,mede};
 
 const ICF={cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'};
-PG.plano=function(o){o=o||{};const b=base(),p=b.p;
+const CORAL='var(--v-coral)',MINT='var(--v-mint)';
+
+/* ---------- os meses do banco ainda estão chegando? ----------
+   Até lá a média e a sobra mudam sozinhas. A página guarda o lugar em vez de mostrar valor provisório, pede logo os
+   meses que faltam e não espera mais que 12 segundos: depois disso, mostra o que tem. */
+const ESPERA=12000;let desde=0;
+function chegando(){const k=S.bank||{},st=k.status;
+ if((S.txOk&&S.prevOk&&S.histOk)||!['idle','loading','ok'].includes(st)||(st==='ok'&&k.fonte!=='pluggy')){desde=0;return false}
+ const t=Date.now();if(!desde){desde=t;setTimeout(()=>{try{PERFIL.dados()}catch(e){}},ESPERA+80)}
+ if(t-desde>ESPERA)return false;
+ if(st==='ok'&&S.prevOk&&!S.histOk&&V.hist)try{V.hist()}catch(e){}
+ return true}
+/* o que muda esta página: o mesmo do roteiro, mais a leitura do banco e o olhinho */
+function sinal(){agora();const k=S.bank||{};return [AG.k,k.status,k.fonte,k.conta,k.caix,k.warn||'',k.velho?1:0,S.txOk?1:0,S.prevOk?1:0,S.histOk?1:0,S.billsOk?1:0,S.invOk?1:0,HIDE?1:0,chegando()?1:0].join('|')}
+window.PLANO.sinal=sinal;
+
+/* ---------- a página ---------- */
+PG.plano=function(o){CENT=true;try{return pagina(o||{})}finally{CENT=false}};
+PG.raiox=()=>PG.plano({aba:'raiox'});PG.roteiro=()=>PG.plano({aba:'roteiro'}); // quem chama por uma parte dela cai na aba certa
+function pagina(o){const b=base(),p=b.p;
  if(!p||!PERFIS[p.tipo]){V_page('plano','Seu perfil',`<div class="vpl-vazio">${ditoImg('pensa',{big:1,cls:'vpl-dv'})}<h1 class="vt">Seu roteiro começa nas perguntas</h1><p class="vlead">Me conta como o dinheiro entra, o que pega e qual é o seu sonho. Com isso eu monto o seu perfil e o plano de 3 meses a 5 anos.</p></div><div class="vbottom">${B('data-vplano-ob','Responder as perguntas','vbtn p')}</div>`,{reopen:PG.plano});return}
- const P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),M=marcos(b,s,p.tipo,p.nasc),E=eSe(b,s),me=b.me;
- const totDiv=b.ativas.reduce((x,d)=>x+remOf(d),0),viver=Math.max(0,b.R0-b.alvo-b.lazer),pF=Math.max(0,100-(+b.rule.debt||70)-(+b.rule.reserve||20));
- const at=passoAtual(b),idade=idadeEm(p.nasc,0),cur=fotoRoteiro(b,s),mud=mudou((sett()||{}).roteiro,cur,b),falta=meta24(b,s);
- guardaFoto(cur);
- const resumo=[b.todas.length?['knot','Livre das dívidas',s.livre!=null?qm(s.livre):'Depois de 5 anos']:['knot','Dívidas',b.ativas.length?'Só as baratas, nas parcelas':'Nenhuma'],
-  ['shield','Reserva completa',s.resMes!=null?qm(s.resMes):'Depois de 5 anos'],b.sonho?['star',String(b.sonho.name),s.sonMes!=null?(s.sonMes===0?'Já guardado':qm(s.sonMes)):'Depois de 5 anos']:null].filter(Boolean);
+ const F=window.PERFIL,E=F.visita(o),lendo=chegando(),P=PERFIS[p.tipo],tr=(p.tracos||[]).filter(t=>PERFIS[t]),s=simula(b),me=b.me;
+ F.marca(sinal());
+ const rx=window.RXT&&RXT.ligado()?(lendo?null:RXT.estudo()):undefined; // undefined: desligado · null: sem estudo ainda
+ const hero=`<div><div class="vpf-meta">${ICP(p.tipo)}${E.primeira?'Seu perfil':'Perfil'} ${tr.map(t=>`<span class="vpf-tag">+ ${esc(PERFIS[t].n)}</span>`).join('')}</div><h1>${esc(P.n)}</h1><p>${esc(P.d)}</p></div>${ditoImg('oi',{big:1,cls:'vpf-dt',alt:'Dito'})}`;
  // o que entrou no banco x o que a pessoa contou
- let fala=`${o.first?'Pronto! ':''}Montei seu roteiro com o que você me contou${idade?`, pros seus ${idade} anos`:''}. Ele se ajusta sozinho quando você paga uma dívida ou muda a renda.`;
+ const idade=idadeEm(p.nasc,0);
+ let fala=`${E.primeira?'Pronto! ':''}Montei seu roteiro com o que você me contou${idade?`, pros seus ${idade} anos`:''}. Ele se ajusta sozinho quando você paga uma dívida ou muda a renda.`;
  if(me&&b.Rd>0){const dif=me.tot-me.n*b.Rd;if(Math.abs(dif)>me.n*b.Rd*.1)fala=`${me.n>1?`Nos últimos ${me.n} meses`:'No mês passado'} entrou ${cash(me.tot)} nas suas contas, ${cash(Math.abs(dif))} ${dif>0?'a mais':'a menos'} do que você me contou. ${dif>0?'Por isso o roteiro ficou mais rápido.':'Ajustei o roteiro pra isso.'}`}
  else if(me)fala=`Montei seu roteiro com o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}. Ele se ajusta sozinho quando você paga uma dívida ou a renda muda.`;
+ const redo=B('data-vplano-ob','Refazer as perguntas','vpf-cta');
+ const ajuda=`<div class="vpf-co">${ditoImg('oi',{big:1,cls:'vpf-da',alt:'Dito'})}<p>${fala}</p></div><div class="vpf-aj">${P.h.map(t=>F.linha('','checkBadge',MINT,esc(t))).join('')}</div>${redo}`;
+ const abas=[{id:'hoje',nome:'Hoje',html:abaHoje(F,b,s,rx,lendo)}];
+ if(rx!==undefined)abas.push({id:'raiox',nome:'Raio-X',html:RXT.aba(rx,lendo,lendo?[]:eSe(b,s),redo)});
+ abas.push({id:'roteiro',nome:'Roteiro',html:abaRoteiro(F,b,s,p,lendo,E,redo)});
+ // a foto nova só entra quando a pessoa vê o Roteiro: antes disso, "O que mudou" ainda não foi lido
+ F.abre({hero,lendo,ajuda,viu:{roteiro:()=>{if(E.foto)guardaFoto(E.foto)}},dia:diaPainel(),recado:E.primeira?`<div class="vpl-dito">${ditoImg('ideia',{cls:'vdav vpl-da'})}<p>${fala}</p></div>`:'',abas},o);
+ if(rx)RXT.guarda(rx)}
+
+/* o dia que o dinheiro cai e o dia do plano (painel "Mudar o dia") */
+const quemE=x=>{const t=String(x||'').trim();if(!t)return '';const u=t===t.toUpperCase()?t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):t;return u.length>30?u.slice(0,29)+'…':u};
+function diaTexto(){const rd=rendaDia(),dP=diaPlano();return rd.dia?`Você recebe dia ${rd.dia}${rd.fonte==='banco'?` (vi no banco${rd.nome?': '+esc(quemE(rd.nome)):''})`:rd.fonte==='agenda'?` (pela sua agenda${rd.nome?': '+esc(quemE(rd.nome)):''})`:' (você escolheu)'}. Os pagamentos do plano ficam pro dia ${dP}.`
+ :`Ainda não sei o dia que o seu dinheiro cai: os pagamentos do plano ficam pro dia ${dP}.`}
+function diaPainel(){const sel=+((sett()||{}).diaRenda)||0;
+ return `<p>${diaTexto()}</p><label class="vpf-esc"><span>Mudar o dia</span><select data-vpl-dia aria-label="Dia que o seu dinheiro cai"><option value="">${rendaDia().fonte==='voce'?'Achar pelo banco':'Escolher…'}</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}"${sel===i+1?' selected':''}>Recebo dia ${i+1}</option>`).join('')}</select></label>`}
+
+/* ---------- aba Hoje ---------- */
+function abaHoje(F,b,s,rx,lendo){const {cab,linha,lista,dobra,nota,sk}=F,me=b.me;
+ const totDiv=b.ativas.reduce((x,d)=>x+remOf(d),0),viver=Math.max(0,b.R0-b.alvo-b.lazer),pF=Math.max(0,100-(+b.rule.debt||70)-(+b.rule.reserve||20));
  // o que pagar até o fim do mês do plano
- const fimMes=ymd(new Date(NOW.getFullYear(),NOW.getMonth()+b.m0+1,0));let its=[];try{its=dvItens(pd(ymd(new Date(NOW.getFullYear(),NOW.getMonth()-2,1))),pd(fimMes)).filter(x=>!x.done)}catch(x){}
- const totIts=its.reduce((a,x)=>a+(+x.amount||0),0),famDe=id=>{const d=(S.debts||[]).find(x=>x.id===id);return d?ICF[mFam(d)[0]]||'knot':'knot'};
- const pagar=its.length?`${head('O que pagar')}<p class="vfine vpl-ate">Até ${pd(fimMes).getDate()} de ${MES[pd(fimMes).getMonth()]}: ${plural(its.length,'pagamento','pagamentos')}, ${V.cash(totIts)}. Você faz o Pix, eu marco.</p>
-${panel(its.slice(0,8).map(x=>row(`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`,famDe(x.debt),esc(x.title),`${esc(x.plano?'até '+V.diaMes(x.on):V.diaMes(x.on))} · ${esc(x.sub||'')}${x.pix?' · vi o Pix':''}`,V.cash(+x.amount||0),x.on<TODAY&&!x.plano?'var(--v-coral)':'var(--v-act)')).join(''))}`:'';
- // cada dívida e quando ela acaba
- const lin=[...b.fixas.map(x=>({x,t:'fix'})),...b.mensais.map(x=>({x,t:'mes'})),...b.caras.map(x=>({x,t:'dito'}))].map(o=>({...o,m:s.pagas[o.x.id]})).sort((a,c)=>(a.m??999)-(c.m??999));
- const cada=lin.length||b.baratas.length?`${head('Cada dívida')}${panel(lin.map(({x,t,m})=>{const a0=(s.al[0]||{})[x.id]||0,a1=(s.al[1]||{})[x.id]||0;
-   const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:x.prazo?`${V.cash(x.v)} por mês até ${dvDiaMes(x.ate)}${s.aperto[x.id]?' · não cabe no que sobra':''}`:`${V.cash(x.v)} por mês${x.vt?', em degraus combinados':', como você escolheu'}${s.aperto[x.id]?' · passa do que sobra':''}`)
-    :`O Dito decide · ${cronTxt(cron(s,x.id),true)||'depois das outras'}`;
-   return row(x.cartao?'data-vpage="parcelas"':`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',esc(x.nome),esc(x.cartao?'No cartão · '+sub:x.naF?'Na fatura · '+sub:sub),m!=null?`<span class="vpl-fim">${mesC(ymOff(m-1))}</span>`:'<span class="vpl-fim">+5 anos</span>',t==='fix'?'var(--v-mint)':'var(--v-act)')}).join('')
-  +b.baratas.map(d=>row(`data-edit="${esc(d.id)}"`,ICF[mFam(d)[0]]||'car',esc(String(d.name||'Dívida')),'Me conta as parcelas pra eu saber quando acaba','','var(--v-dim)')).join(''))}`:'';
- const rapido=falta?`<div class="vcard vpl-rap"><strong>Pra sair em até 2 anos</strong><p>${falta.falta?`No ritmo de hoje, as dívidas acabam ${s.livre!=null?'em '+qm(s.livre).toLowerCase():'depois de 5 anos'}. Pra ficar livre até ${mesAno(META-1).toLowerCase()}, faltam ${cash(falta.falta)} por mês no plano.`:'Com o que sobra hoje, as dívidas passam de 5 anos. O primeiro passo é achar dinheiro no mês: sem isso, nenhum plano anda.'}</p>
-<ul>${b.caras.some(d=>d.j>=6)?`<li>${VI('arrows',17)}Renegociar ${esc(b.caras.filter(d=>d.j>=6)[0].nome)}: acordo costuma cortar juro e multa.</li>`:''}<li>${VI('search',17)}Cortar assinaturas e cobranças repetidas: a Caça-assinatura acha.</li><li>${VI('coins',17)}Renda extra (um freela, vender o que não usa): vai direto pro plano.</li></ul></div>`:'';
- // o dia que o dinheiro cai e o dia do plano
- const rd=rendaDia(),dP=diaPlano(),quem=x=>{const t=String(x||'').trim();if(!t)return '';const u=t===t.toUpperCase()?t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):t;return u.length>30?u.slice(0,29)+'…':u};
- const diaTxt=rd.dia?`Você recebe dia ${rd.dia}${rd.fonte==='banco'?` (vi no banco${rd.nome?': '+esc(quem(rd.nome)):''})`:rd.fonte==='agenda'?` (pela sua agenda${rd.nome?': '+esc(quem(rd.nome)):''})`:' (você escolheu)'}. Os pagamentos do plano ficam pro dia ${dP}.`
-  :`Ainda não sei o dia que o seu dinheiro cai: os pagamentos do plano ficam pro dia ${dP}.`;
- const diaSel=+((sett()||{}).diaRenda)||0;
- const dia=`<div class="vcard vpl-dia"><p>${VI('calendar',16)}<span>${diaTxt}</span></p><label class="vpl-dsel"><span>Mudar o dia</span><select data-vpl-dia aria-label="Dia que o seu dinheiro cai"><option value="">${rd.fonte==='voce'?'Achar pelo banco':'Escolher…'}</option>${Array.from({length:31},(_,i)=>`<option value="${i+1}"${diaSel===i+1?' selected':''}>Recebo dia ${i+1}</option>`).join('')}</select></label></div>`;
- // o prazo (ou o valor por mês) que não cabe no que sobra
- let aps=[];try{aps=prazos(b,s)}catch(x){console.warn('prazos',x)}
+ const fimMes=ymd(new Date(NOW.getFullYear(),NOW.getMonth()+b.m0+1,0));let its=[];
+ if(!lendo)try{its=dvItens(pd(ymd(new Date(NOW.getFullYear(),NOW.getMonth()-2,1))),pd(fimMes)).filter(x=>!x.done).sort((x,y)=>x.on.localeCompare(y.on))}catch(x){}
+ const tot=its.reduce((a,x)=>a+(+x.amount||0),0),dvD=id=>(S.debts||[]).find(x=>x.id===id),icD=x=>{const d=x.pg==='cartao'?null:dvD(x.debt);return x.pg==='cartao'?'card':d?ICF[mFam(d)[0]]||'knot':'knot'};
+ const at=x=>x.pg==='cartao'?'data-vpage="parcelas"':`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`,tarde=x=>x.on<TODAY&&!x.plano;
+ const sub=x=>`${esc(x.plano?'até '+V.diaMes(x.on):V.diaMes(x.on))}${x.sub?' · '+esc(x.sub):''}${x.pix?' · vi o Pix':''}`;
+ // o que vem antes de tudo: quem diz é o Raio-X (conta grave em atraso). Sem isso, nenhuma linha ganha destaque.
+ const an=rx&&rx.antes,pi=an?its.findIndex(x=>x.debt===an.id):-1,ad=an&&dvD(an.id);
+ const urg=(a,n,nome,sb_,v)=>`<button type="button" ${a} class="vpf-urg"><span class="vpf-ul">${F.ic(n,CORAL)}<span class="vpf-lt"><span class="vpf-ln">${nome}</span>${sb_?`<small>${sb_}</small>`:''}</span><span class="vpf-vl">${v}<em>Em atraso</em></span>${VI('next',15)}</span><span class="vpf-pq">${esc(an.d)}</span></button>`;
+ let destaque='';if(pi>=0)destaque=urg(at(its[pi]),icD(its[pi]),esc(its[pi].title),sub(its[pi]),V.cash(+its[pi].amount||0));
+ else if(ad){let q=null;try{q=dueOf(ad)}catch(e){}destaque=urg(`data-dvver="${esc(ad.id)}"`,ICF[mFam(ad)[0]]||'knot',esc(ad.name),q&&q.on?esc(V.diaMes(q.on)):'',V.cash(remOf(ad)))}
+ const lp=x=>linha(at(x),icD(x),tarde(x)?CORAL:'',esc(x.title),sub(x),V.cash(+x.amount||0),tarde(x)?{nota:'Em atraso'}:{}),outros=its.filter((_,i)=>i!==pi),cabe=destaque?7:8,resto=outros.slice(cabe);
+ const skL=`<div class="vpf-li"><i class="vpf-sk vpf-ic" aria-hidden="true"></i><span class="vpf-lc"><span class="vpf-lt">${sk('62%',15)}${sk('44%',12)}</span>${sk('72px',15)}</span></div>`;
+ const ate=`${pd(fimMes).getDate()} de ${MES[pd(fimMes).getMonth()]}`;
+ const pagar=cab('O que pagar','data-vpf-dia',VI('calendar',17)+'Mudar o dia')
+  +(lendo?`<p class="vpf-res">${sk('80%',14)}${sk('48%',14)}</p>${lista(skL.repeat(3))}`
+  :`<p class="vpf-res">${its.length?`Até ${ate}: ${plural(its.length,'pagamento','pagamentos')}, <strong>${V.cash(tot)}.</strong> <span>Você faz o Pix, eu marco.</span>`:`Nada vencendo até ${ate}.`}</p>`
+   +(rendaDia().dia?'':nota('calendar',diaTexto(),{cls:'antes'}))+destaque+(outros.length?lista(outros.slice(0,cabe).map(lp).join('')):'')
+   +(resto.length?dobra('pgs',`Mais ${plural(resto.length,'pagamento','pagamentos')}`,resto.map(lp).join('')):''));
+ const q=(n,cor,l,v,g)=>`<div><span${cor?` style="--c:${cor}"`:''}>${VI(n,17)}${l}</span><strong${g?' class="g"':''}>${v}</strong></div>`,nd=b.ativas.length,sab=b.R>0;
+ const hoje=cab('Hoje')+`<div class="vpf-c vpf-gr">${q('downLeft','','Entra por mês',lendo?sk('92px',18):sab?cash(b.R):'—')}${q('coins',MINT,'Sobra por mês',lendo?sk('80px',18):sab||b.G0>0?cash(b.G0):'—',true)}${q('knot','',nd===1?'1 dívida':nd?nd+' dívidas':'Dívidas',nd?cash(totDiv):'Nenhuma')}${q('star',MINT,'Sonho',b.sonho?esc(String(b.sonho.name)):'Nenhum ainda')}</div>`;
+ const gastar=cab('Onde gastar','data-vpage="teto"','Tetos',true)+`<div class="vpf-c vpf-lista"><div class="vpf-or">${lendo?sk('70%',15):`Com ${sab?'a sua renda de':'uma renda de'} ${cash(b.R0)} por mês`}<div class="vpf-fx" aria-hidden="true">${lendo?'<i style="flex:1;background:#ffffff12"></i>':`<i style="flex:${viver};background:#9997ff"></i><i style="flex:${b.lazer};background:#ffb5c5"></i><i style="flex:${b.alvo};background:${MINT}"></i>`}</div></div>
+${linha('','home','#9997ff','Pra viver','Moradia, contas, mercado e transporte',lendo?sk('84px',15):cash(viver))}${linha('','heart','#ffb5c5','Pra você','Lazer e um mimo: sem isso ninguém aguenta',lendo?sk('70px',15):cash(b.lazer))}${linha('','flag',MINT,'Pro plano',`${+b.rule.debt||70}% dívidas · ${+b.rule.reserve||20}% reserva · ${pF}% sonho`,lendo?sk('70px',15):cash(b.alvo))}</div>`;
+ return pagar+(lendo?'':aperto(b,s))+hoje+notaBanco(F,me,lendo)+gastar}
+
+/* a média do banco; sem banco pra ler, o mesmo recado (e o mesmo botão) do Início */
+function notaBanco(F,me,lendo){const k=S.bank||{},st=k.status;
+ if(lendo)return F.nota('bank','Atualizando os dados do banco…');
+ const m=me?F.nota('bank',me.n>1?`Pelo banco: média de ${cash(me.R)} por mês nos últimos ${me.n} meses${me.varia?`, de ${cash(me.lo)} a ${cash(me.hi)}`:''}. Sobrou ${cash(Math.max(0,me.G))} por mês.`:`Pelo banco: no mês passado entrou ${cash(me.R)} e ${me.G>=0?`sobrou ${cash(me.G)}`:`saiu ${cash(-me.G)} a mais do que entrou`}.`):'';
+ const falhou=st==='err'||st==='off',txt=falhou&&V.bancoMsg?V.bancoMsg(k):st==='ok'&&k.warn?k.warn:'';
+ return m+(txt?F.nota('info',`${esc(txt)}${falhou?B('data-vact="retry"','Tentar de novo','vpf-lk'):''}`,{cls:'w'}):'')}
+
+/* o prazo (ou o valor por mês) que não cabe no que sobra: pede uma decisão, então fica na primeira aba */
+function aperto(b,s){let aps=[];try{aps=prazos(b,s)}catch(x){console.warn('prazos',x)}
+ if(!aps.length)return '';
  const ult=(()=>{try{const pm=ymOff(-1),o={comida:0,transporte:0},vi=new Set();for(const t of [...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])]){if(!t||String(t.date||'').slice(0,7)!==pm)continue;const id=String(t.transaction_id||t.id||'');if(id){if(vi.has(id))continue;vi.add(id)}const k=kind(t);if(k==='comida'||k==='transporte')o[k]+=val(t)}return o}catch(x){return {comida:0,transporte:0}}})();
- const aperto=aps.map(a=>{const [t1,t2]=apTxt(a,b),x=a.x;
+ return aps.map(a=>{const [t1,t2]=apTxt(a,b),x=a.x;
   const sem=a.sem!=null?`Sem prazo, com o que sobra hoje, eu quito ela em ${qm(a.sem).toLowerCase()}.`:'Sem prazo, com o que sobra hoje, ela passa de 5 anos.';
   const gas=[ult.comida>=50?`${cash(ult.comida)} em comida`:'',ult.transporte>=50?`${cash(ult.transporte)} em transporte`:''].filter(Boolean);
   const bt=a.fit?B(`data-vpl-prazo="${esc(x.id)}" data-ate="${esc(a.fit.ate)}"`,`Mudar o prazo pra ${esc(dvDiaMes(a.fit.ate))}`,'vbtn s')
    :a.sem!=null?B(`data-vpl-solta="${esc(x.id)}"`,'Deixar o Dito decidir','vbtn s'):'';
   return `<div class="vcard vpl-rap vpl-ap"><strong>${x.prazo?'O prazo não cabe no que sobra':'O valor por mês não cabe no que sobra'}</strong><p>${esc(t1)} ${esc(t2)}</p>
-<ul><li>${VI('coins',17)}<span>Achar ${cash(a.falta)} por mês nos gastos${gas.length?`: no mês passado foram ${lista(gas)}`:''}.</span></li><li>${VI('search',17)}<span>Cortar assinaturas e cobranças repetidas: a <button type="button" class="vpl-lk" data-vpage="assinaturas">Caça-assinatura</button> acha.</span></li><li>${VI('sparkle',17)}<span>Um dinheiro extra (13º, um freela) direto nela.</span></li></ul>
-<p>${esc(sem)}${a.fit?` O prazo mais perto que cabe é ${esc(dvDiaMes(a.fit.ate))}: ${plural(a.fit.k,'pagamento','pagamentos')} de ${cash(a.fit.v)}.`:a.sem!=null?' Nenhum prazo cabe agora, porque o que vem antes dela leva o que sobra: deixando comigo, eu pago ela assim que sobrar.':''}</p>${bt}</div>`}).join('');
- const banco=me?`<p class="vfine vpl-banco">${VI('bank',14)}${me.n>1?`Pelo banco: média de ${cash(me.R)} por mês nos últimos ${me.n} meses${me.varia?`, de ${cash(me.lo)} a ${cash(me.hi)}`:''}. Sobrou ${cash(Math.max(0,me.G))} por mês.`:`Pelo banco: no mês passado entrou ${cash(me.R)} e ${me.G>=0?`sobrou ${cash(me.G)}`:`saiu ${cash(-me.G)} a mais do que entrou`}.`}</p>`:'';
- const h=`<div class="vpl-hero"><span class="vpl-ic" style="--c1:${P.c[0]};--c2:${P.c[1]}">${ICP(p.tipo)}</span><div><p class="vpl-lab">${o.first?'Seu perfil':'Perfil'}</p><h1 class="vpl-nome">${esc(P.n)}</h1></div></div>
-${tr.length?`<div class="vpl-tr">${tr.map(t=>`<span>+ ${esc(PERFIS[t].n)}</span>`).join('')}</div>`:''}
-<p class="vpl-d">${esc(P.d)}</p>
-<div class="vpl-dito">${ditoImg('ideia',{cls:'vdav vpl-da'})}<p>${fala}</p></div>
-${mud.length?`${head('O que mudou')}${panel(mud.map(([ic,t])=>`<div class="vrow vpl-se">${V.icon?V.icon(ic,'var(--v-act)'):''}<span class="info"><strong style="font-weight:500">${t}</strong></span></div>`).join(''))}`:''}
-${head('Hoje')}<div class="vstats vpl-hoje"><div><span>${VI('downLeft',18)}Entra por mês</span><b>${b.R>0?cash(b.R):'—'}</b></div><div><span class="vmint">${VI('coins',18)}Sobra por mês</span><b>${cash(b.G0)}</b></div>
-<div><span>${VI('knot',18)}${b.ativas.length===1?'1 dívida':b.ativas.length+' dívidas'}</span><b>${cash(totDiv)}</b></div><div><span class="vmint">${VI('star',18)}Sonho</span><b class="vpl-sn">${b.sonho?esc(String(b.sonho.name)):'Nenhum ainda'}</b></div></div>
-${banco}
-${dia}
-${aperto}
-${pagar}
-${head('Seu roteiro')}<div class="vpl-res">${resumo.map(([ic,l,v])=>`<div><span>${VI(ic,17)}${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-${rapido}
-${cada}
-<ol class="vpl-tl">${M.map((m,i)=>`<li class="vpl-st"><span class="vpl-dot" aria-hidden="true"></span><p class="vpl-q"><b>${m.h<12?m.h+' meses':m.h===12?'1 ano':m.h/12+' anos'}</b><span>${esc(m.quando)}${m.idade?' · você com '+m.idade:''}</span></p>
-<h3>${esc(m.tit)}</h3><ul>${m.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-<div class="vpl-bars">${m.bar.map(([l,v])=>`<div><span>${esc(l)}<b>${pc(v)}%</b></span>${track(pc(v))}</div>`).join('')}</div></li>`).join('')}</ol>
-${head('Onde gastar','data-vpage="teto"','Tetos')}<div class="vcard vpl-gas"><p class="vpl-gl">Com ${b.R>0?'a sua renda de':'uma renda de'} ${cash(b.R0)} por mês</p>
-<div class="vpl-split" aria-hidden="true"><i style="flex:${viver};background:#8e90ff"></i><i style="flex:${b.lazer};background:#ffb3c7"></i><i style="flex:${b.alvo};background:var(--v-mint)"></i></div></div>
-${panel(row('','home','Pra viver','Moradia, contas, mercado e transporte',cash(viver),'#8e90ff',false)+row('','heart','Pra você','Lazer e um mimo: sem isso ninguém aguenta',cash(b.lazer),'#ffb3c7',false)+row('','flag','Pro plano',`${+b.rule.debt||70}% dívidas · ${+b.rule.reserve||20}% reserva · ${pF}% sonho`,cash(b.alvo),'var(--v-mint)',false))}
-${head('Onde investir')}<ol class="vpl-cam">${PASSOS.map(([t,d],i)=>{const st=i===0&&at<=2?'on':i<at?'ok':i===at?'on':'';return `<li class="${st}"><span class="n">${st==='ok'?VI('check',15):i+1}</span><div><b>${t}${i===at?'<em>Você está aqui</em>':st==='on'?'<em class="j">Junto</em>':''}</b><small>${d}</small></div></li>`}).join('')}</ol>
-<div class="vnotice vpl-ouro"><p><b>Regras de ouro.</b> Desconfie de ganho alto e rápido. Aposta não é investimento. Não pegue empréstimo pra investir.</p><p class="vpl-fine">O Dito não indica investimento: isso aqui é educação financeira. Pra escolher onde aplicar, fale com um profissional certificado.</p></div>
-${E.length?head('E se…')+panel(E.map(([ic,t])=>`<div class="vrow vpl-se">${V.icon?V.icon(ic,'var(--v-act)'):''}<span class="info"><strong style="font-weight:500">${t}</strong></span></div>`).join('')):''}
-${head('Como eu vou te ajudar')}${panel(P.h.map(t=>`<div class="vrow vpl-se">${V.icon?V.icon('checkBadge','var(--v-mint)'):''}<span class="info"><strong style="font-weight:500">${esc(t)}</strong></span></div>`).join(''))}
-<p class="vnote vpl-como">Como fiz as contas: renda de ${cash(b.R0)}${me?` (o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}${b.w<1&&b.Rd>0?', junto com o que você me contou':''})`:b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${cash(b.G)} por mês pro plano, que é o que sobra de verdade${b.m0?', começando no mês que vem':''}, todo dia ${dP}. Parcelas (as do cartão também, que eu acho no banco) seguem nas datas delas e, quando uma acaba, o valor dela vai pro plano. Primeiro o que não pode atrasar, depois o prazo ou o valor por mês que você escolheu (inteiro, como na agenda: se não couber, eu mostro quanto falta); o resto segue a sua regra de dividir entrada, na ordem da prioridade e do juro. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado sem parcelas anotadas seguem fora da conta.':''}</p>
-<div class="vbottom">${B('data-vplano-ob','Refazer as perguntas','vbtn s')}</div>`;
- V_page('plano','Seu perfil',h,{reopen:PG.plano});
- if(!calm()){const box=document.querySelector('#sheetBody .vpl-tl');if(box)[...box.children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:420,delay:120+i*60,easing:E_OUT,fill:'backwards'}))}};
+<ul><li>${VI('coins',17)}<span>Achar ${certo(a.falta)} por mês nos gastos${gas.length?`: no mês passado foram ${lista(gas)}`:''}.</span></li><li>${VI('search',17)}<span>Cortar assinaturas e cobranças repetidas: a <button type="button" class="vpl-lk" data-vpage="assinaturas">Caça-assinatura</button> acha.</span></li><li>${VI('sparkle',17)}<span>Um dinheiro extra (13º, um freela) direto nela.</span></li></ul>
+<p>${esc(sem)}${a.fit?` O prazo mais perto que cabe é ${esc(dvDiaMes(a.fit.ate))}: ${plural(a.fit.k,'pagamento','pagamentos')} de ${certo(a.fit.v)}.`:a.sem!=null?' Nenhum prazo cabe agora, porque o que vem antes dela leva o que sobra: deixando comigo, eu pago ela assim que sobrar.':''}</p>${bt}</div>`}).join('')}
+
+/* ---------- aba Roteiro ---------- */
+const nomeH=h=>h<12?h+' meses':h===12?'1 ano':h/12+' anos';
+function abaRoteiro(F,b,s,p,lendo,E,redo){const {cab,linha,dobra,barras,frase,sk}=F,me=b.me,dP=diaPlano();
+ const meta=(n,cor,l,v)=>`<div class="vpf-m">${F.ic(n,cor)}<span>${l}</span>${lendo?sk('104px',15):`<strong>${v}</strong>`}</div>`;
+ const datas=cab('Seu roteiro')+`<div class="vpf-c vpf-ms">${b.todas.length?meta('knot','','Livre das dívidas',s.livre!=null?qm(s.livre):'Depois de 5 anos'):meta('knot','','Dívidas',b.ativas.length?'Só as baratas, nas parcelas':'Nenhuma')}${meta('shield',MINT,'Reserva completa',s.resMes!=null?qm(s.resMes):'Depois de 5 anos')}${b.sonho?meta('star','',esc(String(b.sonho.name)),s.sonMes!=null?(s.sonMes===0?'Já guardado':qm(s.sonMes)):'Depois de 5 anos'):''}</div>`;
+ let meio;
+ if(lendo)meio=`<ol class="vpf-tr">${`<li class="vpf-st">${sk('100%',79)}</li>`.repeat(5)}</ol>`;
+ else{const cur=fotoRoteiro(b,s),old=(sett()||{}).roteiro;if(!E.mud)E.mud=mudou(old,cur,b);if(!old)guardaFoto(cur);E.foto=cur;
+  const mud=E.mud.length?cab('O que mudou')+`<div class="vpf-c vpf-pad vpf-mud">${E.mud.map(([n,t])=>frase(n,t)).join('')}</div>`:'';
+  const falta=meta24(b,s),caro=b.caras.find(d=>d.j>=6);
+  const rapido=falta?`<div class="vpf-c vpf-pad vpf-rap"><h3>Pra sair em até 2 anos</h3><p class="vpf-mais">${falta.falta?`No ritmo de hoje, as dívidas acabam ${s.livre!=null?'em '+qm(s.livre).toLowerCase():'depois de 5 anos'}. Pra ficar livre até ${mesAno(META-1).toLowerCase()}, faltam ${cash(falta.falta)} por mês no plano.`:'Com o que sobra hoje, as dívidas passam de 5 anos. O primeiro passo é achar dinheiro no mês: sem isso, nenhum plano anda.'}</p>
+${caro?frase('arrows',`Renegociar ${esc(caro.nome)}: acordo costuma cortar juro e multa.`):''}${frase('search','Cortar assinaturas e cobranças repetidas: a Caça-assinatura acha.')}${frase('coins','Renda extra (um freela, vender o que não usa): vai direto pro plano.')}</div>`:'';
+  // cada dívida e quando ela acaba
+  const lin=[...b.fixas.map(x=>({x,t:'fix'})),...b.mensais.map(x=>({x,t:'mes'})),...b.caras.map(x=>({x,t:'dito'}))].map(o=>({...o,m:s.pagas[o.x.id]})).sort((a,c)=>(a.m??999)-(c.m??999));
+  const cada=lin.length||b.baratas.length?dobra('cada','Cada dívida',lin.map(({x,t,m})=>{
+    const sub=t==='fix'?`${plural(x.n,'parcela','parcelas')} de ${V.cash(x.v)}${x.atr?' · uma atrasada':''}`:t==='mes'?(x.acordo?`Acordo · ${V.cash(x.v)} por mês`:x.prazo?`${V.cash(x.v)} por mês até ${dvDiaMes(x.ate)}${s.aperto[x.id]?' · não cabe no que sobra':''}`:`${V.cash(x.v)} por mês${x.vt?', em degraus combinados':', como você escolheu'}${s.aperto[x.id]?' · passa do que sobra':''}`)
+     :`O Dito decide · ${cronTxt(cron(s,x.id),true)||'depois das outras'}`;
+    return linha(x.cartao?'data-vpage="parcelas"':`data-dvver="${esc(x.id)}"`,ICF[x.fam]||'knot',t==='fix'?MINT:'',esc(x.nome),esc(x.cartao?'No cartão · '+sub:x.naF?'Na fatura · '+sub:sub),m!=null?mesC(ymOff(m-1)):'+5 anos',{fim:true})}).join('')
+   +b.baratas.map(d=>linha(`data-edit="${esc(d.id)}"`,ICF[mFam(d)[0]]||'car','var(--v-dim)',esc(String(d.name||'Dívida')),'Me conta as parcelas pra eu saber quando acaba')).join('')):'';
+  const M=marcos(b,s,p.tipo,p.nasc);
+  meio=mud+rapido+cada+`<ol class="vpf-tr">${M.map((m,i)=>`<li class="vpf-st" data-vez="m${m.h}">${dobra('m'+m.h,`<span><span class="vpf-q"><b>${nomeH(m.h)}</b>${esc(m.quando)}${m.idade?' · você com '+m.idade:''}</span><strong>${esc(m.tit)}</strong></span>`,`<ul>${m.it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${barras(m.bar.map(([l,v])=>[esc(l),pc(v)]),'%',`data-vez="b${m.h}"`)}`,{abre:i===0})}</li>`).join('')}</ol>`}
+ const at=passoAtual(b);
+ const investir=cab('Onde investir')+`<div class="vpf-c vpf-dob">${PASSOS.map(([t,d],i)=>{const st=i===0&&at<=2?'on':i<at?'ok':i===at?'on':'';return `<div class="vpf-iv"><span class="vpf-n ${st}">${st==='ok'?VI('check',15):i+1}</span><div><div class="vpf-meta">${t}${i===at?'<span class="vpf-tag aq">Você está aqui</span>':st==='on'?'<span class="vpf-tag">Junto</span>':''}</div><p>${d}</p></div></div>`}).join('')}</div>
+<div class="vpf-c vpf-pad vpf-ro"><strong>Regras de ouro.</strong> Desconfie de ganho alto e rápido. Aposta não é investimento. Não pegue empréstimo pra investir.<span>O Dito não indica investimento: isso aqui é educação financeira. Pra escolher onde aplicar, fale com um profissional certificado.</span></div>`;
+ const como=lendo?'':dobra('contas','Como fiz as contas',`<p class="vpf-ex">Como fiz as contas: renda de ${cash(b.R0)}${me?` (o que entrou nas suas contas ${me.n>1?`nos últimos ${me.n} meses`:'no mês passado'}${b.w<1&&b.Rd>0?', junto com o que você me contou':''})`:b.R>0?'':' (o salário mínimo, porque você não informou)'} e ${b.R>0||b.G>0?`${cash(b.G)} por mês pro plano, que é o que sobra de verdade`:'nada pro plano por enquanto, porque ainda não sei quanto sobra'}${b.m0?', começando no mês que vem':''}, todo dia ${dP}. Parcelas (as do cartão também, que eu acho no banco) seguem nas datas delas e, quando uma acaba, o valor dela vai pro plano. Primeiro o que não pode atrasar, depois o prazo ou o valor por mês que você escolheu (inteiro, como na agenda: se não couber, eu mostro quanto falta); o resto segue a sua regra de dividir entrada, na ordem da prioridade e do juro. Conta simples: sem juros novos (as dívidas caras renegociadas no começo) e sem rendimento.${b.baratas.length?' Financiamento e consignado sem parcelas anotadas seguem fora da conta.':''}</p>`);
+ return datas+meio+investir+como+redo}
 
 document.addEventListener('change',async e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-vpl-dia]');if(!t)return;
- const n=parseInt(t.value,10);if(!S.settingsFresh||typeof saveSettings!=='function'){toast('Ainda carregando, tenta em instantes');return}
- t.disabled=true;try{await saveSettings({diaRenda:n>=1&&n<=31?n:null});try{V.hap('sel')}catch(x){}toast(n>=1?`Pronto: o plano paga no dia ${Math.min(31,n+1)}`:'Pronto: eu acho o dia pelo banco');setTimeout(()=>{try{PG.plano()}catch(x){}},120)}finally{t.disabled=false}},true);
+ const n=parseInt(t.value,10),dia=n>=1&&n<=31?n:null,F=window.PERFIL,avisa=x=>{if(!(F&&F.diz(x)))toast(x)};
+ if(!S.settingsFresh||typeof saveSettings!=='function'){avisa('Ainda carregando, tenta em instantes');return}
+ t.disabled=true;try{await saveSettings({diaRenda:dia});try{V.hap('sel')}catch(x){}if(F)F.fecha();
+  toast(dia?`Pronto: o plano paga no dia ${Math.min(31,dia+1)}`:'Pronto: eu acho o dia pelo banco');setTimeout(()=>{try{PG.plano()}catch(x){}},120)}finally{t.disabled=false}},true);
 document.addEventListener('click',async e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-vpl-prazo]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  const d=(S.debts||[]).find(x=>x.id===t.dataset.vplPrazo),ate=String(t.dataset.ate||'');if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(ate))return;
  let next=d.nextDue;try{const q=dvMes(d);if(q)next=q.next}catch(x){}
@@ -5730,6 +5791,7 @@ function cacaHist(depois){if(S.histOk||S.histBusy||S.bank.status!=='ok'||S.bank.
  const ini=pd(TODAY);ini.setDate(ini.getDate()-125);const fim=pd(PM.start);fim.setDate(fim.getDate()-1);
  (async()=>{try{S.txHist=extPoe(await pages('open_finance_list_transactions',{start_date:ymd(ini),end_date:ymd(fim),page_size:50},30),'hist');S.histOk=true;CACHE.k='';renderAll();depois&&depois()}catch(e){}finally{S.histBusy=false}})()}
 {const lp=loadPrev;loadPrev=async function(){await lp();setTimeout(()=>cacaHist(),2500)}}
+V.hist=cacaHist; // "Seu perfil" pede os meses logo, pra não mostrar conta pela metade
 const anual=v=>v*12;
 const sumV=l=>l.reduce((a,x)=>a+x.v,0);
 /* a página: o que decidir, o que vai cortar, o que você usa e o que cobrou em dobro */
@@ -6664,7 +6726,7 @@ function dvComo(d){const fo=dvForma(d);
  const on=k<0?'':k===0?(dvNoMes(0,ag.dia)<TODAY?dvNoMes(0,31):dvNoMes(0,ag.dia)):dvNoMes(1,ag.dia);
  const ct=ag.txt(d.id,true),cr=ag.cron(d.id),acaba=fim&&!(cr&&cr.main.ate===cr.fim);
  return {ic:'sparkle',t:k<0?'O Dito decide':`${k===0?'Este mês':'Em '+MES[pd(on).getMonth()]}: ${dvBRL(ag.al[k][d.id])}`,s:ct?`${ct.charAt(0).toUpperCase()+ct.slice(1)}${acaba?' · acaba em '+dvMesNome(fim,true):''}`:k<0?(fim?`No roteiro, ela acaba em ${dvMesNome(fim)}`:'Ela entra no plano depois das que vêm antes'):`O Dito decide pelo plano${fim?' · acaba em '+dvMesNome(fim):''}`,
-  conta:conta(),at:k<0?'data-vpage="plano"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
+  conta:conta(),at:k<0?'data-vpage="roteiro"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
 const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?'vence hoje':r===1?'vence amanhã':r<0?'venceu dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]:'dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]};
 {const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=(S.debts||[]).find(x=>x.id===id),sb=document.getElementById('sheetBody');
   if(d&&sb&&d.status!=='quitada'&&!sb.querySelector('.vdpri')){const ms=sb.querySelectorAll('.vdmeta'),ref=sb.querySelector('.vdamt')||ms[ms.length-1];
@@ -7250,7 +7312,7 @@ function calc(x, K, fmt) {
 
   /* alertas, do mais sério pro mais leve */
   const al = [], minEx = K.num('minimo_existencial', 'valor', hoje, null), tetoRot = K.regra('teto_rotativo');
-  if (gravesAtr.length && !graveNaoCabe) al.push({ k: 'grave', n: 3, t: lista(gravesAtr.slice(0, 2).map((d) => d.nome)) + ' em atraso', d: minus(gravesAtr[0].atraso) + ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.' });
+  if (gravesAtr.length && !graveNaoCabe) al.push({ k: 'grave', n: 3, t: lista(gravesAtr.slice(0, 2).map((d) => d.nome)) + ' em atraso', id: gravesAtr[0].id, d: minus(gravesAtr[0].atraso) + ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.' });
   if (rot > 0) al.push({ k: 'rotativo', n: 3, t: 'Fatura no rotativo', d: 'Faltam ' + fmt(rot) + ' da fatura. Pela média do mercado (' + pct(jRot) + ' ao mês), isso custa perto de ' + fmt((rot * jRot) / 100) + ' por mês de juro.' + (jParc ? ' Parcelar a fatura custa menos: ' + pct(jParc) + ' ao mês, em média.' : '') + (tetoRot ? ' E o juro do rotativo não pode passar de ' + tetoRot.teto_pct + '% do valor original.' : '') });
   if (neg > 0) al.push({ k: 'cheque', n: 3, t: 'Conta no negativo', d: fmt(neg) + ' no cheque especial. Pela média do mercado (' + pct(jChq) + ' ao mês), isso custa perto de ' + fmt((neg * jChq) / 100) + ' por mês de juro.' });
   { const rg = K.regra('limite_rotativo'), ps = (fat && fat.parciais) || [];
@@ -7258,6 +7320,8 @@ function calc(x, K, fmt) {
       if (n >= rg.faturas) al.push({ k: 'limite', n: 3, t: 'Limite do cartão em risco', d: 'Fatura paga só em parte em ' + n + ' meses dos últimos ' + rg.janela_meses + '. ' + q + ' banco passa a reduzir o seu limite aos poucos. Volta ao normal com ' + rg.volta_faturas + ' faturas seguidas pagas inteiras.' });
       else if (n === rg.faturas - 1) al.push({ k: 'limite', n: 2, t: 'Mais uma fatura e o limite pode cair', d: 'Fatura paga só em parte em ' + n + ' meses dos últimos ' + rg.janela_meses + '. Com ' + rg.faturas + ', ' + (antes ? 'a partir de ' + diaLongo(rg.vale_de) + ', ' : '') + 'o banco passa a reduzir o seu limite aos poucos.' });
       else if (hoje < rg.conta_de && (rot > 0 || ps.some((d) => d >= de))) al.push({ k: 'limite', n: 1, t: 'Regra nova do cartão', d: 'A partir de ' + diaLongo(rg.conta_de) + ', fatura paga só em parte passa a contar: com ' + rg.faturas + ' meses assim em ' + rg.janela_meses + ', o banco reduz o limite aos poucos (o corte vale a partir de ' + diaLongo(rg.vale_de) + ').' }); } }
+  // o que vem antes de tudo: a conta grave em atraso. A tela põe como primeiro pagamento do mês, com o motivo
+  const antes = gravesAtr.length ? { id: gravesAtr[0].id, nome: gravesAtr[0].nome, d: minus(gravesAtr[0].atraso) + (graveNaoCabe ? ' Isso vem antes de tudo.' : ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.') } : null;
   const poucoPraViver = parc > 0 && minEx != null && R - parc < minEx;
   if (parc > 0 && ind.parcelasPct > 0.5) al.push({ k: 'parcelas', n: 3, t: 'Mais da metade da renda em parcela', d: pct0(ind.parcelasPct * 100) + ' do que entra já sai em parcela.' + (poucoPraViver ? ' Sobram menos de ' + fmt(minEx) + ' por mês pra viver.' : '') + ' Vale renegociar pra baixar o valor do mês.' });
   else if (parc > 0 && ind.parcelasPct > 0.3) al.push({ k: 'parcelas', n: 2, t: 'Parcelas pesando', d: pct0(ind.parcelasPct * 100) + ' do que entra já sai em parcela. Antes de assumir parcela nova, vale esperar uma acabar.' });
@@ -7285,7 +7349,7 @@ function calc(x, K, fmt) {
   let frase = mudou && mudou.nota ? (mudou.nota > 0 ? 'Subiu ' : 'Caiu ') + Math.abs(mudou.nota) + (Math.abs(mudou.nota) === 1 ? ' ponto' : ' pontos') + ' desde ' + mesNome(mudou.desde) + '. ' : '';
   frase += pesa ? 'O que mais pesa hoje: ' + pesa.motivo + '.' : comDivida ? 'No rumo: agora é seguir o plano.' : 'Tudo no lugar: o trabalho agora é manter.';
 
-  return { v: 1, em: hoje, nota, bruta, teto, faixa, frase, frentes, pesa, fase: { id: fid, nome: F.nome, quando: F.quando, porque, passos }, triagem: tri, vitoria: vit, alertas: al, encaminhar: enc, adapta, dicas, mudou,
+  return { v: 1, em: hoje, nota, bruta, teto, faixa, frase, frentes, pesa, fase: { id: fid, nome: F.nome, quando: F.quando, porque, passos }, triagem: tri, vitoria: vit, alertas: al, antes, encaminhar: enc, adapta, dicas, mudou,
     ind, confianca, incerto, banco: !!x.banco,
     dividas: ds.map((d) => ({ id: d.id, nome: d.nome, tipo: d.tipo, tipoNome: d.tipoNome, cons: d.cons, atraso: d.atraso, saidas: d.saidas, atrasada: d.atrasada, desconhecida: d.desconhecida, cartao: d.cartao })),
     foto: { m: ym, n: nota, f: FR.map((k) => Math.round(fr[k])), fa: fid, ad: adP == null ? null : Math.round(adP * 100) } };
@@ -7322,8 +7386,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 /*@raiox_tela.js@*/
 /* ================= DESATOU · Raio-X: a cola com o app e a tela =================
    Junta o retrato da pessoa (o que o roteiro já calculou, as dívidas, a fatura, a reserva), chama a conta
-   (web/raiox.js) com a base de conhecimento (web/saber.js) e mostra o resultado em "Seu perfil e roteiro",
-   logo depois do "Hoje": a nota e as quatro frentes, a fase com os passos e o que pede atenção.
+   (web/raiox.js) com a base de conhecimento (web/saber.js) e mostra o resultado na aba Raio-X de "Seu perfil":
+   a nota e as quatro frentes, a fase com os passos e o que pede atenção. A conta grave em atraso (r.antes) não
+   se repete aqui: ela é o primeiro pagamento da aba Hoje.
    Entrega o mesmo estudo pra conversa com o Dito (campo raio_x de ler_situacao) e guarda uma foto por mês
    neste aparelho (localStorage 'vio-raiox': nota, frentes e fase, sem valor em reais), pra mostrar o que
    mudou de um mês pro outro. Nada sai do aparelho: o estudo é feito aqui, com os dados de quem está usando.
@@ -7332,12 +7397,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 const V=window.VIO,K=window.SABER,X=window.RAIOX;
 if(!V||!K||!X||!window.PLANO||typeof PERFIS==='undefined')return;
 const PRA_TODOS=true;
-const {VI,panel,head,row,track,PG}=V;
 let FORCA=null; // só nos testes, pelo GWdev
 const dona=()=>{try{return typeof GW!=='undefined'&&!!GW&&!!GW.role&&GW.role()==='owner'}catch(e){return false}};
 const ligado=()=>FORCA!=null?!!FORCA:PRA_TODOS||dona();
-window.RXT={ligado}; // quem mais precisa saber se o Raio-X aparece (as Novidades)
-const dinheiro=n=>V.cash(Math.round(Number(n)||0),true); // respeita o olhinho
+const dinheiro=n=>V.cash(Math.round(Number(n)||0)); // com centavos, como o resto da página; respeita o olhinho
 
 /* ---------- o retrato: tudo o que a conta precisa, tirado do que o app já sabe ---------- */
 function coleta(praChat){
@@ -7384,37 +7447,40 @@ function guarda(r){try{if(!r)return false;const old=fotos(),cur=old.find(z=>z.m=
  if(cur&&(!X.fotoMudou(cur,r.foto)||(cur.em&&(pd(TODAY)-pd(cur.em))/864e5<7)))return false;
  localStorage.setItem(CHAVE,JSON.stringify({v:1,h:X.guardaFoto(old,{...r.foto,em:TODAY})}));return true}catch(e){return false}}
 
-/* ---------- a tela ---------- */
-const linha=(ic,cor,tit,det)=>`<div class="vrow vpl-se">${V.icon(ic,cor)}<span class="info"><strong>${esc(tit)}</strong>${det?`<small>${esc(det)}</small>`:''}</span></div>`;
-const COR=['','var(--v-dim)','var(--v-act)','var(--v-coral)'],ICA=['','info','bell','fire'];
+/* ---------- a tela: a aba Raio-X de "Seu perfil" (as peças vêm do web/perfil.js) ---------- */
+const COR=['','var(--v-dim)','var(--v-act)','var(--v-coral)'],ICA=['','info','bell','fire'],MINT='var(--v-mint)';
 const DICA={renda_varia:'Renda que varia',negocio:'Dinheiro do negócio',depois:'Depois da última parcela'};
-function secao(r){
- const nota=`<div class="vcard vrx" data-rx="nota"><strong>${esc(r.faixa.nome)} · ${r.nota} de 100</strong><p>${esc(r.frase)}</p>
-<div class="vpl-bars">${r.frentes.map(f=>`<div data-rxf="${f.id}"><span>${esc(f.nome)}<b>${f.n}</b></span>${track(f.n)}</div>`).join('')}</div></div>`;
- const fase=`<div class="vcard vrx" data-rx="fase"><strong>Sua fase: ${esc(r.fase.nome)}</strong><p>${esc(r.fase.porque)}</p>
-<ul>${r.fase.passos.map((t,i)=>`<li>${VI(i?'arrowRight':'flag',17)}<span>${esc(t)}</span></li>`).join('')}</ul></div>`;
+/* o anel: 100 partes, começa no alto e anda no sentido do relógio; sem nota, só o trilho */
+const anel=n=>`<div class="vpf-anel"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="vpf-g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#9064fb"/><stop offset="1" stop-color="#ddcaff"/></linearGradient></defs><g fill="none" stroke-width="8"><circle cx="50" cy="50" r="45" stroke="#ffffff18"/>${n>0?`<circle class="vpf-arco" cx="50" cy="50" r="45" stroke="url(#vpf-g)" pathLength="100" stroke-dasharray="${n} 100" stroke-linecap="round" transform="rotate(-90 50 50)"/>`:n===0?'<circle class="vpf-arco" cx="50" cy="50" r="45" stroke="none"/>':''}</g></svg>${n==null?'':`<b>${n}</b><span>de 100</span>`}</div>`;
+function metodo(r){const W=K.nucleo.frentes.map(f=>`${f.nome.toLowerCase()} (${f.peso}%)`);
+ return `A nota junta quatro frentes: ${W.slice(0,-1).join(', ')} e ${W[W.length-1]}. A fase sai da sua sobra, dos atrasos, do juro e de quando o plano fecha. Tudo calculado aqui no seu aparelho, com os seus dados.`
+  +(r.teto!=null?` Enquanto a fase for “${r.fase.nome}”, a nota não passa de ${r.teto}.`:'')+(r.confianca==='alta'?'':r.banco?' Com mais um mês de banco, a leitura fica mais certeira.':' Com o banco conectado, a leitura fica mais certeira.')+(r.incerto?' Ainda não sei quanto você tem guardado.':'')}
+const FRN=()=>K.nucleo.frentes.map(f=>f.nome);
+function aba(r,lendo,se,redo){const F=window.PERFIL,{cab,linha,lista,frase,barras,dobra,sk}=F;
+ const eSe=se&&se.length?cab('E se…')+`<div class="vpf-c vpf-pad vpf-ses">${se.map(([ic,t])=>frase(ic,t,{tile:true})).join('')}</div>`:'';
+ // o banco ainda não chegou: o lugar da nota fica guardado, sem número
+ if(lendo)return `<div class="vpf-nota"><div class="vpf-ntop">${anel(null)}<div style="flex:1">${sk('70%',20)}<p>${sk('92%',13)}</p></div></div><div class="vpf-bs">${FRN().map(n=>`<div><div class="vpf-bl"><span>${esc(n)}</span></div><span class="vpf-b"></span></div>`).join('')}</div></div>${cab('Sua fase')}<div class="vpf-c vpf-pad">${sk('52%',18)}<p class="vpf-pr">${sk('74%',13)}</p>${sk('94%',14)}</div>`;
+ // sem saber quanto entra, não tem nota: a página diz o que falta em vez de mostrar zero
+ if(!r)return `<div class="vpf-c vpf-va"><p>Ainda não sei quanto entra por mês, e sem isso a nota não sai. Me conta nas perguntas ou conecta o banco.</p>${redo||''}</div>${eSe}`;
  const ls=[];
- for(const a of r.alertas)ls.push(linha(ICA[a.n],COR[a.n],a.t,a.d));
- for(const t of r.triagem)ls.push(row(`data-dvver="${esc(t.id)}"`,t.k==='perguntar'?'help':'upRight',esc(t.nome),esc(t.d),'',t.k==='perguntar'?'var(--v-act)':'var(--v-coral)'));
- if(r.vitoria)ls.push(row(`data-dvver="${esc(r.vitoria.id)}"`,'trophy','Vitória rápida: '+esc(r.vitoria.nome),esc(`É pequena e acaba em ${X.prazo(r.vitoria.meses)}. Vale matar antes das outras.`),'','var(--v-mint)'));
- if(r.adapta)ls.push(linha('gauge','var(--v-act)','Passo menor',r.adapta.t));
- for(const d of r.dicas)ls.push(linha('sparkle','var(--v-act)',DICA[d.k]||'Dica',d.t));
- for(const e of r.encaminhar)ls.push(linha(e.id==='cvv'?'heart':'shield',e.id==='cvv'?'#ffb3c7':'var(--v-mint)',e.rotulo,e.para));
- const W=K.nucleo.frentes.map(f=>`${f.nome.toLowerCase()} (${f.peso}%)`),como=`A nota junta quatro frentes: ${W.slice(0,-1).join(', ')} e ${W[W.length-1]}. A fase sai da sua sobra, dos atrasos, do juro e de quando o plano fecha. Tudo calculado aqui no seu aparelho, com os seus dados.`
-  +(r.teto!=null?` Enquanto a fase for “${r.fase.nome}”, a nota não passa de ${r.teto}.`:'')+(r.confianca==='alta'?'':r.banco?' Com mais um mês de banco, a leitura fica mais certeira.':' Com o banco conectado, a leitura fica mais certeira.')+(r.incerto?' Ainda não sei quanto você tem guardado.':'');
- return `<div class="vrx-box">${head('Raio-X')}${nota}${fase}${ls.length?panel(ls.join(''),'vrx-l'):''}<p class="vnote vrx-como">${esc(como)}</p></div>`}
-
-function poe(){if(!ligado())return;const box=document.querySelector('#sheetBody');if(!box||box.querySelector('.vrx-box'))return;
- const anc=box.querySelector('.vpl-banco')||box.querySelector('.vpl-hoje');if(!anc)return;const r=agora(false);if(!r)return;
- anc.insertAdjacentHTML('afterend',secao(r));guarda(r)}
-{const f0=PG.plano;PG.plano=function(){const z=f0.apply(this,arguments);try{poe()}catch(e){console.warn('raio-x',e)}return z}}
+ for(const a of r.alertas)if(a.k!=='grave')ls.push(linha('',ICA[a.n],COR[a.n],esc(a.t),esc(a.d)));
+ for(const t of r.triagem)ls.push(linha(`data-dvver="${esc(t.id)}"`,t.k==='perguntar'?'help':'upRight',t.k==='perguntar'?'':'var(--v-coral)',esc(t.nome),esc(t.d)));
+ if(r.vitoria)ls.push(linha(`data-dvver="${esc(r.vitoria.id)}"`,'trophy',MINT,'Vitória rápida: '+esc(r.vitoria.nome),esc(`É pequena e acaba em ${X.prazo(r.vitoria.meses)}. Vale matar antes das outras.`)));
+ if(r.adapta)ls.push(linha('','gauge','','Passo menor',esc(r.adapta.t)));
+ for(const d of r.dicas)ls.push(linha('','sparkle','',DICA[d.k]||'Dica',esc(d.t)));
+ for(const e of r.encaminhar)ls.push(linha('',e.id==='cvv'?'heart':'shield',e.id==='cvv'?'#ffb3c7':MINT,esc(e.rotulo),esc(e.para)));
+ return `<div class="vpf-nota" data-n="${r.nota}"><div class="vpf-ntop">${anel(r.nota)}<div><h2>${esc(r.faixa.nome)}</h2><p>${esc(r.frase)}</p></div></div>
+${barras(r.frentes.map(f=>[esc(f.nome),f.n,`data-rxf="${f.id}"`]))}${dobra('nota','Como a nota é calculada',`<p class="vpf-ex">${esc(metodo(r))}</p>`,{cls:''})}</div>
+${cab('Sua fase')}<div class="vpf-c vpf-pad" data-rx="fase"><h3>${esc(r.fase.nome)}</h3><p class="vpf-pr">${esc(r.fase.porque)}</p>${r.fase.passos.map((t,i)=>frase(i?'arrowRight':'flag',esc(t))).join('')}</div>
+${ls.length?lista(ls.join('')):''}${eSe}`}
+window.RXT={ligado,estudo:()=>agora(false),aba,guarda}; // "Seu perfil" (web/plano.js) monta a aba; as Novidades perguntam se ela aparece
 
 /* ---------- a conversa: o Dito recebe o estudo junto com a situação ---------- */
 if(typeof snapshot==='function'){const s0=snapshot;
  // o raio_x vai logo no começo da situação: a conversa de teste corta a situação quando ela é grande, e o estudo não pode ser o que fica de fora
  snapshot=function(){const z=s0.apply(this,arguments);try{const r=agora(true);if(r&&z&&typeof z==='object'){guarda(r);return Object.assign({hoje:z.hoje,raio_x:X.paraChat(r)},z)}}catch(e){console.warn('raio-x na conversa',e)}return z}}
 
-if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.raiox={liga:v=>{FORCA=v==null?null:!!v},ligado,coleta:c=>coleta(!!c),agora:c=>agora(!!c),chat:()=>{const r=agora(true);return r?X.paraChat(r):null},guarda:()=>guarda(agora(false)),fotos,situacao:()=>snapshot(),secao:()=>{const r=agora(false);return r?secao(r):''}}},0);
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.raiox={liga:v=>{FORCA=v==null?null:!!v},ligado,coleta:c=>coleta(!!c),agora:c=>agora(!!c),chat:()=>{const r=agora(true);return r?X.paraChat(r):null},guarda:()=>guarda(agora(false)),fotos,situacao:()=>snapshot()}},0);
 })();
 /*@/raiox_tela.js@*/
 /*@negociar.js@*/
@@ -7995,7 +8061,7 @@ const LEVAS=[ // da mais nova pra mais antiga
   itens:[
    {k:'familia',ic:'home',cor:'#ffd27a',n:'Família',t:'Dividam as contas da casa e vejam quem passa quanto pra quem no fim do mês. O resto continua de cada um.'},
    {k:'negociar',ic:'chat',cor:'#8ec9ff',n:'Negociar',t:'Quanto oferecer pra cada dívida, em degraus que cabem no seu mês, e a mensagem pronta pra mandar.'},
-   {k:'plano',ic:'gauge',cor:'var(--v-mint)',n:'Raio-X',t:'A nota do seu dinheiro em quatro frentes e o próximo passo. Fica em Seu perfil e roteiro.',se:()=>raioX()},
+   {k:'raiox',ic:'gauge',cor:'var(--v-mint)',n:'Raio-X',t:'A nota do seu dinheiro em quatro frentes e o próximo passo. Fica em Seu perfil e roteiro.',se:()=>raioX()},
    {k:'parcelas',ic:'card',cor:'#ffb3c7',n:'Parcelas no cartão',t:'O app acha sozinho as compras parceladas e põe no roteiro e na agenda.'}]}
 ];
 
@@ -8764,6 +8830,217 @@ if(window.claude&&claude.whenAuthed)claude.whenAuthed(()=>abre());
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.cuidado={trof:()=>CQD.filter(d=>d.id==='firme'||d.id==='limite').map(d=>{try{return d.m(cqCtx())}catch(e){return String(e)}}),sha:cdSha,chave:cdChave,acha,pergunta,novo,estado,porMes,local:()=>L.d,poeLocal:p=>guarda(p),desenha,abre:()=>PG.cuidado(),pg:PG,VT,F,resumo:()=>CUIDADO.resumo(),ler:()=>TOOLS.find(x=>x.name==='ler_transacoes'),alerta:t=>txAlert(t)}},0);
 })();
 /*@/cuidado.js@*/
+/*@perfil.js@*/
+/* ================= DESATOU · Seu perfil: três abas (Hoje, Raio-X e Roteiro) =================
+   O que cada aba diz vem do web/plano.js e do web/raiox_tela.js. Aqui ficam as peças do desenho 08-01 e o
+   movimento: a pílula que corre entre as abas, a contagem da nota, os marcos que chegam com a rolagem, as
+   dobras e os painéis de baixo (ajuda e o dia do dinheiro).
+   Nada aqui faz conta de dinheiro: o valor certo já está na página, e o movimento só passa por cima dele.
+   Sem biblioteca, sem escutar a rolagem e com um relógio só pra todos os números. Com "Reduzir Movimento",
+   com o app em segundo plano ou ao sair da página, tudo vai direto pro estado final. */
+(function(){
+const V=window.VIO;if(!V)return;
+const {VI,B,R,P,PG,sh,sb,calm,hap,V_page}=V;
+const CH='plano',E_MAIS='cubic-bezier(.2,.8,.22,1)',E_PILULA='cubic-bezier(.19,.87,.24,1)',E_DOBRA='cubic-bezier(.36,0,.18,1)',E_DESCE='cubic-bezier(.4,0,.65,1)';
+const RMV=matchMedia('(prefers-reduced-motion: reduce)');
+const mexe=()=>!calm()&&!document.hidden&&!!Element.prototype.animate;
+
+/* ---------- a visita: a aba, as dobras e o que já foi lido ficam guardados enquanto a página está na pilha ---------- */
+const E={aba:'hoje',dobra:{},visto:new Set(),primeira:false,pt:null,sinal:'',mud:null}; // mud: "O que mudou" desta visita (web/plano.js)
+/* a pessoa chegou numa aba: quem montou a página pode querer saber (o Roteiro só guarda a foto nova depois de visto) */
+const viu=()=>{const f=E.pt&&!E.pt.lendo&&E.pt.viu&&E.pt.viu[E.aba];if(f)try{f()}catch(e){console.warn('seu perfil',e)}};
+const ligada=()=>sh.classList.contains('on');
+const raiz=()=>sb.querySelector(':scope>.vpf');
+const noTopo=()=>ligada()&&P.key===CH&&!!raiz();
+function visita(o){o=o||{};
+ // voltou de um detalhe, ou a página já está aberta: a visita é a mesma. Fora disso, começa em Hoje, do alto.
+ if(!(P.replay||(ligada()&&(P.key===CH||P.stack.some(e=>e.key===CH))))){E.aba='hoje';E.dobra={};E.visto.clear();E.primeira=false;E.pt=null;E.mud=null}
+ if(o.first)E.primeira=true;return E}
+
+/* ---------- as peças ---------- */
+const ic=(n,cor)=>`<span class="vpf-ic" style="--c:${cor||'var(--v-act)'}">${VI(n,22)}</span>`;
+/* título da seção; com ação ao lado, ela já vem com 44 de toque */
+const cab=(t,at='',cta='',seta)=>`<div class="vpf-h${at?' l':''}"><h2>${t}</h2>${at?B(at,cta+(seta?VI('next',17):''),'vpf-lk'+(seta?' s':'')):''}</div>`;
+/* linha de lista: com atributo (at) é botão; sem ele, só leitura. o.fim: o valor é a data em que acaba */
+const linha=(at,n,cor,nome,sub='',val='',o={})=>{const t=at?'button':'div';
+ return `<${t}${at?' type="button" '+at:''} class="vpf-li">${ic(n,cor)}<span class="vpf-lc"><span class="vpf-lt"><span class="vpf-ln">${nome}</span>${sub?`<small>${sub}</small>`:''}</span>${val?`<span class="${o.fim?'vpf-fim':'vpf-vl'}">${val}${o.nota?`<em>${o.nota}</em>`:''}</span>`:''}${at?VI('next',15):''}</span></${t}>`};
+const lista=h=>`<div class="vpf-c vpf-lista">${h}</div>`;
+/* bloco que abre e fecha; k é a chave que lembra se a pessoa deixou aberto */
+const dobra=(k,tit,corpo,o={})=>`<details class="vpf-dob ${o.cls==null?'vpf-c':o.cls}" data-dob="${k}"${(k in E.dobra?E.dobra[k]:!!o.abre)?' open':''}><summary>${tit}${VI('down',18)}</summary><div class="vpf-dc">${corpo}</div></details>`;
+/* barras com o número ao lado: l = [[nome, de 0 a 100, atributo?]] */
+const barras=(l,suf='',at='')=>`<div class="vpf-bs" style="--k:${l.length}"${at?' '+at:''}>${l.map(([n,v,a])=>`<div${a?' '+a:''}><div class="vpf-bl"><span>${n}</span><b>${v}${suf}</b></div><span class="vpf-b"><i style="width:${v}%"></i></span></div>`).join('')}</div>`;
+/* frase com ícone na frente; tile: ícone dentro do bloco */
+const frase=(n,t,o={})=>`<div class="vpf-co${o.cls?' '+o.cls:''}">${o.tile?ic(n,o.cor):VI(n,19)}<span>${t}</span></div>`;
+const nota=(n,t,o={})=>`<div class="vpf-nt${o.cls?' '+o.cls:''}">${VI(n,16)}<span>${t}</span></div>`;
+/* lugar guardado enquanto o banco não chega: superfície parada, sem valor de mentira */
+const sk=(w,h)=>`<i class="vpf-sk" style="width:${w};height:${h}px" aria-hidden="true"></i>`;
+
+/* ---------- a página ---------- */
+function pagina(pt){if(!pt.abas.some(a=>a.id===E.aba))E.aba=pt.abas[0].id;
+ return `<div class="vpf"><div class="vpf-hero">${pt.hero}</div>${pt.recado||''}<i class="vpf-marca" aria-hidden="true"></i>
+<nav class="vpf-nav" aria-label="Seu perfil"><div class="vpf-tabs" role="tablist" aria-label="Partes do seu perfil" style="--n:${pt.abas.length}">${pt.abas.map(a=>{const on=a.id===E.aba;return `<button type="button" role="tab" id="vpf-t-${a.id}" data-vpf-aba="${a.id}" aria-controls="vpf-p-${a.id}" aria-selected="${on}" tabindex="${on?0:-1}">${a.nome}</button>`}).join('')}</div></nav>
+${pt.abas.map(a=>`<section class="vpf-p" role="tabpanel" id="vpf-p-${a.id}" data-aba="${a.id}" aria-labelledby="vpf-t-${a.id}"${pt.lendo?' aria-busy="true"':''}${a.id===E.aba?'':' hidden'}>${a.html}</section>`).join('')}</div>`}
+const guias=r=>[...r.querySelectorAll('.vpf-tabs [role=tab]')];
+const painel=id=>{const r=raiz();return r&&r.querySelector(`.vpf-p[data-aba="${id||E.aba}"]`)};
+
+/* abre a página, ou troca só o que mudou se ela já está na frente (mudou o dia, o banco chegou) */
+function abre(pt,o){o=o||{};const r=!P.replay&&noTopo()&&raiz();
+ if(r&&E.pt&&E.pt.abas.map(a=>a.id).join()===pt.abas.map(a=>a.id).join()){troca(r,pt);if(o.aba)vai(o.aba);return}
+ if(o.aba)E.aba=o.aba;
+ solta();V_page(CH,'Seu perfil',pagina(pt),{reopen:PG.plano,right:R('data-vpf-ajuda','help','Como eu vou te ajudar')});E.pt=pt;
+ const n=sb.querySelector(':scope>.vnav'),el=raiz();if(!n||!el)return;
+ // aqui quem fica preso no alto são as abas: o cabeçalho rola junto, e uma faixa lisa cobre o relógio
+ n.classList.add('vpf-top');const c=document.createElement('i');c.className='vpf-capa';c.setAttribute('aria-hidden','true');sb.insertBefore(c,sb.firstChild);
+ // o dinheiro aparece na primeira pintura: a página entra pronta, sem a cascata das outras
+ try{el.getAnimations().forEach(a=>a.cancel())}catch(e){}
+ medir();if(E.aba==='roteiro')observa();viu()}
+function troca(r,pt){const de=E.pt;E.pt=pt;let mexeu=false;
+ const h=r.querySelector('.vpf-hero');if(h&&de.hero!==pt.hero)h.innerHTML=pt.hero;
+ pt.abas.forEach((a,i)=>{const p=r.querySelector(`.vpf-p[data-aba="${a.id}"]`);if(!p)return;
+  if(pt.lendo)p.setAttribute('aria-busy','true');else p.removeAttribute('aria-busy');
+  if(de.abas[i].html===a.html)return;
+  if(a.id===E.aba){mexeu=true;solta()} // o dado mudou no meio da entrada: fica o dado novo, parado
+  const f=p.contains(document.activeElement)?[...p.querySelectorAll('button,summary,select,a')].indexOf(document.activeElement):-1;
+  p.innerHTML=a.html;if(f>=0){const z=p.querySelectorAll('button,summary,select,a')[f];z&&z.focus({preventScroll:true})}});
+ if(mexeu&&E.aba==='roteiro')observa();viu()}
+/* o app releu alguma coisa (banco, dívidas, ajustes): se a página está na frente, ela acompanha */
+let fila=0;
+function dados(){if(!noTopo()||!window.PLANO||!PLANO.sinal)return;cancelAnimationFrame(fila);
+ fila=requestAnimationFrame(()=>{if(!noTopo())return;const k=PLANO.sinal();if(k===E.sinal)return;try{PG.plano()}catch(e){console.warn('seu perfil',e)}})}
+
+/* ---------- letra da pessoa: 16 é o padrão do iPhone; daí pra cima, o texto cresce e o que não cabe empilha ---------- */
+let sonda=null;
+function medir(){const ap=!!(window.CSS&&CSS.supports&&CSS.supports('font','-apple-system-body'));
+ if(ap&&!sonda){sonda=document.createElement('span');sonda.setAttribute('aria-hidden','true');sonda.style.cssText='font:-apple-system-body;position:absolute;left:-99px;top:0;visibility:hidden;pointer-events:none';sonda.textContent='M';document.body.appendChild(sonda);
+  if(window.ResizeObserver)new ResizeObserver(()=>medir()).observe(sonda)}
+ const px=ap?parseFloat(getComputedStyle(sonda).fontSize)*16/17:parseFloat(getComputedStyle(document.documentElement).fontSize),r=Math.max(16,px||16),w=innerWidth;
+ document.documentElement.style.setProperty('--vpf-r',r.toFixed(2)+'px');
+ for(const el of [raiz(),FO])if(el){el.classList.toggle('big',r>18||(r>16.5&&w<375));el.classList.toggle('huge',r>=25||(r>22&&w<375))}}
+
+/* ---------- movimento: o que está correndo agora ---------- */
+const correndo=new Set();
+function toca(el,quadros,duration,delay=0,easing=E_MAIS){let a;try{a=el.animate(quadros,{duration,delay,easing,fill:'backwards'})}catch(e){return null}
+ correndo.add(a);a.onfinish=a.oncancel=()=>correndo.delete(a);return a}
+
+/* ---------- a pílula: corre da aba de antes pra nova levando o texto escuro com ela; dá pra mudar o destino no meio ---------- */
+let pil=null;
+function tiraPilula(){if(!pil)return;const p=pil;pil=null;p.a.onfinish=null;try{p.a.cancel();p.b.cancel()}catch(e){}p.el.remove();p.tr.classList.remove('vai')}
+const ondeEsta=()=>{if(!pil)return null;const m=getComputedStyle(pil.el).transform;try{return m&&m!=='none'?new DOMMatrixReadOnly(m).m41:0}catch(e){return null}};
+function correPilula(ts,x0,de,i){const r=raiz(),tr=r.querySelector('.vpf-tabs');if(r.classList.contains('big'))return; // empilhadas: troca no lugar
+ const el=document.createElement('div');el.className='vpf-pil';el.setAttribute('aria-hidden','true');el.innerHTML=`<span>${ts.map(t=>`<i>${t.textContent}</i>`).join('')}</span>`;
+ tr.appendChild(el);tr.classList.add('vai');const n=ts.length,x=k=>`translateX(${k})`,o={duration:320,easing:E_PILULA,fill:'both'};
+ // a pílula anda pra um lado e o texto dentro dela anda o mesmo tanto pro outro: a letra fica parada no lugar
+ try{const a=el.animate([{transform:x(x0==null?de*100+'%':x0+'px')},{transform:x(i*100+'%')}],o),
+  b=el.firstChild.animate([{transform:x(x0==null?-de*100/n+'%':-x0+'px')},{transform:x(-i*100/n+'%')}],o);
+  pil={el,tr,a,b};a.onfinish=tiraPilula}catch(e){el.remove();tr.classList.remove('vai')}}
+
+/* ---------- trocar de aba ---------- */
+function vai(id,foco){const r=raiz();if(!r)return;const ts=guias(r),de=ts.findIndex(t=>t.getAttribute('aria-selected')==='true'),i=ts.findIndex(t=>t.dataset.vpfAba===id);
+ if(i<0)return;if(foco)ts[i].focus({preventScroll:true});if(i===de)return; // tocar de novo na mesma aba não mexe em nada
+ const x0=ondeEsta(),nav=r.querySelector('.vpf-nav'),mc=r.querySelector('.vpf-marca'),presa=nav.getBoundingClientRect().top-mc.getBoundingClientRect().top;
+ solta();E.aba=id;
+ ts.forEach((t,k)=>{t.setAttribute('aria-selected',String(k===i));t.tabIndex=k===i?0:-1});
+ const p=painel(id);p.style.minHeight='';
+ r.querySelectorAll('.vpf-p').forEach(q=>{q.hidden=q!==p});
+ // abas presas no alto: mostra o começo do painel novo com elas no mesmo lugar, mesmo que ele seja curto
+ if(presa>.5){const alto=parseFloat(getComputedStyle(sh).paddingTop);
+  p.style.minHeight=Math.max(0,Math.ceil(sh.clientHeight-alto-nav.offsetHeight-parseFloat(getComputedStyle(sb).paddingBottom)))+'px';
+  sh.scrollTop+=mc.getBoundingClientRect().top-sh.getBoundingClientRect().top-alto}
+ try{hap('sel')}catch(e){}viu();
+ if(!mexe())return;
+ correPilula(ts,x0,de,i);
+ toca(p,[{opacity:.55,transform:'translateY(6px)'},{opacity:1,transform:'none'}],230);
+ if(id==='raiox')conta();else if(id==='roteiro')observa()}
+
+/* ---------- Raio-X: um relógio pinta o anel, a nota e as quatro barras ----------
+   O valor final continua no HTML (é ele que o VoiceOver lê); por cima passa um contador escondido da leitura. */
+let conto=null;
+function fimConta(){if(!conto)return;const c=conto;conto=null;cancelAnimationFrame(c.q);
+ c.arco.style.removeProperty('stroke-dasharray');c.arco.style.removeProperty('opacity');
+ for(const z of c.l){z.cx.remove();z.b.classList.remove('vpf-ct');z.barra&&z.barra.style.removeProperty('transform')}}
+function conta(){const p=painel('raiox'),k=p&&p.querySelector('.vpf-nota[data-n]'),arco=k&&k.querySelector('.vpf-arco');if(!arco)return;
+ const l=[k.querySelector('.vpf-anel b'),...k.querySelectorAll('.vpf-bs b')].map((b,i)=>{const cx=document.createElement('span');cx.className='vpf-cx';cx.setAttribute('aria-hidden','true');
+  return {b,cx,v:Number(b.textContent)||0,barra:i?b.closest('.vpf-bl').nextElementSibling.firstElementChild:null,de:i?160+(i-1)*45:60,dur:i?520:760}});
+ for(const z of l){z.b.classList.add('vpf-ct');z.b.appendChild(z.cx)}
+ const c=conto={l,arco,q:0},t0=performance.now();
+ const pinta=agora=>{if(conto!==c)return;const ja=Math.max(0,agora-t0);
+  for(const z of l){const t=Math.min(1,Math.max(0,(ja-z.de)/z.dur)),q=1-(1-t)**3*(1+3*t),s=String(t===1?z.v:Math.round(z.v*q));
+   if(z.cx.textContent!==s)z.cx.textContent=s;
+   if(z.barra)z.barra.style.transform=`scaleX(${q})`;else{arco.style.strokeDasharray=z.v*q+' 100';arco.style.opacity=q===0?'0':''}}
+  if(ja<820)c.q=requestAnimationFrame(pinta);else fimConta()};
+ pinta(t0)}
+
+/* ---------- Roteiro: cada marco chega uma vez por visita, quando aparece na tela; as barras dele, quando ficam à vista ---------- */
+let olho=null;
+function fecharOlho(){if(olho){olho.disconnect();olho=null}sb.querySelectorAll('.vpf-espera').forEach(e=>e.classList.remove('vpf-espera'))}
+function observa(){fecharOlho();const p=painel('roteiro');if(!p||p.hidden||!mexe()||!('IntersectionObserver' in window))return;
+ const l=[...p.querySelectorAll('[data-vez]')].filter(e=>!E.visto.has(e.dataset.vez));if(!l.length)return;
+ const o=olho=new IntersectionObserver(ls=>{if(olho!==o||p.hidden)return;
+  for(const z of ls){const e=z.target;if(!z.isIntersecting||!e.getClientRects().length)continue;
+   o.unobserve(e);E.visto.add(e.dataset.vez);e.classList.remove('vpf-espera');if(!mexe())continue;
+   if(e.classList.contains('vpf-bs'))e.querySelectorAll('.vpf-b i').forEach((b,i)=>toca(b,[{transform:'scaleX(0)'},{transform:'none'}],420,i*45));
+   else toca(e.firstElementChild,[{opacity:.32,transform:'translateY(12px)'},{opacity:1,transform:'none'}],360)}},{root:sh,rootMargin:'0px 0px -36px 0px',threshold:0});
+ for(const e of l){e.classList.add('vpf-espera');o.observe(e)}}
+
+/* ---------- dobras: abre e fecha pela altura de verdade; outro toque no meio inverte de onde está ---------- */
+const dob=new Map();
+function assenta(d){const z=dob.get(d);if(!z)return;dob.delete(d);d.open=z.abre;z.a.onfinish=null;try{z.a.cancel();z.s.cancel()}catch(e){}d.classList.remove('vpf-mv')}
+function dobraVai(sm,e){const d=sm.parentElement,z=dob.get(d),abre=!(z?z.abre:d.open);if(d.dataset.dob)E.dobra[d.dataset.dob]=abre;
+ if(!mexe())return; // o <details> abre e fecha sozinho
+ e.preventDefault();const c=sm.nextElementSibling,s=sm.querySelector(':scope>svg'),cs=getComputedStyle(c),ja=d.open;
+ const de={height:(ja?c.getBoundingClientRect().height:0)+'px',opacity:ja?cs.opacity:0,paddingTop:ja?cs.paddingTop:'0px',paddingBottom:ja?cs.paddingBottom:'0px'},gira=getComputedStyle(s).transform;
+ assenta(d);d.open=true;const f=getComputedStyle(c),ate=abre?{height:c.getBoundingClientRect().height+'px',opacity:1,paddingTop:f.paddingTop,paddingBottom:f.paddingBottom}:{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px'};
+ d.classList.add('vpf-mv');const o={duration:abre?280:200,fill:'both'};
+ try{const a=c.animate([de,ate],{...o,easing:abre?E_MAIS:E_DOBRA}),g=s.animate([{transform:gira},{transform:`rotate(${abre?180:0}deg)`}],{...o,easing:abre?E_MAIS:E_DOBRA});
+  dob.set(d,{abre,a,s:g});a.onfinish=()=>assenta(d)}catch(x){d.classList.remove('vpf-mv');d.open=abre}}
+
+/* ---------- painéis de baixo: Ajuda e Mudar o dia ---------- */
+let FO=null,origem=null,sobe=null,desce=null;
+function folha(tit,corpo,de){if(!FO){FO=document.createElement('dialog');FO.className='vpf-fo';FO.setAttribute('aria-labelledby','vpf-fo-t');
+  FO.addEventListener('cancel',e=>{e.preventDefault();fecha()});
+  FO.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()}); // o Esc fecha só o painel, não a página
+  FO.addEventListener('click',e=>{if(e.target===FO&&e.clientY<FO.getBoundingClientRect().top)fecha();else if(e.target.closest('[data-vpf-fecha]'))fecha()});
+  document.body.appendChild(FO)}
+ fechaJa();origem=de||null;
+ FO.innerHTML=`<div class="vpf-fb"><h2 id="vpf-fo-t">${tit}</h2>${R('data-vpf-fecha autofocus','close','Fechar')}</div>${corpo}<p class="vpf-fm" role="status"></p>`;
+ medir();if(typeof FO.showModal!=='function')return false;FO.showModal();FO.scrollTop=0;
+ try{hap('leve')}catch(e){}
+ if(mexe())sobe=toca(FO,[{transform:'translateY(32px)',opacity:.25},{transform:'none',opacity:1}],300);return true}
+function fechaJa(){if(desce){desce.onfinish=null;try{desce.cancel()}catch(e){}desce=null}if(!FO)return;FO.classList.remove('sai');if(!FO.open)return;
+ FO.close();const o=origem;origem=null;if(o&&o.isConnected&&ligada())o.focus({preventScroll:true})}
+function fecha(){if(!FO||!FO.open||desce)return;if(!mexe()){fechaJa();return}
+ const de=getComputedStyle(FO).transform;if(sobe){try{sobe.cancel()}catch(e){}sobe=null}FO.classList.add('sai');
+ try{desce=FO.animate([{transform:de==='none'?'translateY(0)':de,opacity:1},{transform:'translateY(24px)',opacity:0}],{duration:180,easing:E_DESCE,fill:'both'});desce.onfinish=fechaJa}catch(e){fechaJa()}}
+/* recado dentro do painel (o aviso comum do app ficaria atrás dele) */
+function diz(t){if(FO&&FO.open&&!desce){const m=FO.querySelector('.vpf-fm');if(m)m.textContent=t;return true}return false}
+
+/* ---------- tudo em repouso ---------- */
+function solta(){tiraPilula();fimConta();for(const d of [...dob.keys()])assenta(d);fecharOlho();for(const a of [...correndo])if(a!==sobe){correndo.delete(a);try{a.cancel()}catch(e){}}}
+function parado(){solta();if(desce)fechaJa();if(sobe){try{sobe.cancel()}catch(e){}sobe=null}}
+RMV.addEventListener?RMV.addEventListener('change',parado):RMV.addListener&&RMV.addListener(parado);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)parado();else if(noTopo()){medir();dados()}});
+addEventListener('pagehide',parado);
+addEventListener('resize',()=>{if(!raiz())return;tiraPilula();for(const d of [...dob.keys()])assenta(d);medir()});
+/* outra página por cima, ou a folha fechou: nada fica rodando (nem o painel de baixo aberto sozinho) */
+{const o0=openSheet;openSheet=function(){try{parado()}catch(e){}return o0.apply(this,arguments)}}
+new MutationObserver(()=>{if(!ligada()){parado();fechaJa()}}).observe(sh,{attributes:true,attributeFilter:['class']});
+/* cada vez que o app redesenha com dado novo, a página confere se é com ela */
+if(typeof renderDebts==='function'){const f0=renderDebts;renderDebts=function(){const r=f0.apply(this,arguments);try{dados()}catch(e){}return r}}
+
+/* ---------- toques ---------- */
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-vpf-aba],[data-vpf-ajuda],[data-vpf-dia],.vpf summary');if(!t||!raiz()||!raiz().contains(t)&&!t.closest('.vpf-top'))return;
+ if(t.tagName==='SUMMARY'){dobraVai(t,e);return}
+ e.preventDefault();e.stopImmediatePropagation();
+ if(t.dataset.vpfAba){vai(t.dataset.vpfAba);return}
+ const pt=E.pt||{};if('vpfAjuda' in t.dataset)folha('Como eu vou te ajudar',pt.ajuda||'',t);else folha('Mudar o dia',pt.dia||'',t)},true);
+sb.addEventListener('keydown',e=>{const t=e.target&&e.target.closest&&e.target.closest('.vpf-tabs [role=tab]');if(!t)return;
+ const ts=guias(raiz()),i=ts.indexOf(t),n=ts.length,k={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];if(k===undefined)return;
+ e.preventDefault();vai(ts[k].dataset.vpfAba,true)});
+
+window.PERFIL={ic,cab,linha,lista,dobra,barras,frase,nota,sk,visita,abre,vai,dados,folha,fecha,diz,aberta:()=>!!(FO&&FO.open),estado:E,marca:k=>{E.sinal=k}};
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.perfil={vai,estado:()=>({aba:E.aba,dobra:{...E.dobra},visto:[...E.visto],primeira:E.primeira}),movendo:()=>({pilula:!!pil,conta:!!conto,olho:!!olho,dobras:dob.size,correndo:correndo.size}),medir,solta:parado}},0);
+})();
+/*@/perfil.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }
@@ -10110,63 +10387,11 @@ label.vbtn:active{transform:scale(.98)}
 .ds-sr:focus-visible{z-index:60;position:fixed!important;width:auto;height:auto;clip-path:none;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:#2a2238;color:#fff;font-size:15px;outline:2px solid #ceb7ff}
 body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 
-/* ================= Seu perfil e roteiro ================= */
-.vpl-hero{display:flex;align-items:center;gap:16px;margin:4px 0 0}
-.vpl-ic{flex:none;width:66px;height:66px;border-radius:21px;display:grid;place-items:center;color:#1d1626;background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 #ffffff80,0 10px 30px color-mix(in srgb,var(--c2) 30%,transparent)}
-.vpl-ic svg{width:34px;height:34px}
-.vpl-lab{margin:0 0 2px;color:var(--v-dim);font-size:14px}
-.vpl-nome{margin:0;font-size:34px;line-height:1.05;font-weight:650;letter-spacing:-.045em}
-.vpl-tr{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
-.vpl-tr span{padding:6px 12px;border-radius:999px;background:#ffffff12;font-size:14px;font-weight:600;color:#e9e4f2}
-.vpl-d{margin:14px 0 0;font-size:17px;line-height:1.42;color:#dcd7e6;text-wrap:pretty}
+/* ================= Seu perfil =================
+   A página sem respostas ainda e o recado do Dito na primeira vez. As três abas ficam no web/perfil.css. */
 .vpl-dito{display:flex;align-items:flex-start;gap:12px;margin:18px 0 0;padding:14px 16px 14px 12px;border-radius:22px;background:#ffffff0b;box-shadow:inset 0 1px 0 #ffffff12}
 .vpl-dito .vpl-da{flex:none;width:44px;height:44px}
 .vpl-dito p{margin:0;font-size:15px;line-height:1.42;color:#e4dff0}
-.vpl-hoje{margin-top:0}
-.vpl-hoje b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vpl-sn{font-size:16px!important;letter-spacing:-.02em!important}
-.vpl-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:0 0 18px}
-.vpl-res>div{display:flex;flex-direction:column;gap:6px;padding:12px 13px;border-radius:18px;background:var(--v-panel);min-width:0}
-.vpl-res span{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--v-dim);min-width:0}
-.vpl-res span svg{flex:none;color:var(--v-act)}
-.vpl-res b{font-size:14.5px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
-.vpl-tl{list-style:none;margin:0;padding:0 0 0 26px;position:relative}
-.vpl-tl::before{content:'';position:absolute;left:8px;top:22px;bottom:22px;width:2px;border-radius:2px;background:linear-gradient(#c8acff,#5cc9ad)}
-.vpl-st{position:relative;margin:0 0 12px;padding:16px 18px 17px;border-radius:22px;background:var(--v-panel)}
-.vpl-dot{position:absolute;left:-24px;top:21px;width:14px;height:14px;border-radius:50%;background:#15121c;box-shadow:inset 0 0 0 3px #c8acff}
-.vpl-st:last-child .vpl-dot{box-shadow:inset 0 0 0 3px #5cc9ad}
-.vpl-q{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font-size:13px;color:var(--v-dim)}
-.vpl-q b{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--v-act)}
-.vpl-q span{text-align:right}
-.vpl-st h3{margin:6px 0 0;font-size:20px;font-weight:620;letter-spacing:-.03em}
-.vpl-st ul{margin:10px 0 0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px}
-.vpl-st li{font-size:15px;line-height:1.38;color:#dcd7e6}
-.vpl-st li::marker{color:var(--v-act)}
-.vpl-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:12px;margin:14px 0 0}
-.vpl-bars span{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--v-dim);margin-bottom:6px}
-.vpl-bars span b{color:var(--v-tx);font-weight:600;font-variant-numeric:tabular-nums}
-.vpl-bars .vtrack{height:6px}
-.vpl-gas{padding:16px 18px;margin:0 0 12px}
-.vpl-gl{margin:0 0 12px;font-size:15px;color:#dcd7e6}
-.vpl-split{display:flex;gap:3px;height:14px;border-radius:8px;overflow:hidden}
-.vpl-split i{display:block;min-width:6px;border-radius:4px}
-.vpl-cam{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.vpl-cam li{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:20px;background:var(--v-panel);opacity:.62}
-.vpl-cam li.on,.vpl-cam li.ok{opacity:1}
-.vpl-cam li.on{box-shadow:inset 0 0 0 1.5px #c8acff66}
-.vpl-cam .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:#ffffff14;color:var(--v-tx)}
-.vpl-cam li.ok .n{background:var(--v-mint);color:#10201b}
-.vpl-cam li.on .n{background:#c8acff;color:#1d1626}
-.vpl-cam b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:16px;font-weight:600}
-.vpl-cam em{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#c8acff;color:#1d1626}
-.vpl-cam em.j{background:#ffffff16;color:#e4dff0}
-.vpl-cam small{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:var(--v-dim)}
-.vpl-ouro{margin-top:12px}
-.vpl-ouro p{margin:0;font-size:14.5px;line-height:1.45}
-.vpl-ouro .vpl-fine{margin-top:8px;color:var(--v-dim);font-size:13px}
-.vpl-se{cursor:default}
-.vpl-se .info strong{line-height:1.38}
-.vpl-como{margin:18px 2px 0}
 .vpl-vazio{text-align:center;padding-top:20px}
 .vpl-vazio .vpl-dv{width:120px;height:120px;margin:0 auto 12px;display:block}
 .vprofpf{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:6px 12px;border-radius:999px;background:#ffffff10;color:#e9e4f2;font-size:14px;font-weight:600}
@@ -10269,10 +10494,7 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 .dvp-fim{display:flex;gap:7px;align-items:flex-start;margin:14px 2px 0}
 .dvp-fim svg{flex:none;margin-top:2px}
 /* roteiro: o que pagar, cada dívida e o atalho de 2 anos */
-.vpl-ate{margin:-4px 2px 10px}
 .vpl-fim{display:inline-block;font-size:13px;font-weight:590;color:var(--v-tx);background:#ffffff10;border-radius:99px;padding:5px 9px;white-space:nowrap}
-.vpl-banco{display:flex;gap:7px;align-items:flex-start;margin:10px 2px 0}
-.vpl-banco svg{flex:none;margin-top:2px}
 .vpl-rap{margin:4px 0 18px;padding:18px}
 .vpl-rap strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .vpl-rap p{color:var(--v-dim);font-size:15px;line-height:1.45;margin:7px 0 0;text-wrap:pretty}
@@ -10280,12 +10502,6 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 .vpl-rap li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.4;color:var(--v-tx)}
 .vpl-rap li svg{flex:none;color:var(--v-act);margin-top:1px}
 /* o dia que o dinheiro cai e o prazo que não cabe */
-.vpl-dia{margin:12px 0 4px;padding:15px 16px}
-.vpl-dia>p{display:flex;gap:9px;align-items:flex-start;margin:0;font-size:15px;line-height:1.42;color:var(--v-tx);text-wrap:pretty}
-.vpl-dia>p svg{flex:none;margin-top:2px;color:var(--v-mint)}
-.vpl-dsel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;font-size:14px;color:var(--v-dim)}
-.vpl-dsel select{flex:none;width:auto;min-height:44px;border-radius:14px;background:#ffffff0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b2adbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m5.16 9.05 5.61 5.95q1.23 1.3 2.46 0l5.61-5.95'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid #ffffff14;padding:10px 36px 10px 14px;font:500 16px/1.2 var(--sf);color:var(--v-tx);-webkit-appearance:none;appearance:none;color-scheme:dark}
-.vpl-dsel select:focus-visible{outline:2px solid #ceb7ff99;outline-offset:2px}
 .vpl-ap{margin-top:14px;box-shadow:inset 0 0 0 1px #ffb59a33}
 .vpl-ap>strong{color:#ffc4ad}
 .vpl-ap .vbtn{margin-top:14px;min-height:50px;font-size:16px}
@@ -10378,17 +10594,38 @@ body:not([data-tab=inicio]) #dsAtualizar,body.onb #dsAtualizar{display:none}
 @media (prefers-reduced-motion:reduce){.gt-cat{transition:none}}
 /*@/gasto.css@*/
 /*@raiox.css@*/
-/* ================= Raio-X (dentro de "Seu perfil e roteiro") =================
-   O mesmo desenho dos cartões do roteiro (.vpl-rap, em divida.css). Só o nome é outro,
-   pra tela e os testes do roteiro não confundirem um com o outro. */
-.vrx{margin:4px 0 18px;padding:18px}
-.vrx strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
-.vrx p{color:var(--v-dim);font-size:15px;line-height:1.45;margin:7px 0 0;text-wrap:pretty}
-.vrx ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:9px}
-.vrx li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.4;color:var(--v-tx)}
-.vrx li svg{flex:none;color:var(--v-act);margin-top:1px}
-.vrx-como{margin:12px 2px 18px}
-.vrx .vpl-bars{grid-template-columns:1fr 1fr;gap:12px 16px}
+/* ================= Aba Raio-X de "Seu perfil" =================
+   A nota no anel, as quatro barras (as mesmas dos marcos do Roteiro) e a contagem. As peças comuns, as larguras
+   e a letra maior ficam no web/perfil.css, que vem depois deste. */
+.vpf-nota{margin-top:15px;padding:18px;border-radius:26px;background:var(--v-panel2)}
+.vpf-ntop{display:flex;align-items:center;gap:16px;margin-bottom:19px}
+.vpf .vpf-ntop h2{font-size:calc(1.24*var(--r))}
+.vpf .vpf-ntop p{margin-top:6px;font-size:calc(.91*var(--r));color:var(--v-dim)}
+.vpf-anel{position:relative;display:grid;place-content:center;flex:none;width:98px;height:98px;text-align:center;line-height:1.1}
+.vpf-anel svg{position:absolute;inset:0;width:100%;height:100%;contain:paint}
+.vpf .vpf-anel b{font-size:calc(1.97*var(--r));font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.vpf-anel>span{font-size:calc(.76*var(--r));color:var(--v-dim)}
+.vpf-bs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 20px}
+.vpf-bl{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px;font-size:calc(.87*var(--r));color:var(--v-dim)}
+.vpf .vpf-bl b{font-weight:600;color:var(--v-tx);font-variant-numeric:tabular-nums}
+.vpf-b{display:block;height:6px;margin-top:7px;border-radius:8px;overflow:hidden;background:#ffffff24}
+.vpf-b i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a575ff,#e3caff);transform-origin:left center}
+.vpf-nota .vpf-dob{margin-top:20px;padding:0;border-top:1px solid var(--fio)}
+.vpf .vpf-nota summary{min-height:48px;padding:14px 0 4px;font-size:calc(.92*var(--r));color:var(--v-act)}
+.vpf .vpf-nota details[open]>.vpf-dc{padding:9px 0 0}
+/* a contagem: o valor final segura o lugar (e a leitura); o contador passa por cima */
+.vpf .vpf-ct{position:relative;color:transparent!important}
+.vpf-cx{position:absolute;inset:0;display:block;color:var(--v-tx);font:inherit;letter-spacing:inherit;text-align:right}
+.vpf-anel .vpf-cx{text-align:center}
+.vpf h3{font-size:calc(1.08*var(--r));font-weight:610;letter-spacing:-.025em}
+.vpf .vpf-pr{margin:4px 0 14px;font-size:calc(.83*var(--r));line-height:1.35;color:var(--v-dim)}
+.vpf-co{display:flex;align-items:flex-start;gap:12px;font-size:calc(.97*var(--r));line-height:1.44}
+.vpf-co>svg{width:19px;height:19px;margin-top:2px;color:var(--v-act)}
+.vpf-co+.vpf-co{margin-top:12px}
+.vpf-ses .vpf-co+.vpf-co,.vpf-mud .vpf-co+.vpf-co{margin-top:15px;padding-top:15px;border-top:1px solid var(--fio)}
+.vpf-c+.vpf-lista,.vpf-c+.vpf-pad{margin-top:12px}
+.vpf .vpf-mais{margin-top:13px;font-size:calc(.91*var(--r));line-height:1.45;color:var(--v-dim)}
+
 /*@/raiox.css@*/
 /*@familia.css@*/
 /* ================= Família (web/familia.js) ================= */
@@ -10607,6 +10844,260 @@ a.cd-a{text-decoration:none}
 @media (max-width:349px){.cd-dias{gap:5px}.cd-tipo{padding:14px;font-size:15px}.cd-n{font-size:54px}.cd-pl{gap:11px}.cd-b2{gap:7px}.cd-ct i{display:none}.vbottom .cd-b2 .vbtn{font-size:14.5px;padding-inline:6px;white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.cd-tipo{transition:none}.cd-reta{animation:none}}
 /*@/cuidado.css@*/
+/*@perfil.css@*/
+/* ================= Seu perfil: Hoje, Raio-X e Roteiro (desenho 08-01) =================
+   As medidas são as do desenho, na base de 16. --r é o tamanho da letra da pessoa (web/perfil.js mede): o texto
+   cresce com ela. As quebras: até 374 e até 360 de largura, .big (letra maior) e .huge (letra de acessibilidade). */
+.vpf,.vpf-fo{--r:var(--vpf-r,16px);--fio:#ffffff0f;--cta:linear-gradient(110deg,#ddcaff,#c8acff);font-size:var(--r);line-height:1.36;letter-spacing:-.015em;overflow-wrap:anywhere;color:var(--v-tx)}
+.vpf *,.vpf-fo *{min-width:0}
+.vpf svg,.vpf-fo svg{flex:none;display:block}
+.vpf [hidden]{display:none!important}
+:where(.vpf,.vpf-fo) :where(h1,h2,h3,p,ul){margin:0;padding:0}
+.vpf :focus-visible,.vpf-fo :focus-visible{outline:3px solid var(--v-act);outline-offset:2px}
+.vpf .vpf-lista :focus-visible{outline-offset:-4px;border-radius:22px}
+
+/* cabeçalho: rola com a página. A faixa lisa cobre só a área do relógio */
+.vnav.vpf-top{position:static;margin-bottom:21px}
+.vnav.vpf-top:after{content:none}
+.vnav.vpf-top strong{opacity:1;font-size:calc(1.09*var(--vpf-r,16px));font-weight:600;letter-spacing:-.027em}
+.vpf-top .vr{background:var(--v-panel);box-shadow:none}
+.vpf-capa{display:block;position:sticky;top:0;height:0;z-index:6;pointer-events:none}
+.vpf-capa:before{content:"";position:absolute;left:calc(-1*var(--side));right:calc(-1*var(--side));bottom:0;height:max(12px,env(safe-area-inset-top));background:var(--v-bg)}
+
+/* o perfil e o Dito */
+.vpf-hero{display:grid;grid-template-columns:1fr 27%;align-items:center;gap:8px;margin:0 0 15px}
+.vpf-hero .vpf-dt{display:block;width:100%;max-height:124px;object-fit:contain;transform:scale(1.12);transform-origin:right center}
+.vpf-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:calc(.875*var(--r));color:var(--v-dim);font-weight:500}
+.vpf-meta svg{color:var(--v-act);width:20px;height:20px}
+.vpf-tag{display:inline-block;width:fit-content;padding:4px 10px;border-radius:100px;background:#ceb7ff1a;color:var(--v-act);font-size:calc(.78*var(--r));font-weight:600;line-height:1.2}
+.vpf .vpf-hero h1{font-size:calc(2.08*var(--r));font-weight:680;letter-spacing:-.048em;line-height:1.12;margin:6px 0 7px}
+.vpf-hero p{font-size:calc(.99*var(--r));line-height:1.38;color:#ddd9e7;text-wrap:balance}
+.vpf .vpl-dito{margin:0 0 15px}
+
+/* as abas */
+.vpf-marca{display:block;height:0}
+.vpf-nav{position:sticky;top:0;z-index:5;background:var(--v-bg);padding:8px var(--side);margin-inline:calc(-1*var(--side))}
+.vpf-tabs{position:relative;display:flex;padding:4px;border-radius:28px;background:var(--v-panel);box-shadow:inset 0 0 0 1px var(--fio)}
+.vpf-tabs button,.vpf-pil i{flex:1;display:grid;place-items:center;min-height:44px;padding:7px 4px;border-radius:24px;font-size:calc(.94*var(--r));font-weight:600;font-style:normal;line-height:1.36;letter-spacing:-.015em;text-align:center}
+.vpf-tabs button{color:var(--v-dim)}
+.vpf-tabs [aria-selected=true]{color:var(--v-ink);background:var(--cta)}
+.vpf-tabs.vai button{color:var(--v-dim);background:none}
+.vpf-pil{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));overflow:hidden;border-radius:24px;pointer-events:none;color:var(--v-ink);background:var(--cta)}
+.vpf-pil>span{display:flex;height:100%;width:calc(100%*var(--n))}
+.vpf-pil i{min-height:0;border-radius:0}
+.vpf-p{display:block;overflow-anchor:none}
+
+/* títulos, cartões e linhas */
+.vpf-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:22px 0 11px}
+.vpf-h.l{margin:18px 0 2px}
+.vpf-p>.vpf-h:first-child{margin-top:13px}
+.vpf-p>.vpf-h.l:first-child{margin-top:9px}
+.vpf h2,.vpf-fo h2{font-size:calc(1.36*var(--r));font-weight:650;letter-spacing:-.036em;line-height:1.22}
+.vpf-lk{display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;color:var(--v-act);font-size:calc(.91*var(--r));font-weight:530}
+.vpf-lk svg{width:17px;height:17px}
+.vpf-lk.s svg{color:var(--v-dim)}
+.vpf-res{margin:0 1px 14px;font-size:calc(.94*var(--r));line-height:1.46;color:var(--v-dim)}
+.vpf .vpf-res strong{font-weight:600;color:var(--v-tx)}
+.vpf-res span{display:block}
+.vpf-c{border-radius:26px;background:var(--v-panel)}
+.vpf-pad{padding:18px}
+.vpf-lista{overflow:hidden}
+.vpf-ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:15px;color:var(--c,var(--v-act));background:color-mix(in srgb,currentColor 11%,transparent)}
+.vpf-ic svg{width:22px;height:22px}
+.vpf-li{display:flex;align-items:center;width:100%;gap:11px;padding:0 14px 0 15px;text-align:left;font-size:inherit;color:inherit}
+.vpf-lc{flex:1;display:flex;align-items:center;gap:7px;padding:15px 0}
+.vpf-li+.vpf-li .vpf-lc{border-top:1px solid var(--fio)}
+.vpf-lt{flex:1}
+.vpf-ln{display:block;font-size:calc(1*var(--r));font-weight:515;line-height:1.24;letter-spacing:-.022em}
+.vpf-lt small{display:block;margin-top:4px;font-size:calc(.83*var(--r));line-height:1.35;color:var(--v-dim)}
+.vpf-vl{font-size:calc(.955*var(--r));font-weight:580;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.vpf-vl em{display:block;margin-top:4px;font-style:normal;letter-spacing:-.015em;font-size:calc(.83*var(--r));font-weight:590;line-height:1.35;color:var(--v-coral)}
+.vpf-lc>svg,.vpf-ul>svg{color:var(--v-dim);width:15px;height:15px}
+.vpf-fim{display:block;padding:5px 10px;border-radius:24px;background:#ffffff0e;font-size:calc(.82*var(--r));font-weight:600;white-space:nowrap}
+
+/* Hoje: o que vem antes de tudo, os quatro números e pra onde o dinheiro vai */
+.vpf-urg{display:block;width:100%;margin-bottom:10px;padding:16px;border-radius:26px;background:var(--v-panel2);box-shadow:inset 0 0 0 1px var(--fio);text-align:left;font-size:inherit;color:inherit}
+.vpf-ul{display:flex;align-items:center;gap:9px}
+.vpf-urg .vpf-ic{width:44px;height:44px}
+.vpf-urg .vpf-ic svg{width:24px;height:24px}
+.vpf-urg .vpf-ln{font-weight:600}
+.vpf-urg .vpf-lt small{font-weight:450}
+.vpf-urg .vpf-vl{font-size:calc(1.045*var(--r));font-weight:650}
+.vpf-pq{display:block;margin-top:13px;padding-top:12px;border-top:1px solid var(--fio);font-size:calc(.9125*var(--r));line-height:1.42;color:#ddd8e6;text-wrap:pretty}
+.vpf-gr{display:grid;grid-template-columns:1fr 1fr;padding:0 16px}
+.vpf-gr>div{padding:16px 0}
+.vpf-gr>div:nth-child(even){padding-left:13px}
+.vpf-gr>div:nth-child(n+3){border-top:1px solid var(--fio)}
+.vpf-gr span{display:flex;align-items:center;gap:6px;font-size:calc(.86*var(--r));color:var(--v-dim)}
+.vpf-gr span svg{width:17px;height:17px;color:var(--c,var(--v-act))}
+.vpf .vpf-gr strong{display:block;margin-top:6px;font-size:calc(1.15*var(--r));font-weight:620;letter-spacing:-.03em}
+.vpf .vpf-gr strong.g{color:var(--v-mint)}
+.vpf-nt{display:flex;align-items:flex-start;gap:8px;margin:12px 2px 0;font-size:calc(.84*var(--r));line-height:1.45;color:var(--v-dim)}
+.vpf-nt svg{width:16px;height:16px;margin-top:2px}
+.vpf-nt.w>svg{color:var(--v-coral)}
+.vpf-res+.vpf-nt,.vpf-nt.antes{margin:0 2px 14px}
+.vpf-nt .vpf-lk{display:inline-flex;min-height:44px;margin:-12px 0;padding:0 0 0 4px;font-size:inherit}
+.vpf-or{padding:16px 16px 0;font-size:calc(.94*var(--r))}
+.vpf-fx{display:flex;gap:3px;margin:12px 0 0}
+.vpf-fx i{height:12px;min-width:6px;border-radius:3px}
+.vpf-fx i:first-child{border-radius:10px 3px 3px 10px}
+.vpf-fx i:last-child{border-radius:3px 10px 10px 3px}
+
+/* dobras */
+.vpf-dob{padding:0 17px}
+.vpf-p>.vpf-dob{margin-top:14px}
+.vpf summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px;padding:12px 0;list-style:none;font-size:inherit;font-weight:580;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vpf summary::-webkit-details-marker{display:none}
+.vpf summary>svg{width:18px;height:18px;color:var(--v-act);pointer-events:none}
+.vpf details[open]>summary>svg{transform:rotate(180deg)}
+.vpf details[open]>.vpf-dc{padding-bottom:17px}
+.vpf details.vpf-mv{overflow-anchor:none}
+.vpf details.vpf-mv>.vpf-dc{overflow:hidden;min-height:0}
+.vpf-dob .vpf-li{padding:0}
+.vpf-dob .vpf-li:first-child .vpf-lc{padding-top:8px}
+.vpf-dob .vpf-li:last-child .vpf-lc{padding-bottom:0}
+.vpf-ex{font-size:calc(.91*var(--r));line-height:1.5;color:var(--v-dim)}
+
+/* Roteiro */
+.vpf-ms{padding:4px 16px}
+.vpf-m{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:11px;padding:13px 0}
+.vpf-m+.vpf-m{border-top:1px solid var(--fio)}
+.vpf-m>span:nth-child(2){font-size:calc(.94*var(--r))}
+.vpf .vpf-m strong{font-size:calc(.92*var(--r));font-weight:600;text-align:right}
+.vpf-tr{position:relative;margin:24px 0 25px;padding:0 0 0 24px;list-style:none}
+.vpf-tr:before{content:"";position:absolute;left:6px;top:26px;bottom:26px;width:2px;background:linear-gradient(var(--v-act),var(--v-mint))}
+.vpf-st{position:relative}
+.vpf-st:before{content:"";box-sizing:content-box;position:absolute;left:-24px;top:23px;width:8px;height:8px;border-radius:50%;border:3px solid var(--v-act);background:var(--v-bg)}
+.vpf-st:last-child:before{border-color:var(--v-mint)}
+.vpf-st+.vpf-st{margin-top:12px}
+.vpf-st summary{padding:16px 0}
+.vpf-st summary>span{flex:1}
+.vpf-q{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 6px;font-size:calc(.795*var(--r));font-weight:450;color:var(--v-dim)}
+.vpf .vpf-q b{font-weight:650;letter-spacing:.035em;text-transform:uppercase;color:var(--v-act)}
+.vpf .vpf-st summary strong{display:block;margin-top:6px;font-size:calc(1.1*var(--r));font-weight:610;letter-spacing:-.026em}
+.vpf-st ul{padding-left:17px;list-style:disc;font-size:calc(.94*var(--r));color:#e4e1ec}
+.vpf-st li::marker{color:var(--v-act)}
+.vpf-st li+li{margin-top:7px}
+.vpf-st .vpf-bs{grid-template-columns:repeat(var(--k,3),1fr);align-items:end;gap:10px;margin-top:15px}
+.vpf-st .vpf-bl{font-size:calc(.78*var(--r))}
+.vpf-espera>.vpf-dob{opacity:.32;transform:translateY(12px)}
+.vpf-bs.vpf-espera .vpf-b i{transform:scaleX(0)}
+.vpf-iv{display:flex;align-items:flex-start;gap:12px;padding:15px 0}
+.vpf-iv+.vpf-iv{border-top:1px solid var(--fio)}
+.vpf .vpf-iv p{margin-top:5px;font-size:calc(.925*var(--r));line-height:1.45;color:var(--v-dim)}
+.vpf-iv .vpf-meta{font-size:calc(1*var(--r));font-weight:600;color:var(--v-tx)}
+.vpf-n{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#ffffff0e;font-size:calc(.89*var(--r));font-weight:650}
+.vpf-n.on{background:var(--v-act);color:var(--v-ink)}
+.vpf-n.ok{background:var(--v-mint);color:#10201b}
+.vpf-n svg{width:15px;height:15px}
+.vpf-tag.aq{color:var(--v-ink);background:var(--v-act)}
+.vpf-ro{margin-top:12px;font-size:calc(.93*var(--r))}
+.vpf .vpf-ro strong{font-weight:680}
+.vpf-ro span{display:block;margin-top:10px;font-size:calc(.91*var(--r));color:var(--v-dim)}
+.vpf-cta{display:block;width:100%;min-height:54px;margin-top:20px;padding:12px 16px;border-radius:40px;background:var(--v-panel);box-shadow:inset 0 0 0 1px var(--fio);text-align:center;font-size:var(--r);font-weight:600;color:var(--v-tx)}
+.vpf .vpl-ap{margin:12px 0 0}
+
+/* vazio e carregando: o lugar guardado, sem número inventado */
+.vpf-va{margin-top:15px;padding:22px 18px 18px;text-align:center;color:var(--v-dim);font-size:calc(.94*var(--r));line-height:1.46}
+.vpf-va .vpf-cta{background:#ffffff0d}
+.vpf-sk{display:block;max-width:100%;border-radius:8px;background:#ffffff12}
+.vpf-lc .vpf-sk+.vpf-sk{margin-top:8px}
+.vpf-gr .vpf-sk{margin-top:9px}
+.vpf-pad>.vpf-sk+.vpf-pr{margin-top:10px}
+.vpf-res .vpf-sk+.vpf-sk{margin-top:8px}
+.vpf-st>.vpf-sk{border-radius:26px;background:var(--v-panel)}
+
+/* painéis de baixo */
+.vpf-fo{position:fixed;inset:auto 0 0;width:min(100%,460px);max-width:none;max-height:86dvh;margin:auto auto 0;padding:0 21px max(34px,env(safe-area-inset-bottom));border:0;border-radius:28px 28px 0 0;background:var(--v-panel);overscroll-behavior:contain;overflow-y:auto}
+.vpf-fo::backdrop{background:#000a}
+.vpf-fo.sai::backdrop{opacity:0}
+.vpf-fb{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 0;background:var(--v-panel)}
+.vpf-fo .vr{background:#ffffff0c}
+.vpf-fo .vpf-co img{flex:none;width:56px;height:56px;object-fit:contain}
+.vpf-fo .vpf-li{padding:0}
+.vpf-fo .vpf-li:first-child .vpf-lc{border-top:0}
+.vpf-fo .vpf-cta{color:var(--v-ink);background:var(--cta);box-shadow:none}
+.vpf-esc{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 0;color:var(--v-dim)}
+.vpf-esc select{min-width:44px;min-height:44px;padding:11px 40px 11px 14px;border-radius:17px;border:1px solid var(--fio);background:#ffffff0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b2adbd' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m5.16 9.05 5.61 5.95q1.23 1.3 2.46 0l5.61-5.95'/%3E%3C/svg%3E") no-repeat right 13px center;color:var(--v-tx);font:inherit;font-size:max(16px,var(--r));letter-spacing:inherit;-webkit-appearance:none;appearance:none;color-scheme:dark}
+.vpf-fo .vpf-fm:not(:empty){margin-top:14px;font-size:calc(.91*var(--r));color:var(--v-coral)}
+
+/* toque: os redondos, Refazer as perguntas e o que vem antes de tudo afundam um pouco; o resto só responde */
+body.vio .vpf-tabs button,body.vio .vpf-tabs button:active{transition:none;transform:none;filter:none}
+body.vio .vpf-tabs button:active,body.vio .vpf-lk:active{transform:none;filter:none;opacity:.75}
+body.vio .vpf-li{transition:background-color 200ms}
+body.vio .vpf-li:active{transform:none;filter:none;background:#ffffff08}
+body.vio .vpf-dob .vpf-li:active,body.vio .vpf-fo .vpf-li:active{background:none;opacity:.75}
+body.vio .vpf-top button,body.vio .vpf-fo .vr,body.vio .vpf-cta,body.vio .vpf-urg{transition:transform 200ms cubic-bezier(.18,.82,.25,1),opacity 120ms}
+body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:active,body.vio .vpf-urg:active{transform:scale(.985);filter:none;opacity:.9;transition-duration:80ms}
+@media(prefers-reduced-motion:no-preference){
+ .vpf-fo[open]::backdrop{transition:opacity 170ms ease-out}
+ @starting-style{.vpf-fo[open]::backdrop{opacity:0}}
+}
+@media(prefers-reduced-motion:reduce){body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:active,body.vio .vpf-urg:active{transform:none}}
+
+/* ---------- largura ---------- */
+@media(min-width:375px){.vpf-ul{gap:8px}}
+@media(max-width:374px){
+ .vpf-ul{flex-wrap:wrap}
+ .vpf-urg .vpf-vl{display:flex;align-items:center;justify-content:space-between;gap:10px;order:5;width:100%;text-align:left}
+ .vpf-urg .vpf-vl em{margin:0}
+}
+@media(max-width:360px){
+ .vpf-hero{grid-template-columns:1fr 24%}
+ .vpf .vpf-hero h1{font-size:calc(1.83*var(--r))}
+ .vpf-li{gap:8px;padding-inline:12px}
+ .vpf-ic{width:36px;height:36px;border-radius:13px}
+ .vpf-lc{display:grid;grid-template-columns:1fr 15px;gap:4px 6px}
+ .vpf-lc>svg{grid-column:2;grid-row:1/3}
+ .vpf-vl,.vpf-fim{grid-column:1;width:fit-content;text-align:left}
+ .vpf-urg .vpf-vl{width:100%}
+ .vpf-m{grid-template-columns:40px 1fr;row-gap:2px}
+ .vpf-m .vpf-ic{grid-row:span 2}
+ .vpf .vpf-m strong{grid-column:2;text-align:left}
+ .vpf-gr{grid-template-columns:1fr}
+ .vpf-gr>div:nth-child(even){padding-left:0}
+ .vpf-gr>div+div{border-top:1px solid var(--fio)}
+ .vpf-ntop{gap:11px}
+ .vpf-anel{width:78px;height:78px}
+ .vpf .vpf-anel b{font-size:calc(1.4*var(--r))}
+ .vpf .vpf-ntop h2{font-size:calc(1.04*var(--r))}
+}
+
+/* ---------- letra maior: empilha o que não cabe e solta as abas ---------- */
+.big .vpf-hero{grid-template-columns:1fr}
+.big .vpf-hero .vpf-dt{grid-row:1;width:75px;transform:none}
+.vpf.big .vpf-hero h1{font-size:calc(1.55*var(--r))}
+.big .vpf-nav{position:static}
+.big .vpf-tabs{flex-wrap:wrap;border-radius:24px}
+.big .vpf-tabs button{flex-basis:100%}
+.big .vpf-lc{display:grid;grid-template-columns:1fr 15px;gap:5px}
+.big .vpf-lc>svg{grid-column:2;grid-row:1/3}
+.big .vpf-vl,.big .vpf-fim{grid-column:1;width:fit-content;white-space:normal;text-align:left}
+.big .vpf-ul{flex-wrap:wrap}
+.big .vpf-urg .vpf-vl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;order:5;width:100%}
+.big .vpf-urg .vpf-vl em{margin:0}
+.big .vpf-gr,.big .vpf-bs,.big .vpf-st .vpf-bs{grid-template-columns:1fr}
+.big .vpf-gr>div:nth-child(even){padding-left:0}
+.big .vpf-gr>div+div{border-top:1px solid var(--fio)}
+.big .vpf-ntop{flex-direction:column;align-items:flex-start}
+.big .vpf-anel{width:calc(6*var(--r));height:calc(6*var(--r))}
+.big .vpf-m{grid-template-columns:40px 1fr;row-gap:2px}
+.big .vpf-m .vpf-ic{grid-row:span 2}
+.vpf.big .vpf-m strong{grid-column:2;text-align:left}
+.big .vpf-co{flex-wrap:wrap}
+.big .vpf-co>span:last-child{flex:1 1 70%}
+.vpf-fo.big .vpf-co>p{flex:1 1 60%}
+.huge .vpf-li,.huge .vpf-iv{display:block;padding-top:14px}
+.huge .vpf-li .vpf-ic,.huge .vpf-iv .vpf-n{margin-bottom:6px}
+.huge .vpf-lc{padding-top:4px}
+.huge .vpf-li+.vpf-li{border-top:1px solid var(--fio)}
+.huge .vpf-li+.vpf-li .vpf-lc{border:0}
+.huge .vpf-ul .vpf-lt{flex-basis:68%}
+.huge .vpf-m{display:block}
+.huge .vpf-m>span,.vpf.huge .vpf-m strong{display:block}
+.huge .vpf-m .vpf-ic{display:grid;margin-bottom:6px}
+.vpf.huge .vpf-hero h1{font-size:calc(1.2*var(--r))}
+/*@/perfil.css@*/
 </style>
 </body>
 </html>

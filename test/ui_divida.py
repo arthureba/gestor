@@ -173,9 +173,14 @@ with sync_playwright() as pw:
     ok(page.evaluate("PLANO.dia()") == 6, 'o dia do plano é o dia seguinte ao salário')
     page.evaluate("GWdev.PG.plano()"); page.wait_for_timeout(1500)
     t = page.evaluate("document.querySelector('#sheetBody').textContent")
-    for k in ['O que mudou', 'Câmera: acaba em', 'No mês passado entrou', 'O que pagar', 'Cada dívida', 'Seu roteiro', 'Livre das dívidas', 'Pelo banco: no mês passado entrou', 'Você faz o Pix, eu marco', '3 meses', '5 anos', 'Onde investir', 'não indica investimento']:
+    for k in ['O que mudou', 'Câmera: acaba em', 'O que pagar', 'Cada dívida', 'Seu roteiro', 'Livre das dívidas', 'Pelo banco: no mês passado entrou', 'Você faz o Pix, eu marco', '3 meses', '5 anos', 'Onde investir', 'não indica investimento']:
         ok(k in t, 'roteiro mostra: ' + k)
+    page.evaluate("document.querySelector('[data-vpf-ajuda]').click()"); page.wait_for_timeout(500); aj = page.inner_text('.vpf-fo'); page.click('.vpf-fo [data-vpf-fecha]'); page.wait_for_timeout(400)
+    ok('No mês passado entrou' in aj and 'do que você me contou' in aj, 'a ajuda diz a diferença entre o que entrou e o que a pessoa contou')
     ok(('mai/27' if ym(soma_mes(cam_next, 5)) == '2027-05' else '') in t, 'a câmera acaba em ' + ym(soma_mes(cam_next, 5)))
+    st = page.evaluate("(GWdev.divida.sett()||{}).roteiro")
+    ok(st and st.get('em') != iso(hoje), 'enquanto a pessoa não abre o Roteiro, a foto de antes fica (o que mudou ainda não foi lido)')
+    page.click('#vpf-t-roteiro'); page.wait_for_timeout(700)
     hs = page.evaluate("document.querySelector('#sheet').scrollHeight"); y = 0; k = 0
     while y < hs and k < 10:
         page.evaluate(f"document.querySelector('#sheet').scrollTop={y}"); page.wait_for_timeout(350); k += 1; shot(page, f'roteiro-{k}'); y += 760
@@ -190,7 +195,7 @@ with sync_playwright() as pw:
     page.evaluate("GWdev.PG.plano()"); page.wait_for_timeout(1500)
     t = page.evaluate("document.querySelector('#sheetBody').textContent")
     ok('Pra sair em até 2 anos' in t and 'faltam R$' in t, 'mostra o atalho de 2 anos')
-    page.evaluate("document.querySelector('.vpl-rap').scrollIntoView({block:'center'})"); page.wait_for_timeout(400); shot(page, 'roteiro-2-anos')
+    page.evaluate("GWdev.perfil.vai('roteiro');document.querySelector('.vpf-rap').scrollIntoView({block:'center'})"); page.wait_for_timeout(400); shot(page, 'roteiro-2-anos')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(500)
     ia = page.evaluate("GWdev.divida.ia()")
     ok(any(x and 'parcela' in x for x in ia) and any(x and 'Dito decide' in x for x in ia), 'o chat recebe como cada dívida está sendo paga')

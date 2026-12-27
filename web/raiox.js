@@ -141,7 +141,7 @@ function calc(x, K, fmt) {
 
   /* alertas, do mais sério pro mais leve */
   const al = [], minEx = K.num('minimo_existencial', 'valor', hoje, null), tetoRot = K.regra('teto_rotativo');
-  if (gravesAtr.length && !graveNaoCabe) al.push({ k: 'grave', n: 3, t: lista(gravesAtr.slice(0, 2).map((d) => d.nome)) + ' em atraso', d: minus(gravesAtr[0].atraso) + ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.' });
+  if (gravesAtr.length && !graveNaoCabe) al.push({ k: 'grave', n: 3, t: lista(gravesAtr.slice(0, 2).map((d) => d.nome)) + ' em atraso', id: gravesAtr[0].id, d: minus(gravesAtr[0].atraso) + ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.' });
   if (rot > 0) al.push({ k: 'rotativo', n: 3, t: 'Fatura no rotativo', d: 'Faltam ' + fmt(rot) + ' da fatura. Pela média do mercado (' + pct(jRot) + ' ao mês), isso custa perto de ' + fmt((rot * jRot) / 100) + ' por mês de juro.' + (jParc ? ' Parcelar a fatura custa menos: ' + pct(jParc) + ' ao mês, em média.' : '') + (tetoRot ? ' E o juro do rotativo não pode passar de ' + tetoRot.teto_pct + '% do valor original.' : '') });
   if (neg > 0) al.push({ k: 'cheque', n: 3, t: 'Conta no negativo', d: fmt(neg) + ' no cheque especial. Pela média do mercado (' + pct(jChq) + ' ao mês), isso custa perto de ' + fmt((neg * jChq) / 100) + ' por mês de juro.' });
   { const rg = K.regra('limite_rotativo'), ps = (fat && fat.parciais) || [];
@@ -149,6 +149,8 @@ function calc(x, K, fmt) {
       if (n >= rg.faturas) al.push({ k: 'limite', n: 3, t: 'Limite do cartão em risco', d: 'Fatura paga só em parte em ' + n + ' meses dos últimos ' + rg.janela_meses + '. ' + q + ' banco passa a reduzir o seu limite aos poucos. Volta ao normal com ' + rg.volta_faturas + ' faturas seguidas pagas inteiras.' });
       else if (n === rg.faturas - 1) al.push({ k: 'limite', n: 2, t: 'Mais uma fatura e o limite pode cair', d: 'Fatura paga só em parte em ' + n + ' meses dos últimos ' + rg.janela_meses + '. Com ' + rg.faturas + ', ' + (antes ? 'a partir de ' + diaLongo(rg.vale_de) + ', ' : '') + 'o banco passa a reduzir o seu limite aos poucos.' });
       else if (hoje < rg.conta_de && (rot > 0 || ps.some((d) => d >= de))) al.push({ k: 'limite', n: 1, t: 'Regra nova do cartão', d: 'A partir de ' + diaLongo(rg.conta_de) + ', fatura paga só em parte passa a contar: com ' + rg.faturas + ' meses assim em ' + rg.janela_meses + ', o banco reduz o limite aos poucos (o corte vale a partir de ' + diaLongo(rg.vale_de) + ').' }); } }
+  // o que vem antes de tudo: a conta grave em atraso. A tela põe como primeiro pagamento do mês, com o motivo
+  const antes = gravesAtr.length ? { id: gravesAtr[0].id, nome: gravesAtr[0].nome, d: minus(gravesAtr[0].atraso) + (graveNaoCabe ? ' Isso vem antes de tudo.' : ' Cabe no que sobra neste mês: vale pagar antes de qualquer outra.') } : null;
   const poucoPraViver = parc > 0 && minEx != null && R - parc < minEx;
   if (parc > 0 && ind.parcelasPct > 0.5) al.push({ k: 'parcelas', n: 3, t: 'Mais da metade da renda em parcela', d: pct0(ind.parcelasPct * 100) + ' do que entra já sai em parcela.' + (poucoPraViver ? ' Sobram menos de ' + fmt(minEx) + ' por mês pra viver.' : '') + ' Vale renegociar pra baixar o valor do mês.' });
   else if (parc > 0 && ind.parcelasPct > 0.3) al.push({ k: 'parcelas', n: 2, t: 'Parcelas pesando', d: pct0(ind.parcelasPct * 100) + ' do que entra já sai em parcela. Antes de assumir parcela nova, vale esperar uma acabar.' });
@@ -176,7 +178,7 @@ function calc(x, K, fmt) {
   let frase = mudou && mudou.nota ? (mudou.nota > 0 ? 'Subiu ' : 'Caiu ') + Math.abs(mudou.nota) + (Math.abs(mudou.nota) === 1 ? ' ponto' : ' pontos') + ' desde ' + mesNome(mudou.desde) + '. ' : '';
   frase += pesa ? 'O que mais pesa hoje: ' + pesa.motivo + '.' : comDivida ? 'No rumo: agora é seguir o plano.' : 'Tudo no lugar: o trabalho agora é manter.';
 
-  return { v: 1, em: hoje, nota, bruta, teto, faixa, frase, frentes, pesa, fase: { id: fid, nome: F.nome, quando: F.quando, porque, passos }, triagem: tri, vitoria: vit, alertas: al, encaminhar: enc, adapta, dicas, mudou,
+  return { v: 1, em: hoje, nota, bruta, teto, faixa, frase, frentes, pesa, fase: { id: fid, nome: F.nome, quando: F.quando, porque, passos }, triagem: tri, vitoria: vit, alertas: al, antes, encaminhar: enc, adapta, dicas, mudou,
     ind, confianca, incerto, banco: !!x.banco,
     dividas: ds.map((d) => ({ id: d.id, nome: d.nome, tipo: d.tipo, tipoNome: d.tipoNome, cons: d.cons, atraso: d.atraso, saidas: d.saidas, atrasada: d.atrasada, desconhecida: d.desconhecida, cartao: d.cartao })),
     foto: { m: ym, n: nota, f: FR.map((k) => Math.round(fr[k])), fa: fid, ad: adP == null ? null : Math.round(adP * 100) } };

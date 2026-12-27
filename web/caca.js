@@ -126,6 +126,7 @@ function cacaHist(depois){if(S.histOk||S.histBusy||S.bank.status!=='ok'||S.bank.
  const ini=pd(TODAY);ini.setDate(ini.getDate()-125);const fim=pd(PM.start);fim.setDate(fim.getDate()-1);
  (async()=>{try{S.txHist=extPoe(await pages('open_finance_list_transactions',{start_date:ymd(ini),end_date:ymd(fim),page_size:50},30),'hist');S.histOk=true;CACHE.k='';renderAll();depois&&depois()}catch(e){}finally{S.histBusy=false}})()}
 {const lp=loadPrev;loadPrev=async function(){await lp();setTimeout(()=>cacaHist(),2500)}}
+V.hist=cacaHist; // "Seu perfil" pede os meses logo, pra não mostrar conta pela metade
 const anual=v=>v*12;
 const sumV=l=>l.reduce((a,x)=>a+x.v,0);
 /* a página: o que decidir, o que vai cortar, o que você usa e o que cobrou em dobro */

@@ -1,7 +1,8 @@
 /* ================= DESATOU · Raio-X: a cola com o app e a tela =================
    Junta o retrato da pessoa (o que o roteiro já calculou, as dívidas, a fatura, a reserva), chama a conta
-   (web/raiox.js) com a base de conhecimento (web/saber.js) e mostra o resultado em "Seu perfil e roteiro",
-   logo depois do "Hoje": a nota e as quatro frentes, a fase com os passos e o que pede atenção.
+   (web/raiox.js) com a base de conhecimento (web/saber.js) e mostra o resultado na aba Raio-X de "Seu perfil":
+   a nota e as quatro frentes, a fase com os passos e o que pede atenção. A conta grave em atraso (r.antes) não
+   se repete aqui: ela é o primeiro pagamento da aba Hoje.
    Entrega o mesmo estudo pra conversa com o Dito (campo raio_x de ler_situacao) e guarda uma foto por mês
    neste aparelho (localStorage 'vio-raiox': nota, frentes e fase, sem valor em reais), pra mostrar o que
    mudou de um mês pro outro. Nada sai do aparelho: o estudo é feito aqui, com os dados de quem está usando.
@@ -10,12 +11,10 @@
 const V=window.VIO,K=window.SABER,X=window.RAIOX;
 if(!V||!K||!X||!window.PLANO||typeof PERFIS==='undefined')return;
 const PRA_TODOS=true;
-const {VI,panel,head,row,track,PG}=V;
 let FORCA=null; // só nos testes, pelo GWdev
 const dona=()=>{try{return typeof GW!=='undefined'&&!!GW&&!!GW.role&&GW.role()==='owner'}catch(e){return false}};
 const ligado=()=>FORCA!=null?!!FORCA:PRA_TODOS||dona();
-window.RXT={ligado}; // quem mais precisa saber se o Raio-X aparece (as Novidades)
-const dinheiro=n=>V.cash(Math.round(Number(n)||0),true); // respeita o olhinho
+const dinheiro=n=>V.cash(Math.round(Number(n)||0)); // com centavos, como o resto da página; respeita o olhinho
 
 /* ---------- o retrato: tudo o que a conta precisa, tirado do que o app já sabe ---------- */
 function coleta(praChat){
@@ -62,35 +61,38 @@ function guarda(r){try{if(!r)return false;const old=fotos(),cur=old.find(z=>z.m=
  if(cur&&(!X.fotoMudou(cur,r.foto)||(cur.em&&(pd(TODAY)-pd(cur.em))/864e5<7)))return false;
  localStorage.setItem(CHAVE,JSON.stringify({v:1,h:X.guardaFoto(old,{...r.foto,em:TODAY})}));return true}catch(e){return false}}
 
-/* ---------- a tela ---------- */
-const linha=(ic,cor,tit,det)=>`<div class="vrow vpl-se">${V.icon(ic,cor)}<span class="info"><strong>${esc(tit)}</strong>${det?`<small>${esc(det)}</small>`:''}</span></div>`;
-const COR=['','var(--v-dim)','var(--v-act)','var(--v-coral)'],ICA=['','info','bell','fire'];
+/* ---------- a tela: a aba Raio-X de "Seu perfil" (as peças vêm do web/perfil.js) ---------- */
+const COR=['','var(--v-dim)','var(--v-act)','var(--v-coral)'],ICA=['','info','bell','fire'],MINT='var(--v-mint)';
 const DICA={renda_varia:'Renda que varia',negocio:'Dinheiro do negócio',depois:'Depois da última parcela'};
-function secao(r){
- const nota=`<div class="vcard vrx" data-rx="nota"><strong>${esc(r.faixa.nome)} · ${r.nota} de 100</strong><p>${esc(r.frase)}</p>
-<div class="vpl-bars">${r.frentes.map(f=>`<div data-rxf="${f.id}"><span>${esc(f.nome)}<b>${f.n}</b></span>${track(f.n)}</div>`).join('')}</div></div>`;
- const fase=`<div class="vcard vrx" data-rx="fase"><strong>Sua fase: ${esc(r.fase.nome)}</strong><p>${esc(r.fase.porque)}</p>
-<ul>${r.fase.passos.map((t,i)=>`<li>${VI(i?'arrowRight':'flag',17)}<span>${esc(t)}</span></li>`).join('')}</ul></div>`;
+/* o anel: 100 partes, começa no alto e anda no sentido do relógio; sem nota, só o trilho */
+const anel=n=>`<div class="vpf-anel"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="vpf-g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#9064fb"/><stop offset="1" stop-color="#ddcaff"/></linearGradient></defs><g fill="none" stroke-width="8"><circle cx="50" cy="50" r="45" stroke="#ffffff18"/>${n>0?`<circle class="vpf-arco" cx="50" cy="50" r="45" stroke="url(#vpf-g)" pathLength="100" stroke-dasharray="${n} 100" stroke-linecap="round" transform="rotate(-90 50 50)"/>`:n===0?'<circle class="vpf-arco" cx="50" cy="50" r="45" stroke="none"/>':''}</g></svg>${n==null?'':`<b>${n}</b><span>de 100</span>`}</div>`;
+function metodo(r){const W=K.nucleo.frentes.map(f=>`${f.nome.toLowerCase()} (${f.peso}%)`);
+ return `A nota junta quatro frentes: ${W.slice(0,-1).join(', ')} e ${W[W.length-1]}. A fase sai da sua sobra, dos atrasos, do juro e de quando o plano fecha. Tudo calculado aqui no seu aparelho, com os seus dados.`
+  +(r.teto!=null?` Enquanto a fase for “${r.fase.nome}”, a nota não passa de ${r.teto}.`:'')+(r.confianca==='alta'?'':r.banco?' Com mais um mês de banco, a leitura fica mais certeira.':' Com o banco conectado, a leitura fica mais certeira.')+(r.incerto?' Ainda não sei quanto você tem guardado.':'')}
+const FRN=()=>K.nucleo.frentes.map(f=>f.nome);
+function aba(r,lendo,se,redo){const F=window.PERFIL,{cab,linha,lista,frase,barras,dobra,sk}=F;
+ const eSe=se&&se.length?cab('E se…')+`<div class="vpf-c vpf-pad vpf-ses">${se.map(([ic,t])=>frase(ic,t,{tile:true})).join('')}</div>`:'';
+ // o banco ainda não chegou: o lugar da nota fica guardado, sem número
+ if(lendo)return `<div class="vpf-nota"><div class="vpf-ntop">${anel(null)}<div style="flex:1">${sk('70%',20)}<p>${sk('92%',13)}</p></div></div><div class="vpf-bs">${FRN().map(n=>`<div><div class="vpf-bl"><span>${esc(n)}</span></div><span class="vpf-b"></span></div>`).join('')}</div></div>${cab('Sua fase')}<div class="vpf-c vpf-pad">${sk('52%',18)}<p class="vpf-pr">${sk('74%',13)}</p>${sk('94%',14)}</div>`;
+ // sem saber quanto entra, não tem nota: a página diz o que falta em vez de mostrar zero
+ if(!r)return `<div class="vpf-c vpf-va"><p>Ainda não sei quanto entra por mês, e sem isso a nota não sai. Me conta nas perguntas ou conecta o banco.</p>${redo||''}</div>${eSe}`;
  const ls=[];
- for(const a of r.alertas)ls.push(linha(ICA[a.n],COR[a.n],a.t,a.d));
- for(const t of r.triagem)ls.push(row(`data-dvver="${esc(t.id)}"`,t.k==='perguntar'?'help':'upRight',esc(t.nome),esc(t.d),'',t.k==='perguntar'?'var(--v-act)':'var(--v-coral)'));
- if(r.vitoria)ls.push(row(`data-dvver="${esc(r.vitoria.id)}"`,'trophy','Vitória rápida: '+esc(r.vitoria.nome),esc(`É pequena e acaba em ${X.prazo(r.vitoria.meses)}. Vale matar antes das outras.`),'','var(--v-mint)'));
- if(r.adapta)ls.push(linha('gauge','var(--v-act)','Passo menor',r.adapta.t));
- for(const d of r.dicas)ls.push(linha('sparkle','var(--v-act)',DICA[d.k]||'Dica',d.t));
- for(const e of r.encaminhar)ls.push(linha(e.id==='cvv'?'heart':'shield',e.id==='cvv'?'#ffb3c7':'var(--v-mint)',e.rotulo,e.para));
- const W=K.nucleo.frentes.map(f=>`${f.nome.toLowerCase()} (${f.peso}%)`),como=`A nota junta quatro frentes: ${W.slice(0,-1).join(', ')} e ${W[W.length-1]}. A fase sai da sua sobra, dos atrasos, do juro e de quando o plano fecha. Tudo calculado aqui no seu aparelho, com os seus dados.`
-  +(r.teto!=null?` Enquanto a fase for “${r.fase.nome}”, a nota não passa de ${r.teto}.`:'')+(r.confianca==='alta'?'':r.banco?' Com mais um mês de banco, a leitura fica mais certeira.':' Com o banco conectado, a leitura fica mais certeira.')+(r.incerto?' Ainda não sei quanto você tem guardado.':'');
- return `<div class="vrx-box">${head('Raio-X')}${nota}${fase}${ls.length?panel(ls.join(''),'vrx-l'):''}<p class="vnote vrx-como">${esc(como)}</p></div>`}
-
-function poe(){if(!ligado())return;const box=document.querySelector('#sheetBody');if(!box||box.querySelector('.vrx-box'))return;
- const anc=box.querySelector('.vpl-banco')||box.querySelector('.vpl-hoje');if(!anc)return;const r=agora(false);if(!r)return;
- anc.insertAdjacentHTML('afterend',secao(r));guarda(r)}
-{const f0=PG.plano;PG.plano=function(){const z=f0.apply(this,arguments);try{poe()}catch(e){console.warn('raio-x',e)}return z}}
+ for(const a of r.alertas)if(a.k!=='grave')ls.push(linha('',ICA[a.n],COR[a.n],esc(a.t),esc(a.d)));
+ for(const t of r.triagem)ls.push(linha(`data-dvver="${esc(t.id)}"`,t.k==='perguntar'?'help':'upRight',t.k==='perguntar'?'':'var(--v-coral)',esc(t.nome),esc(t.d)));
+ if(r.vitoria)ls.push(linha(`data-dvver="${esc(r.vitoria.id)}"`,'trophy',MINT,'Vitória rápida: '+esc(r.vitoria.nome),esc(`É pequena e acaba em ${X.prazo(r.vitoria.meses)}. Vale matar antes das outras.`)));
+ if(r.adapta)ls.push(linha('','gauge','','Passo menor',esc(r.adapta.t)));
+ for(const d of r.dicas)ls.push(linha('','sparkle','',DICA[d.k]||'Dica',esc(d.t)));
+ for(const e of r.encaminhar)ls.push(linha('',e.id==='cvv'?'heart':'shield',e.id==='cvv'?'#ffb3c7':MINT,esc(e.rotulo),esc(e.para)));
+ return `<div class="vpf-nota" data-n="${r.nota}"><div class="vpf-ntop">${anel(r.nota)}<div><h2>${esc(r.faixa.nome)}</h2><p>${esc(r.frase)}</p></div></div>
+${barras(r.frentes.map(f=>[esc(f.nome),f.n,`data-rxf="${f.id}"`]))}${dobra('nota','Como a nota é calculada',`<p class="vpf-ex">${esc(metodo(r))}</p>`,{cls:''})}</div>
+${cab('Sua fase')}<div class="vpf-c vpf-pad" data-rx="fase"><h3>${esc(r.fase.nome)}</h3><p class="vpf-pr">${esc(r.fase.porque)}</p>${r.fase.passos.map((t,i)=>frase(i?'arrowRight':'flag',esc(t))).join('')}</div>
+${ls.length?lista(ls.join('')):''}${eSe}`}
+window.RXT={ligado,estudo:()=>agora(false),aba,guarda}; // "Seu perfil" (web/plano.js) monta a aba; as Novidades perguntam se ela aparece
 
 /* ---------- a conversa: o Dito recebe o estudo junto com a situação ---------- */
 if(typeof snapshot==='function'){const s0=snapshot;
  // o raio_x vai logo no começo da situação: a conversa de teste corta a situação quando ela é grande, e o estudo não pode ser o que fica de fora
  snapshot=function(){const z=s0.apply(this,arguments);try{const r=agora(true);if(r&&z&&typeof z==='object'){guarda(r);return Object.assign({hoje:z.hoje,raio_x:X.paraChat(r)},z)}}catch(e){console.warn('raio-x na conversa',e)}return z}}
 
-if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.raiox={liga:v=>{FORCA=v==null?null:!!v},ligado,coleta:c=>coleta(!!c),agora:c=>agora(!!c),chat:()=>{const r=agora(true);return r?X.paraChat(r):null},guarda:()=>guarda(agora(false)),fotos,situacao:()=>snapshot(),secao:()=>{const r=agora(false);return r?secao(r):''}}},0);
+if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.raiox={liga:v=>{FORCA=v==null?null:!!v},ligado,coleta:c=>coleta(!!c),agora:c=>agora(!!c),chat:()=>{const r=agora(true);return r?X.paraChat(r):null},guarda:()=>guarda(agora(false)),fotos,situacao:()=>snapshot()}},0);
 })();

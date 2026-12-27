@@ -41,6 +41,7 @@ function VI(name,size=24){
    bank:body('M3.05 7.42 9.9 3.3q2.1-1.28 4.2 0l6.85 4.12c1.42.84.86 2.42-.62 2.42H3.67c-1.48 0-2.04-1.58-.62-2.42Z')+dot(12,6.55,1.02)+line('M5.15 12.95v4.43M9.71 12.95v4.43M14.29 12.95v4.43M18.85 12.95v4.43M2.97 20.82h18.06'),
    coins:body('M2.48 6.5c0-1.94 2.87-3.4 6.54-3.4s6.54 1.46 6.54 3.4-2.87 3.4-6.54 3.4-6.54-1.46-6.54-3.4Z')+line('M2.48 6.5v9.05c0 1.79 2.21 3.13 5.29 3.37M2.48 11c0 1.8 2.18 3.09 5.22 3.37M15.56 6.5v.83')+dot(15.96,15.65,5.74,.26)+ring(15.96,15.65,5.74)+turn(line('M15.96 13.77v3.76'),28,15.96,15.65),
    upRight:line('M5.22 18.78 18.7 5.3M7.42 5.3H17.43q1.27 0 1.27 1.27v10.01'),downLeft:line('M18.78 5.22 5.3 18.7M16.58 18.7H6.57q-1.27 0-1.27-1.27V7.42'),
+   sunrise:body('M5.5 18a6.5 6.5 0 1 1 13 0Z')+line('M2 18h20M12 4v3M3.6 8.6l2.2 1.6m14.6-1.6-2.2 1.6'),
    sparkle:body(flare,.29),
    magic:body('M10 4.72c.86 5.79 2.6 7.66 8.25 8.52-5.65.84-7.39 2.71-8.25 8.48-.86-5.77-2.59-7.64-8.24-8.48C7.41 12.38 9.14 10.51 10 4.72Z')+line('M18.65 2.12v5.69M15.8 4.96h5.69')+dot(19.78,19.22,1.25),
    mic:body('M8.3 6a3.7 3.7 0 0 1 7.4 0v5.37a3.7 3.7 0 0 1-7.4 0Z')+line('M4.88 11.5a7.12 7.12 0 0 0 14.24 0M12 18.66v3.06'),
@@ -285,16 +286,18 @@ renderWx=function(){};
 /* já teve uma leitura boa e o banco está sendo lido de novo (rotina, puxar pra atualizar): o que está na tela
    fica onde está. Antes, o saldo virava esqueleto, o teto virava traço e o recado do Dito sumia e voltava. */
 const relendo=()=>S.bank.status==='loading'&&!!S.bank.lidoEm&&S.bank.conta!=null;
+/* o recado de quando o banco não veio (Início e "Seu perfil" dizem o mesmo) */
+const BMSG={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
+const bancoMsg=b=>b.warn||BMSG[b.code]||BMSG[b.status]||'Não deu pra ler o banco agora.';
 renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null,lendo=relendo(),st=lendo?'ok':b.status;
  const chip=`<span class="vchip">${esc(b.inst||'Banco')} ${VI('down',15)}</span>`;
- const msg={off:'Não deu pra abrir a conexão com o banco agora.',noconn:'Conecte o banco, mande o extrato ou conte o saldo pra eu fazer as contas.',needs_reauth:'A Pluggy recusou a conexão. Confira os códigos.',not_found:'Não achei essa conexão na Pluggy.',network:'A Pluggy não respondeu agora.',pluggy:'A Pluggy deu erro agora.',offline:'Sem internet agora.'};
  let h;
  if(st==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
   const so=b.fonte==='manual'||b.fonte==='arquivo',ch=b.fonte==='manual'?'':chip;
   h=b.fonte==='manual'?`<span class="vbar"><span class="lbl">Saldo que você contou</span></span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Sem banco conectado</span><span><b>Conectar ou mandar extrato</b></span></span>`
    :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${so?(used?`<span>Cartão <b>${cash(used)}</b></span>`:`<span>Pelo extrato</span>`)+`<span>${esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'')}</span>`:`<span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span>`}</span>${lim?track(used/lim*100):''}`}
  else if(st==='loading'||st==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
- else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(b.warn||msg[b.code]||msg[st]||'Não deu pra ler o banco agora.')}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
+ else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(bancoMsg(b))}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
  const fr=frescoHtml(frescor(lendo)),key=st+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
  const act=st==='ok'||st==='loading'||st==='idle'?'data-vpage="saldo"':st==='noconn'?'data-vact="banco"':'data-vact="retry"';
  box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${st==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':st==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&st==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${st==='ok'?fr:''}`;
@@ -449,9 +452,14 @@ function chrome(){const meta=P;let bar=sb.querySelector('.shbar');let right='';c
 function navScroll(){const n=sb.querySelector(':scope>.vnav');if(!n)return;const y=sh.scrollTop;n.style.setProperty('--nb',String(Math.min(1,y/24)));
  if(n._ft){const r=n._ft.getBoundingClientRect();n.style.setProperty('--nt',r.bottom<70?'1':'0')}}
 sh.addEventListener('scroll',navScroll,{passive:true});
-function ghost(){const g=document.createElement('div');g.className='vghost';const inner=document.createElement('div');inner.innerHTML=sb.innerHTML;inner.style.transform=`translateY(${-sh.scrollTop}px)`;g.appendChild(inner);
- const n=inner.querySelector('.vnav');if(n){n.style.transform=`translateY(${sh.scrollTop}px)`}
- document.body.appendChild(g);return g}
+/* a cópia de uma página que passa por baixo ou por cima fica no ponto em que a pessoa estava, com o que é preso no
+   alto no lugar certo: o cabeçalho; em "Seu perfil", onde ele rola junto, a barra de abas e a faixa do relógio */
+function prende(inner,y){inner.style.transform=`translateY(${-y}px)`;const n=inner.querySelector('.vnav'),ab=inner.querySelector('.vpf-nav'),mc=inner.querySelector('.vpf-marca'),cp=inner.querySelector('.vpf-capa');
+ if(!ab||!mc){if(n)n.style.transform=`translateY(${y}px)`;return}
+ if(cp)cp.style.transform=`translateY(${y}px)`;
+ if(getComputedStyle(ab).position==='sticky')ab.style.transform=`translateY(${Math.max(0,y-(mc.getBoundingClientRect().top-inner.getBoundingClientRect().top))}px)`}
+function ghost(){const g=document.createElement('div');g.className='vghost';const inner=document.createElement('div');inner.innerHTML=sb.innerHTML;g.appendChild(inner);
+ document.body.appendChild(g);prende(inner,sh.scrollTop);return g}
 function anim(el,kf,o){if(!el||calm())return Promise.resolve();try{return el.animate(kf,o).finished.catch(()=>{})}catch{return Promise.resolve()}}
 const TRANS=/Conferindo a conexão…|Criando o convite…|Carregando…/;
 openSheet=function(html,glow){const was=sh.classList.contains('on'),replay=P.replay;P.replay=false;
@@ -496,7 +504,7 @@ sh.addEventListener('touchstart',e=>{if(!sh.classList.contains('on')||e.touches.
  G={x0:t.clientX,y0:t.clientY,x:t.clientX,t:performance.now(),v:0,on:false,w:sh.offsetWidth}},{passive:true});
 sh.addEventListener('touchmove',e=>{if(!G)return;const t=e.touches[0],dx=t.clientX-G.x0,dy=t.clientY-G.y0;
  if(!G.on){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){G=null;return}if(dx<8)return;G.on=true;sh.classList.add('drag');
-  G.under=P.stack.length?(()=>{const g=document.createElement('div');g.className='vghost';g.style.zIndex='40';const i=document.createElement('div');i.innerHTML=P.stack[P.stack.length-1].html;g.appendChild(i);document.body.appendChild(g);return g})():null;
+  G.under=P.stack.length?(()=>{const e=P.stack[P.stack.length-1],g=document.createElement('div');g.className='vghost';g.style.zIndex='40';const i=document.createElement('div');i.innerHTML=e.html;g.appendChild(i);document.body.appendChild(g);prende(i,e.y||0);return g})():null;
   if(G.under){document.body.classList.remove('vpaged')}}
  e.preventDefault();const now=performance.now();G.v=(t.clientX-G.x)/Math.max(1,now-G.t);G.x=t.clientX;G.t=now;
  const x=Math.max(0,dx),k=x/G.w;sh.style.transform=`translate3d(${x}px,0,0)`;
@@ -1185,5 +1193,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={bancoMsg,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
 })();

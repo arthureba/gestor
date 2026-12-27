@@ -267,7 +267,7 @@ function dvComo(d){const fo=dvForma(d);
  const on=k<0?'':k===0?(dvNoMes(0,ag.dia)<TODAY?dvNoMes(0,31):dvNoMes(0,ag.dia)):dvNoMes(1,ag.dia);
  const ct=ag.txt(d.id,true),cr=ag.cron(d.id),acaba=fim&&!(cr&&cr.main.ate===cr.fim);
  return {ic:'sparkle',t:k<0?'O Dito decide':`${k===0?'Este mês':'Em '+MES[pd(on).getMonth()]}: ${dvBRL(ag.al[k][d.id])}`,s:ct?`${ct.charAt(0).toUpperCase()+ct.slice(1)}${acaba?' · acaba em '+dvMesNome(fim,true):''}`:k<0?(fim?`No roteiro, ela acaba em ${dvMesNome(fim)}`:'Ela entra no plano depois das que vêm antes'):`O Dito decide pelo plano${fim?' · acaba em '+dvMesNome(fim):''}`,
-  conta:conta(),at:k<0?'data-vpage="plano"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
+  conta:conta(),at:k<0?'data-vpage="roteiro"':`data-vpg="${esc(d.id)}" data-on="${esc(on)}"`,cta:k<0?'Ver o roteiro':'Pagar'}}
 const dayLongS=iso=>{const r=Math.round((pd(iso)-pd(TODAY))/864e5);return r===0?'vence hoje':r===1?'vence amanhã':r<0?'venceu dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]:'dia '+pd(iso).getDate()+' de '+MES[pd(iso).getMonth()]};
 {const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=(S.debts||[]).find(x=>x.id===id),sb=document.getElementById('sheetBody');
   if(d&&sb&&d.status!=='quitada'&&!sb.querySelector('.vdpri')){const ms=sb.querySelectorAll('.vdmeta'),ref=sb.querySelector('.vdamt')||ms[ms.length-1];

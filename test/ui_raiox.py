@@ -1,5 +1,5 @@
-# Raio-X: o estudo da pessoa em "Seu perfil e roteiro" (a nota, as quatro frentes, a fase com os passos, a triagem
-# e os alertas), o mesmo estudo indo pra conversa (raio_x), a foto do mês só no aparelho e a trava:
+# Raio-X: o estudo da pessoa na aba Raio-X de "Seu perfil" (a nota, as quatro frentes, a fase com os passos, a triagem
+# e os alertas), a conta grave em atraso como primeiro pagamento da aba Hoje, o mesmo estudo indo pra conversa (raio_x), a foto do mês só no aparelho e a trava:
 # com PRA_TODOS, todo mundo vê; com a trava fechada, nada aparece. Roda depois de ./test/run.sh (servidor zerado).
 import json, os, datetime
 from zoneinfo import ZoneInfo
@@ -34,8 +34,10 @@ def conta(br, convite):
     tok = p.evaluate("localStorage.getItem('gestor-token')")
     return p, (lambda path, data: p.evaluate(PUT, [tok, path, data]))
 def abre(p):
+    if p.evaluate("document.querySelector('#sheet').classList.contains('on')"): p.evaluate("GWdev.divida.fecha()"); p.wait_for_timeout(500)
     p.evaluate("GWdev.PG.plano()"); p.wait_for_timeout(1500)
-    return p.evaluate("(()=>{const b=document.querySelector('#sheetBody .vrx-box');return b?b.innerText:null})()")
+    if not p.is_visible('#vpf-t-raiox'): return None
+    p.click('#vpf-t-raiox'); p.wait_for_timeout(1000); p.click('.vpf-nota summary'); p.wait_for_timeout(450); return p.inner_text('#vpf-p-raiox')  # com o método aberto
 def mostra(p, sel, nome, dy=70):
     p.evaluate("([s,dy])=>{const e=document.querySelector(s),sc=document.querySelector('#sheet');if(e)sc.scrollTop+=e.getBoundingClientRect().top-dy}", [sel, dy]); p.wait_for_timeout(450); shot(p, nome)
 
@@ -51,8 +53,8 @@ with sync_playwright() as pw:
     dona.reload(); dona.wait_for_timeout(7000)
     ok(dona.evaluate("!!(GWdev.raiox&&GWdev.raiox.ligado())"), 'a conta principal já vê o Raio-X')
     t = abre(dona) or ''
-    ok('Raio-X' in t and ' de 100' in t, 'a seção aparece no perfil, com a nota: ' + t.split('\n')[1] if t else 'a seção aparece no perfil')
-    ok('Sua fase: Primeiro respirar' in t and 'Aluguel está em atraso, e isso vem antes de tudo.' in t, 'aluguel atrasado que não cabe no mês: a fase é a de aperto')
+    ok(t.startswith('44\nde 100'), 'a aba Raio-X abre com a nota: ' + ' '.join(t.split('\n')[:2]))
+    ok('Sua fase\nPrimeiro respirar' in t and 'Aluguel está em atraso, e isso vem antes de tudo.' in t, 'aluguel atrasado que não cabe no mês: a fase é a de aperto')
     ok('Resolver primeiro Aluguel' in t, 'o passo cita a dívida grave pelo nome')
     ok('Atraso pode virar ação de despejo. Eu deixaria como “Não pode atrasar”.' in t, 'triagem: sugere subir a prioridade do aluguel')
     ok('Ameaça de despejo, apreensão ou processo' in t and 'Defensoria' in t, 'encaminha pra Defensoria')
@@ -60,12 +62,15 @@ with sync_playwright() as pw:
     ok('a nota não passa de 44' in t and 'Tudo calculado aqui no seu aparelho' in t, 'explica o teto da fase e que a conta é feita no aparelho')
     r = dona.evaluate("(()=>{const r=GWdev.raiox.agora();return {nota:r.nota,bruta:r.bruta,fase:r.fase.id,fr:r.frentes.map(f=>f.n),tri:r.triagem.map(x=>[x.id,x.k])}})()")
     ok(r['fase'] == 'socorro' and r['nota'] == 44 and r['bruta'] > 44, 'a fase segura a nota: ' + json.dumps(r))
-    ok(dona.evaluate("document.querySelectorAll('#sheetBody .vrx-box [data-rxf]').length") == 4, 'as quatro frentes')
-    ok(dona.evaluate("(()=>{const a=document.querySelector('#sheetBody .vpl-hoje'),b=document.querySelector('#sheetBody .vrx-box'),c=document.querySelector('#sheetBody .vpl-dia');return !!(a&&b&&c)&&(a.compareDocumentPosition(b)&4)>0&&(b.compareDocumentPosition(c)&4)>0})()"), 'fica depois do Hoje e antes do dia do pagamento')
-    ok(not dona.evaluate("window.furo") and dona.evaluate("!document.querySelector('#sheetBody .vrx-box img')"), 'nome de dívida com HTML aparece como texto, não vira elemento')
-    ok(dona.evaluate("document.querySelectorAll('#sheetBody .vrx-box').length") == 1 and (abre(dona) or '').count('Sua fase:') == 1, 'reabrir a página não repete a seção')
-    mostra(dona, '.vrx-box', 'aperto-nota-e-fase'); mostra(dona, '.vrx-box .vpanel', 'aperto-atencao', 110)
-    dona.click('#sheetBody .vrx-box [data-dvver="alu"]'); dona.wait_for_timeout(1400)
+    ok(dona.evaluate("document.querySelectorAll('#vpf-p-raiox [data-rxf]').length") == 4, 'as quatro frentes')
+    ok(dona.evaluate("[...document.querySelectorAll('.vpf-tabs button')].map(b=>b.textContent).join()") == 'Hoje,Raio-X,Roteiro', 'as três abas, na ordem do desenho')
+    dona.click('#vpf-t-hoje'); dona.wait_for_timeout(500); ur = dona.inner_text('#vpf-p-hoje .vpf-urg')
+    ok('Aluguel' in ur and 'Em atraso' in ur and 'Atraso pode virar ação de despejo. Isso vem antes de tudo.' in ur and dona.evaluate("document.querySelectorAll('.vpf-urg').length") == 1, 'o aluguel vira o primeiro pagamento, com o motivo: ' + ur.replace('\n', ' | '))
+    dona.click('#vpf-t-raiox'); dona.wait_for_timeout(1000)
+    ok(not dona.evaluate("window.furo") and dona.evaluate("!document.querySelector('.vpf-p img')"), 'nome de dívida com HTML aparece como texto, não vira elemento')
+    ok((abre(dona) or '').count('Sua fase') == 1 and dona.evaluate("document.querySelectorAll('.vpf-nota').length") == 1, 'reabrir a página não repete a nota')
+    mostra(dona, '.vpf-nota', 'aperto-nota-e-fase'); mostra(dona, '#vpf-p-raiox .vpf-lista', 'aperto-atencao', 110)
+    dona.click('#vpf-p-raiox [data-dvver="alu"]'); dona.wait_for_timeout(1400)
     ok('Aluguel' in dona.evaluate("document.querySelector('#sheetBody').innerText"), 'tocar na sugestão abre a dívida')
     dona.evaluate("GWdev.divida.fecha()"); dona.wait_for_timeout(600)
 
@@ -83,7 +88,7 @@ with sync_playwright() as pw:
     print('— o olhinho esconde o dinheiro, não a nota')
     dona.evaluate("localStorage.setItem('fin-hide','1')"); dona.reload(); dona.wait_for_timeout(6000)
     th = abre(dona) or ''
-    ok(' de 100' in th and 'R$' not in th, 'com os valores escondidos, a seção não mostra reais'); mostra(dona, '.vrx-box', 'olhinho')
+    ok('de 100' in th and 'R$' not in th and 'R$' not in dona.evaluate("document.querySelector('.vpf').textContent"), 'com os valores escondidos, a nota aparece e nenhuma aba mostra reais'); mostra(dona, '.vpf-nota', 'olhinho')
     dona.evaluate("localStorage.removeItem('fin-hide')")
 
     print('— resolveu o aluguel: a fase anda')
@@ -91,16 +96,17 @@ with sync_playwright() as pw:
     put('doc/debts/x', divida('Farmácia', 300, priority=3, paid=300, status='quitada'))
     dona.reload(); dona.wait_for_timeout(6500)
     t2 = abre(dona) or ''
-    ok('Sua fase: Estancar o juro' in t2 and 'Cartão Nubank está em juro alto.' in t2, 'sem o aluguel, a vez é do juro alto do cartão')
+    ok('Sua fase\nEstancar o juro' in t2 and 'Cartão Nubank está em juro alto.' in t2, 'sem o aluguel, a vez é do juro alto do cartão')
     ok('Tirar Cartão Nubank do juro alto' in t2 and 'CVV' not in t2, 'o passo muda e o CVV sai')
     r2 = dona.evaluate("(()=>{const r=GWdev.raiox.agora();return {nota:r.nota,fase:r.fase.id}})()")
     ok(r2['fase'] == 'estancar' and 44 < r2['nota'] <= 64, 'a nota sobe até o teto da fase nova: ' + json.dumps(r2))
-    mostra(dona, '.vrx-box', 'estancar')
+    mostra(dona, '.vpf-nota', 'estancar')
 
     print('— desligado: nada na tela, nada na conversa')
     dona.evaluate("GWdev.raiox.liga(false)")
-    ok(abre(dona) is None, 'com a trava fechada, a seção não aparece')
+    ok(abre(dona) is None and dona.evaluate("document.querySelectorAll('.vpf-tabs button').length") == 2, 'com a trava fechada, a aba não aparece')
     ok('raio_x' not in dona.evaluate("GWdev.raiox.situacao()"), 'e a conversa não recebe o raio_x')
+    dona.click('#vpf-t-roteiro'); dona.wait_for_timeout(500)
     ok('Seu roteiro' in dona.evaluate("document.querySelector('#sheetBody').innerText"), 'o resto do perfil segue igual')
     dona.evaluate("GWdev.raiox.liga(null)")
 
@@ -111,11 +117,11 @@ with sync_playwright() as pw:
     ami.reload(); ami.wait_for_timeout(7000)
     ok(ami.evaluate("!!GWdev.raiox&&GWdev.raiox.ligado()") is True, 'a conta convidada tem o Raio-X ligado')
     t3 = abre(ami) or ''
-    ok('Sua fase: Estancar o juro' in t3, 'e vê o dela')
-    mostra(ami, '.vrx-box', 'convidada')
+    ok('Sua fase\nEstancar o juro' in t3, 'e vê o dela')
+    mostra(ami, '.vpf-nota', 'convidada')
     print('— com a trava fechada')
     ami.evaluate("localStorage.removeItem('vio-raiox');GWdev.raiox.liga(false)")
-    ok(abre(ami) is None and 'Seu roteiro' in ami.evaluate("document.querySelector('#sheetBody').innerText"), 'o perfil dela abre como antes, sem a seção')
+    ok(abre(ami) is None and 'O que pagar' in ami.evaluate("document.querySelector('#sheetBody').innerText"), 'o perfil dela abre sem a aba')
     ok('raio_x' not in ami.evaluate("GWdev.raiox.situacao()") and ami.evaluate("localStorage.getItem('vio-raiox')") is None, 'sem raio_x na conversa e sem foto guardada')
     br.close()
 

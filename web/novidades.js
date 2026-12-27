@@ -44,7 +44,7 @@ const LEVAS=[ // da mais nova pra mais antiga
   itens:[
    {k:'familia',ic:'home',cor:'#ffd27a',n:'Família',t:'Dividam as contas da casa e vejam quem passa quanto pra quem no fim do mês. O resto continua de cada um.'},
    {k:'negociar',ic:'chat',cor:'#8ec9ff',n:'Negociar',t:'Quanto oferecer pra cada dívida, em degraus que cabem no seu mês, e a mensagem pronta pra mandar.'},
-   {k:'plano',ic:'gauge',cor:'var(--v-mint)',n:'Raio-X',t:'A nota do seu dinheiro em quatro frentes e o próximo passo. Fica em Seu perfil e roteiro.',se:()=>raioX()},
+   {k:'raiox',ic:'gauge',cor:'var(--v-mint)',n:'Raio-X',t:'A nota do seu dinheiro em quatro frentes e o próximo passo. Fica em Seu perfil e roteiro.',se:()=>raioX()},
    {k:'parcelas',ic:'card',cor:'#ffb3c7',n:'Parcelas no cartão',t:'O app acha sozinho as compras parceladas e põe no roteiro e na agenda.'}]}
 ];
 
