@@ -53,7 +53,7 @@ Ligar e desligar trocam todos os documentos de uma vez (`/api/vault/on` e `/api/
 
 Convite: quem ainda não ligou recebe, uma vez por abertura, a tela "Tranque seus dados" quando o app está parado no Início (nunca no meio do primeiro acesso, de uma página ou de uma comemoração). "Agora não" espera um dia (`gestor-cofre-depois`). O código de recuperação dá pra copiar, salvar ou mandar pra si mesmo (Compartilhar do celular) ou baixar em arquivo. "Seus dados são seus" diz se o cofre está ligado e, se não estiver, tem o botão pra trancar. Nos testes, o convite fica desligado pelo mesmo `gestor-cofre-depois`, menos em `test/ui_cofre_todos.py`.
 
-Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. A foto de perfil entra: fica nos dados da pessoa e vai trancada junto. Pros avisos, o servidor recebe só o tom, os tetos, as palavras do "gasto em cuidado" e o que a pessoa disse que é essencial, embaralhados com sha-256, e se o dia é de gasto zero (`/api/pushcfg`).
+Ficam de fora, por enquanto: a conexão com o banco (o servidor precisa dela pra mandar os avisos) e as fotos dos sonhos. A foto de perfil entra: fica nos dados da pessoa e vai trancada junto. Pros avisos, o servidor recebe só o tom, os tetos, o código de quem está marcado em Meu cuidado (ou a palavra do jeito antigo) e o que a pessoa disse que é essencial, embaralhados com sha-256, e se o dia é de gasto zero (`/api/pushcfg`).
 
 Testes: `node test/api_cofre.mjs` (servidor), `python3 test/ui_cofre.py` (no navegador, com uma passkey de mentira) e `python3 test/ui_cofre_todos.py` (amiga sem passkey, convite, código em arquivo, celular novo, Face ID que falha), depois de `./test/run.sh`.
 
@@ -416,7 +416,7 @@ Testes: `node test/api_familia.mjs` e `python3 test/ui_familia.py` (duas contas,
 A pessoa tem que saber o que entrou e o que saiu sem abrir o app.
 
 - **A vigia (`checkin`, em `src/worker.js`):** o cron do `wrangler.toml` roda de 15 em 15 minutos; o servidor só trabalha das 7h às 23h de São Paulo. Pra cada conta com banco e aparelho inscrito, primeiro pergunta só a hora do último dado de cada banco (`estadoDe`, um pedido por banco). Mudou desde a última volta: lê as movimentações, compara com as já vistas (`seen`) e avisa do que é novo. Não mudou: para por aí. A cada 6 h lê tudo de novo, por garantia. A primeira olhada só marca o que já existe.
-- **O que vira aviso (`src/alerts.js`):** entrada e saída a partir de R$ 20 (`MIN`), com de quem veio ou pra onde foi, inclusive compra no cartão; comida e transporte com o total do mês; a pergunta do dia de gasto zero. Mais de 3 de uma vez vira resumo. O gasto em cuidado, e o dinheiro que volta dele, chega sem nome.
+- **O que vira aviso (`src/alerts.js`):** entrada e saída a partir de R$ 20 (`MIN`), com de quem veio ou pra onde foi, inclusive compra no cartão; comida e transporte com o total do mês; a pergunta do dia de gasto zero. Mais de 3 de uma vez vira resumo. O gasto em cuidado chega como "O Dito deixou um recado", sem nome, sem valor e sem dizer do que se trata, pra ninguém ler na tela bloqueada; o dinheiro que volta dele chega sem nome.
 - **Aviso que não chegou:** falha de passagem (rede, 429, 5xx) vai pra fila (`fila`) e sai na volta seguinte, por até 12 h. Aparelho que não existe mais (404, 410) ou inscrição com chave velha (`VapidPkHashMismatch`, `BadDeviceToken`) sai da lista e o endereço fica em `mortos`; quando o app abre e manda o mesmo endereço, o servidor responde `{morto: true}` e o app pede um novo.
 - **A leitura parou (`saude`, `avisoBanco`):** conexão expirada, 48 h sem dado novo ou conexão a 7 dias de vencer viram aviso, um por problema e por banco, de novo só depois de 3 dias. Pluggy fora do ar por um momento não assusta.
 - **No app (`web/avisos.js`):** cartão no Início enquanto os avisos estão desligados neste aparelho (trocar o ícone da Tela de Início zera a permissão no iPhone, sem avisar), com "agora não" por 7 dias. Toda vez que o app abre com a permissão dada, ele confere a inscrição e refaz se sumiu (`webPushSync`, em `web/patch.js`). A página Notificações mostra a última olhada, o último dado que o banco mandou e o último aviso que saiu (`GET /api/push/estado`).
@@ -433,6 +433,35 @@ Uma conta só (`entConta`, em `web/entrada.js`) pro aviso de entrada, pra págin
 - O toque em Dividir no aviso ou na movimentação abre a divisão direto, com o valor certo. O texto do aviso de entrada não lido é refeito na hora de mostrar, com o que a pessoa tem agora.
 - **"Esse dinheiro não é meu":** no aviso, na divisão e na movimentação. Fica em `settings.passou` `{id: dia}` e a movimentação vira `TRANSFER` com `internal: 'passou'` (`gtPassou`, em `web/gasto.js`): não conta como entrada, gasto, renda nem teto. Marcar uma entrada leva junto a saída do mesmo valor nos 2 dias seguintes. Gasto em cuidado não tem essa opção. Dá pra desfazer na movimentação.
 - Teste: `python3 test/ui_caiu.py`, depois de `./test/run.sh`.
+
+## Meu cuidado (o Pix que se repete e o hábito que a pessoa quer mudar)
+
+`web/cuidado.js` e `web/cuidado.css`, no fim do script e do estilo. É o assunto mais sensível do app: antes de mexer aqui, leia as regras.
+
+**Regras da casa**
+
+- O app nunca diz que um Pix é vício: pode ser aluguel, mãe, empréstimo. Ele pergunta o que é, e "Um hábito que eu quero mudar" é uma das respostas. Não pergunta se é ilícito.
+- A pergunta só aparece dentro do app. Notificação, aviso e cartão do Início saem sem nome, sem valor e sem dizer do que se trata.
+- Sem sermão, sem piada, sem tom pistola, sem confete, sem vermelho. Um tropeço não zera o caminho.
+- O app não é tratamento, e diz isso. A página de ajuda leva pra serviço de graça, e quem bebe todo dia ou usa calmante lê que não deve parar de uma vez sozinho.
+
+**O que percebe (`acha`), no aparelho:** saída por transferência pra mesma pessoa em 3 dias diferentes ou mais, em 30 dias, com soma que pesa (5% da renda, entre R$ 150 e R$ 500; R$ 200 sem renda; o mesmo valor 3 vezes baixa o piso pra 60%). Não pergunta do que já sabe o que é: categoria escolhida, essencial, dívida ou conta da agenda com o mesmo nome, a própria pessoa. Uma pergunta por vez, no máximo uma por semana; "Agora não" espera 14 dias e, na segunda vez, encerra.
+
+**O caminho:** a pergunta (`cdPix`) › Conta pro Dito (`cdConta`, `cdMeta`, `cdOnde`, `cdHora`) › Meu cuidado (`PG.cuidado`), com os dias sem, o que volta pro plano, "Tô com vontade agora" (10 minutos com o Dito, 5 pra cigarro, com a respiração, as palavras da pessoa e quem ela escolheu), o freio no Pix e a ajuda. Também entra pelo perfil ("Conta pro Dito") e pelo combinado do primeiro acesso.
+
+**Onde cada coisa fica**
+
+- Só neste aparelho, trancado (IndexedDB `desatou-cuidado`, AES-GCM com chave que não dá pra exportar): o que é, o motivo, o contato, o que a pessoa anotou, as horas de vontade e a resposta sobre cada Pix. Não vai pro servidor, pra cópia dos dados, pra família, pro painel nem pra IA. Some quando ela sai da conta.
+- Nos dados da conta (`settings.cuidado`): `{v: 2, m: a meta, em: o dia em que começou, s: sal, h: [códigos de quem recebe], x: [saídas que não foram isso]}`, e o limite em `budgets.cuid`. O código é `sha256(sal + ':' + nome só com letras)`. Ele tira o nome de vista, mas não é segredo pra quem tem o extrato: o servidor lê o banco e refaz a conta, e é assim que o aviso sai neutro. O segredo de verdade é o que nunca sai do aparelho.
+- `chavePix` (`src/alerts.js`) e `cdChave` (`web/cuidado.js`) têm que dar o mesmo resultado; o teste confere.
+- A conversa recebe só a meta e a conta de dias, e nem os dias se a pessoa anotou algo no aparelho. O nome de quem recebe sai como "gasto em cuidado".
+- O jeito antigo (`settings.cuidado.busca`, uma palavra do extrato) continua valendo; "Esconder", em Quem recebe, troca a palavra pelos códigos.
+
+**Telefones e regras** (CAPS, NA 132, AA, Jogadores Anônimos, SUS por vídeo, parar de fumar, limite do Pix) vêm de `saber/fatos.json`, tema `apoio`, e a ronda confere. Os links dos sites ficam em `SITE`, no `cuidado.js`, porque a base não leva endereço pro app.
+
+**De onde vêm os tempos da vontade:** "quase sempre em menos de 30 minutos" é da técnica de surfar a vontade (Alan Marlatt, prevenção de recaída); "uns 5 minutos", do cigarro, é do INCA. O aviso de não parar de uma vez vale pra bebida todo dia e calmante, porque a falta de repente pode dar convulsão.
+
+Teste: `python3 test/ui_cuidado.py`, depois de `./test/run.sh`. A parte do servidor está em `test/api.mjs` e `test/api_cofre.mjs`. Nos testes, só nomes inventados.
 
 ## Novidades (o aviso das atualizações grandes)
 
@@ -455,7 +484,7 @@ Teste: `python3 test/ui_novidades.py`, depois de `./test/run.sh`.
 - **Gasto na mão:** o + abre "Novo gasto": o valor no teclado do "Caiu dinheiro", depois o que foi, a categoria (escolhida pelo nome enquanto a pessoa digita), como pagou (dinheiro vivo, Pix ou cartão) e quando. Fica na coleção `gastos` (`{v, nome, cat, on, pago, hora, at}`), entra no cofre e vira movimentação no formato do banco (`manual: true`, `account_type: 'CASH'`, `transaction_id: 'man-<id>'`): teto de hoje, Dia Zero, gastos por categoria, a conversa e os troféus enxergam igual. A movimentação anotada abre com Editar e Apagar.
 - **Não conta duas vezes:** `S.tx`, `S.txPrev` e `S.txHist` passaram a ser propriedades (`Object.defineProperty` no `gasto.js`): quem grava nelas grava a lista do banco, e quem lê recebe a lista com os gastos anotados na janela certa. Gasto pago no Pix ou no cartão some quando o banco mostra uma saída do mesmo valor, do dia anterior até 5 dias depois (Pix só em conta, cartão só em cartão), e a saída do banco fica com a categoria anotada (`GT_PAR`). Dinheiro vivo nunca casa com o banco.
 - **Saldo contado:** o que foi anotado depois da contagem sai do saldo (`extSemBanco` embrulhado, `S.bank.gastoDesde`).
-- **Categorias** (`GC`): Delivery, Alimentação, Mercado, Transporte, Casa e contas, Saúde, Compras, Lazer e assinaturas, Educação, Outros, e o gasto em cuidado pra quem configurou. Os rótulos que já existiam continuam os mesmos. Cada uma diz se é essencial ou livre (transporte segue a regra antiga: ônibus é essencial, corrida não) e em qual teto antigo entra (`kind`).
+- **Categorias** (`GC`): Delivery, Alimentação, Mercado, Transporte, Casa e contas, Saúde, Compras, Lazer e assinaturas, Educação, Outros, e Cuidado pra quem usa o Meu cuidado. Os rótulos que já existiam continuam os mesmos. Cada uma diz se é essencial ou livre (transporte segue a regra antiga: ônibus é essencial, corrida não) e em qual teto antigo entra (`kind`).
 - **Trocar a categoria:** a página da movimentação ganhou a linha "Categoria", que abre a lista. "Sempre que for <loja>" (ligado, menos em Pix pra pessoa) grava em `settings.catLoja` (pelo nome limpo da loja); desligado, só aquela saída, em `settings.catTx`. "Voltar pro que o app escolhia" apaga as duas. Os ganchos no `violeta.js` são três linhas: `CATX.cat` no começo do `txCat`, `CATX.auto` antes de Pix e Cartão (assinaturas, lojas, contas da casa e cursos que o app não separava) e `CATX.tipo` no `gastoTipo`. O `kind` global também respeita a escolha.
 - **Tetos:** comida e transporte continuam em `settings.budgets` e fazem o ritmo do teto de hoje (agora dá pra mudar: Tetos do mês, ou tocar na categoria na página do teto). Delivery, compras, lazer, casa, saúde, educação e outros ficam em `settings.tetosCat` e só acompanham. "Gastos por categoria" agrupa pela categoria e mostra cada uma contra o seu teto.
 

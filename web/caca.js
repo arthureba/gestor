@@ -150,7 +150,7 @@ PG.assinaturas=function(){const b=S.bank;
    ${corta.length?head('Pra cortar')+corta.map(item).join(''):''}
    ${usa.length?head('Você usa')+panel(usa.map(x=>row(`data-vxr="" data-vxid="${esc(x.id)}"`,'repeat',esc(x.nome),'Todo dia '+pd(x.ultima).getDate(),vbrl(x.v),'var(--v-act)',false)).join('')):''}`;
  V_page('assinaturas','Gastos que se repetem',`<div data-cacapg>${h}</div>
- <p class="vfine" style="margin:16px 2px 0">Eu olho os últimos meses: a mesma loja cobrando o mesmo valor todo mês. Pix pra pessoas, contas da casa, parcelas e o gasto em cuidado ficam de fora.${usa.length?' Toque num item de "Você usa" pra perguntar de novo.':''}</p>`,{reopen:PG.assinaturas,right:V.eyeBtn()})};
+ <p class="vfine" style="margin:16px 2px 0">Eu olho os últimos meses: a mesma loja cobrando o mesmo valor todo mês. Pix pra pessoas, contas da casa, parcelas e o que é do seu cuidado ficam de fora.${usa.length?' Toque num item de "Você usa" pra perguntar de novo.':''}</p>`,{reopen:PG.assinaturas,right:V.eyeBtn()})};
 /* a linha na página da conta */
 PG.assinRow=function(){const b=S.bank;if(b.status!=='ok'||b.fonte==='manual')return '';const {subs,dups}=cacar(),r=RESP(),at=subs.filter(x=>!r[x.id]||r[x.id].r!=='nao'),nov=subs.filter(x=>!r[x.id]).length+dups.filter(x=>!r[x.id]).length;
  const sub=!S.histOk&&b.fonte==='pluggy'&&!at.length?'Olhando os últimos meses':at.length?(at.length===1?'1 achado':at.length+' achados')+' · '+vbrl(sumV(at))+' por mês':'Nada se repete por enquanto';

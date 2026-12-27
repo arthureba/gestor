@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome, estadoDe } from './pluggy.js';
-import { buildPushes, norm, entrada, avisoBanco } from './alerts.js';
+import { buildPushes, norm, entrada, avisoBanco, chavePix } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
 
 // troca única da conta principal pra conta do celular. O código foi passado só pro dono, no chat; aqui fica só o hash.
@@ -480,6 +480,8 @@ export class UserDO extends DurableObject {
     for (const [k, v] of Object.entries(c.budgets || {}).slice(0, 12)) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v) && +v >= 0 && +v <= 1e7) bud[k] = +v;
     out.budgets = bud;
     if (Array.isArray(c.cuidH) && c.cuidH.length && c.cuidH.length <= 8 && c.cuidH.every((h) => /^[0-9a-f]{64}$/.test(h))) out.cuidH = c.cuidH;
+    // quem recebe o "cuidado", um código por pessoa (sha-256 com sal). Nem o nome, nem o que é, nem o que a pessoa contou vêm pra cá
+    if (Array.isArray(c.cuidK) && c.cuidK.length && c.cuidK.length <= 60 && c.cuidK.every((h) => /^[0-9a-f]{64}$/.test(h)) && /^[0-9a-f]{16,64}$/.test(String(c.cuidS))) { out.cuidK = c.cuidK; out.cuidS = String(c.cuidS); }
     // dia de gasto zero: só se está ligado, desde quando e a hora (a resposta "era essencial" vale só pra aquela saída e fica no app)
     const z = c.zero;
     if (z && z.on === true && /^\d{4}-\d{2}-\d{2}$/.test(String(z.desde)) && Number.isFinite(+z.at)) out.zero = { on: true, desde: String(z.desde), at: +z.at };
@@ -728,7 +730,7 @@ export class UserDO extends DurableObject {
     if (novos.size) { const now = this.bankCfg(); if (now) { now.items = now.items.map((x) => (x.fresh && !falhou.has(x.itemId) ? { itemId: x.itemId, institution: x.institution } : x)); this.saveBank(now); } }
     if (first) { this.setMeta('seeded', '1'); return { seeded: recent.length }; }
     if (!news.length) return { news: 0 };
-    let st = this.readDoc('', 'state') || {};
+    let st = this.readDoc('', 'state') || {}, ck = null;
     if (isEnv(st)) {
       // trancado: usa só o tom e os tetos; o "gasto em cuidado" é achado comparando palavras embaralhadas
       const pc = JSON.parse(this.meta('pushcfg') || 'null') || {};
@@ -742,6 +744,17 @@ export class UserDO extends DurableObject {
           const hs = new Set(await Promise.all(ws.map(h)));
           t._cuid = pc.cuidH.every((x) => hs.has(x));
         }
+      }
+      if (pc.cuidK) ck = { h: pc.cuidK, s: pc.cuidS };
+    } else if (st.cuidado && Array.isArray(st.cuidado.h)) ck = st.cuidado;
+    // "cuidado" pelo código de quem recebe (com o cofre ligado ou não): o aviso sai sem nome e sem valor
+    if (ck && ck.h.length && typeof ck.s === 'string') {
+      const hs = new Set(ck.h.slice(0, 60)), memo = new Map();
+      for (const t of tx) {
+        const c = chavePix(t.description);
+        if (!c) continue;
+        if (!memo.has(c)) memo.set(c, hs.has(await sha256(ck.s + ':' + c)));
+        if (memo.get(c)) t._cuid = true;
       }
     }
     // dia de gasto zero: o app marca; uma entrada de dinheiro de verdade depois disso desliga até o app olhar de novo

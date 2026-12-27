@@ -111,7 +111,7 @@ const junto=()=>panel(row('','home','Contas da casa','Aluguel, luz, mercado: mei
  +row('','flag','Sonho em dupla','A mesma meta, com quanto cada um já pôs','','var(--v-mint)',false)
  +row('','knot','Monstro em dupla','A dívida que é de vocês. Cada um bate com a sua cor','','#ffb3c7',false)
  +row('','coins','Renda da casa','Só entra se cada um quiser mostrar a sua','','#ffd27a',false));
-const separado=`<div class="vcard fmsep">${VI('lock',18)}<p>Saldo, teto de hoje, gasto em cuidado e a conversa com o Dito continuam só seus. Ninguém vê tudo do outro, e qualquer um sai quando quiser.</p></div>`;
+const separado=`<div class="vcard fmsep">${VI('lock',18)}<p>Saldo, teto de hoje, Meu cuidado e a conversa com o Dito continuam só seus. Ninguém vê tudo do outro, e qualquer um sai quando quiser.</p></div>`;
 PG.familia=function(){
  if(FM.erro&&!FM.r){V_page('familia','Família',`<h1 class="ftitle">Família</h1><div class="vcard fmvazio"><p>${esc(FM.erro)}</p>${B('data-fmrecarga','Tentar de novo','vbtn s')}</div>`,{reopen:PG.familia});return}
  if(!FM.r){V_page('familia','Família',`<div class="fmmain"><h1 class="ftitle">Família</h1>

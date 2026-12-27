@@ -154,7 +154,9 @@
     let gone = false;
     const go = () => { if (!gone) { gone = true; location.reload(); } };
     const sai = fetch('/api/a/sair', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => null);
-    Promise.all([idbDel(k), sai]).then(go, go); setTimeout(go, 1500);
+    // o que a pessoa contou no "cuidado" (web/cuidado.js) mora só neste aparelho: sai junto com a conta
+    const conta = new Promise((r) => { try { const q = indexedDB.deleteDatabase('desatou-cuidado'); q.onsuccess = q.onerror = q.onblocked = () => r(); } catch { r(); } });
+    Promise.all([idbDel(k), sai, conta]).then(go, go); setTimeout(go, 1500);
   }
 
   /* ---------- dados: mesma cara do banco de dados do Claude ---------- */
@@ -541,7 +543,8 @@
     const budgets = {};
     for (const [k, v] of Object.entries(st.budgets || {})) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v)) budgets[k] = +v;
     const z = st.zero && st.zero.on ? { on: true, desde: st.zero.desde, at: +st.zero.at || 0 } : null;
-    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH, zero: z };
+    const c = st.cuidado || {}, cuidK = Array.isArray(c.h) ? c.h.filter((h) => /^[0-9a-f]{64}$/.test(h)).slice(0, 60) : [];
+    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH, ...(cuidK.length && c.s ? { cuidK, cuidS: c.s } : {}), zero: z };
     const s = JSON.stringify(cfg);
     if (s === V.push) return;
     V.push = s;

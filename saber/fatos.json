@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-24",
+  "atualizado": "2026-12-26",
   "nota": "Fatos com data. Cada um tem a fonte que foi lida, o dia da conferência e até quando vale conferir de novo. situacao: vigente (o app usa), anunciado (ainda não vale: o app só comenta), encerrado (fica de registro). Quem atualiza é a ronda (saber/APRENDER.md).",
   "fatos": [
     {
@@ -281,6 +281,106 @@
       "origem": "CVV",
       "fonte": "https://cvv.org.br/wp-content/uploads/2026/08/RelatorioCVV_2Tri_2026.pdf",
       "conferido_em": "2026-12-24",
+      "revisar_ate": "2027-06-30",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "caps_ad",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "CAPS é o serviço de saúde mental do SUS, de graça e de porta aberta: quem tem problema com álcool ou outras drogas pode chegar sem encaminhamento. O CAPS AD é o de álcool e drogas.",
+      "origem": "Ministério da Saúde",
+      "fonte": "https://www.gov.br/saude/pt-br/assuntos/saude-com-ciencia/noticias/2025/outubro/caps-o-que-e-para-quem-serve-e-por-que-faz-diferenca",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-06-30",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "na_132",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "Narcóticos Anônimos: telefone 132, com reuniões presenciais e online.",
+      "origem": "Narcóticos Anônimos",
+      "tel": "132",
+      "fonte": "https://www.na.org.br/linha-de-ajuda",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "aa",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "Alcoólicos Anônimos: linha de ajuda por WhatsApp e telefone no site aa.org.br, com reuniões presenciais e a distância.",
+      "origem": "Alcoólicos Anônimos do Brasil",
+      "fonte": "https://www.aa.org.br/",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "jogadores_anonimos",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "Jogadores Anônimos: linha de ajuda no WhatsApp e reuniões de graça, presenciais e virtuais, no site jogadoresanonimos.com.br.",
+      "origem": "Jogadores Anônimos",
+      "whats": "5521994721933",
+      "fonte": "https://www.jogadoresanonimos.com.br/",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "sus_apostas",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "O SUS atende por vídeo, de graça e em sigilo, quem perdeu o controle com aposta, e a família: no app Meu SUS Digital, serviço \"Saúde Mental para Quem Aposta\".",
+      "origem": "Ministério da Saúde",
+      "fonte": "https://www.gov.br/saude/pt-br/assuntos/noticias/2026/novembro/ministerio-da-saude-facilita-acesso-a-teleatendimento-de-saude-mental-no-meu-sus-digital",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-03-31",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "parar_de_fumar",
+      "tema": "apoio",
+      "situacao": "vigente",
+      "t": "O SUS trata de graça quem quer parar de fumar: avaliação, conversa individual ou em grupo e, se precisar, adesivo, goma ou remédio. A porta de entrada é o posto de saúde.",
+      "origem": "INCA",
+      "fonte": "https://www.gov.br/inca/pt-br/assuntos/gestor-e-profissional-de-saude/programa-nacional-de-controle-do-tabagismo/tratamento",
+      "conferido_em": "2026-12-26",
+      "revisar_ate": "2027-06-30",
+      "usa": [
+        "motor",
+        "chat"
+      ]
+    },
+    {
+      "id": "limite_pix",
+      "tema": "regras",
+      "situacao": "vigente",
+      "t": "Baixar o limite do Pix no app do banco vale na hora; aumentar de novo leva de 24 a 48 horas.",
+      "origem": "Banco Central",
+      "fonte": "https://www.gov.br/pt-br/noticias/financas-impostos-e-gestao-publica/2022/12/banco-central-altera-regras-de-limites-das-operacoes-via-pix",
+      "conferido_em": "2026-12-26",
       "revisar_ate": "2027-06-30",
       "usa": [
         "motor",

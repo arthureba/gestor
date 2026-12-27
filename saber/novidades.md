@@ -2,6 +2,17 @@
 
 A entrada mais nova fica em cima. Cada ronda anota o que mudou, o que foi só conferido e o que ficou sem confirmar.
 
+## 26/12/2026 · ajuda pra quem quer largar um hábito
+
+Entraram 7 fatos pro Meu cuidado e pra conversa, cada um lido na página do próprio serviço.
+
+- **`caps_ad`:** CAPS atende de portas abertas, sem encaminhamento, de graça pelo SUS (Ministério da Saúde).
+- **`na_132`:** Narcóticos Anônimos, telefone 132. **`aa`:** Alcoólicos Anônimos, linha de ajuda no site. **`jogadores_anonimos`:** linha de ajuda no WhatsApp e reuniões.
+- **`sus_apostas`:** atendimento do SUS por vídeo, no app Meu SUS Digital, pra quem perdeu o controle com aposta e pra família (novembro de 2026).
+- **`parar_de_fumar`:** tratamento de graça no SUS, começando pelo posto de saúde (INCA).
+- **`limite_pix`:** baixar o limite do Pix vale na hora; aumentar leva de 24 a 48 horas (Banco Central).
+- **Na ronda:** telefone de ajuda errado é pior que telefone nenhum. Confira na página do serviço, e confira também os links em `SITE`, no `web/cuidado.js`, que não moram na base. Se o `na_132` mudar, mude o número reserva do mesmo arquivo.
+
 ## 24/12/2026 · a base nasce
 
 Montada a partir da pesquisa "o que é um gestor financeiro" (doc do projeto DESATOU, 24/12/2026).

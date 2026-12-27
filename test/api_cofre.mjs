@@ -99,9 +99,19 @@ r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news ===
 const ps = await (await fetch(M + '/_pushes')).json();
 const msgs = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
 for (const m of msgs) console.log('       ↳', m.title, '·', m.body);
-ok(msgs.some((m) => m.title === 'Um gasto que você está cuidando' && !/fulano/i.test(m.title + m.body)), 'gasto em cuidado achado pelas palavras embaralhadas, sem nome');
+ok(msgs.some((m) => m.title === 'O Dito deixou um recado' && !/fulano|R\$|\d|gasto/i.test(m.title + m.body)), 'o cuidado é achado pelas palavras embaralhadas e chega neutro');
 ok(msgs.some((m) => /R\$ 62/.test(m.title) && /porra/.test(m.body)), 'tom e teto valem com o cofre ligado');
 ok(msgs.some((m) => /Saiu R\$ 300/.test(m.title) && /Beltrano/.test(m.body)), 'outra pessoa não vira gasto em cuidado');
+
+{ // jeito novo: o código de quem recebe vai no pushcfg, com o sal
+  const s2 = 'cd'.repeat(16), cod = (n) => crypto.createHash('sha256').update(s2 + ':' + n).digest('hex'), base = { tom: 'lata', budgets: { comida: 50, transporte: 800, cuid: 0 } };
+  const vez = async (id, nome) => { await fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ id, accountId: 'acc-bank', type: 'DEBIT', amount: 210, description: 'Transferência enviada', paymentData: { receiver: { name: nome } }, date: new Date().toISOString(), category: 'Transfers' }) }); await call('/api/push/checkin', { tok: A, method: 'POST' }); return Promise.all((await (await fetch(M + '/_pushes')).json()).map((q) => decrypt(q.body, sub))); };
+  await call('/api/pushcfg', { tok: A, method: 'PUT', body: { cfg: { ...base, cuidK: [cod('CICRANO MODELO')], cuidS: s2 } } });
+  let c = await vez('t-cof-cod1', 'Cicrano Modelo'); ok(c.length === 1 && c[0].title === 'O Dito deixou um recado' && !/cicrano|\d/i.test(c[0].title + c[0].body), 'com o cofre ligado, o código também acha, e o aviso chega neutro');
+  await call('/api/pushcfg', { tok: A, method: 'PUT', body: { cfg: { ...base, cuidK: [cod('CICRANO MODELO'), 'x'], cuidS: s2 } } });
+  c = await vez('t-cof-cod2', 'Cicrano Modelo'); ok(c.length === 1 && /Saiu R\$ 210/.test(c[0].title), 'código estragado é ignorado');
+  await call('/api/pushcfg', { tok: A, method: 'PUT', body: { cfg: { tom: 'pistola', budgets: { comida: 50, transporte: 800, cuid: 1000 }, cuidH: [h('FULANO')] } } });
+}
 
 console.log('— dia de gasto zero com o cofre');
 {

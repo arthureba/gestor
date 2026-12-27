@@ -36,7 +36,7 @@ function corpo(){const e=AV.est,ligado=AV.on===true;
    +(ligado?linha('repeat','Última olhada no banco',diz||(e.olhou?quando(e.olhou):'Ainda não olhei. Leva até 15 minutos'))
    +linha('bank','Último dado que o banco mandou',diz||(e.banco?quando(e.banco):e.conectado?'Ainda sem leitura':'Nenhum banco conectado'))
    +linha('bell','Último aviso que saiu',diz||(falhou?'O último não chegou. Vou tentar de novo':e.aviso?quando(e.aviso):'Nenhum ainda'),falhou?'var(--v-coral)':''):''))}
- <p class="vsmall" style="margin:16px 2px 0;line-height:1.5">Eu olho o banco sozinho, de 15 em 15 minutos, das 7h às 23h, mesmo com o app fechado. Aviso o que entrou e o que saiu a partir de R$ 20, e quando a leitura do banco para. O gasto em cuidado chega sem nome.</p>
+ <p class="vsmall" style="margin:16px 2px 0;line-height:1.5">Eu olho o banco sozinho, de 15 em 15 minutos, das 7h às 23h, mesmo com o app fechado. Aviso o que entrou e o que saiu a partir de R$ 20, e quando a leitura do banco para. O que é do seu cuidado chega sem nome e sem valor.</p>
  ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Meu Pluggy busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
  <div class="vbottom">${ligado?B('id="wpTest"','Mandar um teste','vbtn s'):AV.on===false?B('id="wpOn"','Ligar os avisos','vbtn p'):''}</div>`}
 webPushSheet=async function(){V_page('push','Notificações',`<div id="avPg">${corpo()}</div>`,{reopen:()=>webPushSheet()});

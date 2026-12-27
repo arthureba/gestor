@@ -14,7 +14,7 @@ const pc=x=>Math.max(0,Math.min(100,Math.round((Number(x)||0)*100)));
 const BARATAS=['financiamento','consignado']; // juros baixos e parcelas longas: seguem nas parcelas
 const H=[3,6,12,36,60];
 const HAB={recomeco:'Pagar as contas fixas no dia em que o dinheiro cai',impulso:'Esperar 24 horas antes de comprar o que não tava no plano',
- foco:'Combinar comigo um teto pro gasto em cuidado (e, se quiser, zero)',explorador:'Transformar a viagem em meta com data no quadro dos sonhos',
+ foco:'Contar pro Dito o gasto que foge do controle e escolher a meta',explorador:'Transformar a viagem em meta com data no quadro dos sonhos',
  construtor:'Separar o dinheiro do plano no dia em que ele cai',onda:'Viver da média da renda e guardar o que passar dela'};
 
 /* ---------- perfis mais variados: o estado de hoje (no vermelho) pesa menos que o comportamento ---------- */

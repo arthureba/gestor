@@ -1,0 +1,96 @@
+/* ---------- cuidado: a pergunta do Pix, Conta pro Dito, Meu cuidado e a hora da vontade ----------
+   Tudo quieto: nada de vermelho, nada piscando. O verde é o dia sem; o dia com fica só o contorno. */
+.cd-cara{place-self:start}
+.cd-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;column-gap:10px;align-items:center;padding-top:2px}
+.cd-top .cd-cara{place-self:center end}
+.cd-top .vlead{grid-column:1/-1;margin-top:11px}
+.cd-op{margin-top:18px}
+.cd-c{padding:15px 16px 16px}
+.cd-cr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:center}
+.cd-cr strong{display:block;font-size:17px;font-weight:590;letter-spacing:-.022em;line-height:1.2}
+.vnotice .cd-cr p{margin:5px 0 0;font-size:15px;line-height:1.36;text-wrap:pretty}
+.cd-b2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.cd-c .cd-b2{margin-top:14px}
+.cd-c .cd-b2 .vbtn{min-height:47px;font-size:16px}
+.vbottom .cd-b2 .vbtn{font-size:16px;padding-inline:10px}
+.cd-l{margin-top:12px;min-height:52px;padding-block:11px;font-size:15.5px;font-weight:520}
+.cd-l .vinline svg{color:#ffb3c7}
+.cd-l>svg{width:16px;height:16px;color:var(--v-dim)}
+.cd-seg{display:flex;gap:9px;align-items:flex-start;margin:18px 3px 0;font-size:13.5px;line-height:1.42;color:var(--v-dim);text-wrap:pretty}
+.cd-seg svg{flex:none;margin-top:1px;color:var(--v-act)}
+.cd-quem{margin-top:20px}
+.cd-quem .vrow .val{font-size:17px}
+.cd-fitas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 14px 14px}
+.cd-fitas span{display:block;padding:9px 11px 10px;border-radius:14px;background:#ffffff0a}
+.cd-fitas small{display:block;font-size:12.5px;color:var(--v-dim)}
+.cd-fitas b{display:block;margin-top:2px;font-size:14.5px;font-weight:560;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.cd-tipos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:22px}
+.cd-tipo{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:17px;min-height:104px;padding:16px;border-radius:24px;background:var(--v-panel);border:1px solid #ffffff0d;color:var(--v-tx);text-align:left;font:550 16px/1.2 var(--sf);letter-spacing:-.022em;transition:transform var(--t-tap) var(--e-out),background-color var(--t-ui) var(--e-out),border-color var(--t-ui) var(--e-out)}
+.cd-tipo svg{color:#ffb3c7;flex:none}
+.cd-tipo:active{transform:scale(.97)}
+.cd-tipo.w{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;padding-block:13px}
+.cd-tipo.w svg{color:var(--v-dim);width:22px;height:22px}
+.cd-tipo.on{border-color:var(--v-act);background:#ac78fc20}
+.cd-med{display:flex;gap:11px;align-items:flex-start;margin-top:16px;padding:15px 16px;border-radius:20px;background:#ffd98a12;box-shadow:inset 0 0 0 1px #ffd98a24}
+.cd-med svg{flex:none;margin-top:1px;color:#ffd98a}
+.cd-med p{margin:0;font-size:14.6px;line-height:1.42;color:#f3ead6;text-wrap:pretty}
+.cd-lista{margin-top:14px}
+.vhead+.vfield.cd-bu{margin-top:0}.vhead+.vfield.cd-bu .vin{margin-top:0}
+.cd-rec{padding-left:18px}
+.cd-rec+.cd-rec:before{left:18px}
+.cd-rec.on .vradio{background:var(--v-act);color:#170e25;box-shadow:none}
+.cd-rec .vradio{width:24px;height:24px}
+.cd-pq0{min-height:116px;resize:none;line-height:1.4}
+/* meu cuidado */
+.cd-pl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:15px;align-items:center;padding-top:8px}
+.cd-pl span{display:block;color:var(--v-dim);font-size:16px;line-height:1.34;letter-spacing:-.018em}
+.cd-pl .vface{display:grid}
+.cd-n{display:block;font-size:62px;line-height:.98;font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+body.vio .cd-n{font-weight:600}
+.cd-n.t{font-size:31px;line-height:1.08;letter-spacing:-.045em}
+.cd-n.m{font-size:min(44px,11.4vw)}
+.cd-n+span{margin-top:6px}
+.cd-tr{margin-top:17px}
+.cd-tr .vfine{margin:9px 2px 0}
+.cd-dias{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:7px;margin-top:22px}
+.cd-dias i{aspect-ratio:1;border-radius:50%;background:#ffffff0c}
+.cd-dias i.ok{background:color-mix(in srgb,var(--v-mint) 78%,#09090d)}
+.cd-dias i.foi{background:none;box-shadow:inset 0 0 0 1.8px #8f899c}
+.cd-dias i.hj{position:relative}
+.cd-dias i.hj:after{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #ffffff45}
+.cd-leg{margin:11px 1px 0}
+.cd-ja{margin-top:20px}
+.cd-ja .vbtn{min-height:60px;font-size:18px}
+.cd-aj{margin-top:10px}
+.cd-volta{padding:18px 19px 19px}
+.cd-volta strong{display:flex;align-items:baseline;gap:8px;font-size:34px;font-weight:580;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums}
+.cd-volta small{font-size:15px;font-weight:430;letter-spacing:-.015em;color:var(--v-dim)}
+.cd-volta p{margin:9px 0 0;font-size:15.4px;line-height:1.4;color:#d8d3e2;text-wrap:pretty}
+body.vio #sheetBody .cd-apaga{margin-top:22px}
+a.cd-a{text-decoration:none}
+.cd-seg2{margin-top:20px}
+/* a hora da vontade */
+.cd-v{display:flex;flex-direction:column;align-items:center;padding-top:2px}
+.cd-v canvas{display:block;width:100%;height:clamp(126px,19.5vh,176px)}
+.cd-ar{margin:4px 0 0;min-height:1.2em;font-size:27px;font-weight:570;letter-spacing:-.04em;line-height:1.2}
+.cd-rel{margin:7px 0 0;font-size:15px;color:var(--v-dim);font-variant-numeric:tabular-nums}
+.cd-ct{margin-top:18px}
+.cd-ct .vbtn{text-decoration:none;min-height:50px;font-size:15.5px;padding-inline:12px;gap:8px}
+.cd-ct .vbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-ct svg{flex:none;color:var(--v-mint)}
+.cd-ct i{font-style:normal}
+.vlead.cd-fala{margin-top:14px;text-align:center;color:#d8d3e2;text-wrap:balance}
+.cd-pq{margin:20px 0 0;padding:16px 18px 17px;border-radius:24px;background:var(--v-panel)}
+.cd-pq figcaption{font-size:13px;color:var(--v-dim)}
+.cd-pq blockquote{margin:6px 0 0;font-size:19px;line-height:1.36;font-weight:510;letter-spacing:-.026em;white-space:pre-line;overflow-wrap:anywhere;text-wrap:pretty}
+.cd-muda{display:flex;gap:10px;align-items:flex-start;margin:18px 3px 0;font-size:15px;line-height:1.4;color:#d8d3e2}
+.cd-muda svg{flex:none;margin-top:1px;color:var(--v-mint)}
+.cd-fim{margin-block:auto;padding:0 6px 9vh;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cd-fim .cd-cara{place-self:center;margin-top:34px}
+.cd-fim h1.vt{margin-top:20px!important}
+.cd-fim .vlead{max-width:18em;text-wrap:balance}
+.cd-reta{width:100%;height:5.5px;border-radius:9px;background:linear-gradient(90deg,#b58cff,#e3c8ff 50%,#75e0bd);transform-origin:0 50%;animation:cdreta .9s var(--e-out) both}
+@keyframes cdreta{from{transform:scaleX(0)}}
+.cd-pe{margin:18px 2px 6px}
+@media (max-width:349px){.cd-dias{gap:5px}.cd-tipo{padding:14px;font-size:15px}.cd-n{font-size:54px}.cd-pl{gap:11px}.cd-b2{gap:7px}.cd-ct i{display:none}.vbottom .cd-b2 .vbtn{font-size:14.5px;padding-inline:6px;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.cd-tipo{transition:none}.cd-reta{animation:none}}

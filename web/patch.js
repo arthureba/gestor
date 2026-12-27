@@ -81,16 +81,8 @@ async function webShareFile(name,text){const blob=new Blob([text],{type:'applica
  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 
-/* gasto em cuidado */
-function webCuidSheet(){const c=cuidCfg(),cap=+sett().budgets.cuid||0;
- openSheet(`<form id="wcForm"><div class="shbar"><button type="button" class="cap glass" data-close>Cancelar</button><button class="cap yel">Salvar</button></div>
- <h2 class="ftitle">Gasto em cuidado</h2><p class="dsub" style="margin-bottom:16px">Um gasto que você quer diminuir no seu tempo, sem sermão. Ele ganha teto próprio, aviso discreto e troféus que só você vê.</p>
- <div class="grp"><label class="cell"><span>Nome curto</span><input id="wcNome" maxlength="24" value="${esc(c.nome||'')}" placeholder="ex.: Apostas" required></label>
- <label class="cell"><span>Como aparece no extrato</span><input id="wcBusca" maxlength="40" value="${esc(c.busca||'')}" placeholder="uma palavra" autocapitalize="characters" spellcheck="false" required></label>
- <label class="cell"><span>Como chamar o gasto</span><input id="wcDesc" maxlength="40" value="${esc(c.desc||'')}" placeholder="ex.: aposta"></label>
- <label class="cell"><span>Teto do mês</span><input id="wcCap" inputmode="decimal" value="${cap?esc(cap):''}" placeholder="R$ 0"></label></div>
- <p class="dsub">A meta pode ser zero. Cada dia firme vira troféu.</p>
- ${c.busca?`<button type="button" class="del red" id="wcOff">Parar de acompanhar</button>`:''}</form>`,'rgba(214,146,255,.25)')}
+// o gasto em cuidado (Conta pro Dito, Meu cuidado) fica em web/cuidado.js
+function webCuidSheet(){}
 
 /* cliques e formulários da versão site */
 document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.closest('button,a');if(!t)return;
@@ -117,16 +109,12 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
  if(t.id==='wkOut'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo. Sem a chave, você não entra de novo.';return}GW.logout();return}
  if(t.id==='wdExp'){t.disabled=true;try{const j=await (GW.exportData?GW.exportData():GW.api('export'));await webShareFile('gestor-copia-'+TODAY+'.json',JSON.stringify(j,null,1))}catch{toast('Não deu pra baixar agora')}t.disabled=false;return}
  if(t.id==='wdImpB'){const i=$('#wdImp');if(i)i.click();return}
- if(t.id==='wcOff'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra parar';return}await saveSettings({cuidado:null});if(S.cap==='cuid')S.cap='comida';closeSheet();toast('Parei de acompanhar');renderAll();return}
 });
-document.addEventListener('submit',async e=>{const f=e.target;if(!GW||!['wbForm','wcForm'].includes(f.id))return;e.preventDefault();
+document.addEventListener('submit',async e=>{const f=e.target;if(!GW||f.id!=='wbForm')return;e.preventDefault();
  const b=f.querySelector('.cap.yel');
  if(f.id==='wbForm'){b.disabled=true;b.textContent='Conferindo…';
   try{const r=await GW.api('bank/config',{body:{clientId:$('#wbId').value,clientSecret:$('#wbSec').value,itemId:$('#wbItem').value}});closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
   catch(x){toast(x.message||'Não conectou');b.disabled=false;b.textContent='Conectar'}return}
- if(f.id==='wcForm'){const nome=$('#wcNome').value.trim(),busca=$('#wcBusca').value.trim(),desc=$('#wcDesc').value.trim(),cap=num($('#wcCap').value);
-  if(!nome||!busca){toast('Falta o nome e como aparece no extrato');return}
-  await saveSettings({cuidado:{nome,busca,desc},budgets:{...((S.settings&&S.settings.budgets)||DEF.budgets),cuid:Number.isFinite(cap)&&cap>=0?Math.round(cap):1000}});closeSheet();toast('Guardado. Tô de olho com você.');renderAll()}
 });
 document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia do Gestor');return}

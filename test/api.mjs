@@ -153,7 +153,7 @@ r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news ===
 ps = await (await fetch(M + '/_pushes')).json();
 const msgs = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
 for (const m of msgs) console.log('       ↳', m.title, '·', m.body);
-ok(msgs.some((m) => m.title === 'Um gasto que você está cuidando' && !/fulano/i.test(m.title + m.body)), 'gasto em cuidado chega sem nome');
+ok(msgs.some((m) => m.title === 'O Dito deixou um recado' && !/fulano|R\$|\d|gasto/i.test(m.title + m.body)), 'o cuidado chega neutro: sem nome, sem valor');
 ok(msgs.some((m) => /Caiu R\$ 800/.test(m.title)), 'entrada avisada');
 ok(msgs.some((m) => /R\$ 62/.test(m.title) && /teto/i.test(m.body + m.title) === false || /comida/.test(m.body)), 'comida com o total do mês');
 r = await call('/api/push/checkin', { tok: A, method: 'POST' }); ok(r.j.news === 0, 'não repete aviso');
@@ -165,6 +165,28 @@ x = await fetch(B + '/__scheduled?cron=' + encodeURIComponent('6,21,36,51 * * * 
 await new Promise((res) => setTimeout(res, 2500));
 ps = await (await fetch(M + '/_pushes')).json(); const m2 = await Promise.all(ps.map((q) => decrypt(q.body, sub)));
 ok(m2.length === 1 && /R\$ 31/.test(m2[0].title), 'a rotina avisou do uber: ' + (m2[0] && m2[0].title));
+
+console.log('— cuidado pelo código de quem recebe (sem nome guardado)');
+{
+  const salC = 'ab'.repeat(16), codigo = (n) => crypto.createHash('sha256').update(salC + ':' + n).digest('hex');
+  const antes = (await call('/api/data', { tok: A })).j.state.cuidado;
+  const poeC = (c) => call('/api/state', { tok: A, method: 'PATCH', body: { patch: { cuidado: c } } });
+  await poeC({ v: 2, nome: 'Cuidado', desc: 'esse gasto', m: 'parar', em: '2026-01-01', s: salC, h: [codigo('CICRANO MODELO')], x: [] });
+  const nova = (o) => fetch(M + '/_add', { method: 'POST', body: JSON.stringify({ accountId: 'acc-bank', date: new Date().toISOString(), category: 'Transfers', ...o }) });
+  const manda = async () => { r = await call('/api/push/checkin', { tok: A, method: 'POST' }); return Promise.all((await (await fetch(M + '/_pushes')).json()).map((q) => decrypt(q.body, sub))); };
+  await nova({ id: 't-cod-1', type: 'DEBIT', amount: 310, description: 'Transferência enviada', paymentData: { receiver: { name: 'Cicrano Modelo' } } });
+  await nova({ id: 't-cod-2', type: 'DEBIT', amount: 320, description: 'PIX TRANSF CICRANO MODELO 12/12' });
+  await nova({ id: 't-cod-3', type: 'CREDIT', amount: 330, description: 'Pix recebido', paymentData: { payer: { name: 'CICRANO MODELO' } } });
+  let c = await manda(); for (const m of c) console.log('       ↳', m.title, '·', m.body);
+  ok(c.length === 3 && !c.some((m) => /cicrano/i.test(m.title + m.body)), 'nenhum aviso leva o nome');
+  ok(c.filter((m) => m.title === 'O Dito deixou um recado' && !/R\$|\d/.test(m.title + m.body)).length === 2, 'os dois jeitos de o banco escrever o nome dão no mesmo código, e o valor não aparece');
+  ok(c.some((m) => m.title === 'Caiu R$ 330' && /Entrou na conta/.test(m.body)), 'dinheiro que volta dessa pessoa também chega sem nome');
+  await nova({ id: 't-cod-4', type: 'DEBIT', amount: 340, description: 'Transferência enviada', paymentData: { receiver: { name: 'CICRANO OUTRO' } } });
+  c = await manda(); ok(c.length === 1 && /Saiu R\$ 340/.test(c[0].title) && /Cicrano Outro/.test(c[0].body), 'nome parecido não entra no cuidado');
+  // dado estragado não derruba a vigia
+  for (const [i, ruim] of [{ h: 'x', s: salC }, { h: [1, null], s: 5 }, { h: [] }].entries()) { await poeC({ v: 2, ...ruim }); await nova({ id: 't-cod-r' + i, type: 'DEBIT', amount: 41 + i, description: 'Pix enviado', paymentData: { receiver: { name: 'LOJA QUALQUER' } } }); c = await manda(); ok(r.s === 200 && c.length === 1, 'cuidado estragado (' + (i + 1) + '): o aviso sai normal'); }
+  await poeC(antes);
+}
 
 console.log('— cópia');
 r = await call('/api/export', { tok: A }); ok(r.j.version === 1 && r.j.state.cuidado && r.j.cols.debts.length === 1, 'baixa a cópia');

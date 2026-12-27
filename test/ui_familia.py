@@ -61,7 +61,7 @@ with sync_playwright() as pw:
 
     print('— sem família')
     abre(a); t = tx(a)
-    for k in ['Quem divide casa junta só o que escolher', 'Contas da casa', 'Sonho em dupla', 'Monstro em dupla', 'Renda da casa', 'O que fica só seu', 'gasto em cuidado', 'Nem o servidor nem a gente consegue ler', 'Criar o código', 'Tenho um código']:
+    for k in ['Quem divide casa junta só o que escolher', 'Contas da casa', 'Sonho em dupla', 'Monstro em dupla', 'Renda da casa', 'O que fica só seu', 'Meu cuidado', 'Nem o servidor nem a gente consegue ler', 'Criar o código', 'Tenho um código']:
         ok(k in t, 'a apresentação mostra: ' + k)
     shot(a, 'sem-familia')
 

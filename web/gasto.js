@@ -75,7 +75,9 @@ const GT={base:{tx:S.tx||[],txPrev:S.txPrev||[],txHist:S.txHist||[]},cur:{tx:[],
 const gtJanela=t=>{const d=String(t.date).slice(0,10);return d>=TXFROM?'tx':d>=PM.start?'txPrev':'txHist'};
 const gtDias=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 // "não é meu" (web/entrada.js): dinheiro que só passou pela conta não é entrada nem gasto
-const gtPassou=l=>{const p=(S.settings||{}).passou;if(!p||!Object.keys(p).length)return l;return l.map(t=>p[gtId(t)]&&!t.internal&&(t.type==='INFLOW'||t.type==='OUTFLOW')?{...t,dir:t.type==='OUTFLOW'?'out':'in',type:'TRANSFER',internal:'passou'}:t)};
+// "eu mesmo, em outra conta" (web/cuidado.js): settings.meusPix tem o nome de quem é a própria pessoa; o dinheiro só mudou de conta
+const gtPassou=l=>{const s=S.settings||{},p=s.passou||{},eu=s.meusPix||[];if(!eu.length&&!Object.keys(p).length)return l;
+ return l.map(t=>{if(t.internal||(t.type!=='INFLOW'&&t.type!=='OUTFLOW'))return t;const q=p[gtId(t)]?'passou':eu.length&&t.account_type!=='CREDIT'&&eu.includes(cdChave(t.description))?'contas':'';return q?{...t,dir:t.type==='OUTFLOW'?'out':'in',type:'TRANSFER',internal:q}:t})};
 function gtCalc(){const base={tx:gtPassou(GT.base.tx),txPrev:gtPassou(GT.base.txPrev),txHist:gtPassou(GT.base.txHist)},banco=[...base.tx,...base.txPrev,...base.txHist].filter(t=>t.type==='OUTFLOW'&&!t.internal&&!t.manual);
  const par={},usado=new Set(),add={tx:[],txPrev:[],txHist:[]};
  for(const g of [...S.gastos].sort((a,b)=>String(a.on).localeCompare(String(b.on))||(+a.at||0)-(+b.at||0))){if(!(+g.v>0))continue;
@@ -93,7 +95,7 @@ if(typeof extSemBanco==='function'){const e0=extSemBanco;extSemBanco=function(){
 /* a categoria escolhida também vale pros tetos do app (comida, transporte, gasto em cuidado) */
 {const k0=kind;kind=function(t){const k=CATX.ovr(t);if(k){const c=gcDe(k);return c&&c.kind||null}return k0(t)}}
 {let sig='',sigP='';const liga=()=>{if(!root){setTimeout(liga,150);return}
-  root.onSnapshot(()=>{const k=Object.keys((S.settings||{}).passou||{}).join('|');if(k===sigP)return;sigP=k;gtCalc();try{renderAll()}catch(x){}},()=>{});
+  root.onSnapshot(()=>{const k=Object.keys((S.settings||{}).passou||{}).join('|')+'#'+((S.settings||{}).meusPix||[]).join('|');if(k===sigP)return;sigP=k;gtCalc();try{renderAll()}catch(x){}},()=>{});
   root.collection('gastos').onSnapshot(q=>{S.gastos=q.docs.map(d=>({...d.data(),id:d.id}));S.loaded.gastos=1;
    const s=S.gastos.map(g=>[g.id,g.v,g.on,g.cat,g.pago,g.at].join(':')).join('|');if(s===sig)return;sig=s;gtCalc();gtSaldo();try{renderAll()}catch(x){}
    try{if(window.VIO&&VIO.P&&(VIO.P.key==='resumo'||VIO.P.key==='historico'||VIO.P.key==='tetos')&&VIO.sh.classList.contains('on')&&VIO.P.reopen){VIO.P.replay=true;VIO.P.reopen()}}catch(x){}},()=>{S.loaded.gastos=1})};
@@ -151,8 +153,10 @@ ${tem?`<div class="vbottom">${B('data-gtauto','Voltar pro que o app escolhia','v
  const salvaCat=async(id,k)=>{const t=S.tx.find(x=>txKey(x)===String(id));if(!t)return;
   if(t.manual){const g=S.gastos.find(x=>x.id===t.gid);if(g)await GTDB.salva({...g,cat:k},g.id)}
   else{const s=S.settings||{},tx={...(s.catTx||{})},lj={...(s.catLoja||{})},tid=gtId(t),loja=gtLoja(t);
-   if(k==null){delete tx[tid];delete lj[loja]}else if(CF.sempre&&loja){lj[loja]=k;delete tx[tid]}else tx[tid]=k;
-   const corta=o=>Object.fromEntries(Object.entries(o).slice(-300));await saveSettings({catTx:corta(tx),catLoja:corta(lj)})}
+   // no cuidado, quem recebe vira um código: o nome não fica guardado nos dados (web/cuidado.js)
+   const cui=window.CUIDADO&&CF.sempre&&k!=null?(k==='cuid'?CUIDADO.patchPoe(t):CUIDADO.patchTira(t)):{};
+   if(k==null||(k==='cuid'&&cui.cuidado)){delete tx[tid];delete lj[loja]}else if(CF.sempre&&loja){lj[loja]=k;delete tx[tid]}else tx[tid]=k;
+   const corta=o=>Object.fromEntries(Object.entries(o).slice(-300));await saveSettings({...cui,catTx:corta(tx),catLoja:corta(lj)})}
   hap('ok');toast(k==null?'Voltou pro automático':'Agora é '+gcDe(k).lab);setTimeout(()=>{try{PG.movimento(id)}catch(x){}},120)};
  /* a página da movimentação: categoria pra trocar; o gasto anotado ainda dá pra editar ou apagar */
  const mov0=PG.movimento;PG.movimento=function(id){mov0.apply(this,arguments);const t=S.tx.find(x=>txKey(x)===String(id));if(!t)return;
@@ -190,7 +194,7 @@ ${head('Por categoria','data-vpage="tetos"','Tetos')}${panel(cats.map(linha).joi
   V_page('tetos','Tetos do mês',`<p class="vlead" style="margin-top:4px">Quanto você quer gastar em cada coisa por mês. Passou, eu aviso. Nada é bloqueado.</p>
 ${head('Fazem o teto de hoje')}${panel(lin('comida','Comida','Delivery, mercado e comer fora')+lin('transporte'))}
 <p class="vfine" style="margin:10px 2px 0">O teto de hoje divide o que sobra de comida e transporte pelos dias que faltam no mês, sem passar do dinheiro que existe.</p>
-${head('Só acompanham')}${panel(outras+(cuidBusca()?lin('cuid'):''))}`,{reopen:PG.tetos,right:eyeBtn()})};
+${head('Só acompanham')}${panel(outras+(cuidBusca()?lin('cuid',null,'Só você vê'):''))}`,{reopen:PG.tetos,right:eyeBtn()})};
  PG.tetoCat=function(k){const c=gcDe(k)||(k==='cuid'?gcCuid():null);if(!c)return;const cap=gtTetos()[k]||0,v=gtUsado(k,gtGastoMes());
   const nome=k==='comida'?'Comida':k==='delivery'?'Delivery':c.lab;
   V_page('teto:'+k,'Teto de '+nome.toLowerCase(),`<div class="vpay">${icon(k==='comida'?'food':c.ic,c.col)}<h2>${esc(nome)}</h2><small class="vsmall">${MESL[NOW.getMonth()]}: ${cash(v)} até agora</small></div>

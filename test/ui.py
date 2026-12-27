@@ -30,8 +30,12 @@ with sync_playwright() as p:
     page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(700); shot(page, '07-menu')
     page.evaluate("document.querySelector('#sheet').scrollTop=9999"); page.wait_for_timeout(300); shot(page, '08-menu-fim')
     page.click('#mwCuid'); page.wait_for_timeout(600); shot(page, '09-cuidado')
-    page.fill('#wcNome', 'Fulano'); page.fill('#wcBusca', 'fulano'); page.fill('#wcDesc', 'pix pro Fulano'); page.fill('#wcCap', '1.000')
-    page.click('#wcForm .cap.yel'); page.wait_for_timeout(1800); shot(page, '10-inicio-com-cuidado')
+    page.click('[data-cdt=nd]'); page.wait_for_timeout(700); page.click('[data-cdm=diminuir]'); page.wait_for_timeout(300); page.fill('#cdLim', '1.000'); page.click('[data-cdok=meta]'); page.wait_for_timeout(900)
+    page.click('[data-cdp]:has-text("Fulano")'); page.wait_for_timeout(300); page.click('[data-cdok=onde]'); page.wait_for_timeout(900); page.click('[data-cdok=pula]'); page.wait_for_timeout(2000); shot(page, '10-meu-cuidado')
+    for _ in range(4):
+        if not page.evaluate("VIO.P.stack.length"): break
+        page.evaluate("document.querySelector('#scrim').click()"); page.wait_for_timeout(500)
+    shot(page, '10-inicio-com-cuidado')
     page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(500); page.click('#mwPush'); page.wait_for_timeout(700); shot(page, '11-notificacoes')
     page.evaluate("document.querySelector('#scrim').click()"); page.wait_for_timeout(300)
     page.click('[data-vprofile] >> visible=true'); page.wait_for_timeout(500); page.click('#mwInv'); page.wait_for_timeout(1200); shot(page, '12-convite')

@@ -5,6 +5,15 @@ const thou = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d)
 export const brl0 = (v) => (v < 0 ? '-' : '') + 'R$ ' + thou(v);
 const val = (t) => Math.abs(Number(t.local_currency_amount ?? t.amount) || 0);
 
+/* Quem recebeu (ou mandou), só com as letras do nome: "Pix enviado|FULANO DE TAL", "PIX TRANSF FULANO 12/12" e
+   "Transferência enviada pelo Pix - Fulano - •••.123" dão a mesma chave. É ela, embaralhada, que marca o "cuidado".
+   Tem que ser igual à cdChave de web/cuidado.js (o teste confere). */
+export function chavePix(desc) {
+  const p = String(desc || '').split('|'), fim = p[p.length - 1].trim() || String(desc || '');
+  const limpa = (x) => norm(x).replace(/[^A-Z ]+/g, ' ').replace(/\b(PIX|TED|DOC|TEF|TRANSF|TRANSFERENCIA|ENVIAD[OA]|ENVIO|RECEBID[OA]|PAGAMENTO|PAGTO|QR ?CODE|QRS?|PELO|PARA|PRA|EFETUAD[OA]|REALIZAD[OA])\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return (fim.split(/\s[-–]\s/).map(limpa).find((x) => x.length > 1) || limpa(fim)).slice(0, 60);
+}
+
 const CAPS_DEF = { comida: 1200, transporte: 800, cuid: 1000 };
 
 // essencial: mercado pra cozinhar, remédio, contas da casa, transporte público, impostos e boletos (igual ao app)
@@ -28,7 +37,7 @@ const LAB = { comida: 'comida', transporte: 'transporte' };
 
 export function kindOf(t, st) {
   if (t.type !== 'OUTFLOW') return null;
-  if (t._cuid === true) return 'cuid'; // achado pelas palavras embaralhadas (cofre ligado)
+  if (t._cuid === true) return 'cuid'; // achado pelo código embaralhado
   const d = norm(t.description);
   const b = norm(st?.cuidado?.busca || '').trim();
   if (b && d.includes(b)) return 'cuid';
@@ -98,8 +107,8 @@ export function buildPushes(news, monthTx, st, ym, ctx = {}) {
     // dinheiro entre as contas da própria pessoa não vira aviso
     if (t.type !== 'OUTFLOW') continue;
     if (k === 'cuid') {
-      const cap = +caps.cuid || 1000;
-      out.push({ title: 'Um gasto que você está cuidando', body: `${brl0(v)}. No mês: ${brl0(sp.cuid)} de ${brl0(cap)}.`, tag: t.transaction_id, private: true });
+      // a tela bloqueada não conta nada: nem nome, nem valor, nem que é um gasto. O resto só dentro do app
+      out.push({ title: 'O Dito deixou um recado', body: 'Abre quando puder.', tag: t.transaction_id, private: true });
       continue;
     }
     // dia de gasto zero: gasto livre vira pergunta, na hora
