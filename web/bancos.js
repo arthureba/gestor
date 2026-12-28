@@ -37,7 +37,7 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
     atualizando:!!c.updating,proxSync:c.next_sync_at||null,diario:!!c.daily}}).concat(xb);
   const vivos=bancos.filter(b=>b.dados),cards=vivos.flatMap(b=>b.cartoes),n=bancos.length,sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   if(!vivos.length)throw Object.assign(new Error('sem dados'),{code:bancos.some(b=>b.problema==='expirou')?'needs_reauth':'pluggy'});
-  const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte em meu.pluggy.ai.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
+  const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte no Pluggy Passport.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
   const sync=vivos.filter(b=>!b.arquivo).map(b=>b.syncedAt).filter(Boolean).sort(),atu=bancos.some(b=>b.atualizando);
   S.bank={status:'ok',fonte:'pluggy',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
    cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn,
@@ -49,7 +49,7 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
   S.bank.caix=sum(vivos,b=>b.caix||0);S.invOk=true;renderAll();loadPrev();bankDepois(atu);
  }catch(e){if(e&&e.retryable&&!retried){S.bank={...keep,tenta:true};setTimeout(()=>loadBank(true),(e.retryAfterMs||1500)+Math.random()*800);return}
   const xb=extBancos();
-  if(xb.length&&!(S.bank.status==='ok'||keep.status==='ok')){extSemBanco(xb,e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte em meu.pluggy.ai. O extrato continua aqui.':'O banco conectado não respondeu agora. O extrato continua aqui.');return renderAll()}
+  if(xb.length&&!(S.bank.status==='ok'||keep.status==='ok')){extSemBanco(xb,e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte no Pluggy Passport. O extrato continua aqui.':'O banco conectado não respondeu agora. O extrato continua aqui.');return renderAll()}
   if(e&&['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(e.code)){S.bank={status:'err',code:e.code};S.tx=[];S.bills=[]}
   else if(S.bank.status==='ok'||keep.status==='ok')S.bank={...keep,...S.bank,status:'ok',velho:true,tenta:false,warn:'Parte dos dados do banco não carregou agora.'};
   else S.bank={status:'err',code:e&&e.code};

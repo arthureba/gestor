@@ -605,6 +605,9 @@ export class UserDO extends DurableObject {
     this.saveBank({ ...c, items: c.items.map((x) => (x.itemId === itemId ? { ...x, institution: nome } : x)) });
   }
   dropRefresh(c) { for (const x of (c ? c.items : [])) this.delMeta('refreshAt:' + x.itemId); this.delMeta('refreshAt'); }
+  /* a Pluggy aceitou o Client ID e o Client Secret agora há pouco? A chave dela só fica guardada quando aceita, e vale
+     100 minutos. Se aceitou e mesmo assim recusou a leitura, o problema é o Item ID, não o acesso */
+  pluggyAceitou() { try { return JSON.parse(this.meta('pk')).exp > Date.now() + 99 * 60e3; } catch { return false; } }
   async setBank(b) {
     const cfg = { clientId: String(b.clientId || '').trim(), clientSecret: String(b.clientSecret || '').trim(), itemId: String(b.itemId || '').trim() };
     if (!UUIDISH.test(cfg.clientId) || cfg.clientSecret.length < 8 || cfg.clientSecret.length > 200 || !UUIDISH.test(cfg.itemId)) return { error: { code: 'format', message: 'Confere os três campos: parece que falta um pedaço.' } };
@@ -628,7 +631,9 @@ export class UserDO extends DurableObject {
       this.sql.exec('DELETE FROM seen');
       return { ok: true, ...v, banks: 1 };
     } catch (e) {
+      const entrou = this.pluggyAceitou();
       this.delMeta('pk');
+      if (e.code === 'needs_reauth' && entrou) return { error: { code: 'item', message: 'A Pluggy não liberou esse Item ID.' } };
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o Client ID e o Client Secret.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora. Tenta de novo.' } };
     }
   }
@@ -651,6 +656,7 @@ export class UserDO extends DurableObject {
       this.saveBank(now);
       return { ok: true, ...v, banks: now.items.length };
     } catch (e) {
+      if (e.code === 'needs_reauth' && this.pluggyAceitou()) return { error: { code: 'item', message: 'A Pluggy não liberou esse Item ID.' } };
       return { error: { code: e.code || 'server', message: e.code === 'needs_reauth' ? 'A Pluggy não aceitou o acesso guardado. Troque os códigos.' : e.code === 'not_found' ? 'Não achei essa conexão (Item ID) na sua conta da Pluggy.' : 'Não deu pra falar com a Pluggy agora.' } };
     }
   }

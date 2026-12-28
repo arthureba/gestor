@@ -1,4 +1,4 @@
-// Ponte com a API da Pluggy (Meu Pluggy · Acesso à API).
+// Ponte com a API da Pluggy (Pluggy Passport, o antigo Meu Pluggy · Acesso via API).
 // Devolve os dados no mesmo formato que o app já usava com a Belvo, pra o app não precisar mudar.
 let API = 'https://api.pluggy.ai';
 // só pra testes locais: aponta pra uma Pluggy de mentira

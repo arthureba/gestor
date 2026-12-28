@@ -18,7 +18,7 @@ const vbrl=n=>HIDE?'••••':cash(n);
 /* ---------- conectar, mandar extrato ou contar o saldo ---------- */
 PG.conectar=function(){const pl=plug(),sem=S.bank.status!=='ok'||S.bank.fonte==='manual'||S.bank.fonte==='arquivo';
  V_page('conectar',pl?'Adicionar':'Seu dinheiro',`<p class="vsmall" style="margin:2px 2px 0">${pl?'Mais um banco pela Pluggy, ou o extrato de uma conta que não conecta, como a de empresa.':'Com o banco conectado, eu acompanho sozinho. Sem ele, o extrato ou o saldo que você me conta já fazem o teto funcionar.'}</p>
- ${topo(panel(row('data-vcx="pluggy"','bank',pl?'Conectar outro banco':'Conectar o banco','Pelo Meu Pluggy, só leitura')
+ ${topo(panel(row('data-vcx="pluggy"','bank',pl?'Conectar outro banco':'Conectar o banco','Pelo Pluggy Passport, só leitura')
   +row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV do app do banco. Serve conta de empresa')
   +(sem&&!pl?row('data-vcx="contar"','coins',S.bank.fonte==='manual'?'Atualizar o saldo':'Só contar o saldo','Você diz quanto tem e eu faço as contas'):''),''))}
  <div class="vnotice"><p style="margin:0">Só leitura, sempre: não faço Pix, pagamento nem transferência.</p></div>`,{reopen:PG.conectar})};
@@ -75,7 +75,7 @@ async function contarGo(btn){const i=document.getElementById('vcSaldo'),v=num(i&
 PG.manual=function(){const b=S.bank,f=V.frescor();
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">Saldo que você contou</b>${VI('coins',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${V.money(b.conta,{k:'man'})}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${esc(f?f.txt:'')}</div></div>
  <div class="vacts">${B('data-vact="contar"',VI('repeat',20)+'Atualizar o saldo','vbtn s')}</div>
- ${head('Pra eu ver os gastos sozinho')}${panel(row('data-vcx="pluggy"','bank','Conectar o banco','Pelo Meu Pluggy, só leitura')+row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV, serve conta de empresa'))}
+ ${head('Pra eu ver os gastos sozinho')}${panel(row('data-vcx="pluggy"','bank','Conectar o banco','Pelo Pluggy Passport, só leitura')+row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV, serve conta de empresa'))}
  <p class="vfine" style="margin:12px 2px 0">Sem o banco, eu não vejo os gastos do dia. O teto usa o saldo que você contou e as contas da agenda.</p>`,{reopen:PG.manual,right:V.eyeBtn()})};
 
 /* ---------- caça-assinatura ----------

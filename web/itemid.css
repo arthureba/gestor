@@ -1,0 +1,69 @@
+/* ================= DESATOU · conectar o banco: os três passos e o desenho do Item ID ================= */
+.gb{display:grid;gap:34px;margin:4px 0 26px;text-align:left}
+.gb-p{min-width:0}
+.gb h2{display:flex;align-items:center;gap:11px;margin:0;font:620 20px/1.2 var(--sf);letter-spacing:-.035em;color:#fff;text-wrap:balance}
+.gb h2 i{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff17;color:#fff;font:600 15px/1 var(--sf);font-style:normal;letter-spacing:0;transition:background-color .3s var(--e-out),color .3s var(--e-out)}
+.gb h2 i>*{grid-area:1/1;transition:opacity .2s var(--e-out),transform .45s var(--pop)}
+.gb h2 i b{font-weight:600}
+.gb h2 i svg{opacity:0;transform:scale(.4)}
+.gb-p.ok h2 i{background:var(--v-mint);color:#06281d}
+.gb-p.ok h2 i b{opacity:0;transform:scale(.6)}
+.gb-p.ok h2 i svg{opacity:1;transform:none}
+.gb p{margin:10px 0 0;color:#cac6d4;font:420 15.5px/1.42 var(--sf);letter-spacing:-.012em;text-wrap:pretty}
+.gb p b{color:#fff;font-weight:600}
+.gb .gb-av{display:flex;align-items:flex-start;gap:9px;margin-top:20px;color:#efe7ff;font-weight:540}
+.gb-av svg{flex:none;margin-top:1px;color:var(--v-act)}
+.gb-l{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin-top:13px;padding:10px 18px;border-radius:50px;border:0;background:#ffffff14;color:#f3edff;font:590 15.5px/1.2 var(--sf);letter-spacing:-.018em;text-decoration:none;transition:background-color .2s var(--e-out),scale .16s var(--e-out)}
+.gb-l svg{color:var(--v-act)}
+.gb-l:active{background:#ffffff24;scale:.975}
+/* campo com o Colar do lado; com código dentro, o Colar vira um certo */
+.gb-f{margin-top:18px}
+.gb-f label{display:block;color:#dcd9e6;font:540 14px/1.3 var(--sf);letter-spacing:-.01em}
+.gb-in{position:relative;display:block;margin-top:8px}
+.gb .gb-in input,body.vio #sheetBody .gb .gb-in input{display:block;width:100%;height:58px;margin:0;padding:0 96px 0 17px;border-radius:18px;border:1px solid #ffffff1f;background:#ffffff0d;color:#fff;font:460 16px/1.3 var(--sf);letter-spacing:-.01em;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;box-shadow:none;transition:border-color .2s var(--e-out),background-color .2s var(--e-out)}
+.gb .gb-in input::placeholder{color:#ffffff66}
+.gb .gb-in input:focus,body.vio #sheetBody .gb .gb-in input:focus{border-color:#ceb7ffa8;background:#ffffff12}
+.gb-colar{position:absolute;right:7px;top:7px;display:grid;place-items:center;min-width:76px;height:44px;padding:0 14px;border:0;border-radius:13px;background:#ceb7ff24;color:#e4d6ff;font:600 15px/1 var(--sf);letter-spacing:-.015em;transition:background-color .2s var(--e-out),color .2s var(--e-out)}
+.gb-colar>*{grid-area:1/1;transition:opacity .18s var(--e-out),transform .45s var(--pop)}
+.gb-colar svg{opacity:0;transform:scale(.4)}
+.gb-colar:active{background:#ceb7ff3d}
+.gb-f.ok .gb-colar{background:#75e0bd1f;color:var(--v-mint)}
+.gb-f.ok .gb-colar span{opacity:0;transform:scale(.8)}
+.gb-f.ok .gb-colar svg{opacity:1;transform:none}
+.gb-f.ruim .gb-in input,body.vio #sheetBody .gb .gb-f.ruim .gb-in input{border-color:var(--v-coral)}
+.gb .gb-e{margin:9px 2px 0;color:var(--v-coral);font-size:14.5px;line-height:1.38}
+.gb .gb-e:empty{display:none}
+/* o desenho: a página da Pluggy, e o fio que leva o código até o campo */
+.gb-mapa{position:relative;margin-top:17px;padding:13px 14px 15px;border-radius:22px;background:#15141b;box-shadow:inset 0 0 0 1px #ffffff14}
+.gb .gb-url{margin:0;padding:0 0 11px;border-bottom:1px solid #ffffff12;color:var(--v-dim2);font:480 12.5px/1.2 var(--sf);text-align:center;letter-spacing:0}
+.gb .gb-onde{margin:13px 2px 9px;color:#e9e4f3;font:600 15px/1.2 var(--sf);letter-spacing:-.02em}
+.gb-bco{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:12px;border-radius:16px;background:#ffffff0c}
+.gb-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#ffffff14;color:#d8cfe9}
+.gb-bco>b{overflow:hidden;color:#fff;font:600 15px/1.2 var(--sf);letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
+.gb-bco em{padding:5px 9px;border-radius:20px;background:#75e0bd1c;color:var(--v-mint);font:560 11.5px/1.15 var(--sf);font-style:normal;letter-spacing:-.005em;white-space:nowrap}
+.gb-cod{position:relative;z-index:1;grid-column:1/-1;display:block;margin-top:11px;padding:10px 11px;border-radius:11px;background:var(--v-act);color:var(--v-ink)}
+.gb-cod code{display:block;overflow:hidden;font:600 clamp(9.6px,2.95vw,12px)/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.02em;text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.gb-fio{position:absolute;top:calc(100% - 1px);right:3px;width:92px;height:84px;overflow:visible;pointer-events:none}
+.gb-fio path{stroke:url(#gbFio);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.gb-mapa.foi .gb-fio path{stroke-dashoffset:0;transition:stroke-dashoffset .95s .28s var(--e-io)}
+.gb-mapa.foi .gb-cod{animation:gbcod .6s var(--pop) both}
+@keyframes gbcod{from{transform:scale(.94)}}
+.gb-mapa+.gb-f{margin-top:21px}
+/* as duas dúvidas que mais travam */
+.gb-ajs{border-top:1px solid #ffffff14}
+.gb-aj{border-bottom:1px solid #ffffff14}
+.gb-aj summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:12px 2px;color:#efe9fb;font:560 15.5px/1.3 var(--sf);letter-spacing:-.018em;list-style:none;cursor:pointer}
+.gb-aj summary::-webkit-details-marker{display:none}
+.gb-aj summary svg{flex:none;color:var(--v-dim);transition:transform .32s var(--e-out)}
+.gb-aj[open] summary svg{transform:rotate(180deg)}
+.gb-aj p{margin:0 2px}
+.gb-aj p:last-child,.gb-aj .gb-l{margin-bottom:18px}
+.gb a:focus-visible,.gb button:focus-visible,.gb summary:focus-visible{outline:2.5px solid var(--v-act);outline-offset:2px}
+#wbForm .gb{margin-top:26px}
+/* no primeiro acesso, o passo a passo toma o lugar da ilustração de cima, e o cabeçalho e o botão ganham chão pra página rolar por baixo */
+#ob .step:has(.gb) .vconn{display:none}
+#ob:has(.gb) .obtop:before{content:"";position:absolute;z-index:-1;inset:calc(-1*max(12px,env(safe-area-inset-top)) - 4px) 0 -20px;background:linear-gradient(var(--v-bg) 78%,#09090d00)}
+#ob .gb-pe{position:sticky;z-index:3;bottom:calc(-1*max(22px,env(safe-area-inset-bottom)));margin:auto calc(-1*var(--side)) 0;padding:24px var(--side) max(22px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--v-bg) 74%,#09090d00)}
+body.vio #ob .gb-pe .go{position:relative;margin:0}
+#ob .gb-pe+.later{margin-top:-12px}
+@media (prefers-reduced-motion:reduce){.gb-fio path{stroke-dashoffset:0}.gb-mapa.foi .gb-fio path{transition:none}.gb-mapa.foi .gb-cod{animation:none}.gb *{transition-duration:.01s!important}}

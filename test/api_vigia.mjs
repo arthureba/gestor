@@ -89,7 +89,7 @@ console.log('— a leitura parou');
 await mock('/_down?item=item-mp-nu'); await ronda(); ok((await chegou()).length === 0, 'Pluggy fora do ar por um momento: não assusta');
 await mock('/_down?item=item-mp-nu&off=1');
 await mock('/_set?fixo=' + encodeURIComponent(horas(75))); await ronda(); ms = await chegou();
-ok(ms.length === 1 && /Faz 3 dias sem dado novo do Nubank/.test(ms[0].title) && /Meu Pluggy/.test(ms[0].body), 'banco sem dado novo há dias: avisa');
+ok(ms.length === 1 && /Faz 3 dias sem dado novo do Nubank/.test(ms[0].title) && /Pluggy Passport/.test(ms[0].body), 'banco sem dado novo há dias: avisa');
 await ronda(); ok((await chegou()).length === 0, 'uma vez só');
 await mock('/_set?caiu=1&fixo=' + encodeURIComponent(horas(1))); await ronda(); ms = await chegou();
 ok(ms.length === 1 && /Parei de receber os dados do Nubank/.test(ms[0].title), 'conexão caiu: avisa');

@@ -554,7 +554,7 @@ function V_page(key,title,html,o={}){P.next={title,key,reopen:o.reopen||null,rig
 const PG={};
 const cardBox=(c,bi,nome)=>`<div class="vcard">${nome?`<small class="vsmall" style="display:block;margin-bottom:8px">${esc(nome)}</small>`:''}<div class="vbar"><h3 style="margin:0;font-size:18px;font-weight:590">${cash(c.used)}</h3><span class="vsmall">de ${cash(c.limit,true)}</span></div>${track(c.limit?c.used/c.limit*100:0)}<small class="vsmall" style="display:block;margin-top:10px">Limite disponível de ${cash(Math.max(0,c.limit-c.used))}</small>${bi&&bi.open>0?`<small class="vsmall" style="display:block;margin-top:4px">Fatura de ${cash(bi.open)} · ${esc(dueLabel(bi.due).toLowerCase())}</small>`:''}</div>`;
 const cardNome=c=>(!/^cart[aã]o/i.test(c.nome||'')&&c.nome?c.nome:'Cartão')+(multiBank()&&c.inst&&!(c.nome||'').toLowerCase().includes(String(c.inst).toLowerCase())?' · '+c.inst:'');
-const bankSub=y=>y.arquivo?esc((y.tipo==='cartao'?'Cartão · ':'')+'Extrato até '+(y.ate?diaMes(y.ate):'—')):y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte em meu.pluggy.ai</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
+const bankSub=y=>y.arquivo?esc((y.tipo==='cartao'?'Cartão · ':'')+'Extrato até '+(y.ate?diaMes(y.ate):'—')):y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte no Pluggy Passport</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
 PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b.cardLimit||0,bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao'),multi=multiBank(),cards=b.cards||[],bills=typeof billsInfo==='function'?billsInfo():[];
  if(ok&&b.fonte==='manual'&&PG.manual){PG.manual();return}
  const f=frescor(),so=b.fonte==='arquivo';
@@ -563,7 +563,7 @@ PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?(so?'Seus extratos':'Seus bancos'):esc(b.inst||'Banco')}</b>${VI(so?'doc':'bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${ok?esc(f?f.txt:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
  ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${ok&&f&&f.acao?`<div class="vacts">${B(`data-vact="${f.acao}"`,(f.acao==='extrato'?VI('doc',20):VI('repeat',20))+esc(f.acao==='extrato'?'Mandar extrato novo':f.lab),'vbtn s')}</div>`:''}
  ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
- ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Meu Pluggy busca no banco 1 vez por dia'),''):''}
+ ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Pluggy Passport busca no banco 1 vez por dia'),''):''}
  ${cartao}
  ${so?panel(row('data-vpage="bancos"','doc','Extratos',esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'Extrato'),''),''):panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')}
  ${PG.assinRow?PG.assinRow():''}
@@ -589,7 +589,7 @@ PG.banco=function(id){const y=(S.bank.bancos||[]).find(x=>x.id===id);if(!y){PG.b
  if(y.arquivo&&PG.extratoConta){PG.extratoConta(y);return}
  const bills=typeof billsInfo==='function'?billsInfo():[],tx=txSorted().filter(t=>t.connection_id===id).slice(0,3),n=(S.bank.bancos||[]).length;
  V_page('banco:'+id,y.inst,`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${esc(y.inst)}</b>${VI('bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${y.dados?money(y.conta,{k:'bk'+id}):'<span class="vsmall">Sem leitura agora</span>'}</div>
- ${y.problema?`<p class="vnote warn">${y.problema==='expirou'?'A conexão expirou. Reconecte em meu.pluggy.ai.':'Não respondeu agora. Tenta atualizar daqui a pouco.'}</p>`:''}
+ ${y.problema?`<p class="vnote warn">${y.problema==='expirou'?'A conexão expirou. Reconecte no Pluggy Passport.':'Não respondeu agora. Tenta atualizar daqui a pouco.'}</p>`:''}
  ${y.cartoes.length?head(y.cartoes.length>1?'Cartões de crédito':'Cartão de crédito')+y.cartoes.map(c=>cardBox(c,bills.find(x=>x.acc===c.id),y.cartoes.length>1?c.nome:'')).join(''):''}
  ${panel(row('','coins','Caixinhas','',y.caix==null?'…':cash(y.caix,true),'var(--v-act)',false),'')}
  ${head('Últimas movimentações')}${panel(tx.map(txRow).join('')||'<p class="vempty">Sem movimentações ainda.</p>')}
@@ -605,11 +605,9 @@ PG.reiniciar=function(){if(!GW||!(GW.role&&GW.role()==='owner'))return;
  <div class="vbottom"><button type="button" class="del red" data-vreset style="margin:0">Reiniciar do zero</button></div>`,{reopen:PG.reiniciar})};
 PG.bancoNovo=function(){const pl=(S.bank.bancos||[]).filter(x=>!x.arquivo);if(!pl.length&&typeof webBankForm==='function'){webBankForm();return}
  if(isFree()&&pl.length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
- V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 0">Use o mesmo acesso da Pluggy que você já conectou. Cada banco precisa da sua própria autorização.</p>
- <ol class="wsteps" style="margin:18px 0 0;padding-left:20px;line-height:1.5"><li>Em <b>meu.pluggy.ai</b>, conecte o outro banco.</li><li>Em <b>Acesso à API</b>, inclua essa conexão nas que você compartilha.</li><li>Copie o <b>Item ID</b> dela e cole aqui.</li></ol>
- <label class="vfield">Item ID<input class="vin" id="vbItem" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="cole aqui" enterkeyhint="done"></label>
- <p class="verr" id="vbErr" role="alert"></p>
- <p class="vfine" style="margin:6px 2px 0">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p>
+ V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 24px">O acesso da Pluggy é o mesmo que você já conectou. Só muda o Item ID: cada banco tem o seu.</p>
+ ${GBK.passos('vb')}
+ <p class="vfine" style="margin:0 2px">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p>
  <div class="vbottom">${B('id="vbAdd"','Conectar banco','vbtn p')}</div>`,{reopen:PG.bancoNovo})};
 /* mostrador do teto: 57 traços num arco de 244°, acesos até o que ainda dá pra gastar hoje, e um marcador nesse ponto.
    Com os valores escondidos, nenhum traço acende e o marcador some */
@@ -815,11 +813,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
     hap('ok');history.replaceState(null,'',location.pathname+'#inicio');location.reload()}
    catch(x){t.disabled=false;delete t.dataset.sure;t.textContent='Reiniciar do zero';toast(x.message||'Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vbnovo]')){e.preventDefault();e.stopImmediatePropagation();hap('leve');PG.bancoNovo();return}
- if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const inp=document.getElementById('vbItem'),err=document.getElementById('vbErr'),v=String(inp&&inp.value||'').trim();
-  if(!v){if(err)err.textContent='Cole o Item ID do outro banco.';inp&&inp.focus();return}
-  t.disabled=true;t.textContent='Conferindo…';if(err)err.textContent='';
-  (async()=>{try{const r=await GW.api('bank/config/item',{body:{itemId:v}});hap('ok');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
-   catch(x){if(err)err.textContent=x.code==='limit'?'Você já tem o máximo de bancos.':x.message||'Não conectou. Tenta de novo.';t.disabled=false;t.textContent='Conectar banco'}})();return}
+ if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const v=GBK.le('vb');if(!v)return;
+  t.disabled=true;t.textContent='Conferindo…';
+  (async()=>{try{const r=await GW.api('bank/config/item',{body:{itemId:v.item}});GBK.zera('vb');hap('ok');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
+   catch(x){t.disabled=false;t.textContent='Conectar banco';GBK.erro('vb',x)}})();return}
  if(t.matches('[data-vbtirar]')){e.preventDefault();e.stopImmediatePropagation();if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra confirmar';return}
   const id=t.dataset.vbtirar,y=(S.bank.bancos||[]).find(x=>x.id===id),n=(S.bank.bancos||[]).filter(x=>!x.arquivo).length;t.disabled=true;
   (async()=>{try{await GW.api(n>1?'bank/config/item/'+encodeURIComponent(id):'bank/config',{method:'DELETE'});closeSheet();toast(n>1?(y?y.inst:'O banco')+' saiu do app':'Banco desconectado');S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank()}

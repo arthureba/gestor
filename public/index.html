@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='28/12 às 14h37';
+const APP_VER='28/12 às 20h04';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -2274,11 +2274,10 @@ async function webBankSheet(){openSheet(wTop()+`<h2 class="ftitle">Banco</h2><p 
  openSheet(wTop()+`<h2 class="ftitle">Banco</h2><div class="grp"><div class="cell"><span>Conectado</span><b class="wok">${esc(info.institution||'Banco')}</b></div><div class="cell"><span>Pela</span><b class="wok">Pluggy · só leitura</b></div></div>
  <p class="dsub">Eu leio saldo, cartão, fatura, caixinhas e movimentações. Não faço Pix, pagamento nem transferência.</p>
  <button class="bigbtn glass" id="wbRef">Atualizar agora</button><button class="bigbtn glass" id="wbSwap">Trocar os códigos</button><button class="del red" id="wbOff">Desconectar o banco</button>`,'rgba(110,240,160,.2)')}
-function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off"><div class="shbar"><button type="button" class="cap glass" data-close>Cancelar</button><button class="cap yel">Conectar</button></div>
+function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off" novalidate><div class="shbar"><button type="button" class="cap glass" data-close>Cancelar</button><button class="cap yel">Conectar</button></div>
  <h2 class="ftitle">Conectar o banco</h2>
- <p class="dsub">A Desatou lê seu banco pelo Open Finance, através da Pluggy. É grátis pra uso pessoal e é só leitura.</p>
- <ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui embaixo.</li></ol>
- <div class="grp"><label class="cell"><span>Client ID</span><input id="wbId" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label><label class="cell"><span>Client Secret</span><input id="wbSec" type="password" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label><label class="cell"><span>Item ID</span><input id="wbItem" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label></div>
+ <p class="dsub">A Desatou lê seu banco pelo Open Finance, através da Pluggy. Você faz uma vez só, é grátis pra uso pessoal e é só leitura.</p>
+ ${GBK.passos('wb')}
  <p class="dsub">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p></form>`,'rgba(110,240,160,.2)')}
 
 /* notificações */
@@ -2359,9 +2358,9 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
 });
 document.addEventListener('submit',async e=>{const f=e.target;if(!GW||f.id!=='wbForm')return;e.preventDefault();
  const b=f.querySelector('.cap.yel');
- if(f.id==='wbForm'){b.disabled=true;b.textContent='Conferindo…';
-  try{const r=await GW.api('bank/config',{body:{clientId:$('#wbId').value,clientSecret:$('#wbSec').value,itemId:$('#wbItem').value}});closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
-  catch(x){toast(x.message||'Não conectou');b.disabled=false;b.textContent='Conectar'}return}
+ if(f.id==='wbForm'){const v=GBK.le('wb');if(!v||b.disabled)return;b.disabled=true;b.textContent='Conferindo…';
+  try{const r=await GW.api('bank/config',{body:{clientId:v.id,clientSecret:v.sec,itemId:v.item}});GBK.zera('wb');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
+  catch(x){b.disabled=false;b.textContent='Conectar';GBK.erro('wb',x)}return}
 });
 document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia da Desatou');return}
@@ -2846,21 +2845,18 @@ async function micStop(){const R=OBX.rec;if(!R)return;OBX.rec=null;clearTimeout(
 function keepText(){const t=$('#dvTxt');if(t)OBX.dv={...(OBX.dv||{}),text:t.value}}
 
 /* ---- banco: três jeitos de começar. Conectar é o melhor, mas ninguém fica preso aqui ----
-   conectar pelo Meu Pluggy · mandar o extrato (OFX ou CSV, serve conta de empresa) · só contar o saldo */
+   conectar pelo Pluggy Passport (guia em web/itemid.js) · mandar o extrato (OFX ou CSV, serve conta de empresa) · só contar o saldo */
 const MESC=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const dMes=iso=>{const d=new Date(String(iso)+'T12:00:00');return isNaN(d)?'':d.getDate()+' '+MESC[d.getMonth()]};
 const vi=(k,n)=>window.VIO&&VIO.VI?VIO.VI(k,n||24):'';
-const BKM=[['pluggy','bank','Conectar o banco','Pelo Meu Pluggy, só leitura. Eu vejo tudo sozinho.'],['arquivo','doc','Mandar o extrato','Arquivo OFX ou CSV do app do banco. Serve conta de empresa.'],['manual','coins','Só contar o saldo','Você me diz quanto tem. O banco vem depois, se quiser.']];
+const BKM=[['pluggy','bank','Conectar o banco','Pelo Pluggy Passport, só leitura. Eu vejo tudo sozinho.'],['arquivo','doc','Mandar o extrato','Arquivo OFX ou CSV do app do banco. Serve conta de empresa.'],['manual','coins','Só contar o saldo','Você me diz quanto tem. O banco vem depois, se quiser.']];
 const extMoney=(id,lab)=>`<label class="money sm bkm"><small>R$</small><input id="${id}" inputmode="decimal" enterkeyhint="done" placeholder="0" aria-label="${esc(lab)}"></label>`;
 function extResumo(c){return c.tipo==='cartao'?`Cartão${c.final?' final '+c.final:''}`:`${c.inst||'Conta'}${c.final?' final '+c.final:''}`}
 function bankHtml(q){const b=OBX.bank,m=OBX.bankModo;
  if(b&&b.ok&&!b.later&&b.via!=='manual')return `${hd({...q,t:b.via==='arquivo'?'Extrato {check} lido':'Banco {check} conectado',s:b.via==='arquivo'?'Quando quiser números novos, é só mandar o próximo extrato pelo menu.':''})}<div class="ans"><div class="bkok"><i>✓</i>${esc(b.inst||'Seu banco')}</div></div><button class="go" data-obgo>Continuar</button>`;
- if(b&&b.checking)return `${hd(q)}<div class="ans"><p class="sub" style="color:var(--l1)"><span class="spin"></span>Conferindo…</p></div>`;
  const volta='<button class="later" data-bkm="">Escolher outro jeito</button>';
- if(m==='pluggy')return `${hd({...q,t:'Conecta seu {lock} banco',s:'Pelo Meu Pluggy, que é grátis pra uso pessoal. Só leitura: não faço Pix, pagamento nem transferência.'})}<div class="ans"><ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui.</li></ol>
-  <form class="bkf" id="obBk" autocomplete="off"><input class="fld" id="obBkId" required autocapitalize="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID"><input class="fld" id="obBkSec" type="password" required autocapitalize="off" spellcheck="false" placeholder="Client Secret" aria-label="Client Secret"><input class="fld" id="obBkItem" required autocapitalize="off" spellcheck="false" placeholder="Item ID" aria-label="Item ID"></form>
-  <p class="err" id="bkErr">${esc(b&&b.err||'')}</p></div>
-  <button class="go" id="bkGo">Conectar</button>${volta}`;
+ if(m==='pluggy')return `${hd({...q,t:'Conecta seu {lock} banco',s:'Você faz uma vez só, e é grátis pra uso pessoal. Só leitura: não faço Pix, pagamento nem transferência.'})}<div class="ans"><form id="obBk" autocomplete="off" novalidate>${GBK.passos('ob')}<button hidden></button></form></div>
+  <div class="gb-pe"><button class="go" id="bkGo">Conectar</button></div>${volta}`;
  if(m==='arquivo'){const x=OBX.ext;
   if(x&&x.busy)return `${hd({...q,t:'Lendo o {chart} extrato',s:''})}<div class="ans"><div class="dvst">${dito('pensa')}<span><b>Lendo o arquivo…</b><small>Separando entradas, saídas e o saldo.</small></span></div></div>`;
   if(x&&x.res){const cs=x.res.contas,falta=cs.map((c,i)=>c.tipo==='conta'&&c.saldo==null?i:-1).filter(i=>i>=0);
@@ -2890,12 +2886,11 @@ async function saldoGo(){const v=num(($('#obSaldo')||{}).value);if(!Number.isFin
  try{await EXT.saldo(v)}catch(e){OB.a.saldoManual=v}
  OBX.bank={ok:true,via:'manual'};window.GWhap&&GWhap('ok');OB.i++;obRender()}
 async function bankCheck(){try{const i=await GW.api('bank/config');if(i&&i.connected){OBX.bank={ok:true,inst:i.institution};return true}}catch{}return false}
-async function bankGo(){const id=$('#obBkId').value.trim(),sec=$('#obBkSec').value.trim(),item=$('#obBkItem').value.trim();
- if(!id||!sec||!item){$('#bkErr').textContent='Cola os três códigos.';return}
- OBX.bank={checking:true};obRender();
- try{const r=await GW.api('bank/config',{body:{clientId:id,clientSecret:sec,itemId:item}});OBX.bank={ok:true,inst:r.institution};S.bank={status:'idle'};loadBank();window.GWhap&&GWhap('ok')}
- catch(x){OBX.bankTry++;OBX.bank={err:x.message||'Não conectou. Confere os códigos.'}}
- obRender()}
+/* confere sem sair da tela: um código errado não pode apagar os outros (o Client Secret só aparece uma vez na Pluggy) */
+async function bankGo(){const v=GBK.le('ob'),b=$('#bkGo');if(!v||b&&b.disabled)return;
+ if(b){b.disabled=true;b.textContent='Conferindo…'}
+ try{const r=await GW.api('bank/config',{body:{clientId:v.id,clientSecret:v.sec,itemId:v.item}});GBK.zera('ob');OBX.bank={ok:true,inst:r.institution};S.bank={status:'idle'};loadBank();window.GWhap&&GWhap('ok');obRender()}
+ catch(x){OBX.bankTry++;const n=$('#bkGo');if(n){n.disabled=false;n.textContent='Conectar'}GBK.erro('ob',x)}}
 
 /* dia em que o dinheiro cai: o próximo dia citado (este mês ou o que vem); sem dia, o último do mês */
 function recOn(r){const t=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()),dim=(y,m)=>new Date(y,m+1,0).getDate();
@@ -3278,7 +3273,7 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
     atualizando:!!c.updating,proxSync:c.next_sync_at||null,diario:!!c.daily}}).concat(xb);
   const vivos=bancos.filter(b=>b.dados),cards=vivos.flatMap(b=>b.cartoes),n=bancos.length,sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   if(!vivos.length)throw Object.assign(new Error('sem dados'),{code:bancos.some(b=>b.problema==='expirou')?'needs_reauth':'pluggy'});
-  const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte em meu.pluggy.ai.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
+  const warn=bancos.filter(b=>b.problema).map(b=>b.problema==='expirou'?(n>1?b.inst+': a conexão expirou. ':'A conexão com o banco expirou. ')+'Reconecte no Pluggy Passport.':(n>1?b.inst+' não respondeu agora. O resto tá atualizado.':'O banco não respondeu agora.')).join(' ');
   const sync=vivos.filter(b=>!b.arquivo).map(b=>b.syncedAt).filter(Boolean).sort(),atu=bancos.some(b=>b.atualizando);
   S.bank={status:'ok',fonte:'pluggy',inst:n>1?n+' bancos':bancos[0].inst,cid:bancos[0].id,conta:sum(vivos,b=>b.conta),contaAt:vivos.map(b=>b.contaAt).filter(Boolean).sort().pop()||null,
    cardUsed:sum(cards,c=>c.used),cardLimit:sum(cards,c=>c.limit),cardId:(cards[0]||{}).id,cards,syncedAt:sync[0]||acc.last_synced_at||null,caix:keep.caix,bancos,n,warn,
@@ -3290,7 +3285,7 @@ loadBank=async function(retried){if(S.bank.status==='loading')return;const keep=
   S.bank.caix=sum(vivos,b=>b.caix||0);S.invOk=true;renderAll();loadPrev();bankDepois(atu);
  }catch(e){if(e&&e.retryable&&!retried){S.bank={...keep,tenta:true};setTimeout(()=>loadBank(true),(e.retryAfterMs||1500)+Math.random()*800);return}
   const xb=extBancos();
-  if(xb.length&&!(S.bank.status==='ok'||keep.status==='ok')){extSemBanco(xb,e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte em meu.pluggy.ai. O extrato continua aqui.':'O banco conectado não respondeu agora. O extrato continua aqui.');return renderAll()}
+  if(xb.length&&!(S.bank.status==='ok'||keep.status==='ok')){extSemBanco(xb,e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte no Pluggy Passport. O extrato continua aqui.':'O banco conectado não respondeu agora. O extrato continua aqui.');return renderAll()}
   if(e&&['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(e.code)){S.bank={status:'err',code:e.code};S.tx=[];S.bills=[]}
   else if(S.bank.status==='ok'||keep.status==='ok')S.bank={...keep,...S.bank,status:'ok',velho:true,tenta:false,warn:'Parte dos dados do banco não carregou agora.'};
   else S.bank={status:'err',code:e&&e.code};
@@ -3862,7 +3857,7 @@ function V_page(key,title,html,o={}){P.next={title,key,reopen:o.reopen||null,rig
 const PG={};
 const cardBox=(c,bi,nome)=>`<div class="vcard">${nome?`<small class="vsmall" style="display:block;margin-bottom:8px">${esc(nome)}</small>`:''}<div class="vbar"><h3 style="margin:0;font-size:18px;font-weight:590">${cash(c.used)}</h3><span class="vsmall">de ${cash(c.limit,true)}</span></div>${track(c.limit?c.used/c.limit*100:0)}<small class="vsmall" style="display:block;margin-top:10px">Limite disponível de ${cash(Math.max(0,c.limit-c.used))}</small>${bi&&bi.open>0?`<small class="vsmall" style="display:block;margin-top:4px">Fatura de ${cash(bi.open)} · ${esc(dueLabel(bi.due).toLowerCase())}</small>`:''}</div>`;
 const cardNome=c=>(!/^cart[aã]o/i.test(c.nome||'')&&c.nome?c.nome:'Cartão')+(multiBank()&&c.inst&&!(c.nome||'').toLowerCase().includes(String(c.inst).toLowerCase())?' · '+c.inst:'');
-const bankSub=y=>y.arquivo?esc((y.tipo==='cartao'?'Cartão · ':'')+'Extrato até '+(y.ate?diaMes(y.ate):'—')):y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte em meu.pluggy.ai</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
+const bankSub=y=>y.arquivo?esc((y.tipo==='cartao'?'Cartão · ':'')+'Extrato até '+(y.ate?diaMes(y.ate):'—')):y.problema==='expirou'?'<span class="vcoral">A conexão expirou · reconecte no Pluggy Passport</span>':y.problema==='fora'?'<span class="vcoral">Não respondeu agora</span>':y.cartoes.length?(y.cartoes.length>1?'Conta e '+y.cartoes.length+' cartões':'Conta e cartão'):'Conta';
 PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b.cardLimit||0,bi=billInfo(),deb=S.debts.find(d=>d.status!=='quitada'&&mFam(d)[0]==='cartao'),multi=multiBank(),cards=b.cards||[],bills=typeof billsInfo==='function'?billsInfo():[];
  if(ok&&b.fonte==='manual'&&PG.manual){PG.manual();return}
  const f=frescor(),so=b.fonte==='arquivo';
@@ -3871,7 +3866,7 @@ PG.saldo=function(){const b=S.bank,ok=b.status==='ok',used=+b.cardUsed||0,lim=+b
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${multi?(so?'Seus extratos':'Seus bancos'):esc(b.inst||'Banco')}</b>${VI(so?'doc':'bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta${multi?' · somando '+b.bancos.filter(y=>y.dados).length+' bancos':''}</div>${ok?money(b.conta,{k:'saldo2'}):'<span class="sk"></span>'}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${ok?esc(f?f.txt:'Atualizado'):b.status==='loading'?'Atualizando…':'Sem leitura do banco'}</div></div>
  ${b.warn&&ok?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${ok&&f&&f.acao?`<div class="vacts">${B(`data-vact="${f.acao}"`,(f.acao==='extrato'?VI('doc',20):VI('repeat',20))+esc(f.acao==='extrato'?'Mandar extrato novo':f.lab),'vbtn s')}</div>`:''}
  ${multi?head('Bancos','data-vpage="bancos"','Gerenciar')+panel(b.bancos.map((y,i)=>row(`data-vbanco="${esc(y.id)}"`,y.arquivo?'doc':'bank',esc(y.arquivo?y.nome:y.inst),bankSub(y),y.tipo==='cartao'?cash(y.cartoes[0]?y.cartoes[0].used:0,true):y.dados?cash(y.conta,true):'—',y.problema?'var(--v-coral)':'var(--v-act)')).join('')):''}
- ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Meu Pluggy busca no banco 1 vez por dia'),''):''}
+ ${ok&&b.diario&&PG.meuPluggy?panel(row('data-vact="meupluggy"','repeat','Buscar dado novo agora','O Pluggy Passport busca no banco 1 vez por dia'),''):''}
  ${cartao}
  ${so?panel(row('data-vpage="bancos"','doc','Extratos',esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'Extrato'),''),''):panel(row(GW?'data-vpage="bancos"':'data-vpage="banco"','coins','Caixinhas',multi?'Somando os bancos':esc(b.inst||'Banco'),b.caix==null?'…':cash(b.caix,true)),'')}
  ${PG.assinRow?PG.assinRow():''}
@@ -3897,7 +3892,7 @@ PG.banco=function(id){const y=(S.bank.bancos||[]).find(x=>x.id===id);if(!y){PG.b
  if(y.arquivo&&PG.extratoConta){PG.extratoConta(y);return}
  const bills=typeof billsInfo==='function'?billsInfo():[],tx=txSorted().filter(t=>t.connection_id===id).slice(0,3),n=(S.bank.bancos||[]).length;
  V_page('banco:'+id,y.inst,`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">${esc(y.inst)}</b>${VI('bank',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${y.dados?money(y.conta,{k:'bk'+id}):'<span class="vsmall">Sem leitura agora</span>'}</div>
- ${y.problema?`<p class="vnote warn">${y.problema==='expirou'?'A conexão expirou. Reconecte em meu.pluggy.ai.':'Não respondeu agora. Tenta atualizar daqui a pouco.'}</p>`:''}
+ ${y.problema?`<p class="vnote warn">${y.problema==='expirou'?'A conexão expirou. Reconecte no Pluggy Passport.':'Não respondeu agora. Tenta atualizar daqui a pouco.'}</p>`:''}
  ${y.cartoes.length?head(y.cartoes.length>1?'Cartões de crédito':'Cartão de crédito')+y.cartoes.map(c=>cardBox(c,bills.find(x=>x.acc===c.id),y.cartoes.length>1?c.nome:'')).join(''):''}
  ${panel(row('','coins','Caixinhas','',y.caix==null?'…':cash(y.caix,true),'var(--v-act)',false),'')}
  ${head('Últimas movimentações')}${panel(tx.map(txRow).join('')||'<p class="vempty">Sem movimentações ainda.</p>')}
@@ -3913,11 +3908,9 @@ PG.reiniciar=function(){if(!GW||!(GW.role&&GW.role()==='owner'))return;
  <div class="vbottom"><button type="button" class="del red" data-vreset style="margin:0">Reiniciar do zero</button></div>`,{reopen:PG.reiniciar})};
 PG.bancoNovo=function(){const pl=(S.bank.bancos||[]).filter(x=>!x.arquivo);if(!pl.length&&typeof webBankForm==='function'){webBankForm();return}
  if(isFree()&&pl.length>=(typeof BANK_FREE!=='undefined'?BANK_FREE:1)){paywall('bancos');return}
- V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 0">Use o mesmo acesso da Pluggy que você já conectou. Cada banco precisa da sua própria autorização.</p>
- <ol class="wsteps" style="margin:18px 0 0;padding-left:20px;line-height:1.5"><li>Em <b>meu.pluggy.ai</b>, conecte o outro banco.</li><li>Em <b>Acesso à API</b>, inclua essa conexão nas que você compartilha.</li><li>Copie o <b>Item ID</b> dela e cole aqui.</li></ol>
- <label class="vfield">Item ID<input class="vin" id="vbItem" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="cole aqui" enterkeyhint="done"></label>
- <p class="verr" id="vbErr" role="alert"></p>
- <p class="vfine" style="margin:6px 2px 0">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p>
+ V_page('bnovo','Outro banco',`<p class="vsmall" style="margin:2px 2px 24px">O acesso da Pluggy é o mesmo que você já conectou. Só muda o Item ID: cada banco tem o seu.</p>
+ ${GBK.passos('vb')}
+ <p class="vfine" style="margin:0 2px">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p>
  <div class="vbottom">${B('id="vbAdd"','Conectar banco','vbtn p')}</div>`,{reopen:PG.bancoNovo})};
 /* mostrador do teto: 57 traços num arco de 244°, acesos até o que ainda dá pra gastar hoje, e um marcador nesse ponto.
    Com os valores escondidos, nenhum traço acende e o marcador some */
@@ -4123,11 +4116,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
     hap('ok');history.replaceState(null,'',location.pathname+'#inicio');location.reload()}
    catch(x){t.disabled=false;delete t.dataset.sure;t.textContent='Reiniciar do zero';toast(x.message||'Não deu agora, tenta de novo')}})();return}
  if(t.matches('[data-vbnovo]')){e.preventDefault();e.stopImmediatePropagation();hap('leve');PG.bancoNovo();return}
- if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const inp=document.getElementById('vbItem'),err=document.getElementById('vbErr'),v=String(inp&&inp.value||'').trim();
-  if(!v){if(err)err.textContent='Cole o Item ID do outro banco.';inp&&inp.focus();return}
-  t.disabled=true;t.textContent='Conferindo…';if(err)err.textContent='';
-  (async()=>{try{const r=await GW.api('bank/config/item',{body:{itemId:v}});hap('ok');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
-   catch(x){if(err)err.textContent=x.code==='limit'?'Você já tem o máximo de bancos.':x.message||'Não conectou. Tenta de novo.';t.disabled=false;t.textContent='Conectar banco'}})();return}
+ if(t.id==='vbAdd'){e.preventDefault();e.stopImmediatePropagation();const v=GBK.le('vb');if(!v)return;
+  t.disabled=true;t.textContent='Conferindo…';
+  (async()=>{try{const r=await GW.api('bank/config/item',{body:{itemId:v.item}});GBK.zera('vb');hap('ok');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
+   catch(x){t.disabled=false;t.textContent='Conectar banco';GBK.erro('vb',x)}})();return}
  if(t.matches('[data-vbtirar]')){e.preventDefault();e.stopImmediatePropagation();if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra confirmar';return}
   const id=t.dataset.vbtirar,y=(S.bank.bancos||[]).find(x=>x.id===id),n=(S.bank.bancos||[]).filter(x=>!x.arquivo).length;t.disabled=true;
   (async()=>{try{await GW.api(n>1?'bank/config/item/'+encodeURIComponent(id):'bank/config',{method:'DELETE'});closeSheet();toast(n>1?(y?y.inst:'O banco')+' saiu do app':'Banco desconectado');S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank()}
@@ -5692,7 +5684,7 @@ const vbrl=n=>HIDE?'••••':cash(n);
 /* ---------- conectar, mandar extrato ou contar o saldo ---------- */
 PG.conectar=function(){const pl=plug(),sem=S.bank.status!=='ok'||S.bank.fonte==='manual'||S.bank.fonte==='arquivo';
  V_page('conectar',pl?'Adicionar':'Seu dinheiro',`<p class="vsmall" style="margin:2px 2px 0">${pl?'Mais um banco pela Pluggy, ou o extrato de uma conta que não conecta, como a de empresa.':'Com o banco conectado, eu acompanho sozinho. Sem ele, o extrato ou o saldo que você me conta já fazem o teto funcionar.'}</p>
- ${topo(panel(row('data-vcx="pluggy"','bank',pl?'Conectar outro banco':'Conectar o banco','Pelo Meu Pluggy, só leitura')
+ ${topo(panel(row('data-vcx="pluggy"','bank',pl?'Conectar outro banco':'Conectar o banco','Pelo Pluggy Passport, só leitura')
   +row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV do app do banco. Serve conta de empresa')
   +(sem&&!pl?row('data-vcx="contar"','coins',S.bank.fonte==='manual'?'Atualizar o saldo':'Só contar o saldo','Você diz quanto tem e eu faço as contas'):''),''))}
  <div class="vnotice"><p style="margin:0">Só leitura, sempre: não faço Pix, pagamento nem transferência.</p></div>`,{reopen:PG.conectar})};
@@ -5749,7 +5741,7 @@ async function contarGo(btn){const i=document.getElementById('vcSaldo'),v=num(i&
 PG.manual=function(){const b=S.bank,f=V.frescor();
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">Saldo que você contou</b>${VI('coins',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${V.money(b.conta,{k:'man'})}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${esc(f?f.txt:'')}</div></div>
  <div class="vacts">${B('data-vact="contar"',VI('repeat',20)+'Atualizar o saldo','vbtn s')}</div>
- ${head('Pra eu ver os gastos sozinho')}${panel(row('data-vcx="pluggy"','bank','Conectar o banco','Pelo Meu Pluggy, só leitura')+row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV, serve conta de empresa'))}
+ ${head('Pra eu ver os gastos sozinho')}${panel(row('data-vcx="pluggy"','bank','Conectar o banco','Pelo Pluggy Passport, só leitura')+row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV, serve conta de empresa'))}
  <p class="vfine" style="margin:12px 2px 0">Sem o banco, eu não vejo os gastos do dia. O teto usa o saldo que você contou e as contas da agenda.</p>`,{reopen:PG.manual,right:V.eyeBtn()})};
 
 /* ---------- caça-assinatura ----------
@@ -6456,7 +6448,7 @@ ASSETS.then(a=>{const app=document.querySelector('.app'),sh=document.getElementB
  const puxa=puxaRef=M.pull({host,scroll:document.scrollingElement||document.documentElement,content:app,assets:a,
   enabled:()=>livre&&document.body.dataset.tab==='inicio'&&!document.body.classList.contains('onb')&&!(sh&&sh.classList.contains('on'))&&!abrindo&&!document.hidden&&!!GW.token(),
   refresh:atualiza,inset:()=>topo.offsetHeight,
-  onError:e=>toast(e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte em meu.pluggy.ai.':e&&e.message==='banco'?'O banco não respondeu agora. Tenta de novo daqui a pouco.':'Não deu pra atualizar agora. Tenta de novo.')});
+  onError:e=>toast(e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte no Pluggy Passport.':e&&e.message==='banco'?'O banco não respondeu agora. Tenta de novo daqui a pouco.':'Não deu pra atualizar agora. Tenta de novo.')});
  // pra quem não arrasta (leitor de tela, teclado)
  const b=document.createElement('button');b.type='button';b.id='dsAtualizar';b.className='ds-sr';b.textContent='Atualizar o Início';
  b.onclick=()=>{livre=true;puxa.trigger()};document.body.prepend(b);
@@ -8393,7 +8385,7 @@ if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.entrada={conta:(v,d
      da Tela de Início é trocado, e ninguém fica sabendo). "Agora não" esconde por 7 dias.
    - Página Notificações: se está ligado aqui, a última olhada no banco, o último dado que o banco mandou e o último
      aviso que saiu (GET /api/push/estado), pra dar pra conferir sem adivinhar.
-   - Meu Pluggy: quem conecta por ele recebe dado novo do banco uma vez por dia; a página ensina a puxar na hora.
+   - Pluggy Passport (o antigo Meu Pluggy): quem conecta por ele recebe dado novo do banco uma vez por dia; a página ensina a puxar na hora.
    A vigia que lê o banco e manda os avisos roda no servidor (checkin, em src/worker.js). */
 (function(){const V=window.VIO,GW=window.claude&&claude.web;if(!V||!GW||!GW.api)return;const {VI,B,panel,head,row,icon,V_page,PG,hap,setH,P,quando}=V;
 const DEPOIS='desatou-avisos-depois',lst=k=>{try{return localStorage.getItem(k)}catch(x){return null}};
@@ -8427,20 +8419,20 @@ function corpo(){const e=AV.est,ligado=AV.on===true;
    +linha('bank','Último dado que o banco mandou',diz||(e.banco?quando(e.banco):e.conectado?'Ainda sem leitura':'Nenhum banco conectado'))
    +linha('bell','Último aviso que saiu',diz||(falhou?'O último não chegou. Vou tentar de novo':e.aviso?quando(e.aviso):'Nenhum ainda'),falhou?'var(--v-coral)':''):''))}
  <p class="vsmall" style="margin:16px 2px 0;line-height:1.5">Eu olho o banco sozinho, de 15 em 15 minutos, das 7h às 23h, mesmo com o app fechado. Aviso o que entrou e o que saiu a partir de R$ 20, e quando a leitura do banco para. O que é do seu cuidado chega sem nome e sem valor.</p>
- ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Meu Pluggy busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
+ ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Pluggy Passport busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
  <div class="vbottom">${ligado?B('id="wpTest"','Mandar um teste','vbtn s'):AV.on===false?B('id="wpOn"','Ligar os avisos','vbtn p'):''}</div>`}
 webPushSheet=async function(){V_page('push','Notificações',`<div id="avPg">${corpo()}</div>`,{reopen:()=>webPushSheet()});
  const poe=()=>{const el=document.getElementById('avPg');if(el&&P.key==='push')setH(el,corpo())};
  confere().then(poe);
  try{AV.est=await GW.api('push/estado')}catch(x){}poe()};
 
-/* ---------- Meu Pluggy: puxar o dado do banco agora ---------- */
+/* ---------- Pluggy Passport: puxar o dado do banco agora ---------- */
 const passo=(n,t)=>`<div class="vrow vinfo"><span class="vfund-i">${n}</span><span class="info"><strong>${t}</strong></span></div>`;
-PG.meuPluggy=function(){const f=V.frescor();V_page('meupluggy','Dado novo do banco',`<h1 class="vt">Buscar agora no banco</h1><p class="vlead">Quem busca no seu banco é o Meu Pluggy, uma vez por dia. ${f&&S.bank.syncedAt?'A última foi '+esc(quando(S.bank.syncedAt))+'. ':''}Se não quiser esperar, dá pra pedir por lá.</p>
- ${panel(passo(1,'Abra o Meu Pluggy e entre na sua conta')+passo(2,'Toque na conexão do banco e atualize')+passo(3,'Volte aqui: eu leio de novo sozinho'))}
- <div class="vbottom">${`<a class="vbtn p" href="https://meu.pluggy.ai" target="_blank" rel="noopener" data-avmp>Abrir o Meu Pluggy</a>`}</div>`,{reopen:PG.meuPluggy})};
+PG.meuPluggy=function(){const f=V.frescor();V_page('meupluggy','Dado novo do banco',`<h1 class="vt">Buscar agora no banco</h1><p class="vlead">Quem busca no seu banco é o Pluggy Passport, o antigo Meu Pluggy, uma vez por dia. ${f&&S.bank.syncedAt?'A última foi '+esc(quando(S.bank.syncedAt))+'. ':''}Se não quiser esperar, dá pra pedir por lá.</p>
+ ${panel(passo(1,'Abra o Pluggy Passport e entre na sua conta')+passo(2,'Toque na conexão do banco e atualize')+passo(3,'Volte aqui: eu leio de novo sozinho'))}
+ <div class="vbottom">${`<a class="vbtn p" href="https://passport.pluggy.ai" target="_blank" rel="noopener" data-avmp>Abrir o Pluggy Passport</a>`}</div>`,{reopen:PG.meuPluggy})};
 let foi=0,tm=0;
-/* voltou do Meu Pluggy: lê de novo até o dado mudar (no máximo 6 vezes, por uns 5 minutos) */
+/* voltou do Pluggy Passport: lê de novo até o dado mudar (no máximo 6 vezes, por uns 5 minutos) */
 function volta(n=0,era=S.bank.syncedAt){clearTimeout(tm);if(n>=6||document.hidden)return;if(S.bank.status!=='loading')loadBank();
  tm=setTimeout(()=>{if(S.bank.syncedAt&&S.bank.syncedAt!==era){toast('Chegou dado novo do banco');return}volta(n+1,era)},n<2?20000:60000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
@@ -9663,6 +9655,97 @@ addEventListener('hashchange',rua);rua();
 if(window.GWdev)window.GWdev.opiniao={O,NO,D,p1,p2,p3,pf,escolhe,cartao,desenha,dias,pede,guarda,soma,tudoTxt,livre,leitura};
 })();
 /*@/opiniao.js@*/
+/*@itemid.js@*/
+/* ================= DESATOU · conectar o banco, passo a passo =================
+   O guia dos três códigos da Pluggy, igual nos três lugares: primeiro acesso ('ob'), Conectar o banco ('wb') e
+   Outro banco ('vb', que só pede o Item ID). Cada passo abre a página certa, e o do Item ID tem um desenho que mostra
+   onde ele fica: no Pluggy Passport (o antigo Meu Pluggy), em Acesso via API › Conexões na API, embaixo do nome do
+   banco, depois que aparece "Disponível na API". Fonte: https://passport.pluggy.ai/api-guide
+   O Client Secret só aparece uma vez no site deles. Por isso ele é o primeiro campo, e um erro nunca apaga o que já
+   foi colado: marca só o código errado. O que foi colado fica na memória da página, nunca guardado no aparelho. */
+window.GBK=(()=>{
+const SITE='https://passport.pluggy.ai',API=SITE+'/acesso-api';
+const ID={ob:{sec:'obBkSec',id:'obBkId',item:'obBkItem'},wb:{sec:'wbSec',id:'wbId',item:'wbItem'},vb:{item:'vbItem'}};
+const NOME={sec:'Client Secret',id:'Client ID',item:'Item ID'};
+const V=()=>window.VIO||{},vi=(k,n)=>V().VI?V().VI(k,n):'',toque=k=>{const h=V().hap||window.GWhap;h&&h(k)};
+const el=(k,c)=>document.getElementById((ID[k]||{})[c]),raiz=k=>document.querySelector(`.gb[data-gb="${k}"]`);
+let mem={};
+const EX='a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
+
+/* ---------- o que aparece ---------- */
+const idErro=(k,c)=>k==='vb'?'vbErr':k+'-'+c+'-e';
+const campo=(k,c)=>`<div class="gb-f" data-gbf="${c}"><label for="${ID[k][c]}">${NOME[c]}</label>
+ <span class="gb-in"><input id="${ID[k][c]}"${c==='sec'?' type="password"':''} autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="cole aqui" enterkeyhint="${c==='item'?'done':'next'}" aria-describedby="${idErro(k,c)}"><button type="button" class="gb-colar" data-gbcola="${k}:${c}"><span>Colar</span>${vi('check',18)}</button></span>
+ <p class="gb-e" id="${idErro(k,c)}" role="alert"></p></div>`;
+const abre=(url,t)=>`<a class="gb-l" href="${url}" target="_blank" rel="noopener">${t}${vi('upRight',16)}</a>`;
+const passo=(n,t,x)=>`<section class="gb-p" data-gbp="${n}"><h2><i aria-hidden="true"><b>${n}</b>${vi('check',17)}</i>${t}</h2>${x}</section>`;
+const mapa=()=>`<div class="gb-mapa" role="img" aria-label="Desenho da página da Pluggy: em Conexões na API, o Item ID é o código embaixo do nome do banco."><div aria-hidden="true">
+ <p class="gb-url">passport.pluggy.ai</p><p class="gb-onde">Conexões na API</p>
+ <div class="gb-bco"><span class="gb-ico">${vi('bank',19)}</span><b>Seu banco</b><em>Disponível na API</em>
+ <span class="gb-cod"><code>${EX}</code><svg class="gb-fio" viewBox="0 0 92 84" fill="none"><defs><linearGradient id="gbFio" x1="0" y1="0" x2="0" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#ceb7ff"/><stop offset=".45" stop-color="#bc82f3"/><stop offset=".75" stop-color="#ff87a0"/><stop offset="1" stop-color="#ffb175"/></linearGradient></defs><path pathLength="1" d="M20 0C20 21 27 35 43 37c14 1.700 21-7 17-15.500-4-8-16.500-6-17 5C42.500 40 56 48 56 79"/></svg></span></div>
+ </div></div>`;
+function passos(k){const outro=k==='vb',ajuda=(t,x)=>`<details class="gb-aj"><summary>${t}${vi('down',17)}</summary>${x}</details>`;
+ setTimeout(()=>liga(k));
+ return `<div class="gb" data-gb="${k}">
+ ${passo(1,outro?'Conecte o outro banco':'Entre e conecte seu banco',`<p>${outro?'No Pluggy Passport, adicione o outro banco na <b>Carteira</b>.':'Crie sua conta no Pluggy Passport, o antigo Meu Pluggy, e adicione seu banco na <b>Carteira</b>.'}</p>${abre(SITE,'Abrir o Pluggy Passport')}`)}
+ ${outro?passo(2,'Libere esse banco',`<p>Em <b>Acesso via API</b>, marque o banco novo em <b>Conexões na API</b>. Ele não entra sozinho.</p>${abre(API,'Abrir Acesso via API')}`)
+  :passo(2,'Crie o acesso',`<p>Em <b>Acesso via API</b>, crie um time pessoal se ele pedir, marque seu banco e toque em <b>Criar acesso</b>.</p>${abre(API,'Abrir Acesso via API')}<p class="gb-av">${vi('lock',18)}<span>Copie o Client Secret primeiro: ele só aparece uma vez.</span></p>${campo(k,'sec')}${campo(k,'id')}`)}
+ ${passo(3,'Copie o Item ID',`<p>Em <b>Conexões na API</b>, espere aparecer <b>Disponível na API</b>. O Item ID é o código comprido embaixo do nome do banco.</p>${mapa()}${campo(k,'item')}`)}
+ <div class="gb-ajs">${ajuda('Não acho Acesso via API',`<p>A Pluggy ainda não liberou pra todas as contas. Dá pra pedir no suporte deles. Enquanto isso, mande o extrato: funciona sem conectar o banco.</p><button type="button" class="gb-l" ${k==='ob'?'data-bkm="arquivo"':'data-vcx="extrato"'}>Mandar o extrato</button>`)}
+ ${outro?'':ajuda('Perdi o Client Secret','<p>Ele não aparece de novo. Em Acesso via API, toque em <b>Gerar novo secret</b> e cole o novo aqui.</p>')}</div></div>`}
+
+/* ---------- os códigos ---------- */
+/* copiou com o rótulo ou com texto em volta: fica só o código. Devolve o que achou pra cada campo */
+const cod=s=>String(s||'').split(/[\s"'`,;:=]+/).filter(x=>/^[\w-]{8,200}$/.test(x)&&/\d/.test(x));
+const depois=(s,re)=>{const m=re.exec(s);return m?cod(s.slice(m.index+m[0].length))[0]||'':''};
+function separa(txt,c){const s=String(txt||'').trim(),r={};if(!s)return r;
+ const id=depois(s,/client[\s_-]*id/i),sec=depois(s,/client[\s_-]*secret/i),item=depois(s,/item[\s_-]*id/i);
+ if(id)r.id=id;if(sec)r.sec=sec;if(item)r.item=item;
+ if(id&&id===sec)delete r[c==='id'?'sec':'id']; // só um código depois dos dois nomes: é do campo que pediu
+ if(!r[c])r[c]=/\s/.test(s)?cod(s)[0]||'':s.replace(/^["'`]+|["'`]+$/g,'');
+ return r}
+function poe(k,r){for(const c in r){const i=el(k,c);if(i&&r[c]){i.value=r[c];guarda(k,c)}}}
+function guarda(k,c){const i=el(k,c);if(!i)return;(mem[k]=mem[k]||{})[c]=i.value;falha(k,c,'')}
+function pinta(k){const g=raiz(k);if(!g)return;const t=c=>{const i=el(k,c);return !!(i&&i.value.trim())&&!i.closest('.gb-f').classList.contains('ruim')};
+ for(const c in ID[k]){const f=g.querySelector(`[data-gbf="${c}"]`);if(f){f.classList.toggle('ok',t(c));f.querySelector('.gb-colar').setAttribute('aria-label',(t(c)?'Colar de novo o ':'Colar o ')+NOME[c])}}
+ const d2=k==='vb'?t('item'):t('sec')&&t('id');[[1,d2],[2,d2],[3,t('item')]].forEach(([n,ok])=>{const p=g.querySelector(`[data-gbp="${n}"]`);p&&p.classList.toggle('ok',ok)})}
+function falha(k,c,msg){const g=raiz(k),f=g&&g.querySelector(`[data-gbf="${c}"]`);if(!f)return;f.classList.toggle('ruim',!!msg);f.querySelector('.gb-e').textContent=msg||'';const i=el(k,c);msg?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid');pinta(k)}
+/* leva a pessoa até o código que precisa de atenção */
+function vai(k,c){const f=raiz(k)&&raiz(k).querySelector(`[data-gbf="${c}"]`);if(!f)return;const p=c==='item'?f.closest('.gb-p'):f;p.scrollIntoView({block:'center',behavior:V().calm&&V().calm()?'auto':'smooth'})}
+const PEDACO=/^[0-9a-f]{8}(-[0-9a-f]{0,12}){0,4}$/i; // começa como um código da Pluggy e para no meio
+/* confere aqui mesmo antes de ir pro servidor. Devolve {sec,id,item}, ou null quando já mostrou o que falta */
+function le(k){const v={},er=[];for(const c in ID[k]){v[c]=(el(k,c)||{value:''}).value.trim();falha(k,c,'')}
+ for(const c in v)if(!v[c])er.push([c,`Cole o ${NOME[c]}.`]);else if(c!=='sec'&&v[c].length<36&&PEDACO.test(v[c]))er.push([c,'Parece que faltou um pedaço. Copie o código inteiro, com os traços.']);
+ const tem=c=>er.some(x=>x[0]===c);
+ if(v.item&&!tem('item')&&(v.item===v.id||v.item===v.sec))er.push(['item',`Esse é o ${v.item===v.id?'Client ID':'Client Secret'}. O Item ID é outro código, embaixo do nome do banco.`]);
+ else if(v.id&&v.id===v.sec)er.push(['id','É o mesmo código do Client Secret. O Client ID é outro.']);
+ if(!er.length)return v;er.forEach(([c,m])=>falha(k,c,m));toque('leve');vai(k,Object.keys(v).find(tem));return null}
+/* a resposta do servidor vira o recado no campo certo; o que não é de um código só fica no último campo */
+function erro(k,x){const c=x&&x.code;toque('leve');
+ if(c==='needs_reauth'&&k!=='vb'){falha(k,'sec','A Pluggy não aceitou. Confere se um não foi no lugar do outro. Se perdeu o Client Secret, gere um novo em Acesso via API.');falha(k,'id','Confere este também.');vai(k,'sec');return}
+ falha(k,'item',c==='not_found'?'Não achei esse Item ID na sua conta. Vê se já aparece Disponível na API e copia o código embaixo do nome do banco.'
+  :c==='item'?'A Pluggy não liberou esse Item ID. Em Conexões na API, marque esse banco e espere aparecer Disponível na API.'
+  :c==='limit'?'Você já tem o máximo de bancos.':c==='dup'||c==='format'||c==='needs_reauth'?x.message
+  :c==='offline'?'Sem internet agora. Seus códigos continuam aqui.':'A Pluggy não respondeu agora. Seus códigos continuam aqui: tenta de novo em 1 minuto.');vai(k,'item')}
+
+/* ---------- toques ---------- */
+function liga(k){const g=raiz(k);if(!g||g._gb)return;g._gb=1;const m=mem[k]||{};for(const c in m){const i=el(k,c);if(i&&!i.value)i.value=m[c]}pinta(k);
+ const d=g.querySelector('.gb-mapa');if(!('IntersectionObserver' in window)){d.classList.add('foi');return}
+ const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){d.classList.add('foi');o.disconnect()}},{threshold:.75});o.observe(d)}
+const dono=i=>{for(const k in ID)for(const c in ID[k])if(ID[k][c]===i.id)return [k,c];return null};
+document.addEventListener('input',e=>{const d=e.target&&e.target.id&&dono(e.target);if(d)guarda(...d)});
+/* "Próximo" no teclado leva pro próximo código que falta; sem nenhum faltando, é o mesmo que tocar em Conectar */
+document.addEventListener('keydown',e=>{const d=e.key==='Enter'&&e.target&&e.target.id&&dono(e.target);if(!d)return;const n=Object.keys(ID[d[0]]).map(c=>el(d[0],c)).find(i=>i&&!i.value.trim());
+ if(n){e.preventDefault();n!==e.target&&n.focus()}else if(d[0]==='vb'){e.preventDefault();const b=document.getElementById('vbAdd');b&&b.click()}});
+document.addEventListener('paste',e=>{const d=e.target&&e.target.id&&dono(e.target);if(!d)return;const t=e.clipboardData&&e.clipboardData.getData('text');if(!t||!/\s/.test(t.trim()))return;
+ const r=separa(t,d[1]);if(!r[d[1]])return;e.preventDefault();poe(d[0],r)});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-gbcola]');if(!b)return;e.preventDefault();e.stopPropagation();
+ const [k,c]=b.dataset.gbcola.split(':'),i=el(k,c);let t='';
+ try{t=await navigator.clipboard.readText()}catch{i&&i.focus();falha(k,c,'Segure o dedo no campo e toque em Colar.');return}
+ const r=separa(t,c);if(!r[c]){falha(k,c,`Não tem nenhum código copiado. Copie o ${NOME[c]} na Pluggy e toque em Colar.`);return}
+ poe(k,r);toque('sel')},true);
+return {passos,le,erro,separa,zera:k=>{delete mem[k]},SITE,API}})();
+/*@/itemid.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 }
@@ -11947,6 +12030,77 @@ body.vio .op-um div>strong{font-weight:600}
  .op-prog i.vai:after,.op-reg:not(.foi) .op-bola:after{animation:none}
 }
 /*@/opiniao.css@*/
+/*@itemid.css@*/
+/* ================= DESATOU · conectar o banco: os três passos e o desenho do Item ID ================= */
+.gb{display:grid;gap:34px;margin:4px 0 26px;text-align:left}
+.gb-p{min-width:0}
+.gb h2{display:flex;align-items:center;gap:11px;margin:0;font:620 20px/1.2 var(--sf);letter-spacing:-.035em;color:#fff;text-wrap:balance}
+.gb h2 i{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff17;color:#fff;font:600 15px/1 var(--sf);font-style:normal;letter-spacing:0;transition:background-color .3s var(--e-out),color .3s var(--e-out)}
+.gb h2 i>*{grid-area:1/1;transition:opacity .2s var(--e-out),transform .45s var(--pop)}
+.gb h2 i b{font-weight:600}
+.gb h2 i svg{opacity:0;transform:scale(.4)}
+.gb-p.ok h2 i{background:var(--v-mint);color:#06281d}
+.gb-p.ok h2 i b{opacity:0;transform:scale(.6)}
+.gb-p.ok h2 i svg{opacity:1;transform:none}
+.gb p{margin:10px 0 0;color:#cac6d4;font:420 15.5px/1.42 var(--sf);letter-spacing:-.012em;text-wrap:pretty}
+.gb p b{color:#fff;font-weight:600}
+.gb .gb-av{display:flex;align-items:flex-start;gap:9px;margin-top:20px;color:#efe7ff;font-weight:540}
+.gb-av svg{flex:none;margin-top:1px;color:var(--v-act)}
+.gb-l{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin-top:13px;padding:10px 18px;border-radius:50px;border:0;background:#ffffff14;color:#f3edff;font:590 15.5px/1.2 var(--sf);letter-spacing:-.018em;text-decoration:none;transition:background-color .2s var(--e-out),scale .16s var(--e-out)}
+.gb-l svg{color:var(--v-act)}
+.gb-l:active{background:#ffffff24;scale:.975}
+/* campo com o Colar do lado; com código dentro, o Colar vira um certo */
+.gb-f{margin-top:18px}
+.gb-f label{display:block;color:#dcd9e6;font:540 14px/1.3 var(--sf);letter-spacing:-.01em}
+.gb-in{position:relative;display:block;margin-top:8px}
+.gb .gb-in input,body.vio #sheetBody .gb .gb-in input{display:block;width:100%;height:58px;margin:0;padding:0 96px 0 17px;border-radius:18px;border:1px solid #ffffff1f;background:#ffffff0d;color:#fff;font:460 16px/1.3 var(--sf);letter-spacing:-.01em;outline:none;color-scheme:dark;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;box-shadow:none;transition:border-color .2s var(--e-out),background-color .2s var(--e-out)}
+.gb .gb-in input::placeholder{color:#ffffff66}
+.gb .gb-in input:focus,body.vio #sheetBody .gb .gb-in input:focus{border-color:#ceb7ffa8;background:#ffffff12}
+.gb-colar{position:absolute;right:7px;top:7px;display:grid;place-items:center;min-width:76px;height:44px;padding:0 14px;border:0;border-radius:13px;background:#ceb7ff24;color:#e4d6ff;font:600 15px/1 var(--sf);letter-spacing:-.015em;transition:background-color .2s var(--e-out),color .2s var(--e-out)}
+.gb-colar>*{grid-area:1/1;transition:opacity .18s var(--e-out),transform .45s var(--pop)}
+.gb-colar svg{opacity:0;transform:scale(.4)}
+.gb-colar:active{background:#ceb7ff3d}
+.gb-f.ok .gb-colar{background:#75e0bd1f;color:var(--v-mint)}
+.gb-f.ok .gb-colar span{opacity:0;transform:scale(.8)}
+.gb-f.ok .gb-colar svg{opacity:1;transform:none}
+.gb-f.ruim .gb-in input,body.vio #sheetBody .gb .gb-f.ruim .gb-in input{border-color:var(--v-coral)}
+.gb .gb-e{margin:9px 2px 0;color:var(--v-coral);font-size:14.5px;line-height:1.38}
+.gb .gb-e:empty{display:none}
+/* o desenho: a página da Pluggy, e o fio que leva o código até o campo */
+.gb-mapa{position:relative;margin-top:17px;padding:13px 14px 15px;border-radius:22px;background:#15141b;box-shadow:inset 0 0 0 1px #ffffff14}
+.gb .gb-url{margin:0;padding:0 0 11px;border-bottom:1px solid #ffffff12;color:var(--v-dim2);font:480 12.5px/1.2 var(--sf);text-align:center;letter-spacing:0}
+.gb .gb-onde{margin:13px 2px 9px;color:#e9e4f3;font:600 15px/1.2 var(--sf);letter-spacing:-.02em}
+.gb-bco{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:12px;border-radius:16px;background:#ffffff0c}
+.gb-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#ffffff14;color:#d8cfe9}
+.gb-bco>b{overflow:hidden;color:#fff;font:600 15px/1.2 var(--sf);letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
+.gb-bco em{padding:5px 9px;border-radius:20px;background:#75e0bd1c;color:var(--v-mint);font:560 11.5px/1.15 var(--sf);font-style:normal;letter-spacing:-.005em;white-space:nowrap}
+.gb-cod{position:relative;z-index:1;grid-column:1/-1;display:block;margin-top:11px;padding:10px 11px;border-radius:11px;background:var(--v-act);color:var(--v-ink)}
+.gb-cod code{display:block;overflow:hidden;font:600 clamp(9.6px,2.95vw,12px)/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.02em;text-align:center;white-space:nowrap;text-overflow:ellipsis}
+.gb-fio{position:absolute;top:calc(100% - 1px);right:3px;width:92px;height:84px;overflow:visible;pointer-events:none}
+.gb-fio path{stroke:url(#gbFio);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.gb-mapa.foi .gb-fio path{stroke-dashoffset:0;transition:stroke-dashoffset .95s .28s var(--e-io)}
+.gb-mapa.foi .gb-cod{animation:gbcod .6s var(--pop) both}
+@keyframes gbcod{from{transform:scale(.94)}}
+.gb-mapa+.gb-f{margin-top:21px}
+/* as duas dúvidas que mais travam */
+.gb-ajs{border-top:1px solid #ffffff14}
+.gb-aj{border-bottom:1px solid #ffffff14}
+.gb-aj summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:12px 2px;color:#efe9fb;font:560 15.5px/1.3 var(--sf);letter-spacing:-.018em;list-style:none;cursor:pointer}
+.gb-aj summary::-webkit-details-marker{display:none}
+.gb-aj summary svg{flex:none;color:var(--v-dim);transition:transform .32s var(--e-out)}
+.gb-aj[open] summary svg{transform:rotate(180deg)}
+.gb-aj p{margin:0 2px}
+.gb-aj p:last-child,.gb-aj .gb-l{margin-bottom:18px}
+.gb a:focus-visible,.gb button:focus-visible,.gb summary:focus-visible{outline:2.5px solid var(--v-act);outline-offset:2px}
+#wbForm .gb{margin-top:26px}
+/* no primeiro acesso, o passo a passo toma o lugar da ilustração de cima, e o cabeçalho e o botão ganham chão pra página rolar por baixo */
+#ob .step:has(.gb) .vconn{display:none}
+#ob:has(.gb) .obtop:before{content:"";position:absolute;z-index:-1;inset:calc(-1*max(12px,env(safe-area-inset-top)) - 4px) 0 -20px;background:linear-gradient(var(--v-bg) 78%,#09090d00)}
+#ob .gb-pe{position:sticky;z-index:3;bottom:calc(-1*max(22px,env(safe-area-inset-bottom)));margin:auto calc(-1*var(--side)) 0;padding:24px var(--side) max(22px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--v-bg) 74%,#09090d00)}
+body.vio #ob .gb-pe .go{position:relative;margin:0}
+#ob .gb-pe+.later{margin-top:-12px}
+@media (prefers-reduced-motion:reduce){.gb-fio path{stroke-dashoffset:0}.gb-mapa.foi .gb-fio path{transition:none}.gb-mapa.foi .gb-cod{animation:none}.gb *{transition-duration:.01s!important}}
+/*@/itemid.css@*/
 </style>
 </body>
 </html>

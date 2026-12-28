@@ -81,10 +81,10 @@ export function avisoBanco(x, agora = Date.now()) {
   const b = x.institution ? ' do ' + x.institution : ' do banco', D = 864e5;
   if (x.erro && (x.passa || !['needs_reauth', 'not_found'].includes(x.erro))) return null;
   const vence = Date.parse(x.vence || '');
-  if (x.erro || x.caiu || vence < agora) return { k: 'caiu', title: 'Parei de receber os dados' + b, body: 'A conexão expirou. Reconecta em meu.pluggy.ai pra eu voltar a te avisar.' };
+  if (x.erro || x.caiu || vence < agora) return { k: 'caiu', title: 'Parei de receber os dados' + b, body: 'A conexão expirou. Reconecta no Pluggy Passport pra eu voltar a te avisar.' };
   const h = (agora - Date.parse(x.em || '')) / 36e5;
-  if (h > 48) return { k: 'parado', title: `Faz ${Math.floor(h / 24)} dias sem dado novo` + b, body: x.diario ? 'Abre o Meu Pluggy e atualiza a conexão. Até lá, o que você vê no app é o de antes.' : 'Abre o app e toca em Atualizar. Até lá, o que você vê é o de antes.' };
-  if (vence - agora < 7 * D) { const n = Math.max(1, Math.ceil((vence - agora) / D)); return { k: 'vence', title: `A conexão${b} vence em ${n === 1 ? '1 dia' : n + ' dias'}`, body: 'Renova em meu.pluggy.ai pra eu não parar de ler.' }; }
+  if (h > 48) return { k: 'parado', title: `Faz ${Math.floor(h / 24)} dias sem dado novo` + b, body: x.diario ? 'Abre o Pluggy Passport e atualiza a conexão. Até lá, o que você vê no app é o de antes.' : 'Abre o app e toca em Atualizar. Até lá, o que você vê é o de antes.' };
+  if (vence - agora < 7 * D) { const n = Math.max(1, Math.ceil((vence - agora) / D)); return { k: 'vence', title: `A conexão${b} vence em ${n === 1 ? '1 dia' : n + ' dias'}`, body: 'Renova no Pluggy Passport pra eu não parar de ler.' }; }
   return null;
 }
 

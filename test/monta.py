@@ -20,7 +20,7 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
-NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css']  # arquivo novo: entra no fim, nesta ordem
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css']  # arquivo novo: entra no fim, nesta ordem
 FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)
@@ -42,6 +42,12 @@ for f in sorted(os.listdir('web')):
         if tag == 'equal': continue
         lo, hi = max(0, i1 - 1), min(len(a), i2 + 1)  # uma linha de contexto de cada lado
         era = '\n'.join(a[lo:hi]); fica = '\n'.join(a[lo:i1] + b[j1:j2] + a[i2:hi])
+        if html.count(era) != 1:  # linha em que o build trocou o nome da marca: vale a que está no index.html
+            par = {}
+            for l in set(era.split('\n')) - set(html.split('\n')):
+                perto = [x for x in html.split('\n') if x[:14] == l[:14] and abs(len(x) - len(l)) < 24]
+                c = difflib.get_close_matches(l, perto, 1, .9); par[l] = c[0] if c else l
+            era, fica = ('\n'.join(par.get(l, l) for l in t.split('\n')) for t in (era, fica))
         if html.count(era) != 1: sys.exit(f'{f}: as linhas {i1 + 1} a {i2} não batem com o index.html ({html.count(era)} vezes). Nada foi gravado.')
         html = html.replace(era, fica); n += 1
     feitos.append(f'{f} ({n} trechos)')

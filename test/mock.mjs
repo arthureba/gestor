@@ -105,6 +105,7 @@ http.createServer(async (req, res) => {
     const last = fixo ? fixo : feito ? new Date(fim).toISOString() : new Date(Date.now() - velhoH * 3600e3).toISOString();
     return send(res, 200, { id: im[1], status: caiu ? 'LOGIN_ERROR' : ocupado ? 'UPDATING' : 'UPDATED', connector: { id: ITEMS[im[1]] === 'MeuPluggy' ? 200 : 1, name: ITEMS[im[1]] }, lastUpdatedAt: last, nextAutoSyncAt: new Date(Date.now() + 6 * 3600e3).toISOString(), consentExpiresAt: vence });
   }
+  if (p === '/items/item-preso') return send(res, 403, { message: 'forbidden' }); // existe, mas não foi liberado pra este acesso
   if (p.startsWith('/items/')) return send(res, 404, { message: 'not found' });
   if (p === '/accounts') return send(res, 200, { results: ACC[u.searchParams.get('itemId')] || [] });
   if (p === '/v2/transactions') {

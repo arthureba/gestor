@@ -3,7 +3,7 @@
      da Tela de Início é trocado, e ninguém fica sabendo). "Agora não" esconde por 7 dias.
    - Página Notificações: se está ligado aqui, a última olhada no banco, o último dado que o banco mandou e o último
      aviso que saiu (GET /api/push/estado), pra dar pra conferir sem adivinhar.
-   - Meu Pluggy: quem conecta por ele recebe dado novo do banco uma vez por dia; a página ensina a puxar na hora.
+   - Pluggy Passport (o antigo Meu Pluggy): quem conecta por ele recebe dado novo do banco uma vez por dia; a página ensina a puxar na hora.
    A vigia que lê o banco e manda os avisos roda no servidor (checkin, em src/worker.js). */
 (function(){const V=window.VIO,GW=window.claude&&claude.web;if(!V||!GW||!GW.api)return;const {VI,B,panel,head,row,icon,V_page,PG,hap,setH,P,quando}=V;
 const DEPOIS='desatou-avisos-depois',lst=k=>{try{return localStorage.getItem(k)}catch(x){return null}};
@@ -37,20 +37,20 @@ function corpo(){const e=AV.est,ligado=AV.on===true;
    +linha('bank','Último dado que o banco mandou',diz||(e.banco?quando(e.banco):e.conectado?'Ainda sem leitura':'Nenhum banco conectado'))
    +linha('bell','Último aviso que saiu',diz||(falhou?'O último não chegou. Vou tentar de novo':e.aviso?quando(e.aviso):'Nenhum ainda'),falhou?'var(--v-coral)':''):''))}
  <p class="vsmall" style="margin:16px 2px 0;line-height:1.5">Eu olho o banco sozinho, de 15 em 15 minutos, das 7h às 23h, mesmo com o app fechado. Aviso o que entrou e o que saiu a partir de R$ 20, e quando a leitura do banco para. O que é do seu cuidado chega sem nome e sem valor.</p>
- ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Meu Pluggy busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
+ ${e&&e.diario||S.bank&&S.bank.diario?`<div class="vnotice"><span class="vinline">${icon('clock','var(--v-act)')}<strong>Dado novo, 1 vez por dia</strong></span><p>O Pluggy Passport busca no seu banco uma vez a cada 24 horas. Assim que chega, eu aviso.</p><div class="acts">${B('data-vact="meupluggy"','Buscar agora'+VI('next',16),'vlink')}</div></div>`:''}
  <div class="vbottom">${ligado?B('id="wpTest"','Mandar um teste','vbtn s'):AV.on===false?B('id="wpOn"','Ligar os avisos','vbtn p'):''}</div>`}
 webPushSheet=async function(){V_page('push','Notificações',`<div id="avPg">${corpo()}</div>`,{reopen:()=>webPushSheet()});
  const poe=()=>{const el=document.getElementById('avPg');if(el&&P.key==='push')setH(el,corpo())};
  confere().then(poe);
  try{AV.est=await GW.api('push/estado')}catch(x){}poe()};
 
-/* ---------- Meu Pluggy: puxar o dado do banco agora ---------- */
+/* ---------- Pluggy Passport: puxar o dado do banco agora ---------- */
 const passo=(n,t)=>`<div class="vrow vinfo"><span class="vfund-i">${n}</span><span class="info"><strong>${t}</strong></span></div>`;
-PG.meuPluggy=function(){const f=V.frescor();V_page('meupluggy','Dado novo do banco',`<h1 class="vt">Buscar agora no banco</h1><p class="vlead">Quem busca no seu banco é o Meu Pluggy, uma vez por dia. ${f&&S.bank.syncedAt?'A última foi '+esc(quando(S.bank.syncedAt))+'. ':''}Se não quiser esperar, dá pra pedir por lá.</p>
- ${panel(passo(1,'Abra o Meu Pluggy e entre na sua conta')+passo(2,'Toque na conexão do banco e atualize')+passo(3,'Volte aqui: eu leio de novo sozinho'))}
- <div class="vbottom">${`<a class="vbtn p" href="https://meu.pluggy.ai" target="_blank" rel="noopener" data-avmp>Abrir o Meu Pluggy</a>`}</div>`,{reopen:PG.meuPluggy})};
+PG.meuPluggy=function(){const f=V.frescor();V_page('meupluggy','Dado novo do banco',`<h1 class="vt">Buscar agora no banco</h1><p class="vlead">Quem busca no seu banco é o Pluggy Passport, o antigo Meu Pluggy, uma vez por dia. ${f&&S.bank.syncedAt?'A última foi '+esc(quando(S.bank.syncedAt))+'. ':''}Se não quiser esperar, dá pra pedir por lá.</p>
+ ${panel(passo(1,'Abra o Pluggy Passport e entre na sua conta')+passo(2,'Toque na conexão do banco e atualize')+passo(3,'Volte aqui: eu leio de novo sozinho'))}
+ <div class="vbottom">${`<a class="vbtn p" href="https://passport.pluggy.ai" target="_blank" rel="noopener" data-avmp>Abrir o Pluggy Passport</a>`}</div>`,{reopen:PG.meuPluggy})};
 let foi=0,tm=0;
-/* voltou do Meu Pluggy: lê de novo até o dado mudar (no máximo 6 vezes, por uns 5 minutos) */
+/* voltou do Pluggy Passport: lê de novo até o dado mudar (no máximo 6 vezes, por uns 5 minutos) */
 function volta(n=0,era=S.bank.syncedAt){clearTimeout(tm);if(n>=6||document.hidden)return;if(S.bank.status!=='loading')loadBank();
  tm=setTimeout(()=>{if(S.bank.syncedAt&&S.bank.syncedAt!==era){toast('Chegou dado novo do banco');return}volta(n+1,era)},n<2?20000:60000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;

@@ -131,21 +131,18 @@ async function micStop(){const R=OBX.rec;if(!R)return;OBX.rec=null;clearTimeout(
 function keepText(){const t=$('#dvTxt');if(t)OBX.dv={...(OBX.dv||{}),text:t.value}}
 
 /* ---- banco: três jeitos de começar. Conectar é o melhor, mas ninguém fica preso aqui ----
-   conectar pelo Meu Pluggy · mandar o extrato (OFX ou CSV, serve conta de empresa) · só contar o saldo */
+   conectar pelo Pluggy Passport (guia em web/itemid.js) · mandar o extrato (OFX ou CSV, serve conta de empresa) · só contar o saldo */
 const MESC=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const dMes=iso=>{const d=new Date(String(iso)+'T12:00:00');return isNaN(d)?'':d.getDate()+' '+MESC[d.getMonth()]};
 const vi=(k,n)=>window.VIO&&VIO.VI?VIO.VI(k,n||24):'';
-const BKM=[['pluggy','bank','Conectar o banco','Pelo Meu Pluggy, só leitura. Eu vejo tudo sozinho.'],['arquivo','doc','Mandar o extrato','Arquivo OFX ou CSV do app do banco. Serve conta de empresa.'],['manual','coins','Só contar o saldo','Você me diz quanto tem. O banco vem depois, se quiser.']];
+const BKM=[['pluggy','bank','Conectar o banco','Pelo Pluggy Passport, só leitura. Eu vejo tudo sozinho.'],['arquivo','doc','Mandar o extrato','Arquivo OFX ou CSV do app do banco. Serve conta de empresa.'],['manual','coins','Só contar o saldo','Você me diz quanto tem. O banco vem depois, se quiser.']];
 const extMoney=(id,lab)=>`<label class="money sm bkm"><small>R$</small><input id="${id}" inputmode="decimal" enterkeyhint="done" placeholder="0" aria-label="${esc(lab)}"></label>`;
 function extResumo(c){return c.tipo==='cartao'?`Cartão${c.final?' final '+c.final:''}`:`${c.inst||'Conta'}${c.final?' final '+c.final:''}`}
 function bankHtml(q){const b=OBX.bank,m=OBX.bankModo;
  if(b&&b.ok&&!b.later&&b.via!=='manual')return `${hd({...q,t:b.via==='arquivo'?'Extrato {check} lido':'Banco {check} conectado',s:b.via==='arquivo'?'Quando quiser números novos, é só mandar o próximo extrato pelo menu.':''})}<div class="ans"><div class="bkok"><i>✓</i>${esc(b.inst||'Seu banco')}</div></div><button class="go" data-obgo>Continuar</button>`;
- if(b&&b.checking)return `${hd(q)}<div class="ans"><p class="sub" style="color:var(--l1)"><span class="spin"></span>Conferindo…</p></div>`;
  const volta='<button class="later" data-bkm="">Escolher outro jeito</button>';
- if(m==='pluggy')return `${hd({...q,t:'Conecta seu {lock} banco',s:'Pelo Meu Pluggy, que é grátis pra uso pessoal. Só leitura: não faço Pix, pagamento nem transferência.'})}<div class="ans"><ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui.</li></ol>
-  <form class="bkf" id="obBk" autocomplete="off"><input class="fld" id="obBkId" required autocapitalize="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID"><input class="fld" id="obBkSec" type="password" required autocapitalize="off" spellcheck="false" placeholder="Client Secret" aria-label="Client Secret"><input class="fld" id="obBkItem" required autocapitalize="off" spellcheck="false" placeholder="Item ID" aria-label="Item ID"></form>
-  <p class="err" id="bkErr">${esc(b&&b.err||'')}</p></div>
-  <button class="go" id="bkGo">Conectar</button>${volta}`;
+ if(m==='pluggy')return `${hd({...q,t:'Conecta seu {lock} banco',s:'Você faz uma vez só, e é grátis pra uso pessoal. Só leitura: não faço Pix, pagamento nem transferência.'})}<div class="ans"><form id="obBk" autocomplete="off" novalidate>${GBK.passos('ob')}<button hidden></button></form></div>
+  <div class="gb-pe"><button class="go" id="bkGo">Conectar</button></div>${volta}`;
  if(m==='arquivo'){const x=OBX.ext;
   if(x&&x.busy)return `${hd({...q,t:'Lendo o {chart} extrato',s:''})}<div class="ans"><div class="dvst">${dito('pensa')}<span><b>Lendo o arquivo…</b><small>Separando entradas, saídas e o saldo.</small></span></div></div>`;
   if(x&&x.res){const cs=x.res.contas,falta=cs.map((c,i)=>c.tipo==='conta'&&c.saldo==null?i:-1).filter(i=>i>=0);
@@ -175,12 +172,11 @@ async function saldoGo(){const v=num(($('#obSaldo')||{}).value);if(!Number.isFin
  try{await EXT.saldo(v)}catch(e){OB.a.saldoManual=v}
  OBX.bank={ok:true,via:'manual'};window.GWhap&&GWhap('ok');OB.i++;obRender()}
 async function bankCheck(){try{const i=await GW.api('bank/config');if(i&&i.connected){OBX.bank={ok:true,inst:i.institution};return true}}catch{}return false}
-async function bankGo(){const id=$('#obBkId').value.trim(),sec=$('#obBkSec').value.trim(),item=$('#obBkItem').value.trim();
- if(!id||!sec||!item){$('#bkErr').textContent='Cola os três códigos.';return}
- OBX.bank={checking:true};obRender();
- try{const r=await GW.api('bank/config',{body:{clientId:id,clientSecret:sec,itemId:item}});OBX.bank={ok:true,inst:r.institution};S.bank={status:'idle'};loadBank();window.GWhap&&GWhap('ok')}
- catch(x){OBX.bankTry++;OBX.bank={err:x.message||'Não conectou. Confere os códigos.'}}
- obRender()}
+/* confere sem sair da tela: um código errado não pode apagar os outros (o Client Secret só aparece uma vez na Pluggy) */
+async function bankGo(){const v=GBK.le('ob'),b=$('#bkGo');if(!v||b&&b.disabled)return;
+ if(b){b.disabled=true;b.textContent='Conferindo…'}
+ try{const r=await GW.api('bank/config',{body:{clientId:v.id,clientSecret:v.sec,itemId:v.item}});GBK.zera('ob');OBX.bank={ok:true,inst:r.institution};S.bank={status:'idle'};loadBank();window.GWhap&&GWhap('ok');obRender()}
+ catch(x){OBX.bankTry++;const n=$('#bkGo');if(n){n.disabled=false;n.textContent='Conectar'}GBK.erro('ob',x)}}
 
 /* dia em que o dinheiro cai: o próximo dia citado (este mês ou o que vem); sem dia, o último do mês */
 function recOn(r){const t=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()),dim=(y,m)=>new Date(y,m+1,0).getDate();

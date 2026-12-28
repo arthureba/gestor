@@ -56,8 +56,8 @@ with sync_playwright() as pw:
     print('— página Notificações')
     api('push/checkin', 'POST', {}); page.evaluate("GWdev.avisos.pagina()"); page.wait_for_timeout(2500); shot(page, 'pagina')
     t = page.inner_text('#sheetBody'); ok('Ligadas' in t and 'Última olhada no banco' in t and 'agora' in t and ('há 5 h' in t or 'ontem às' in t), 'mostra a última olhada e o último dado do banco')  # de madrugada, 5 horas atrás é ontem
-    ok('1 vez por dia' in t, 'diz que o Meu Pluggy só busca uma vez por dia')
-    page.click('[data-vact="meupluggy"]'); page.wait_for_timeout(900); shot(page, 'meu-pluggy'); ok('Buscar agora no banco' in page.inner_text('#sheetBody') and page.get_attribute('[data-avmp]', 'href') == 'https://meu.pluggy.ai', 'ensina a puxar na hora')
+    ok('1 vez por dia' in t, 'diz que o Pluggy Passport só busca uma vez por dia')
+    page.click('[data-vact="meupluggy"]'); page.wait_for_timeout(900); shot(page, 'meu-pluggy'); ok('Buscar agora no banco' in page.inner_text('#sheetBody') and page.get_attribute('[data-avmp]', 'href') == 'https://passport.pluggy.ai', 'ensina a puxar na hora')
     page.evaluate("GWdev.PG.saldo()"); page.wait_for_timeout(900); ok('Buscar dado novo agora' in page.inner_text('#sheetBody'), 'também em Minha conta')
     mock('/_set?fixo=' + horas(50)); abre(); ok('Sem dado novo do banco há 2 dias' in page.inner_text('#vBankBox') and page.locator('#vBankBox [data-vact="meupluggy"]').count() == 1, 'dado velho: o Atualizar leva pro Meu Pluggy'); shot(page, 'dado-velho')
 

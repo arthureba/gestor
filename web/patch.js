@@ -27,11 +27,10 @@ async function webBankSheet(){openSheet(wTop()+`<h2 class="ftitle">Banco</h2><p 
  openSheet(wTop()+`<h2 class="ftitle">Banco</h2><div class="grp"><div class="cell"><span>Conectado</span><b class="wok">${esc(info.institution||'Banco')}</b></div><div class="cell"><span>Pela</span><b class="wok">Pluggy · só leitura</b></div></div>
  <p class="dsub">Eu leio saldo, cartão, fatura, caixinhas e movimentações. Não faço Pix, pagamento nem transferência.</p>
  <button class="bigbtn glass" id="wbRef">Atualizar agora</button><button class="bigbtn glass" id="wbSwap">Trocar os códigos</button><button class="del red" id="wbOff">Desconectar o banco</button>`,'rgba(110,240,160,.2)')}
-function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off"><div class="shbar"><button type="button" class="cap glass" data-close>Cancelar</button><button class="cap yel">Conectar</button></div>
+function webBankForm(){openSheet(`<form id="wbForm" autocomplete="off" novalidate><div class="shbar"><button type="button" class="cap glass" data-close>Cancelar</button><button class="cap yel">Conectar</button></div>
  <h2 class="ftitle">Conectar o banco</h2>
- <p class="dsub">O Gestor lê seu banco pelo Open Finance, através da Pluggy. É grátis pra uso pessoal e é só leitura.</p>
- <ol class="wsteps"><li>Entre em <b>meu.pluggy.ai</b> e conecte seu banco.</li><li>Abra <b>Acesso à API</b>, ative e escolha a conexão do banco.</li><li>Copie os três códigos e cole aqui embaixo.</li></ol>
- <div class="grp"><label class="cell"><span>Client ID</span><input id="wbId" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label><label class="cell"><span>Client Secret</span><input id="wbSec" type="password" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label><label class="cell"><span>Item ID</span><input id="wbItem" required autocapitalize="off" spellcheck="false" placeholder="cole aqui"></label></div>
+ <p class="dsub">A Desatou lê seu banco pelo Open Finance, através da Pluggy. Você faz uma vez só, é grátis pra uso pessoal e é só leitura.</p>
+ ${GBK.passos('wb')}
  <p class="dsub">Os códigos ficam só no seu espaço. Não mande pra ninguém, nem numa conversa.</p></form>`,'rgba(110,240,160,.2)')}
 
 /* notificações */
@@ -112,9 +111,9 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
 });
 document.addEventListener('submit',async e=>{const f=e.target;if(!GW||f.id!=='wbForm')return;e.preventDefault();
  const b=f.querySelector('.cap.yel');
- if(f.id==='wbForm'){b.disabled=true;b.textContent='Conferindo…';
-  try{const r=await GW.api('bank/config',{body:{clientId:$('#wbId').value,clientSecret:$('#wbSec').value,itemId:$('#wbItem').value}});closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
-  catch(x){toast(x.message||'Não conectou');b.disabled=false;b.textContent='Conectar'}return}
+ if(f.id==='wbForm'){const v=GBK.le('wb');if(!v||b.disabled)return;b.disabled=true;b.textContent='Conferindo…';
+  try{const r=await GW.api('bank/config',{body:{clientId:v.id,clientSecret:v.sec,itemId:v.item}});GBK.zera('wb');closeSheet();toast('Conectado: '+(r.institution||'banco'));S.bank={status:'idle'};loadBank()}
+  catch(x){b.disabled=false;b.textContent='Conectar';GBK.erro('wb',x)}return}
 });
 document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{if(f.size>4e6){toast('Arquivo grande demais');return}const j=JSON.parse(await f.text());if(!j||typeof j!=='object'||(!j.state&&!j.cols)){toast('Esse arquivo não é uma cópia do Gestor');return}

@@ -59,7 +59,7 @@ ASSETS.then(a=>{const app=document.querySelector('.app'),sh=document.getElementB
  const puxa=puxaRef=M.pull({host,scroll:document.scrollingElement||document.documentElement,content:app,assets:a,
   enabled:()=>livre&&document.body.dataset.tab==='inicio'&&!document.body.classList.contains('onb')&&!(sh&&sh.classList.contains('on'))&&!abrindo&&!document.hidden&&!!GW.token(),
   refresh:atualiza,inset:()=>topo.offsetHeight,
-  onError:e=>toast(e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte em meu.pluggy.ai.':e&&e.message==='banco'?'O banco não respondeu agora. Tenta de novo daqui a pouco.':'Não deu pra atualizar agora. Tenta de novo.')});
+  onError:e=>toast(e&&e.code==='needs_reauth'?'A conexão com o banco expirou. Reconecte no Pluggy Passport.':e&&e.message==='banco'?'O banco não respondeu agora. Tenta de novo daqui a pouco.':'Não deu pra atualizar agora. Tenta de novo.')});
  // pra quem não arrasta (leitor de tela, teclado)
  const b=document.createElement('button');b.type='button';b.id='dsAtualizar';b.className='ds-sr';b.textContent='Atualizar o Início';
  b.onclick=()=>{livre=true;puxa.trigger()};document.body.prepend(b);

@@ -3,7 +3,7 @@
 App de dinheiro que funciona como site instalado na Tela de Início do iPhone, com notificação.
 
 - **Servidor:** um Worker da Cloudflare (`src/worker.js`) com Durable Objects. Cada pessoa tem o próprio espaço de dados; ninguém lê o de ninguém pelo app.
-- **Banco:** só leitura, pela Pluggy (Meu Pluggy › Acesso à API). Os códigos ficam no espaço de cada pessoa e nunca voltam pro app.
+- **Banco:** só leitura, pela Pluggy (Pluggy Passport, o antigo Meu Pluggy › Acesso via API). Os códigos ficam no espaço de cada pessoa e nunca voltam pro app.
 - **Notificações:** Web Push (iPhone 16.4+ com o app instalado). A vigia olha o banco de 15 em 15 minutos, das 7h às 23h de São Paulo, com o app aberto ou fechado (seção "Avisos no celular").
 - **Entrada:** a primeira pessoa vira dona; as outras entram com convite de uso único. Cada aparelho guarda uma chave de acesso.
 
@@ -171,10 +171,10 @@ Testes: `node test/api_opiniao.mjs` e `python3 test/ui_opiniao.py`, cada um depo
 
 Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 pra todo mundo, porque o plano pago ainda não existe de verdade: quando o Plus for cobrado, o limite do grátis tem que ir pro servidor também).
 
-- Todos usam o mesmo acesso da Pluggy (Client ID e Client Secret). Cada banco é uma conexão própria, com o seu Item ID: em meu.pluggy.ai, conecte o banco e inclua essa conexão em Acesso à API. No app: Menu › Banco › Adicionar outro banco, só com o Item ID.
+- Todos usam o mesmo acesso da Pluggy (Client ID e Client Secret). Cada banco é uma conexão própria, com o seu Item ID: no Pluggy Passport (passport.pluggy.ai), conecte o banco na Carteira e marque essa conexão em Acesso via API › Conexões na API. No app: Menu › Banco › Adicionar outro banco, só com o Item ID.
 - Servidor (`src/pluggy.js`): `meta 'bank'` guarda `{clientId, clientSecret, items:[{itemId, institution}]}` (quem tinha um banco só continua igual). Contas, cartões, faturas, caixinhas e movimentações de todos os bancos vêm juntos, cada um com `connection_id` e `institution`. Se um banco não responde, os outros chegam mesmo assim e o banco com problema vem em `avisos`. Banco novo entra marcado, pra primeira olhada não mandar enxurrada de notificação.
 - Dado em dia (`maybeRefresh`): quando a Pluggy está há mais de 4 h sem dado novo de um banco, o servidor pede dado novo (`PATCH /items/<id>`), no máximo uma vez por hora por banco; "Atualizar" no app (`list_connections` com `{atualizar:true}`) baixa isso pra 30 min de dado e 10 min entre pedidos. Se a Pluggy recusa o pedido, espera 24 h. `list_connections` devolve `updating` (a Pluggy está buscando) e `next_sync_at`; o app lê de novo depois de 40 s e de 70 s, até 3 vezes. O item lido duas vezes no mesmo pedido vai uma vez só na Pluggy.
-- **Meu Pluggy é um espelho.** Quem conecta por ele recebe dado novo uma vez a cada 24 h, e a Pluggy recusa o pedido de atualização pela API (400 `MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED`). O servidor não pede (`espelho` em `src/pluggy.js`), a conexão volta com `daily: true` (`S.bank.diario`) e o app explica como puxar na hora em meu.pluggy.ai (`PG.meuPluggy`, em `web/avisos.js`). Pra ter dado novo mais vezes por dia, só com conexão direta (plano pago da Pluggy).
+- **O Pluggy Passport (o antigo Meu Pluggy) é um espelho.** Quem conecta por ele recebe dado novo uma vez a cada 24 h, e a Pluggy recusa o pedido de atualização pela API (400 `MEU_PLUGGY_ITEM_UPDATE_NOT_ALLOWED`). O servidor não pede (`espelho` em `src/pluggy.js`), a conexão volta com `daily: true` (`S.bank.diario`) e o app explica como puxar na hora no Pluggy Passport (`PG.meuPluggy`, em `web/avisos.js`). Pra ter dado novo mais vezes por dia, só com conexão direta (plano pago da Pluggy).
 - Rotas: `POST /api/bank/config/item {itemId}` junta um banco; `DELETE /api/bank/config/item/<itemId>` tira um. Reconectar com os mesmos códigos mantém os outros bancos.
 - Nada conta duas vezes (`marcaInternas`): o pagamento que chega no cartão vira `TRANSFER` (não é entrada); Pix ou TED entre contas da pessoa (mesmo valor, até 1 dia, mesmo dono pelo CPF ou pelo nome) vira `TRANSFER` com `internal:'contas'` nos dois lados; a saída que pagou a fatura continua saída (o aviso "Fatura paga" segue), mas com `internal:'fatura'`, só quando o cartão pago está conectado. Na dúvida, não marca. O CPF e o nome usados na comparação não saem do servidor.
 - App (`web/bancos.js` e `web/violeta.js`): saldo somado, cada banco na Minha conta e na página do banco, um cartão por bloco, uma fatura por cartão na agenda, a fatura que vence primeiro no Início, "Entre suas contas" com de onde pra onde, e os gastos do mês sem transferência, sem pagamento de fatura e sem o que foi pra caixinha.
@@ -182,9 +182,22 @@ Até 3 bancos por pessoa (o app limita a 1 no grátis; o servidor aceita até 3 
 
 Testes: `node test/api.mjs`, `node test/api_banco.mjs` (nome do banco) e `python3 test/ui_bancos.py`.
 
+## Conectar o banco: o guia dos três códigos
+
+`window.GBK`, em `web/itemid.js` e `web/itemid.css`. É a mesma peça nos três lugares: primeiro acesso (`ob`, em `web/onboard.js`), Conectar o banco (`wb`, em `web/patch.js`) e Outro banco (`vb`, em `web/violeta.js`, que só pede o Item ID).
+
+- Os nomes são os do site hoje (dez/2026): o Meu Pluggy virou **Pluggy Passport**; o banco entra na **Carteira**; em **Acesso via API** a pessoa cria um time pessoal, marca o banco e toca em **Criar acesso**; em **Conexões na API**, depois de aparecer **Disponível na API**, o Item ID é o código embaixo do nome do banco. Fonte: https://passport.pluggy.ai/api-guide. Se a Pluggy mudar a tela, é aqui que muda.
+- O app não consegue achar o Item ID sozinho: a Pluggy não libera a lista de conexões (`GET /v2/items`) pra conta pessoal.
+- Nem toda conta tem Acesso via API ainda. Por isso o guia tem "Não acho Acesso via API", que leva pro extrato.
+- O Client Secret só aparece uma vez no site deles: é o primeiro campo, e erro nenhum apaga o que já foi colado. O que foi colado fica só na memória da página (`GBK.zera` limpa quando conecta), nunca no aparelho.
+- Colar: o botão lê a área de transferência e `separa()` fica só com o código, mesmo que venha com o rótulo ou com os dois códigos juntos. Se o iPhone não deixar ler, ensina a colar no campo.
+- `le(k)` confere antes de mandar (faltando, pela metade, repetido) e `erro(k, x)` põe a resposta do servidor no campo certo. O servidor separa "acesso recusado" (`needs_reauth`) de "o acesso entrou, mas esse Item ID não foi liberado" (`item`).
+
+Teste: `python3 test/ui_itemid.py`, depois de `./test/run.sh`. O banco falso tem o `item-preso` (403).
+
 ## Começar sem banco: extrato em arquivo e saldo contado
 
-Ninguém fica preso no banco. No primeiro acesso há três jeitos (`web/onboard.js`): conectar pelo Meu Pluggy, mandar o extrato ou só contar o saldo. Depois, pelo cartão do Início ou por Minha conta › Adicionar banco ou extrato (`PG.conectar` em `web/caca.js`).
+Ninguém fica preso no banco. No primeiro acesso há três jeitos (`web/onboard.js`): conectar pelo Pluggy Passport, mandar o extrato ou só contar o saldo. Depois, pelo cartão do Início ou por Minha conta › Adicionar banco ou extrato (`PG.conectar` em `web/caca.js`).
 
 - Extrato (`web/extrato_ler.js`): lê OFX (SGML 1.x e XML 2.x, UTF-8 ou Latin-1) e CSV (vírgula, ponto e vírgula, tab; cabeçalho no meio; valor com sinal, colunas de débito e crédito, coluna D/C, linhas de saldo; data dd/mm/aaaa, aaaa-mm-dd e afins). Acha o banco pelo nome no arquivo, pelo código do banco, pelo nome do arquivo ou pelo jeito do cabeçalho. Conta ou cartão (no cartão, compra é saída mesmo quando o arquivo manda positiva). Recusa PDF e Excel com recado claro. Guarda o último ano, até 2000 movimentações por conta. Roda no aparelho: o arquivo não sai do celular.
 - Guarda (`web/extrato.js`): um documento por conta na coleção `extrato` (`{inst, tipo, final, saldo, saldoEm, de, ate, em, arq, t:[[id, data, valor, descrição]]}`), que entra no cofre quando ele está ligado. Mandar de novo a mesma conta junta sem repetir (o id é o FITID do OFX ou um hash da linha). Sem saldo no arquivo, o app pede o saldo de hoje.
