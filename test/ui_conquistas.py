@@ -104,7 +104,7 @@ with sync_playwright() as p:
     f2 = J(pg, "document.querySelector('.vq-fala').textContent")
     print('fala:', f1, '→', f2)
     ok('Boa pra caralho' in f2, 'tom de voz muda a fala')
-    pg.click('[data-cq="voltar"]'); pg.wait_for_timeout(800)
+    pg.click('.vnav [data-vback]'); pg.wait_for_timeout(800)
     # 9. valores escondidos: texto, barras e acessibilidade
     pg.click('[data-cq="aba:1"]'); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('#sheetBody>.vnav .eye').click()"); pg.wait_for_timeout(700)

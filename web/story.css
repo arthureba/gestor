@@ -1,0 +1,24 @@
+/* ================= Violeta · Compartilhar uma conquista ================= */
+.st{display:flex;flex-direction:column;align-items:center;gap:16px;flex:1;justify-content:center;padding:2px 0 4px}
+/* a arte no formato do story: ocupa o que sobra da tela, sem empurrar o botão pra fora */
+.st-tela{position:relative;height:clamp(300px,calc(100dvh - 246px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px);aspect-ratio:9/16;max-width:100%;border-radius:28px;overflow:hidden;isolation:isolate;background:#09090d center/cover no-repeat;
+ box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px color-mix(in srgb,var(--edgeC) 55%,transparent),0 10px 26px #0007}
+.st-tela canvas,.st-tela img,.st-tela video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.st-tela [hidden]{display:none!important}
+.st-cv{z-index:1;transition:opacity .3s var(--e-out)}
+.st-cv.off{opacity:0}
+.st-bar{position:absolute;z-index:3;top:11px;left:14px;right:14px;height:3px;border-radius:3px;background:#ffffff3d;overflow:hidden;pointer-events:none}
+.st-bar i{display:block;height:100%;border-radius:3px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.st-som,.st-play{position:absolute;z-index:3;display:grid;place-items:center;border-radius:50%;color:#fff;background:#120d1c9e;box-shadow:inset 0 0 0 1px #ffffff24}
+.st-som{right:10px;bottom:10px;width:44px;height:44px}
+.st-play{left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px}
+.st .st-seg{width:min(100%,264px);flex:none}
+/* o botão fica no mesmo lugar em que estava na tela do troféu, embaixo do dedão */
+#sheetBody>.st-pe{padding-top:14px;margin-bottom:calc(-26px - env(safe-area-inset-bottom))}
+.st-dica{margin:0;text-align:center;font-size:14px;line-height:1.4;color:var(--v-dim);text-wrap:balance}
+/* enquanto o arquivo não fica pronto, o próprio botão enche */
+#sheetBody .st-pe .vbtn.st-faz{position:relative;overflow:hidden;isolation:isolate;opacity:1;color:#efe7ff;background:#241d35;box-shadow:inset 0 0 0 1px #ffffff14}
+.st-pe .st-faz:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#6d43c9,#8b5cf0);transform:scaleX(var(--pc,0));transform-origin:0 50%}
+.st-pe .st-faz em{font-style:normal;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
+@media(max-height:620px){.st{gap:11px}.st-tela{border-radius:22px;height:clamp(230px,calc(100dvh - 228px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px)}#sheetBody>.st-pe{padding-top:9px}}
+@media(prefers-reduced-motion:reduce){.st-cv{transition:none}}

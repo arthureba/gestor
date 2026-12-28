@@ -24,6 +24,7 @@ node test/nome.mjs            # plano das propostas de acordo e faixas do score 
 node test/saber.mjs           # base de conhecimento do Dito: fatos, catálogo e manual (não precisa do servidor)
 node test/raiox.mjs           # Raio-X: a nota, a fase e os passos de cada perfil (não precisa do servidor)
 python3 test/ui_perfil.py     # Seu perfil: as três abas, o movimento, os estados e as larguras
+python3 test/ui_compartilhar.py # compartilhar uma conquista: o botão, a foto, o vídeo e o que não pode sair
 ```
 
 ## Atualizar o app
@@ -114,6 +115,28 @@ A vitrine de troféus, o detalhe de cada meta e a comemoração moram em `web/co
 - Comemoração (ouro e platina): abertura, impacto com faíscas e brilho passando no metal, informação e nível enchendo; troféu privado comemora mais calmo; Esc e o X fecham; com "Reduzir movimento", tudo aparece sem pulo.
 
 Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conquistas.py` (depois do `fotos_violeta.py`).
+
+## Compartilhar uma conquista (o story)
+
+`web/story.js` e `web/story.css`, no fim do script e do estilo. O botão "Compartilhar" fica no detalhe do troféu ganho e na comemoração (`web/conquistas.js`) e abre a página `comp`: a arte, a escolha **Vídeo | Foto** e o botão, que abre o menu do próprio celular com o arquivo pronto.
+
+**Por que não vai direto pro story:** um site não consegue. A Meta só deixa um aplicativo da loja abrir o editor do story já com a imagem (pelo iPhone, com o ID de app do Facebook). Do site, o caminho é o menu de compartilhar (`navigator.share({files})`), e a pessoa toca em Instagram. Quando o app da App Store estiver no ar, dá pra trocar só o `vai()`.
+
+**O que vai escrito:** a assinatura da marca, "a palavra muda, o nome fica" ("Segurou. Desatou."), a conquista, o metal e o dia. A tabela é a `FR`: pra cada troféu, a palavra e o título pra quem está de fora entender. Troféu novo no `CQD` pede uma linha ali (o teste cobra).
+
+**O que nunca vai:** nome da pessoa, quanto ela tem ou deve, nome de dívida, banco. Valor só aparece em "R$ 300 a menos de delivery", e some com o olhinho fechado. Troféu privado (`pv:1`) não tem botão, e `STORY.dados` devolve `null` pra ele.
+
+**Como o vídeo é feito, no aparelho:**
+
+- `public/compartilhar/<metal>.mp4` é o filme em 3D sem letreiro: 1080x1920, 30 quadros por segundo, 195 quadros, H.264 **sem quadro B**, AAC, `+faststart` e sem fragmentos. `public/compartilhar/<metal>.webp` é a mesma cena parada, pra foto.
+- `filme()` lê o MP4, `codifica()` abre cada quadro (`VideoDecoder`), escreve em cima (`letreiro()`), grava de novo (`VideoEncoder`, do melhor pro mais simples em `CFG`) e `monta()` devolve o som original no lugar, sem mexer nele. Nada sobe pro servidor.
+- Precisa do iOS 16.4 ou mais novo (ou Chrome). Sem isso, vai só a foto. Com "Reduzir movimento", começa na foto.
+- O arquivo tem que estar pronto antes do toque: o iPhone só abre o menu de compartilhar dentro do toque. Por isso o vídeo começa a ser feito assim que a página abre, e o botão mostra quanto falta.
+- Os tempos do letreiro (`BATE` = 53, a batida do troféu na base) são os do filme. Trocou o filme, confira os dois.
+
+O filme sai do Blender (a mesma malha dos troféus). Um render serve pros quatro metais: a cor do metal entra em código nos três canais e o compositor troca. Os roteiros ficam fora deste repositório, na pasta do projeto.
+
+Teste: `python3 test/ui_compartilhar.py`, depois de `./test/run.sh`.
 
 ## Vários bancos
 

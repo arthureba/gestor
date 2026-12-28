@@ -172,10 +172,12 @@ function detHTML(E){
  if(VT.modo==='trofeu'&&!won(l)){l=null;VT.modo='meta'}
  if(VT.modo==='meta'&&!s.next){l=s.top;VT.modo='trofeu';VT.lv=l?l.i:-1}
  if(VT.modo==='trofeu'&&l){const t=l.L.t,sec=!!r.d.sec;
-  const prox=s.next&&!sec?B('data-cq="proxima"','Ver próxima meta','vbtn s'):'';
+  const prox=s.next&&!sec?B('data-cq="proxima"','Ver próxima meta','vbtn s'):'',st=window.STORY&&window.STORY.dados(r,l);
+  /* dá pra compartilhar: o fechar do alto já volta pra coleção, então aqui embaixo ficam só dois botões */
+  const pe=st?`<div class="vbottom">${prox||B('data-cq="voltar"',deConq()?'Voltar à coleção':'Ver minha coleção','vbtn s')}${B('data-cq="compartilhar"',VI('share',21)+'Compartilhar','vbtn p')}</div>`:voltar().replace('%PROX%',prox);
   return {topo:'Conquista',html:`<section class="vq-det ganhou" data-m="${MET[t]}"><div class="vq-show">${est(t)}${spark(12)}</div>
   <span class="vq-chip">${VI('checkBadge',17)} ${sec?'Troféu secreto de ':'Troféu de '}${MET[t]}</span><h1>${esc(mask(l.L.n))}</h1><p class="vq-lead">${esc(mask(dsc(l.L)))}</p>
-  <p class="vq-fala">Desbloqueado em ${esc(dayLong(quando(l)))}. ${esc(falaDe(pv))}</p>${pv?`<p class="vq-pv">${VI('lock',14)} Só você vê este troféu.</p>`:''}</section>`+voltar().replace('%PROX%',prox)}}
+  <p class="vq-fala">Desbloqueado em ${esc(dayLong(quando(l)))}. ${esc(falaDe(pv))}</p>${pv?`<p class="vq-pv">${VI('lock',14)} Só você vê este troféu.</p>`:''}</section>`+pe}}
  const L=s.next.L,t=L.t,oc=HIDE&&FIN.has(r.d.u),p=oc?null:barra(r,L),st=oc?'Valores ocultos':situacao(r,L);
  const lead=r.d.id==='platina'?'Quite as dívidas, pague a fatura inteira e complete sua reserva.':regra(r,L);
  const plat=r.d.id==='platina'?`<ul class="vq-plat">${PLAT.map(([k,n])=>{const ok=!!(r.m&&r.m.has&&r.m.has(k));return `<li class="${ok?'ok':''}">${VI(ok?'checkBadge':'target',18)}<span>${n}</span><em>${ok?'Feito':'Falta'}</em></li>`}).join('')}</ul>`:'';
@@ -200,6 +202,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(k==='meta'){hap('leve');abreDet(x,'meta',null,a);return}
  if(k==='secreto'){hap('leve');abreDet(x,'secreto',null,a);return}
  if(k==='proxima'){VT.modo='meta';hap('sel');detalhe();return}
+ if(k==='compartilhar'){const E=CQ.st||cqEval(),r=E.rows.find(q=>q.d.id===VT.id),l=r&&r.lv[VT.lv];hap('leve');if(l)window.STORY.abrir(window.STORY.dados(r,l));return}
  if(k==='voltar'){if(deConq()){back();return}VT.aba=0;VT.metal='';VT.todos=false;VT.foco='';P.key='conq';abrir();V.cascade([...sb.children].slice(1),{dist:12,dur:380});return}
  if(k==='cartoes'){hap('leve');boardSheet();return}
 },true);
@@ -287,7 +290,8 @@ function cvShow(o){const r=cvEl();limpa();cancelAnimationFrame(CV.raf);CV.raf=0;
  const lvEl=r.querySelector('.cqv-lv');lvEl.hidden=!o.lv;
  if(o.lv){lvEl.querySelector('b').textContent='Nível '+(o.lv.up?o.lv.n-1:o.lv.n);lvEl.querySelector('em').textContent='+'+plural(o.lv.pt,'ponto','pontos');const i=lvEl.querySelector('.vtrack i');i.style.transition='none';i.style.setProperty('--w',(o.lv.from*100).toFixed(1)+'%');void i.offsetWidth;i.style.transition=''}
  const st=row?estado(row):null;
- r.querySelector('.cqv-btns').innerHTML=(st&&st.next&&!sec?B('data-cqv="prox"','Ver próxima meta','vbtn s'):'')+B('data-cqv="ver"','Ver conquistas','vbtn p');
+ const nv=row&&row.lv.find(l=>l.L.n===o.n),bp=st&&st.next&&!sec?B('data-cqv="prox"','Ver próxima meta','vbtn s'):'';CV.st=window.STORY&&nv?window.STORY.dados(row,nv):null;
+ r.querySelector('.cqv-btns').innerHTML=CV.st?(bp||B('data-cqv="ver"','Ver conquistas','vbtn s'))+B('data-cqv="share"',VI('share',21)+'Compartilhar','vbtn p'):bp+B('data-cqv="ver"','Ver conquistas','vbtn p');
  r.querySelector('.cqv-sr').textContent='';
  r.hidden=false;document.documentElement.classList.add('cqvon');try{T3S.on=true}catch{}
  cvTam();
@@ -323,6 +327,8 @@ function cvFecha(then){if(!CV.on)return;CV.on=false;limpa();cancelAnimationFrame
 function cvAcao(k){const row=CV.row;
  if(k==='x'){cvFecha();return}
  if(k==='ver'){cvFecha(()=>{VT.aba=0;VT.metal='';VT.todos=false;VT.foco='';abrir()});return}
+ /* os outros troféus da fila esperam a pessoa terminar de compartilhar este */
+ if(k==='share'&&CV.st){const d=CV.st,fim=CV.o&&CV.o.onClose;if(CV.o)CV.o.onClose=null;cvFecha(()=>window.STORY.abrir(d,fim));return}
  if(k==='prox'&&row){const id=row.d.id;cvFecha(()=>{VT.aba=1;abreDet(id,'meta')});return}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CV.on){e.preventDefault();e.stopImmediatePropagation();cvFecha()}},true);
 trofeuShow=function(o){return cvShow(o)};
