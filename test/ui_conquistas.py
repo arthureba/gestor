@@ -98,12 +98,14 @@ with sync_playwright() as p:
     pg.click('#mConq'); pg.wait_for_timeout(900)
     pg.click('#cqConteudo [data-cq^="trofeu:"] >> nth=0'); pg.wait_for_timeout(900)
     f1 = J(pg, "document.querySelector('.vq-fala').textContent")
-    pg.evaluate("(async()=>{const p=GWdev.S.settings.perfil;GWdev.S.settings.perfil={...p,tom:'pistola'}})()")
+    tom = lambda t: (pg.evaluate("async t=>{await fetch('/api/state',{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+localStorage.getItem('gestor-token')},body:JSON.stringify({patch:{perfil:{...GWdev.S.settings.perfil,tom:t}}})});await GW.refresh()}", t), pg.wait_for_timeout(700))
+    era = J(pg, "GWdev.S.settings.perfil.tom||'lata'"); tom('pistola')  # salvo de verdade: mudar só na memória se perde quando chega dado novo
     pg.evaluate("document.querySelector('#sheetBody>.vnav .eye').click()"); pg.wait_for_timeout(400)
     pg.evaluate("document.querySelector('#sheetBody>.vnav .eye').click()"); pg.wait_for_timeout(400)
     f2 = J(pg, "document.querySelector('.vq-fala').textContent")
     print('fala:', f1, '→', f2)
     ok('Boa pra caralho' in f2, 'tom de voz muda a fala')
+    tom(era)
     pg.click('.vnav [data-vback]'); pg.wait_for_timeout(800)
     # 9. valores escondidos: texto, barras e acessibilidade
     pg.click('[data-cq="aba:1"]'); pg.wait_for_timeout(400)
