@@ -150,24 +150,59 @@ let ICO=null;const icone=()=>ICO||(ICO=img('/icon-512.png').catch(()=>{ICO=null;
 async function baixa(url,pr,segue){try{return await baixa1(url,pr,segue)}catch(e){if(e!==SAIU)e.rede=true;throw e}}
 async function baixa1(url,pr,segue){const r=await fetch(url);if(!r.ok)throw new Error('sem arquivo');const tot=+r.headers.get('content-length')||4e6;if(!r.body||!r.body.getReader)return new Uint8Array(await r.arrayBuffer());
  const le=r.body.getReader(),ps=[];let n=0;for(;;){const {done,value}=await le.read();if(!segue()){le.cancel().catch(()=>{});throw SAIU}if(done)break;ps.push(value);n+=value.length;pr(Math.min(1,n/tot))}return junta(ps)}
-async function codifica(F,D,G,ic,cv,c,pr,segue){const [,w,h]=c,x=cv.getContext('2d',{alpha:false}),n=F.am.length;let erro=null,acorda=()=>{},desc=null,cor=null,ult=-1,ordem=true;const fila=[],q=[];
+/* ---------- a imagem chegou mesmo? ----------
+   Tem aparelho (iPhone, principalmente) em que o quadro do filme cai preto no canvas, ou sai preto do gravador, sem erro nenhum.
+   Então o app mede a luz da imagem, no primeiro quadro e no meio, e se veio escuro troca de caminho:
+   pra desenhar, o quadro direto, uma cópia (ImageBitmap) ou os números da imagem convertidos aqui; pra gravar, o canvas ou
+   os pontos dele. O caminho que funcionou fica valendo pros próximos. */
+const luz=o=>{const c=luz.c||(luz.c=document.createElement('canvas'));c.width=54;c.height=96;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(o,0,0,54,96);const d=x.getImageData(0,0,54,96).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return s/5184};
+const ESCURO=14,PINTA=['direto','copia','numeros'],GRAVA=['canvas','pontos'],JEITO={p:0,g:0}; // o filme nunca fica abaixo de 28; preto é 0
+const preto=k=>Object.assign(new Error('preto: '+k),{preto:k});
+/* YUV (I420 ou NV12, bt709) pra RGBA, na mão. Outro formato, o aparelho converte na cópia */
+let NUM=null;
+async function numeros(f,x,w,h){const r=f.visibleRect,W0=r?r.width:f.codedWidth,H0=r?r.height:f.codedHeight,fm=f.format,yuv=fm==='I420'||fm==='NV12',op=yuv?{}:{format:'RGBA'};
+ const n=f.allocationSize(op);if(!NUM||NUM.n!==n||NUM.w!==W0){const c=document.createElement('canvas');c.width=W0;c.height=H0;NUM={n,w:W0,b:new Uint8Array(n),c,x:c.getContext('2d',{alpha:false,willReadFrequently:true}),im:new ImageData(W0,H0)}}
+ const {b,im}=NUM,l=await f.copyTo(b,op),o=im.data;if(!yuv){for(let j=0;j<H0;j++)o.set(b.subarray(l[0].offset+j*l[0].stride,l[0].offset+j*l[0].stride+W0*4),j*W0*4);NUM.x.putImageData(im,0,0);x.drawImage(NUM.c,0,0,w,h);return}
+ const Y=l[0],U=l[1],V=fm==='I420'?l[2]:l[1],p=fm==='I420'?1:2,vo=fm==='I420'?0:1;let k=0;
+ for(let j=0;j<H0;j++){let y=Y.offset+j*Y.stride,u=U.offset+(j>>1)*U.stride,v=V.offset+(j>>1)*V.stride+vo;for(let i=0;i<W0;i+=2){const a=b[u]-128,c=b[v]-128,R=1.793*c,G=-.213*a-.533*c,B=2.112*a;u+=p;v+=p;
+   let q=1.164*(b[y++]-16);o[k]=q+R;o[k+1]=q+G;o[k+2]=q+B;o[k+3]=255;k+=4;q=1.164*(b[y++]-16);o[k]=q+R;o[k+1]=q+G;o[k+2]=q+B;o[k+3]=255;k+=4}}
+ NUM.x.putImageData(im,0,0);x.drawImage(NUM.c,0,0,w,h)}
+async function pinta(m,f,x,w,h){if(m==='copia'){const b=await createImageBitmap(f);x.drawImage(b,0,0,w,h);b.close&&b.close()}else if(m==='numeros')await numeros(f,x,w,h);else x.drawImage(f,0,0,w,h)}
+/* abre de volta um quadro inteiro que acabou de ser gravado e mede a luz dele */
+async function gravou(d,desc,w,h,mp){const hx=b=>b.toString(16).padStart(2,'0');let f=null,erro=null;const dec=new VideoDecoder({output:q=>{if(f)f.close();f=q},error:e=>{erro=e}});
+ try{dec.configure({codec:'avc1.'+hx(desc[1])+hx(desc[2])+hx(desc[3]),description:desc,codedWidth:w,codedHeight:h,optimizeForLatency:true});dec.decode(new EncodedVideoChunk({type:'key',timestamp:0,data:d}));await Promise.race([dec.flush(),new Promise(r=>setTimeout(r,2500))]);if(erro||!f)return null;
+  const c=document.createElement('canvas');c.width=270;c.height=480;await pinta(mp,f,c.getContext('2d',{alpha:false}),270,480);return luz(c)}
+ catch(e){return null}finally{if(f)f.close();try{if(dec.state!=='closed')dec.close()}catch{}}}
+async function codifica(F,D,G,ic,c,mp,mg,pr,segue){const [,w,h]=c,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',mg==='pontos'?{alpha:false,willReadFrequently:true}:{alpha:false}),n=F.am.length;let erro=null,acorda=()=>{},desc=null,cor=null,ult=-1,ordem=true,visto=false;const fila=[],q=[];
  const espera=()=>new Promise(r=>{const t=setTimeout(r,60);acorda=()=>{clearTimeout(t);r()}}),olha=()=>{if(erro)throw erro;if(!segue())throw SAIU};
  const dec=new VideoDecoder({output:f=>{fila.push(f);acorda()},error:e=>{erro=e;acorda()}});
  const enc=new VideoEncoder({output:(k,m)=>{const d=new Uint8Array(k.byteLength);k.copyTo(d);const dc=m&&m.decoderConfig;if(dc&&dc.description){const s=dc.description;desc=ArrayBuffer.isView(s)?new Uint8Array(s.buffer,s.byteOffset,s.byteLength).slice():new Uint8Array(s).slice();cor=dc.colorSpace||null}
    if(k.timestamp<=ult)ordem=false;ult=k.timestamp;q.push({d,k:k.type==='key'});acorda()},error:e=>{erro=e;acorda()}});
+ /* o que saiu do gravador tem imagem? (null: não deu pra conferir, segue) */
+ const confere=async i=>{const l=await gravou(q[i].d,desc,w,h,mp);olha();if(l!==null&&l<ESCURO)throw preto('gravar')};
  try{dec.configure({...F.cfg,optimizeForLatency:true});enc.configure(cfgDe(c));let ent=0,fl=false,seco=0;
   const manda=()=>{if(ent<n){dec.decode(new EncodedVideoChunk({type:F.V.ch.has(ent)||!ent?'key':'delta',timestamp:Math.round(ent*1e6/FPS),data:F.am[ent]}));ent++}else if(!fl){fl=true;dec.flush().catch(()=>{})}};
   for(let i=0;i<n;i++){while(ent-i<4&&ent<n)manda();
    seco=0;while(!fila.length){olha();if(!dec.decodeQueueSize)manda();await espera();if(++seco>160)throw new Error('sem quadro')}
-   olha();const f=fila.shift();x.setTransform(1,0,0,1,0,0);x.drawImage(f,0,0,cv.width,cv.height);f.close();x.setTransform(cv.width/W,0,0,cv.height/H,0,0);letreiro(x,D,G,ic,i);
-   const s=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(s,{keyFrame:i%FPS===0});s.close();pr((i+1)/n);
+   olha();const f=fila.shift();x.setTransform(1,0,0,1,0,0);try{await pinta(mp,f,x,w,h)}finally{f.close()}
+   if((i===0||i===120)&&luz(cv)<ESCURO)throw preto('desenhar');
+   x.setTransform(w/W,0,0,h/H,0,0);letreiro(x,D,G,ic,i);
+   const op={timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)},s=mg==='pontos'?new VideoFrame(x.getImageData(0,0,w,h).data,{...op,format:'RGBX',codedWidth:w,codedHeight:h}):new VideoFrame(cv,op);enc.encode(s,{keyFrame:i%FPS===0});s.close();pr((i+1)/n);
+   if(!visto&&desc&&q.length){visto=true;await confere(0)}
    seco=0;while(enc.encodeQueueSize>3){olha();await espera();if(++seco>400)throw new Error('gravador parou')}
    if(i%3===2)await new Promise(r=>setTimeout(r,0))}
-  await Promise.race([enc.flush(),new Promise((_,n)=>setTimeout(()=>n(new Error('não fechou')),9000))]);olha();if(!ordem||q.length!==n||!desc)throw new Error('ordem');return monta(F,q,desc,cor,w,h)}
- finally{for(const f of fila.splice(0))f.close();for(const e of [dec,enc])try{if(e.state!=='closed')e.close()}catch{}}}
-async function fazVideo(D,cv,pr,segue){const cs=await cfgs();if(!cs.length)throw new Error('sem gravador');
+  await Promise.race([enc.flush(),new Promise((_,n)=>setTimeout(()=>n(new Error('não fechou')),9000))]);olha();if(!ordem||q.length!==n||!desc)throw new Error('ordem');
+  const k=q.findLastIndex?q.findLastIndex(z=>z.k):0;if(k>0)await confere(k);return monta(F,q,desc,cor,w,h)}
+ finally{for(const f of fila.splice(0))f.close();for(const e of [dec,enc])try{if(e.state!=='closed')e.close()}catch{}cv.width=cv.height=1}}
+const dona=()=>{try{return GW.role()==='owner'}catch{return false}},DIZ=[]; // o que deu errado em cada tentativa. Só aparece pra conta principal, quando nada resolve: é o que dá pra consertar de longe
+async function fazVideo(D,pr,segue){DIZ.length=0;const cs=await cfgs();if(!cs.length){DIZ.push('sem gravador');throw new Error('sem gravador')}
  const G=prepara(D),[u,ic]=await Promise.all([baixa(`/compartilhar/${D.a||D.m}.mp4`,p=>pr(p*.16),segue),icone()]);let ult=null;
- for(const c of cs){if(!segue())throw SAIU;cv.width=c[1];cv.height=c[2];try{const ps=await codifica(filme(u),D,G,ic,cv,c,p=>pr(.16+p*.84),segue);return new File(ps,NOMEV,{type:'video/mp4'})}catch(e){if(e===SAIU)throw e;ult=e;console.warn('compartilhar:',c[0],e&&e.message||e)}}
+ for(const c of cs)for(;;){if(!segue())throw SAIU;const mp=PINTA[JEITO.p],mg=GRAVA[JEITO.g];
+  try{const ps=await codifica(filme(u),D,G,ic,c,mp,mg,p=>pr(.16+p*.84),segue);return new File(ps,NOMEV,{type:'video/mp4'})}
+  catch(e){if(e===SAIU)throw e;ult=e;console.warn('compartilhar:',c[0],mp,mg,e&&e.message||e);DIZ.push(`${c[0].slice(5)} ${mp}/${mg} ${e&&e.message||e}`);
+   if(e.preto==='desenhar'||mp!=='direto'&&!e.preto&&JEITO.p<PINTA.length-1){if(JEITO.p<PINTA.length-1){JEITO.p++;continue}throw e}
+   if(e.preto==='gravar'&&JEITO.g<GRAVA.length-1){JEITO.g++;continue}
+   JEITO.g=0;break}}
  throw ult||new Error('vídeo')}
 async function fazFoto(D){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const [b,ic]=await Promise.all([img(`/compartilhar/${D.a||D.m}.webp`),icone()]),x=cv.getContext('2d',{alpha:false});x.imageSmoothingQuality='high';x.drawImage(b,0,0,W,H);letreiro(x,D,prepara(D),ic,999);
  const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));cv.width=cv.height=1;if(!bl)throw new Error('foto');return new File([bl],NOMEF,{type:'image/jpeg'})}
@@ -227,16 +262,16 @@ function chuva(r){const cs=['#8092ff','#ac54fa','#ff4ea6','#ff8c4c','#ffc862','#
   e.animate([{opacity:0,transform:'translate(0,0) scale(.3)',easing:'cubic-bezier(.12,.75,.3,1)'},{opacity:1,transform:`translate(${x*.45}px,${y*.6}px) rotate(${rt*.25}deg) rotateX(${rx*.2}deg)`,offset:.09,easing:'cubic-bezier(.2,.7,.4,1)'},{opacity:1,transform:`translate(${x}px,${y}px) rotate(${rt*.5}deg) rotateX(${rx*.6}deg)`,offset:.34,easing:'cubic-bezier(.45,0,.8,.6)'},{opacity:1,transform:`translate(${x*1.08}px,${y+g*.6}px) rotate(${rt*.85}deg) rotateX(${rx}deg)`,offset:.8,easing:'linear'},{opacity:0,transform:`translate(${x*1.1}px,${y+g}px) rotate(${rt}deg) rotateX(${rx*1.3}deg)`}],{duration:2100+(k*31)%700,delay:170+(k%6)*14,fill:'both'}).finished.then(()=>e.remove(),()=>e.remove())})}
 
 /* ---------- a página ----------
-   Ao abrir, a foto sai primeiro (é rápida e já mostra a arte inteira) e em seguida o vídeo, que a pessoa vê sendo
-   desenhado. O arquivo tem que estar pronto antes do toque: o iPhone só abre o menu de compartilhar dentro do toque. */
-const S0={D:null,modo:'video',foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,tok:0,faz:'',cv:null,som:false,fim:null,vig:0,ed:false,esp:0},$s=q=>sb.querySelector(q);
+   Ao abrir, a foto sai primeiro (é rápida e já mostra a arte inteira) e em seguida o vídeo, com o troféu girando na
+   tela enquanto ele é feito. O arquivo tem que estar pronto antes do toque: o iPhone só abre o menu de compartilhar dentro do toque. */
+const S0={D:null,modo:'video',foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,tok:0,faz:'',som:false,fim:null,vig:0,ed:false,esp:0},$s=q=>sb.querySelector(q);
 const SVGS=d=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.6h2.9l4.2-3.7c.5-.4 1-.2 1 .5v11.2c0 .7-.5.9-1 .5l-4.2-3.7H4.2c-.7 0-1-.3-1-1v-2.8c0-.7.3-1 1-1Z" fill="currentColor" fill-opacity=".24"/>${d}</svg>`;
 const LIG=SVGS('<path d="M15.2 9.2a3.9 3.9 0 0 1 0 5.6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/>'),DESL=SVGS('<path d="m16 9.8 4.6 4.6m0-4.6L16 14.4"/>');
 const TOCAR='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8.6 5.5v13c0 .8.8 1.2 1.5.8l9.6-6.4c.6-.4.6-1.3 0-1.7l-9.6-6.5c-.7-.4-1.5 0-1.5.8Z" fill="currentColor"/></svg>';
 const pode=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch{return false}};
 const aberta=()=>P.key==='comp'&&sh.classList.contains('on')&&!!$s('.st-tela');
 const arte=()=>S0.ed?'desatou':S0.D.m,comArte=()=>S0.ed?{...S0.D,a:'desatou',sub:'Troféu de '+S0.D.m+' · Edição Desatou'}:S0.D;
-function solta(){S0.tok++;if(S0.cv)S0.cv.remove();for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:'',cv:null})}
+function solta(){S0.tok++;for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:''})}
 function abrir(D,fim){if(!D)return;if(!S0.D||S0.D.k!==D.k)solta();
  Object.assign(S0,{D,fim:fim||S0.fim||null,modo:temVideo()&&!calm()?'video':'foto',som:false,ed:querEd()});guarda();pagina();
  /* saiu da página, por qualquer caminho: para o que estiver fazendo, solta os arquivos e segue a fila de troféus */
@@ -255,35 +290,54 @@ function acab(){const ok=temEd(),n=quantas();return `<button type="button" class
 function pagina(){const D=S0.D;if(!D)return;
  V_page('comp','Compartilhar',`<section class="st" data-m="${arte()}"><div class="st-cena"><div class="st-tela" style="background-image:url(${S0.uf||`/compartilhar/${arte()}.webp`})">
   <img class="st-im" alt="${esc(D.verbo+' Desatou. '+D.tit+'. '+comArte().sub)}" hidden><video class="st-vd" playsinline muted loop hidden aria-label="${esc('Vídeo: '+D.verbo+' Desatou. '+D.tit)}"></video>
+  <div class="st-gira" aria-hidden="true" hidden><video class="st-gv" playsinline muted loop autoplay preload="auto" disablepictureinpicture disableremoteplayback></video><canvas class="st-lt" width="${W*2/3}" height="${H*2/3}"></canvas></div>
   <span class="st-bar" aria-hidden="true"><i></i></span><button type="button" class="st-play" data-st="play" aria-label="Tocar o vídeo" hidden>${TOCAR}</button>
   <button type="button" class="st-som" data-st="som" hidden></button></div><div class="st-acs" role="group" aria-label="Acabamento do troféu"></div></div>
   ${temVideo()?`<div class="vq-seg st-seg" role="group" aria-label="Formato"><button type="button" data-st="modo:video">Vídeo</button><button type="button" data-st="modo:foto">Foto</button></div>`:''}
   <p class="cqv-sr" aria-live="polite"></p></section>
   <div class="vbottom st-pe"><p class="st-dica"></p>${B('data-st="vai"','','vbtn p')}</div>`,{reopen:pagina});
- if(S0.cv)$s('.st-tela').prepend(S0.cv);mostra();faz()}
-/* põe na tela o que já existe: a foto, o vídeo sendo feito ou o vídeo pronto */
+ mostra();faz()}
+/* enquanto o vídeo é feito, o troféu gira no lugar em que está na foto, com o que vai escrito por cima. É um filme curto já
+   pronto (/compartilhar/giro-<metal>.mp4), em repetição: quem toca é o aparelho, então não engasga com a gravação.
+   Vem inteiro e toca da memória: o Safari não toca vídeo direto de um endereço que não responde em pedaços */
+const GV={},giro=m=>GV[m]||(GV[m]=fetch(`/compartilhar/giro-${m}.mp4`).then(r=>{if(!r.ok)throw new Error('sem giro');return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete GV[m];throw e}));
+const roda=g=>{g.muted=true;const p=g.play();if(p&&p.catch)p.catch(()=>{})}; // pouca energia: fica a foto parada
+function gira(on){const c=$s('.st-gira');if(!c)return;const g=c.querySelector('video'),l=c.querySelector('canvas');if(!on){if(!c.hidden&&!c._sai){c.hidden=true;g.pause()}return}
+ const m=arte();if(g.dataset.m!==m){g.dataset.m=m;g.poster=`/compartilhar/${m}.webp`;g.removeAttribute('src');if(!calm())giro(m).then(u=>{if(g.dataset.m===m&&g.isConnected){g.src=u;if(!c.hidden)roda(g)}}).catch(()=>{})}
+ if(l._k!==S0.D.k+m){l._k=S0.D.k+m;const A=comArte(),G=prepara(A),x=l.getContext('2d'),k=l._k,pinta=ic=>{if(l._k!==k)return;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,l.width,l.height);x.setTransform(l.width/W,0,0,l.height/H,0,0);letreiro(x,A,G,ic,999)};pinta(null);icone().then(pinta)}
+ c.hidden=false;if(g.paused&&g.src)roda(g)}
+/* o vídeo pronto já está tocando por baixo: o troféu que girava sai num esfumado */
+/* a luz do vídeo que está na tela. Só vale se o troféu girando, que com certeza tem imagem, também sai claro: tem iPhone que
+   mostra o vídeo certinho e devolve preto pro canvas. Na dúvida (-1), o vídeo fica */
+function mede(vd){try{const g=$s('.st-gv');return g&&g.readyState>1&&luz(g)>=ESCURO?luz(vd):-1}catch{return -1}}
+function giraSai(){const c=$s('.st-gira');if(!c||c.hidden||c._sai)return;const fim=()=>{c._sai=false;c.hidden=true;c.querySelector('video').pause()};if(calm()){fim();return}c._sai=true;c.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-out'}).finished.then(fim,fim)}
+/* põe na tela o que já existe: a foto, o troféu girando ou o vídeo pronto */
 function mostra(){if(!aberta())return;const v=S0.modo==='video',f=v?S0.video:S0.foto,er=v?S0.ev:S0.ef,im=$s('.st-im'),vd=$s('.st-vd'),bar=$s('.st-bar'),b=$s('[data-st="vai"]'),sm=$s('.st-som'),pl=$s('.st-play');
  sb.querySelectorAll('.st-seg button').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.st==='modo:'+S0.modo)));
  if(S0.uf){const t=$s('.st-tela'),u=`url("${S0.uf}")`;if(t.style.backgroundImage!==u)t.style.backgroundImage=u;if(im.getAttribute('src')!==S0.uf)im.src=S0.uf}
  const ac=$s('.st-acs'),ah=acab();if(ac._h!==ah){ac._h=ah;ac.innerHTML=ah}
- im.hidden=v||!S0.foto;if(S0.cv)S0.cv.hidden=!v||!!f&&vd.dataset.ok===S0.uv;
+ im.hidden=v&&!er||!S0.foto;gira(v&&!er&&!(f&&vd.dataset.ok===S0.uv));
  bar.hidden=!v||!!er;if(!f)bar.firstElementChild.style.transform=`scaleX(${S0.pc})`;
  sm.hidden=!(v&&f);sm.innerHTML=S0.som?LIG:DESL;sm.setAttribute('aria-pressed',String(S0.som));sm.setAttribute('aria-label',S0.som?'Desligar o som':'Ligar o som');
  /* o vídeo pronto já fica na tela, por baixo do último quadro desenhado: o iPhone não toca sozinho o que não aparece */
- if(v&&f){vd.hidden=false;if(vd.dataset.u!==S0.uv){vd.dataset.u=S0.uv;vd.src=S0.uv}vd.muted=!S0.som;if(vd.paused)toca()}else{vd.pause();vd.hidden=true;pl.hidden=true}
+ if(v&&f){vd.hidden=false;if(vd.dataset.u!==S0.uv){vd.dataset.u=S0.uv;if(S0.uf)vd.poster=S0.uf;vd.src=S0.uv}vd.muted=!S0.som;if(vd.paused)toca()}else{vd.pause();vd.hidden=true;pl.hidden=true}
  const env=!f||pode(f);b.disabled=!f&&!er;b.classList.toggle('st-faz',!f&&!er);b.style.setProperty('--pc',(v&&!f?S0.pc:0).toFixed(3));
  b.innerHTML=er?VI('repeat',20)+'Tentar de novo':!f?`<span>${v?'Fazendo seu vídeo':'Preparando a foto'}</span>${v?`<em>${Math.round(S0.pc*100)}%</em>`:''}`:VI(env?'share':'baixa',21)+(env?'Compartilhar':v?'Baixar o vídeo':'Baixar a foto')+(vale(S0.D)?`<em class="st-mais">+${vale(S0.D)} pontos</em>`:'');
- $s('.st-dica').textContent=er?(navigator.onLine===false?'Sem internet agora.':!v?'Não deu pra montar a foto agora.':er==='rede'?'O vídeo não chegou agora. A foto já vai.':'O vídeo não rolou neste aparelho. A foto vai.'):env?'Depois, toque em Instagram e escolha Story.':'Depois é só postar no seu story.'}
-function toca(){const vd=$s('.st-vd'),pl=$s('.st-play');if(!vd||!S0.video)return;const vai=()=>{if(!vd.isConnected||S0.modo!=='video')return;vd.dataset.ok=S0.uv;if(S0.cv)S0.cv.hidden=true;pl.hidden=true;anda()};
- let p;try{p=vd.play()}catch{}if(p&&p.then)p.then(vai,()=>{if(vd.isConnected&&S0.modo==='video')pl.hidden=false});else vai()} // pouca energia: o iPhone só toca com um toque
+ const di=$s('.st-dica');di.textContent=er?(navigator.onLine===false?'Sem internet agora.':!v?'Não deu pra montar a foto agora.':er==='rede'?'O vídeo não chegou agora. A foto já vai.':'O vídeo não rolou neste aparelho. A foto vai.'):env?'Depois, toque em Instagram e escolha Story.':'Depois é só postar no seu story.';
+ if(v&&er==='aparelho'&&DIZ.length&&dona()){const c=document.createElement('small');c.className='st-cod';c.textContent='Só você vê: '+DIZ.slice(-5).join(' · ');di.append(c)}}
+function toca(){const vd=$s('.st-vd'),pl=$s('.st-play');if(!vd||!S0.video)return;const vai=()=>{if(!vd.isConnected||S0.modo!=='video')return;let k=0;const u=S0.uv,prox=()=>{let foi=false;const uma=()=>{if(!foi){foi=true;pinta()}};if(vd.requestVideoFrameCallback){vd.requestVideoFrameCallback(uma);setTimeout(uma,600)}else setTimeout(uma,90)},pinta=()=>{if(!vd.isConnected||S0.modo!=='video'||S0.uv!==u||vd.dataset.ok===u)return;
+   /* só troca quando o vídeo está mesmo na tela, com imagem. Preto não aparece pra ninguém */
+   const l=mede(vd);if(l>=0&&l<ESCURO){if(++k<24){prox();return}console.warn('compartilhar: o vídeo pronto veio preto');DIZ.push(`${PINTA[JEITO.p]}/${GRAVA[JEITO.g]} pronto preto`);vd.pause();URL.revokeObjectURL(u);S0.uv='';S0.video=null;S0.ev='aparelho';mostra();return}
+   vd.dataset.ok=u;giraSai()};pl.hidden=true;anda();if(vd.dataset.ok===u)giraSai();else prox()};
+ let p;try{p=vd.play()}catch{}if(p&&p.then)p.then(vai,()=>{if(vd.isConnected&&S0.modo==='video'){pl.hidden=false;vd.dataset.ok=S0.uv;giraSai()}});else vai()} // pouca energia: o iPhone só toca com um toque
 function anda(){const vd=$s('.st-vd'),i=$s('.st-bar i');if(!vd||!i||vd.hidden||vd.paused||S0.modo!=='video')return;i.style.transform=`scaleX(${vd.duration?vd.currentTime/vd.duration:0})`;requestAnimationFrame(anda)}
 function progresso(p){S0.pc=p;if(S0.modo!=='video')return;const i=$s('.st-bar i'),b=$s('[data-st="vai"]'),e=b&&b.querySelector('em');if(i)i.style.transform=`scaleX(${p})`;if(e)e.textContent=Math.round(p*100)+'%';if(b)b.style.setProperty('--pc',p.toFixed(3))}
 function pronto(m){mostra();if(m==='foto')some($s('.st-troca'));if(S0.modo!==m)return;const l=$s('.st .cqv-sr'),b=$s('[data-st="vai"]');if(l)l.textContent=m==='foto'?'Foto pronta.':'Vídeo pronto.';if(m==='video')hap('sel');if(b&&!calm())b.animate([{transform:'scale(.985)'},{transform:'none'}],{duration:260,easing:E_OUT})}
 async function faz(){const D=S0.D;if(!D||S0.faz)return;const tok=++S0.tok,segue=()=>tok===S0.tok&&aberta();
  try{S0.faz='foto';if(!S0.foto){S0.ef=false;mostra();try{const f=await fazFoto(comArte());if(!segue())return;S0.foto=f;S0.uf=URL.createObjectURL(f);pronto('foto')}catch(e){if(!segue())return;console.warn('compartilhar: foto',e&&e.message||e);S0.ef=true;mostra()}}
-  if(S0.modo==='video'&&!S0.video){S0.faz='video';S0.ev=false;S0.pc=0;const cv=document.createElement('canvas');cv.className='st-cv off';cv.setAttribute('aria-hidden','true');S0.cv=cv;$s('.st-tela').prepend(cv);mostra();let ant=0;
-   try{const f=await fazVideo(comArte(),cv,p=>{if(!segue())return;if(p>.16)cv.classList.remove('off');const t=performance.now();if(t-ant>70||p>=1){ant=t;progresso(p)}else S0.pc=p},segue);if(!segue())return;S0.video=f;S0.uv=URL.createObjectURL(f);S0.pc=1;pronto('video')}
-   catch(e){if(e===SAIU||!segue())return;console.warn('compartilhar: vídeo',e&&e.message||e);S0.ev=e&&e.rede?'rede':'aparelho';cv.remove();S0.cv=null;mostra()}}}
+  if(S0.modo==='video'&&!S0.video){S0.faz='video';S0.ev=false;S0.pc=0;mostra();let ant=0;
+   try{const f=await fazVideo(comArte(),p=>{if(!segue())return;const t=performance.now();if(t-ant>70||p>=1){ant=t;progresso(p)}else S0.pc=p},segue);if(!segue())return;S0.video=f;S0.uv=URL.createObjectURL(f);S0.pc=1;pronto('video')}
+   catch(e){if(e===SAIU||!segue())return;console.warn('compartilhar: vídeo',e&&e.message||e);S0.ev=e&&e.rede?'rede':'aparelho';mostra()}}}
  finally{if(tok===S0.tok){S0.faz='';if(aberta()&&S0.modo==='video'&&!S0.video&&!S0.ev)faz()}}}
 function salva(f,u){const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
 /* Mandou ou desistiu? O menu do celular responde quando a pessoa termina, mas quando ela vai parar no Instagram a
@@ -308,5 +362,5 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* a linha da Edição Desatou em Conquistas › Extras › Desbloqueios */
 const linha=()=>{const n=quantas(),ok=n>=EDN;return `<div class="vrow vq-lib${ok?'':' lk'}">${MINI('desatou')}<span class="info"><strong>Edição Desatou</strong><small>${ok?'Escolha na hora de compartilhar':`Compartilhe ${conqs(EDN)}${n?` · ${n} de ${EDN}`:''}`}</small></span>${ok?`<span class="vq-okic" role="img" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic">${VI('lock',20)}</span>`}</div>`};
 window.STORY={abrir,dados,temVideo,vale,linha};
-if(window.GWdev)window.GWdev.story={dados,abrir,filme,S:S0,FR,letreiro,prepara,fazFoto,fazVideo,nivel:()=>cqEval(),perto:()=>cqNext(cqEval()),esp,quantas,conta,festa,edicao};
+if(window.GWdev)window.GWdev.story={dados,abrir,mostra,filme,S:S0,FR,letreiro,prepara,fazFoto,fazVideo,JEITO,luz,nivel:()=>cqEval(),perto:()=>cqNext(cqEval()),esp,quantas,conta,festa,edicao};
 })();

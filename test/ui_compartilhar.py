@@ -72,13 +72,21 @@ with sync_playwright() as pw:
     ok(all('R$' not in x for x in esc) and 'R$' in vis, f'com o olhinho fechado, o valor não vai: "{esc[1]}" no lugar de "{vis}"')
 
     print('— a página, a foto e o vídeo')
+    gi = page.evaluate("async()=>{const o=[];for(const m of ['bronze','prata','ouro','platina','desatou']){const r=await fetch('/compartilhar/giro-'+m+'.mp4'),b=await r.blob();o.push([m,r.status,b.type,b.size])}return o}")
+    ok(all(g[1] == 200 and g[2] == 'video/mp4' and 2e5 < g[3] < 1.2e6 for g in gi), 'os quatro metais e a Edição Desatou têm o giro: ' + ', '.join(f'{g[0]} {g[3] // 1000} KB' for g in gi))
     abre(page, 'semdeliv', 2); page.click('[data-cq="compartilhar"]'); page.wait_for_timeout(900)
     ok(page.evaluate("GWdev.P.key") == 'comp' and page.inner_text('.st-seg').split() == ['Vídeo', 'Foto'], 'abre a página com a escolha entre vídeo e foto')
     ok(page.evaluate("document.querySelector('[data-st=\"modo:video\"]').getAttribute('aria-pressed')") == 'true', 'começa no vídeo')
     ok(page.is_disabled('[data-st="vai"]') and 'Fazendo seu vídeo' in page.inner_text('[data-st="vai"]'), 'enquanto não fica pronto, o botão mostra quanto falta')
-    page.wait_for_timeout(1200); shot(page, 'fazendo')
+    page.wait_for_timeout(700); G_ = lambda p: p.evaluate("(()=>{const c=document.querySelector('.st-gira'),g=c.querySelector('video'),l=c.querySelector('canvas'),d=l.getContext('2d').getImageData(0,0,l.width,l.height).data;let n=0;for(let i=3;i<d.length;i+=40)if(d[i]>200)n++;return {on:!c.hidden,t:g.currentTime,p:g.paused,s:g.dataset.m,txt:n,luz:GWdev.story.luz(g)}})()")
+    g0 = G_(page); page.wait_for_timeout(500); g1 = G_(page); shot(page, 'fazendo')
+    ok(g1['on'] and not g1['p'] and g1['t'] != g0['t'] and g1['s'] == 'ouro' and g1['txt'] > 500 and g1['luz'] > 14, 'enquanto isso, o troféu gira na tela com o que vai escrito')
+    rola = lambda p: p.evaluate("(()=>{const s=document.getElementById('sheet'),c=getComputedStyle(s);s.scrollTop=300;const y=s.scrollTop;s.scrollTop=0;return [y,c.overflowY,c.touchAction,s.scrollHeight-s.clientHeight]})()")
+    r = page.evaluate("(()=>{const r=document.querySelector('.st-tela').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"); page.mouse.move(*r); page.mouse.wheel(0, 400); page.wait_for_timeout(200)
+    ok(page.evaluate("document.getElementById('sheet').scrollTop") == 0 and rola(page) == [0, 'hidden', 'none', 0], 'a tela é uma só: passar o dedo não rola nada')
     ok(ate(page, f"!!{S}.video||{S}.ev") and not page.evaluate(f"{S}.ev"), 'o vídeo fica pronto'); page.wait_for_timeout(900); shot(page, 'pronto')
     ok(bot(page) == 'Compartilhar' and page.evaluate("(()=>{const v=document.querySelector('.st-vd');return !v.hidden&&!v.paused&&v.muted&&v.loop})()"), 'toca sozinho, sem som e em volta, com o botão liberado')
+    ok(page.evaluate("document.querySelector('.st-gira').hidden&&document.querySelector('.st-gv').paused&&GWdev.story.luz(document.querySelector('.st-vd'))>14"), 'o troféu que girava dá lugar ao vídeo, e o vídeo tem imagem')
     page.click('[data-st="som"]'); ok(page.evaluate("!document.querySelector('.st-vd').muted"), 'dá pra ouvir com um toque')
     page.evaluate("window.__nega='AbortError'"); page.click('[data-st="vai"]'); page.wait_for_timeout(300); ok(page.evaluate("!window.__f&&!document.querySelector('.stg')"), 'desistir no menu não faz nada')
     page.click('[data-st="vai"]'); page.wait_for_timeout(1500); page.click('[data-stg="ok"]'); page.wait_for_timeout(700)
@@ -107,6 +115,27 @@ with sync_playwright() as pw:
     ok(not p2.query_selector('.st-seg') and bot(p2) == 'Baixar a foto', 'sem gravador de vídeo, vai a foto; sem menu de compartilhar, baixa')
     with p2.expect_download() as d: p2.click('[data-st="vai"]')
     ok(d.value.suggested_filename == 'desatou-conquista.jpg', 'o arquivo baixado tem nome de gente'); c2.close()
+
+    print('— aparelho em que a imagem some no caminho')
+    CAI = "const d0=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(o,...r){if(o instanceof VideoFrame)return;return d0.call(this,o,...r)};"
+    CAI2 = CAI + "const b0=window.createImageBitmap;window.createImageBitmap=(o,...r)=>o instanceof VideoFrame?b0(new ImageData(16,16)):b0(o,...r);"
+    GRV = "const F0=VideoFrame;window.VideoFrame=new Proxy(F0,{construct(T,[o,p]){if(o instanceof HTMLCanvasElement){const c=document.createElement('canvas');c.width=o.width;c.height=o.height;c.getContext('2d').fillRect(0,0,9,9);return new T(c,p)}return new T(o,p)}});"
+    for nm, q, j in (('o quadro cai preto no desenho', CAI, [1, 0]), ('nem a cópia dele serve', CAI2, [2, 0]), ('o gravador devolve preto', GRV, [0, 1])):
+        cb, pb = aba(estado=est, reduced_motion='reduce'); pb.goto(B + '/'); pb.wait_for_timeout(6500); n0 = len(errs); pb.evaluate("()=>{" + q + "}")
+        r = pb.evaluate("""async()=>{const r=cqEval().rows.find(r=>r.d.id==='semdeliv');try{const f=await GWdev.story.fazVideo(STORY.dados(r,r.lv[2]),()=>{},()=>true),v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(f);v.style.cssText='position:fixed;left:0;top:0;width:90px;height:160px;z-index:99';document.body.append(v);await v.play();const l=[];for(const t of [.2,4]){v.currentTime=t;await new Promise(r=>v.onseeked=r);const c=document.createElement('canvas');c.width=54;c.height=96;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,54,96);const d=x.getImageData(0,0,54,96).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];l.push(Math.round(s/15552))}return {l,j:[GWdev.story.JEITO.p,GWdev.story.JEITO.g]}}catch(e){return {e:String(e&&e.message||e)}}}""")
+        ok(r.get('j') == j and min(r['l']) > 25, f"{nm}: o app percebe, troca de caminho e o vídeo sai com imagem {r}"); cb.close()
+    # o que o <video> devolve pro canvas nem sempre é o que está na tela: na dúvida, o vídeo fica
+    for nm, q, fica in (('o aparelho não deixa medir o vídeo: na dúvida, ele fica', 'o instanceof HTMLVideoElement', True), ('o vídeo pronto veio preto mesmo: ninguém vê preto, fica a foto com o aviso', "o instanceof HTMLVideoElement&&o.classList.contains('st-vd')", False)):
+        cb, pb = aba(estado=est); pb.goto(B + '/'); pb.wait_for_timeout(6500)
+        pb.evaluate("()=>{const d0=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(o,...r){if(" + q + ")return;return d0.call(this,o,...r)}}")
+        abre(pb, 'semdeliv', 2); pb.click('[data-cq="compartilhar"]'); ate(pb, "!!(GWdev.story.S.video||GWdev.story.S.ev)"); pb.wait_for_timeout(3000)
+        r = pb.evaluate("(()=>{const q=s=>document.querySelector(s),S=GWdev.story.S;return [!!S.video,S.ev||false,!q('.st-vd').hidden,!q('.st-gira').hidden,!q('.st-im').hidden]})()")
+        ok(r == ([True, False, True, False, False] if fica else [False, 'aparelho', False, False, True]), f'{nm} {r}')
+        if not fica:
+            pb.evaluate("()=>{GW.role=()=>'user';GWdev.story.mostra()}"); ok(not pb.query_selector('.st-cod'), 'o código do defeito não aparece pra quem é convidado')
+            pb.evaluate("()=>{GW.role=()=>'owner';GWdev.story.mostra()}"); c = pb.inner_text('.st-cod') if pb.query_selector('.st-cod') else ''
+            ok(c == 'Só você vê: direto/canvas pronto preto', 'e a conta principal vê: ' + c); shot(pb, 'codigo')
+        cb.close()
 
     print('— movimento reduzido e telas pequenas')
     c3, p3 = aba(estado=est, reduced_motion='reduce'); p3.goto(B + '/'); p3.wait_for_timeout(7000); abre(p3, 'semdeliv', 2); p3.click('[data-cq="compartilhar"]'); ate(p3, f"!!{S}.foto", 20); p3.wait_for_timeout(1500)

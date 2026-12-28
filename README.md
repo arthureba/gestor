@@ -133,6 +133,9 @@ Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conqui
 - `filme()` lê o MP4, `codifica()` abre cada quadro (`VideoDecoder`), escreve em cima (`letreiro()`), grava de novo (`VideoEncoder`, do melhor pro mais simples em `CFG`) e `monta()` devolve o som original no lugar, sem mexer nele. Nada sobe pro servidor.
 - Precisa do iOS 16.4 ou mais novo (ou Chrome). Sem isso, vai só a foto. Com "Reduzir movimento", começa na foto.
 - O arquivo tem que estar pronto antes do toque: o iPhone só abre o menu de compartilhar dentro do toque. Por isso o vídeo começa a ser feito assim que a página abre, e o botão mostra quanto falta.
+- Enquanto isso, o troféu gira na tela: `public/compartilhar/giro-<metal>.mp4`, uma volta em 4 segundos na mesma cena da foto (720x1280, sem som, repetição perfeita), com o letreiro por cima. O canvas da gravação nunca aparece.
+- **Preto não passa.** Em iPhone, o quadro decodificado pode cair preto no canvas, ou sair preto do gravador, sem erro nenhum. `codifica()` mede a luz da imagem no primeiro quadro e no meio (`luz()`), abre de volta o que foi gravado (`gravou()`) e, se veio escuro, troca de caminho: pra desenhar, `direto` › `copia` (ImageBitmap) › `numeros` (YUV convertido na mão); pra gravar, `canvas` › `pontos`. O vídeo pronto também é medido antes de entrar na tela, mas só se o troféu que gira sair claro na mesma medida (`mede()`): tem iPhone que mostra o vídeo certo e devolve preto pro canvas. Na dúvida, o vídeo fica. Se nada resolver, vai a foto, com o aviso.
+- A página é uma tela só: não rola (`.sheet:has(.st-cena)`), e a arte ocupa o que sobra.
 - Os tempos do letreiro (`BATE` = 53, a batida do troféu na base) são os do filme. Trocou o filme, confira os dois.
 
 O filme sai do Blender (a mesma malha dos troféus). Um render serve pros quatro metais: a cor do metal entra em código nos três canais e o compositor troca. Os roteiros ficam fora deste repositório, na pasta do projeto.

@@ -459,6 +459,7 @@ function prende(inner,y){inner.style.transform=`translateY(${-y}px)`;const n=inn
  if(cp)cp.style.transform=`translateY(${y}px)`;
  if(getComputedStyle(ab).position==='sticky')ab.style.transform=`translateY(${Math.max(0,y-(mc.getBoundingClientRect().top-inner.getBoundingClientRect().top))}px)`}
 function ghost(){const g=document.createElement('div');g.className='vghost';const inner=document.createElement('div');inner.innerHTML=sb.innerHTML;g.appendChild(inner);
+ const cs=sb.querySelectorAll('canvas');if(cs.length)inner.querySelectorAll('canvas').forEach((c,i)=>{try{c.width=cs[i].width;c.height=cs[i].height;c.getContext('2d').drawImage(cs[i],0,0)}catch{}}); // canvas não vem no HTML: o desenho é copiado
  document.body.appendChild(g);prende(inner,sh.scrollTop);return g}
 function anim(el,kf,o){if(!el||calm())return Promise.resolve();try{return el.animate(kf,o).finished.catch(()=>{})}catch{return Promise.resolve()}}
 const TRANS=/Conferindo a conexão…|Criando o convite…|Carregando…/;
