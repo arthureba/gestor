@@ -119,8 +119,9 @@ with sync_playwright() as pw:
     print('— aparelho em que a imagem some no caminho')
     CAI = "const d0=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(o,...r){if(o instanceof VideoFrame)return;return d0.call(this,o,...r)};"
     CAI2 = CAI + "const b0=window.createImageBitmap;window.createImageBitmap=(o,...r)=>o instanceof VideoFrame?b0(new ImageData(16,16)):b0(o,...r);"
+    CAI3 = CAI2 + "VideoFrame.prototype.copyTo=()=>Promise.reject(new Error('sem números'));"
     GRV = "const F0=VideoFrame;window.VideoFrame=new Proxy(F0,{construct(T,[o,p]){if(o instanceof HTMLCanvasElement){const c=document.createElement('canvas');c.width=o.width;c.height=o.height;c.getContext('2d').fillRect(0,0,9,9);return new T(c,p)}return new T(o,p)}});"
-    for nm, q, j in (('o quadro cai preto no desenho', CAI, [1, 0]), ('nem a cópia dele serve', CAI2, [2, 0]), ('o gravador devolve preto', GRV, [0, 1])):
+    for nm, q, j in (('o quadro cai preto no desenho', CAI, [1, 0]), ('nem a cópia dele serve', CAI2, [2, 0]), ('nem os números: vai pelo próprio filme', CAI3, [3, 0]), ('o gravador devolve preto', GRV, [0, 1])):
         cb, pb = aba(estado=est, reduced_motion='reduce'); pb.goto(B + '/'); pb.wait_for_timeout(6500); n0 = len(errs); pb.evaluate("()=>{" + q + "}")
         r = pb.evaluate("""async()=>{const r=cqEval().rows.find(r=>r.d.id==='semdeliv');try{const f=await GWdev.story.fazVideo(STORY.dados(r,r.lv[2]),()=>{},()=>true),v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(f);v.style.cssText='position:fixed;left:0;top:0;width:90px;height:160px;z-index:99';document.body.append(v);await v.play();const l=[];for(const t of [.2,4]){v.currentTime=t;await new Promise(r=>v.onseeked=r);const c=document.createElement('canvas');c.width=54;c.height=96;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,54,96);const d=x.getImageData(0,0,54,96).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];l.push(Math.round(s/15552))}return {l,j:[GWdev.story.JEITO.p,GWdev.story.JEITO.g]}}catch(e){return {e:String(e&&e.message||e)}}}""")
         ok(r.get('j') == j and min(r['l']) > 25, f"{nm}: o app percebe, troca de caminho e o vídeo sai com imagem {r}"); cb.close()
@@ -128,13 +129,13 @@ with sync_playwright() as pw:
     for nm, q, fica in (('o aparelho não deixa medir o vídeo: na dúvida, ele fica', 'o instanceof HTMLVideoElement', True), ('o vídeo pronto veio preto mesmo: ninguém vê preto, fica a foto com o aviso', "o instanceof HTMLVideoElement&&o.classList.contains('st-vd')", False)):
         cb, pb = aba(estado=est); pb.goto(B + '/'); pb.wait_for_timeout(6500)
         pb.evaluate("()=>{const d0=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(o,...r){if(" + q + ")return;return d0.call(this,o,...r)}}")
-        abre(pb, 'semdeliv', 2); pb.click('[data-cq="compartilhar"]'); ate(pb, "!!(GWdev.story.S.video||GWdev.story.S.ev)"); pb.wait_for_timeout(3000)
+        abre(pb, 'semdeliv', 2); pb.click('[data-cq="compartilhar"]'); ate(pb, "!!GWdev.story.S.video" if fica else "!!GWdev.story.S.ev"); pb.wait_for_timeout(3000 if fica else 600)
         r = pb.evaluate("(()=>{const q=s=>document.querySelector(s),S=GWdev.story.S;return [!!S.video,S.ev||false,!q('.st-vd').hidden,!q('.st-gira').hidden,!q('.st-im').hidden]})()")
         ok(r == ([True, False, True, False, False] if fica else [False, 'aparelho', False, False, True]), f'{nm} {r}')
         if not fica:
             pb.evaluate("()=>{GW.role=()=>'user';GWdev.story.mostra()}"); ok(not pb.query_selector('.st-cod'), 'o código do defeito não aparece pra quem é convidado')
             pb.evaluate("()=>{GW.role=()=>'owner';GWdev.story.mostra()}"); c = pb.inner_text('.st-cod') if pb.query_selector('.st-cod') else ''
-            ok(c == 'Só você vê: direto/canvas pronto preto', 'e a conta principal vê: ' + c); shot(pb, 'codigo')
+            ok(c == 'Só você vê: direto/canvas pronto preto · direto/pontos pronto preto', 'e a conta principal vê: ' + c); shot(pb, 'codigo')
         cb.close()
 
     print('— movimento reduzido e telas pequenas')

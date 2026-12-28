@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='28/12 às 14h24';
+const APP_VER='28/12 às 14h37';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -9217,10 +9217,10 @@ async function baixa1(url,pr,segue){const r=await fetch(url);if(!r.ok)throw new 
 /* ---------- a imagem chegou mesmo? ----------
    Tem aparelho (iPhone, principalmente) em que o quadro do filme cai preto no canvas, ou sai preto do gravador, sem erro nenhum.
    Então o app mede a luz da imagem, no primeiro quadro e no meio, e se veio escuro troca de caminho:
-   pra desenhar, o quadro direto, uma cópia (ImageBitmap) ou os números da imagem convertidos aqui; pra gravar, o canvas ou
-   os pontos dele. O caminho que funcionou fica valendo pros próximos. */
+   pra desenhar, o quadro direto, uma cópia (ImageBitmap), os números da imagem convertidos aqui ou o próprio filme parado
+   quadro a quadro num <video>; pra gravar, o canvas ou os pontos dele. O caminho que funcionou fica valendo pros próximos. */
 const luz=o=>{const c=luz.c||(luz.c=document.createElement('canvas'));c.width=54;c.height=96;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(o,0,0,54,96);const d=x.getImageData(0,0,54,96).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return s/5184};
-const ESCURO=14,PINTA=['direto','copia','numeros'],GRAVA=['canvas','pontos'],JEITO={p:0,g:0}; // o filme nunca fica abaixo de 28; preto é 0
+const ESCURO=14,PINTA=['direto','copia','numeros','filme'],GRAVA=['canvas','pontos'],JEITO={p:0,g:0}; // o filme nunca fica abaixo de 28; preto é 0
 const preto=k=>Object.assign(new Error('preto: '+k),{preto:k});
 /* YUV (I420 ou NV12, bt709) pra RGBA, na mão. Outro formato, o aparelho converte na cópia */
 let NUM=null;
@@ -9233,22 +9233,29 @@ async function numeros(f,x,w,h){const r=f.visibleRect,W0=r?r.width:f.codedWidth,
  NUM.x.putImageData(im,0,0);x.drawImage(NUM.c,0,0,w,h)}
 async function pinta(m,f,x,w,h){if(m==='copia'){const b=await createImageBitmap(f);x.drawImage(b,0,0,w,h);b.close&&b.close()}else if(m==='numeros')await numeros(f,x,w,h);else x.drawImage(f,0,0,w,h)}
 /* abre de volta um quadro inteiro que acabou de ser gravado e mede a luz dele */
-async function gravou(d,desc,w,h,mp){const hx=b=>b.toString(16).padStart(2,'0');let f=null,erro=null;const dec=new VideoDecoder({output:q=>{if(f)f.close();f=q},error:e=>{erro=e}});
+async function gravou(d,desc,w,h,mp){if(mp==='filme')return null;const hx=b=>b.toString(16).padStart(2,'0');let f=null,erro=null;const dec=new VideoDecoder({output:q=>{if(f)f.close();f=q},error:e=>{erro=e}});
  try{dec.configure({codec:'avc1.'+hx(desc[1])+hx(desc[2])+hx(desc[3]),description:desc,codedWidth:w,codedHeight:h,optimizeForLatency:true});dec.decode(new EncodedVideoChunk({type:'key',timestamp:0,data:d}));await Promise.race([dec.flush(),new Promise(r=>setTimeout(r,2500))]);if(erro||!f)return null;
   const c=document.createElement('canvas');c.width=270;c.height=480;await pinta(mp,f,c.getContext('2d',{alpha:false}),270,480);return luz(c)}
  catch(e){return null}finally{if(f)f.close();try{if(dec.state!=='closed')dec.close()}catch{}}}
-async function codifica(F,D,G,ic,c,mp,mg,pr,segue){const [,w,h]=c,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',mg==='pontos'?{alpha:false,willReadFrequently:true}:{alpha:false}),n=F.am.length;let erro=null,acorda=()=>{},desc=null,cor=null,ult=-1,ordem=true,visto=false;const fila=[],q=[];
+/* o último recurso pra desenhar: o filme num <video> escondido, parado em cada quadro. É mais lento, mas não passa pelo decodificador do app */
+async function projetor(u){const v=document.createElement('video'),url=URL.createObjectURL(new Blob([u],{type:'video/mp4'})),ate=(ev,ms)=>new Promise((s,n)=>{const t=setTimeout(()=>n(new Error('filme: '+ev)),ms);v.addEventListener(ev,()=>{clearTimeout(t);s()},{once:true})}),fim=()=>{v.pause();v.removeAttribute('src');v.load();v.remove();URL.revokeObjectURL(url)};
+ v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.setAttribute('aria-hidden','true');v.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none';document.body.appendChild(v);
+ try{const ok=ate('loadeddata',9000);v.src=url;const p=v.play();if(p&&p.catch)p.catch(()=>{});await ok;v.pause()}catch(e){fim();throw e}
+ return {fim,async em(i){const s=ate('seeked',5000),q=v.requestVideoFrameCallback?new Promise(r=>v.requestVideoFrameCallback(r)):null;v.currentTime=(i+.5)/FPS;await s;if(q)await Promise.race([q,new Promise(r=>setTimeout(r,80))]);return v}}}
+async function codifica(F,D,G,ic,c,mp,mg,pr,segue){const PJ=mp==='filme'?await projetor(F.u):null;const [,w,h]=c,cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',mg==='pontos'?{alpha:false,willReadFrequently:true}:{alpha:false}),n=F.am.length;let erro=null,acorda=()=>{},desc=null,cor=null,ult=-1,ordem=true,visto=false;const fila=[],q=[];
  const espera=()=>new Promise(r=>{const t=setTimeout(r,60);acorda=()=>{clearTimeout(t);r()}}),olha=()=>{if(erro)throw erro;if(!segue())throw SAIU};
- const dec=new VideoDecoder({output:f=>{fila.push(f);acorda()},error:e=>{erro=e;acorda()}});
+ const dec=PJ?null:new VideoDecoder({output:f=>{fila.push(f);acorda()},error:e=>{erro=e;acorda()}});
  const enc=new VideoEncoder({output:(k,m)=>{const d=new Uint8Array(k.byteLength);k.copyTo(d);const dc=m&&m.decoderConfig;if(dc&&dc.description){const s=dc.description;desc=ArrayBuffer.isView(s)?new Uint8Array(s.buffer,s.byteOffset,s.byteLength).slice():new Uint8Array(s).slice();cor=dc.colorSpace||null}
    if(k.timestamp<=ult)ordem=false;ult=k.timestamp;q.push({d,k:k.type==='key'});acorda()},error:e=>{erro=e;acorda()}});
  /* o que saiu do gravador tem imagem? (null: não deu pra conferir, segue) */
  const confere=async i=>{const l=await gravou(q[i].d,desc,w,h,mp);olha();if(l!==null&&l<ESCURO)throw preto('gravar')};
- try{dec.configure({...F.cfg,optimizeForLatency:true});enc.configure(cfgDe(c));let ent=0,fl=false,seco=0;
+ try{if(dec)dec.configure({...F.cfg,optimizeForLatency:true});enc.configure(cfgDe(c));let ent=0,fl=false,seco=0;
   const manda=()=>{if(ent<n){dec.decode(new EncodedVideoChunk({type:F.V.ch.has(ent)||!ent?'key':'delta',timestamp:Math.round(ent*1e6/FPS),data:F.am[ent]}));ent++}else if(!fl){fl=true;dec.flush().catch(()=>{})}};
-  for(let i=0;i<n;i++){while(ent-i<4&&ent<n)manda();
-   seco=0;while(!fila.length){olha();if(!dec.decodeQueueSize)manda();await espera();if(++seco>160)throw new Error('sem quadro')}
-   olha();const f=fila.shift();x.setTransform(1,0,0,1,0,0);try{await pinta(mp,f,x,w,h)}finally{f.close()}
+  for(let i=0;i<n;i++){x.setTransform(1,0,0,1,0,0);
+   if(PJ){const v=await PJ.em(i);olha();x.drawImage(v,0,0,w,h)}
+   else{while(ent-i<4&&ent<n)manda();
+    seco=0;while(!fila.length){olha();if(!dec.decodeQueueSize)manda();await espera();if(++seco>160)throw new Error('sem quadro')}
+    olha();const f=fila.shift();try{await pinta(mp,f,x,w,h)}finally{f.close()}}
    if((i===0||i===120)&&luz(cv)<ESCURO)throw preto('desenhar');
    x.setTransform(w/W,0,0,h/H,0,0);letreiro(x,D,G,ic,i);
    const op={timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)},s=mg==='pontos'?new VideoFrame(x.getImageData(0,0,w,h).data,{...op,format:'RGBX',codedWidth:w,codedHeight:h}):new VideoFrame(cv,op);enc.encode(s,{keyFrame:i%FPS===0});s.close();pr((i+1)/n);
@@ -9257,9 +9264,9 @@ async function codifica(F,D,G,ic,c,mp,mg,pr,segue){const [,w,h]=c,cv=document.cr
    if(i%3===2)await new Promise(r=>setTimeout(r,0))}
   await Promise.race([enc.flush(),new Promise((_,n)=>setTimeout(()=>n(new Error('não fechou')),9000))]);olha();if(!ordem||q.length!==n||!desc)throw new Error('ordem');
   const k=q.findLastIndex?q.findLastIndex(z=>z.k):0;if(k>0)await confere(k);return monta(F,q,desc,cor,w,h)}
- finally{for(const f of fila.splice(0))f.close();for(const e of [dec,enc])try{if(e.state!=='closed')e.close()}catch{}cv.width=cv.height=1}}
+ finally{if(PJ)PJ.fim();for(const f of fila.splice(0))f.close();for(const e of [dec,enc])try{if(e&&e.state!=='closed')e.close()}catch{}cv.width=cv.height=1}}
 const dona=()=>{try{return GW.role()==='owner'}catch{return false}},DIZ=[]; // o que deu errado em cada tentativa. Só aparece pra conta principal, quando nada resolve: é o que dá pra consertar de longe
-async function fazVideo(D,pr,segue){DIZ.length=0;const cs=await cfgs();if(!cs.length){DIZ.push('sem gravador');throw new Error('sem gravador')}
+async function fazVideo(D,pr,segue){const cs=await cfgs();if(!cs.length){DIZ.push('sem gravador');throw new Error('sem gravador')}
  const G=prepara(D),[u,ic]=await Promise.all([baixa(`/compartilhar/${D.a||D.m}.mp4`,p=>pr(p*.16),segue),icone()]);let ult=null;
  for(const c of cs)for(;;){if(!segue())throw SAIU;const mp=PINTA[JEITO.p],mg=GRAVA[JEITO.g];
   try{const ps=await codifica(filme(u),D,G,ic,c,mp,mg,p=>pr(.16+p*.84),segue);return new File(ps,NOMEV,{type:'video/mp4'})}
@@ -9335,7 +9342,7 @@ const TOCAR='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
 const pode=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch{return false}};
 const aberta=()=>P.key==='comp'&&sh.classList.contains('on')&&!!$s('.st-tela');
 const arte=()=>S0.ed?'desatou':S0.D.m,comArte=()=>S0.ed?{...S0.D,a:'desatou',sub:'Troféu de '+S0.D.m+' · Edição Desatou'}:S0.D;
-function solta(){S0.tok++;for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:''})}
+function solta(){S0.tok++;DIZ.length=0;for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:''})}
 function abrir(D,fim){if(!D)return;if(!S0.D||S0.D.k!==D.k)solta();
  Object.assign(S0,{D,fim:fim||S0.fim||null,modo:temVideo()&&!calm()?'video':'foto',som:false,ed:querEd()});guarda();pagina();
  /* saiu da página, por qualquer caminho: para o que estiver fazendo, solta os arquivos e segue a fila de troféus */
@@ -9389,9 +9396,10 @@ function mostra(){if(!aberta())return;const v=S0.modo==='video',f=v?S0.video:S0.
  b.innerHTML=er?VI('repeat',20)+'Tentar de novo':!f?`<span>${v?'Fazendo seu vídeo':'Preparando a foto'}</span>${v?`<em>${Math.round(S0.pc*100)}%</em>`:''}`:VI(env?'share':'baixa',21)+(env?'Compartilhar':v?'Baixar o vídeo':'Baixar a foto')+(vale(S0.D)?`<em class="st-mais">+${vale(S0.D)} pontos</em>`:'');
  const di=$s('.st-dica');di.textContent=er?(navigator.onLine===false?'Sem internet agora.':!v?'Não deu pra montar a foto agora.':er==='rede'?'O vídeo não chegou agora. A foto já vai.':'O vídeo não rolou neste aparelho. A foto vai.'):env?'Depois, toque em Instagram e escolha Story.':'Depois é só postar no seu story.';
  if(v&&er==='aparelho'&&DIZ.length&&dona()){const c=document.createElement('small');c.className='st-cod';c.textContent='Só você vê: '+DIZ.slice(-5).join(' · ');di.append(c)}}
-function toca(){const vd=$s('.st-vd'),pl=$s('.st-play');if(!vd||!S0.video)return;const vai=()=>{if(!vd.isConnected||S0.modo!=='video')return;let k=0;const u=S0.uv,prox=()=>{let foi=false;const uma=()=>{if(!foi){foi=true;pinta()}};if(vd.requestVideoFrameCallback){vd.requestVideoFrameCallback(uma);setTimeout(uma,600)}else setTimeout(uma,90)},pinta=()=>{if(!vd.isConnected||S0.modo!=='video'||S0.uv!==u||vd.dataset.ok===u)return;
+function toca(){const vd=$s('.st-vd'),pl=$s('.st-play');if(!vd||!S0.video)return;const vai=()=>{if(!vd.isConnected||S0.modo!=='video')return;let k=0,es=0;const u=S0.uv,prox=()=>{let foi=false;const uma=()=>{if(!foi){foi=true;pinta()}};if(vd.requestVideoFrameCallback){vd.requestVideoFrameCallback(uma);setTimeout(uma,600)}else setTimeout(uma,90)},pinta=()=>{if(!vd.isConnected||S0.modo!=='video'||S0.uv!==u||vd.dataset.ok===u)return;
    /* só troca quando o vídeo está mesmo na tela, com imagem. Preto não aparece pra ninguém */
-   const l=mede(vd);if(l>=0&&l<ESCURO){if(++k<24){prox();return}console.warn('compartilhar: o vídeo pronto veio preto');DIZ.push(`${PINTA[JEITO.p]}/${GRAVA[JEITO.g]} pronto preto`);vd.pause();URL.revokeObjectURL(u);S0.uv='';S0.video=null;S0.ev='aparelho';mostra();return}
+   const l=mede(vd);if(l<ESCURO){if(l>=0)es++;if(++k<(es?24:8)){prox();return}}
+   if(es>k/2){console.warn('compartilhar: o vídeo pronto veio preto');DIZ.push(`${PINTA[JEITO.p]}/${GRAVA[JEITO.g]} pronto preto`);vd.pause();URL.revokeObjectURL(u);S0.uv='';S0.video=null;S0.pc=0;if(JEITO.g<GRAVA.length-1)JEITO.g++;else S0.ev='aparelho';mostra();if(!S0.ev)faz();return}
    vd.dataset.ok=u;giraSai()};pl.hidden=true;anda();if(vd.dataset.ok===u)giraSai();else prox()};
  let p;try{p=vd.play()}catch{}if(p&&p.then)p.then(vai,()=>{if(vd.isConnected&&S0.modo==='video'){pl.hidden=false;vd.dataset.ok=S0.uv;giraSai()}});else vai()} // pouca energia: o iPhone só toca com um toque
 function anda(){const vd=$s('.st-vd'),i=$s('.st-bar i');if(!vd||!i||vd.hidden||vd.paused||S0.modo!=='video')return;i.style.transform=`scaleX(${vd.duration?vd.currentTime/vd.duration:0})`;requestAnimationFrame(anda)}
@@ -9410,7 +9418,7 @@ function salva(f,u){const a=document.createElement('a');a.href=u;a.download=f.na
 function rastro(){let saiu=document.hidden,volta,sai;const t0=Date.now(),pv=new Promise(r=>volta=r),ps=new Promise(r=>sai=r),ouve=()=>{if(Date.now()-t0>9e5)return;if(document.hidden){saiu=true;sai(true)}else if(saiu)setTimeout(volta,700)};document.addEventListener('visibilitychange',ouve);
  return {volta:pv,saiu:ms=>saiu?Promise.resolve(true):Promise.race([ps,new Promise(r=>setTimeout(()=>r(false),ms))]),fim:()=>document.removeEventListener('visibilitychange',ouve)}}
 function mandou(D){const G=conta(D);if(G)festa(G);else{hap('ok');mostra()}}
-async function vai(){const v=S0.modo==='video',D=S0.D,f=v?S0.video:S0.foto,u=v?S0.uv:S0.uf;if(v?S0.ev:S0.ef){if(v)S0.ev=false;else S0.ef=false;mostra();faz();return}if(!f)return;hap('leve');
+async function vai(){const v=S0.modo==='video',D=S0.D,f=v?S0.video:S0.foto,u=v?S0.uv:S0.uf;if(v?S0.ev:S0.ef){if(v){S0.ev=false;DIZ.length=0;JEITO.g=0}else S0.ef=false;mostra();faz();return}if(!f)return;hap('leve');
  if(!pode(f)){salva(f,u);mandou(D);return}
  const R=rastro();let erro=null;try{await Promise.race([navigator.share({files:[f]}),R.volta])}catch(x){erro=x||{}}
  const nm=erro&&erro.name;if(nm==='AbortError'&&await R.saiu(900)){if(document.hidden)await R.volta;erro=null}R.fim();
@@ -11732,7 +11740,7 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 .st-play{left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px}
 .st .st-seg{width:min(100%,264px);flex:none}
 /* o botão fica no mesmo lugar em que estava na tela do troféu, embaixo do dedão */
-#sheetBody>.st-pe{padding-top:14px;margin-bottom:calc(-26px - env(safe-area-inset-bottom))}
+#sheetBody>.st-pe{padding-top:14px;padding-bottom:max(14px,env(safe-area-inset-bottom));margin-bottom:calc(-26px - env(safe-area-inset-bottom))}
 .st-dica{margin:0;text-align:center;font-size:14px;line-height:1.4;color:var(--v-dim);text-wrap:balance}
 .st-cod{display:block;margin-top:4px;font-size:11px;line-height:1.35;opacity:.75;overflow-wrap:anywhere}
 /* enquanto o arquivo não fica pronto, o próprio botão enche */

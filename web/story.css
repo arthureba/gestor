@@ -16,7 +16,7 @@
 .st-play{left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px}
 .st .st-seg{width:min(100%,264px);flex:none}
 /* o botão fica no mesmo lugar em que estava na tela do troféu, embaixo do dedão */
-#sheetBody>.st-pe{padding-top:14px;margin-bottom:calc(-26px - env(safe-area-inset-bottom))}
+#sheetBody>.st-pe{padding-top:14px;padding-bottom:max(14px,env(safe-area-inset-bottom));margin-bottom:calc(-26px - env(safe-area-inset-bottom))}
 .st-dica{margin:0;text-align:center;font-size:14px;line-height:1.4;color:var(--v-dim);text-wrap:balance}
 .st-cod{display:block;margin-top:4px;font-size:11px;line-height:1.35;opacity:.75;overflow-wrap:anywhere}
 /* enquanto o arquivo não fica pronto, o próprio botão enche */
