@@ -32,6 +32,19 @@ const FAM_JUNTO = new Set(['contas', 'sonhos', 'monstros', 'casa']);            
 const FAM_DONO = new Set(['membros', 'renda', 'pagos', 'gastos', 'aportes', 'golpes']);  // de quem anotou: só ele muda, e some quando ele sai
 const HEX64 = /^[0-9a-f]{64}$/;
 const famCifra = (b) => !!b && typeof b === 'object' && Object.keys(b).length === 2 && typeof b.iv === 'string' && b.iv.length >= 12 && b.iv.length <= 32 && B64U.test(b.iv) && typeof b.ct === 'string' && b.ct.length >= 16 && b.ct.length <= FAM_CT_MAX && B64U.test(b.ct);
+/* Opinião: os três passos que a pessoa manda de dentro do app (como tá sendo, de 0 a 10 e o que melhorar). É a única coisa
+   escrita por alguém que a conta principal lê, e a tela avisa isso antes de mandar. Vai só a resposta e a versão do app:
+   nada do banco, das dívidas nem da conversa. Sem nome, não fica guardado de quem é nem a hora, só o dia. */
+const OP_TEMAS = new Set(['banco', 'dividas', 'dito', 'agenda', 'visual', 'confuso', 'lento', 'erro', 'falta']);
+const OP_DIA = 5, OP_TXT = 1000, OP_MAX = 3000, OP_RESUMO_H = 19;
+function opiniaoLimpa(b) {
+  const int = (v, de, ate) => (Number.isInteger(v) && v >= de && v <= ate ? v : null);
+  const nota = int(b && b.nota, 1, 5), rec = int(b && b.rec, 0, 10);
+  if (nota === null || rec === null) return null;
+  const txt = (v, max) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+  const assina = b.assina === true;
+  return { nota, rec, assina, nome: assina ? txt(b.nome, 40).replace(/\n/g, ' ') : '', txt: txt(b.txt, OP_TXT), ver: txt(b.ver, 24), temas: Array.isArray(b.temas) ? [...new Set(b.temas.filter((t) => OP_TEMAS.has(t)))] : [] };
+}
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -69,6 +82,8 @@ export class Registry extends DurableObject {
     // família: quem é de qual (com um id de membro, mid) e os convites em aberto (a busca é o hash do código)
     s.exec('CREATE TABLE IF NOT EXISTS fam_membros(uid TEXT PRIMARY KEY, fid TEXT, mid TEXT, ordem INTEGER, entrou INTEGER)');
     s.exec('CREATE TABLE IF NOT EXISTS fam_convites(busca TEXT PRIMARY KEY, fid TEXT, por TEXT, emb TEXT, criado INTEGER, expira INTEGER)');
+    // opiniões: sem ROWID e com id sorteado, pra ordem de chegada não dizer a hora de quem mandou sem nome
+    s.exec('CREATE TABLE IF NOT EXISTS opinioes(dia TEXT, id TEXT, uid TEXT, nome TEXT, em INTEGER, nota INTEGER, rec INTEGER, temas TEXT, txt TEXT, ver TEXT, lida INTEGER, avisada INTEGER, teste INTEGER, PRIMARY KEY(dia,id)) WITHOUT ROWID');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
     falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
     falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
@@ -142,6 +157,7 @@ export class Registry extends DurableObject {
   devAjusta(uid, b) {
     if (!this.dev()) return null;
     if (b.dias) for (let i = 0; i < Math.min(30, +b.dias); i++) this.sql.exec('INSERT INTO uso(uid,day,s,t,o) VALUES(?,?,60,1,1) ON CONFLICT(uid,day) DO UPDATE SET o=o+1', uid, spDate(new Date(Date.now() - i * 864e5).toISOString()));
+    if ('hora' in b) { this.setKv('dev-hora', String(+b.hora || 0)); this.setKv('op-resumo', ''); }
     if ('prazo' in b) this.setKv('dev-fund-ate', String(+b.prazo || 0));
     if ('desde' in b) this.setKv('dev-plus-desde', String(+b.desde || 0));
     return { ok: true };
@@ -224,6 +240,48 @@ export class Registry extends DurableObject {
     if (typeof b.teste === 'boolean') this.sql.exec(`UPDATE ${tab[0]} SET teste=? WHERE ${tab[1]}=?`, b.teste ? 1 : 0, k);
     return { ok: true };
   }
+  /* ---- opiniões ---- */
+  opinar(uid, b) {
+    const o = opiniaoLimpa(b);
+    if (!o) return { error: 'bad' };
+    // o limite do dia fica só na memória: guardar quem mandou, e quando, entregaria quem escolheu ir sem nome
+    const dia = spDate(new Date().toISOString()), v = this.opVez && this.opVez.dia === dia ? this.opVez : (this.opVez = { dia, n: new Map() });
+    if ((v.n.get(uid) || 0) >= OP_DIA) return { error: 'limite' };
+    v.n.set(uid, (v.n.get(uid) || 0) + 1);
+    const teste = this.isOwner(uid);
+    this.sql.exec('INSERT INTO opinioes(dia,id,uid,nome,em,nota,rec,temas,txt,ver,teste) VALUES(?,?,?,?,?,?,?,?,?,?,?)', dia, crypto.randomUUID(), o.assina ? uid : null, o.nome || null, o.assina ? Date.now() : null, o.nota, o.rec, JSON.stringify(o.temas), o.txt, o.ver, teste ? 1 : 0);
+    const sobra = this.sql.exec('SELECT COUNT(*) AS n FROM opinioes').one().n - OP_MAX;
+    if (sobra > 0) this.sql.exec('DELETE FROM opinioes WHERE id IN (SELECT id FROM opinioes ORDER BY dia, id LIMIT ?)', sobra);
+    // com nome, o aviso pra conta principal sai na hora; sem nome, só no resumo do dia, pra hora do aviso não dizer quem foi
+    return { ok: true, ...(o.assina && !teste ? { avisa: { ...this.opDona(), rec: o.rec } } : {}) };
+  }
+  opDona() { const d = this.sql.exec("SELECT id FROM users WHERE role='owner'").toArray()[0]; return { dona: d ? d.id : null, novas: this.opNovas() }; }
+  opNovas() { return this.sql.exec('SELECT COUNT(*) AS n FROM opinioes WHERE lida IS NULL AND teste=0').one().n; }
+  // na primeira volta depois das 19h, uma vez por dia: quantas chegaram sem nome. A que chegar depois espera o dia seguinte
+  opResumo(hora) {
+    const hoje = spDate(new Date().toISOString());
+    if (this.dev() && this.kv('dev-hora')) hora = +this.kv('dev-hora');
+    if (hora < OP_RESUMO_H || this.kv('op-resumo') === hoje) return null;
+    this.setKv('op-resumo', hoje);
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM opinioes WHERE uid IS NULL AND lida IS NULL AND avisada IS NULL AND teste=0').one().n;
+    if (!n) return null;
+    this.sql.exec('UPDATE opinioes SET avisada=1 WHERE uid IS NULL AND avisada IS NULL');
+    return this.opDona();
+  }
+  // só a conta principal lê. Quem mandou com nome aparece com o nome do convite (o que a dona pôs) ou o que a pessoa assinou
+  opinioes(uid) {
+    if (!this.isOwner(uid)) return null;
+    const nomes = Object.fromEntries(this.sql.exec("SELECT used_by AS id, nome FROM invites WHERE used_by IS NOT NULL AND nome<>'' UNION ALL SELECT id, nome FROM users WHERE nome<>''").toArray().map((r) => [r.id, r.nome]));
+    const vistos = new Set();
+    const lista = this.sql.exec('SELECT * FROM opinioes ORDER BY dia DESC, em DESC, id').toArray().map((r) => {
+      const velha = !!r.uid && vistos.has(r.uid);
+      if (r.uid) vistos.add(r.uid);
+      return { id: r.id, dia: r.dia, em: r.em || null, quem: r.uid ? nomes[r.uid] || r.nome || '' : null, nota: r.nota, rec: r.rec, temas: JSON.parse(r.temas || '[]'), txt: r.txt || '', ver: r.ver || '', nova: !r.lida, teste: !!r.teste, velha };
+    });
+    return { agora: Date.now(), hoje: spDate(new Date().toISOString()), lista };
+  }
+  opLidas(uid) { if (!this.isOwner(uid)) return null; this.sql.exec('UPDATE opinioes SET lida=? WHERE lida IS NULL', Date.now()); return { ok: true }; }
+  opApaga(uid, id) { if (!this.isOwner(uid)) return null; this.sql.exec('DELETE FROM opinioes WHERE id=?', String(id)); return { ok: true }; }
   /* ---- família ---- */
   famDe(uid) { return this.sql.exec('SELECT fid, mid, ordem FROM fam_membros WHERE uid=?', uid).toArray()[0] || null; }
   famMembros(fid) { return this.sql.exec('SELECT mid, ordem, entrou FROM fam_membros WHERE fid=? ORDER BY ordem', fid).toArray(); }
@@ -796,6 +854,9 @@ async function readBody(req, max = 2e6) {
   try { return await req.json(); } catch { return {}; }
 }
 
+// o aviso não leva nome nem texto: a tela bloqueada do celular não é lugar pra isso
+const opAviso = (a) => ({ title: a.novas > 1 ? `${a.novas} opiniões novas sobre a Desatou` : 'Opinião nova sobre a Desatou', body: a.novas > 1 || a.rec == null ? 'Toque pra ler.' : `Recomendaria: ${a.rec} de 10. Toque pra ler.`, tag: 'opiniao', url: '/#opinioes' });
+
 async function who(req, env, allowCookie) {
   let tok = null;
   const h = req.headers.get('authorization') || '';
@@ -806,7 +867,7 @@ async function who(req, env, allowCookie) {
   return u ? { ...u, tok } : null;
 }
 
-async function api(req, env, url) {
+async function api(req, env, url, ctx) {
   const p = url.pathname.slice(5).split('/').filter(Boolean);
   const m = req.method;
   const R = reg(env);
@@ -954,6 +1015,23 @@ async function api(req, env, url) {
       if (m === 'PATCH' && p[1]) return json(await R.marcar(u.id, decodeURIComponent(p[1]), (await readBody(req, 1e3)) || {}));
       break;
     }
+    // os três passos: qualquer conta manda a sua
+    case 'opiniao': {
+      if (m !== 'POST') break;
+      const r = await R.opinar(u.id, await readBody(req, 8e3));
+      if (r.error) return r.error === 'limite' ? fail('limit', 'Já chegou bastante opinião sua hoje. Amanhã manda mais.', 429) : fail('bad', 'Faltou responder um dos passos.');
+      if (r.avisa && r.avisa.dona) ctx.waitUntil(userStub(env, r.avisa.dona).sendPush([opAviso(r.avisa)]).catch(() => null));
+      return json({ ok: true });
+    }
+    // e só a conta principal lê
+    case 'opinioes': {
+      if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal lê as opiniões.', 403);
+      if (m === 'GET' && !p[1]) return json(await R.opinioes(u.id));
+      if (m === 'GET' && p[1] === 'novas') return json({ n: await R.opNovas() });
+      if (m === 'POST' && p[1] === 'lidas') return json(await R.opLidas(u.id));
+      if (m === 'DELETE' && p[1]) return json(await R.opApaga(u.id, decodeURIComponent(p[1])));
+      break;
+    }
     case 'data': if (m === 'GET') return json(await U.getAll(url.searchParams.get('rev'))); break;
     case 'state': {
       const b = await readBody(req);
@@ -1097,13 +1175,13 @@ async function rangeAsset(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     setApi(env.PLUGGY_API);
     const url = new URL(req.url);
     if ((url.pathname.startsWith('/monstros/') || url.pathname.startsWith('/novidades/')) && (req.method === 'GET' || req.method === 'HEAD')) return rangeAsset(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
-      return await api(req, env, url);
+      return await api(req, env, url, ctx);
     } catch (e) {
       return fail(e.code || 'server', e.code === 'too_big' ? 'Pedido grande demais.' : 'Deu erro aqui. Tenta de novo.', e.code === 'too_big' ? 413 : 500);
     }
@@ -1112,6 +1190,7 @@ export default {
     // de madrugada ninguém quer notificação: o que chegar depois das 23h sai na primeira volta das 7h
     const h = new Date(Date.now() - 3 * 3600e3).getUTCHours();
     if ((h < 7 || h >= 23) && env.DEV_PUSH !== '1') return;
+    ctx.waitUntil((async () => { const o = await reg(env).opResumo(h); if (o && o.dona) await userStub(env, o.dona).sendPush([opAviso(o)]); })().catch(() => null));
     const ids = await reg(env).listUsers();
     for (const id of ids) ctx.waitUntil(userStub(env, id).checkin(true).catch(() => null));
   },

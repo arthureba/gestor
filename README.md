@@ -25,6 +25,8 @@ node test/saber.mjs           # base de conhecimento do Dito: fatos, catálogo e
 node test/raiox.mjs           # Raio-X: a nota, a fase e os passos de cada perfil (não precisa do servidor)
 python3 test/ui_perfil.py     # Seu perfil: as três abas, o movimento, os estados e as larguras
 python3 test/ui_compartilhar.py # compartilhar uma conquista: o botão, a foto, o vídeo e o que não pode sair
+node test/api_opiniao.mjs     # opinião: o que entra, quem lê, o limite por dia e o resumo sem nome
+python3 test/ui_opiniao.py    # opinião: os três passos, a leitura da conta principal e quando o app pede
 python3 test/ui_espalhou.py # quem compartilha ganha: pontos em dobro, troféus e a Edição Desatou
 ```
 
@@ -150,6 +152,20 @@ O filme sai do Blender (a mesma malha dos troféus). Um render serve pros quatro
 - Troféu privado não tem botão, não vale ponto e não conta. Quem não compartilha não perde nada, e o app não fica pedindo: a próxima meta do Início e da conversa nunca é compartilhar.
 
 Testes: `python3 test/ui_compartilhar.py` e `python3 test/ui_espalhou.py`, depois de `./test/run.sh`.
+
+## Sua opinião (os três passos e a leitura)
+
+`web/opiniao.js` e `web/opiniao.css`, no fim do script e do estilo. Meu perfil › **Dar minha opinião** abre três passos: a cara do Dito que combina (1 a 5), de 0 a 10 se recomendaria pra um amigo e o que pode melhorar (temas e texto livre). O caminho inteiro fica na pilha de páginas, então voltar funciona como no resto do app; depois de mandar, ele sai da pilha.
+
+- **O nó do passo 2** são 101 imagens em 3D com fundo transparente, uma a cada décimo de nota (`public/opiniao/no/000.webp` a `100.webp`, 1,3 MB no total): nó apertado no 0, o "d" da marca no 10. A bolinha segue o dedo e, ao soltar, assenta na nota inteira. Quem usa teclado ou leitor de tela mexe num `input range` de verdade, por trás. Os roteiros do Blender ficam fora deste repositório.
+- **O que sai do aparelho:** só quando a pessoa toca em Mandar, e só o que está na tela: `{nota, rec, temas, txt, assina, nome, ver}`. Nada do banco, das dívidas ou da conversa. Não passa pelo cofre, e a tela diz quem vai ler. A página de privacidade conta isso também.
+- **Sem nome é sem nome:** o servidor não guarda a conta nem a hora, só o dia, numa tabela sem ordem de chegada. O limite de 5 por dia por conta fica na memória, não no banco. E a conta principal não é avisada na hora: as sem nome entram num resumo, uma vez por dia, na primeira volta depois das 19h.
+- **Quem lê:** só a conta principal, em Meu perfil › Opiniões. Média das caras, média de 0 a 10, NPS (9 e 10 menos 0 a 6), o gráfico das notas, os temas mais citados e o que escreveram. Vale a última resposta de cada pessoa que assinou; o que a própria conta principal manda é teste e fica fora da conta. "Copiar tudo" leva em texto puro.
+- **Quando o app pede:** um cartão no Início, a partir do 3º dia de uso (quem já usava entra contando 1), sem outro pedido na tela. Em dia de gasto zero ou de conta vencendo, espera, mas não passa do 7º dia. "Agora não" vale 30 dias, quem respondeu descansa 60, e o cartão que ficou 5 dias sem toque sai sozinho. Fica em `settings.opiniao = {em, nao, n}`.
+
+Servidor (`src/worker.js`, tabela `opinioes` no Registry): `POST /api/opiniao` (qualquer conta), `GET /api/opinioes`, `GET /api/opinioes/novas`, `POST /api/opinioes/lidas` e `DELETE /api/opinioes/<id>` (só a conta principal). O aviso no celular não leva nome nem texto e abre `/#opinioes`.
+
+Testes: `node test/api_opiniao.mjs` e `python3 test/ui_opiniao.py`, cada um depois de `./test/run.sh`. No navegador de teste, o cartão do Início só aparece com `localStorage['desatou-opiniao-teste']='1'`.
 
 ## Vários bancos
 
