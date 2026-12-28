@@ -1,5 +1,7 @@
 /* ================= Violeta · Compartilhar uma conquista ================= */
 .st{display:flex;flex-direction:column;align-items:center;gap:16px;flex:1;justify-content:center;padding:2px 0 4px}
+/* a cena segura a arte e, por cima dela (ou do lado, em tela baixa), a escolha do acabamento */
+.st-cena{position:relative;display:flex;max-width:100%}
 /* a arte no formato do story: ocupa o que sobra da tela, sem empurrar o botão pra fora */
 .st-tela{position:relative;height:clamp(300px,calc(100dvh - 246px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px);aspect-ratio:9/16;max-width:100%;border-radius:28px;overflow:hidden;isolation:isolate;background:#09090d center/cover no-repeat;
  box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px color-mix(in srgb,var(--edgeC) 55%,transparent),0 10px 26px #0007}
@@ -7,6 +9,7 @@
 .st-tela [hidden]{display:none!important}
 .st-cv{z-index:1;transition:opacity .3s var(--e-out)}
 .st-cv.off{opacity:0}
+.st-tela .st-troca{z-index:2;pointer-events:none}
 .st-bar{position:absolute;z-index:3;top:11px;left:14px;right:14px;height:3px;border-radius:3px;background:#ffffff3d;overflow:hidden;pointer-events:none}
 .st-bar i{display:block;height:100%;border-radius:3px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
 .st-som,.st-play{position:absolute;z-index:3;display:grid;place-items:center;border-radius:50%;color:#fff;background:#120d1c9e;box-shadow:inset 0 0 0 1px #ffffff24}
@@ -22,3 +25,58 @@
 .st-pe .st-faz em{font-style:normal;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
 @media(max-height:620px){.st{gap:11px}.st-tela{border-radius:22px;height:clamp(230px,calc(100dvh - 228px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px)}#sheetBody>.st-pe{padding-top:9px}}
 @media(prefers-reduced-motion:reduce){.st-cv{transition:none}}
+
+/* ---------- quem compartilha ganha ---------- */
+[data-m=desatou]{--hue:#ffc6ea;--edgeC:#c254ff}
+/* quanto vale compartilhar, dentro do próprio botão */
+.vbtn .st-mais{font-style:normal;font-size:13px;font-weight:650;line-height:1;letter-spacing:-.005em;padding:6px 10px;margin:-3px -4px -3px 3px;border-radius:99px;background:#ffffff2b;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* o acabamento: o troféu no metal dele ou na Edição Desatou */
+.st-acs{position:absolute;z-index:3;left:10px;bottom:10px;display:flex;gap:6px}
+.st-ac{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#120d1cb8;box-shadow:inset 0 0 0 1px #ffffff24;transition:box-shadow .2s var(--e-out)}
+.st-ac[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff}
+.st-mini{position:relative;display:grid;place-items:center;width:34px;height:34px;flex:none}
+.st-tela .st-mini img,.st-mini img{position:static;display:block;width:100%;height:100%;object-fit:contain}
+.st-mini.lk img{opacity:.62}
+.st-mini>i{position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;color:#fff;background:#2a2338;box-shadow:0 0 0 1.5px #0e0b15}
+.st-graos{display:flex;gap:5px}
+.st-graos i{width:17px;height:5px;border-radius:5px;background:#ffffff2e}
+.st-graos i:first-child:nth-last-child(n+5),.st-graos i:first-child:nth-last-child(n+5)~i{width:11px}
+.st-graos i.on{background:linear-gradient(90deg,#8092ff,#c05cff 45%,#ff5aa8)}
+/* trancada, mas à mostra */
+.st-espia{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px 18px 62px;text-align:center;pointer-events:none;
+ background:radial-gradient(ellipse 62% 40% at 26% 44%,#3f55c98c,transparent),radial-gradient(ellipse 62% 40% at 76% 30%,#a8265f8c,transparent),radial-gradient(ellipse 46% 22% at 68% 58%,#8a5a247a,transparent),#0a090eF5}
+.st-ea{width:70%;margin-bottom:6px}
+.st-tela .st-ea img{position:static;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 14px 22px #0009)}
+.st-espia strong,.st-espia small,.stg h2,.stg #stgP{position:relative;z-index:1}
+.st-espia strong{font-size:clamp(15px,2.5dvh,21px);font-weight:650;letter-spacing:-.03em;color:#fff}
+.st-espia small{font-size:clamp(11.5px,1.66dvh,14px);line-height:1.38;color:#dcd6e8;text-wrap:balance;max-width:21ch}
+.st-espia .st-graos{margin-top:8px}
+/* tela baixa: a arte fica menor, então a escolha vai pro lado dela e não cobre o que está escrito */
+@media(max-height:740px){.st-acs{left:auto;right:calc(100% + 12px);bottom:0;flex-direction:column}.st-espia{padding:12px 10px}}
+/* o prêmio: um cartão que sobe por cima da arte */
+.stg{position:fixed;inset:0;z-index:2147482900;outline:none;overflow:hidden}
+.stg-bg{position:absolute;inset:0;background:#09090dbd;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.stg-c{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:92px 20px 18px;border-radius:36px;text-align:center;
+ background:radial-gradient(ellipse 80% 46% at 50% 0,#6b3fd052,transparent),linear-gradient(#211a30,#14121b);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff0d,0 30px 80px #000a}
+.stg-dito{position:absolute;left:50%;top:-88px;width:172px;height:172px;margin-left:-86px}
+.stg-dito .stg-dt{width:100%;height:100%;object-fit:contain}
+.stg-c.abriu{padding-top:148px;background:radial-gradient(ellipse 50% 40% at 22% 0,#4a63e066,transparent),radial-gradient(ellipse 50% 40% at 78% 0,#c22c7066,transparent),linear-gradient(#211a30,#14121b)}
+.stg-art{position:absolute;left:50%;top:-106px;width:232px;height:232px;margin-left:-116px}
+.stg-art .stg-dt{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 26px #0008)}
+.stg h2{margin:0;font-size:32px;line-height:1.06;font-weight:660;letter-spacing:-.04em;color:#fff;text-wrap:balance}
+.stg #stgP{margin:8px auto 0;max-width:30ch;font-size:16.5px;line-height:1.42;color:#d9d4e4;text-wrap:balance}
+.stg .stg-lv{width:100%;margin-top:18px;background:#ffffff0b}
+.stg-m{display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 16px 11px 13px;border-radius:20px;background:#ffffff0b;border:1px solid #ffffff10;text-align:left}
+.stg-m .st-mini{width:42px;height:42px}
+.stg-mt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.stg-m small{font-size:13px;line-height:1.3;color:var(--v-dim)}
+.stg-m strong{font-size:16px;font-weight:600;letter-spacing:-.02em;color:#fff}
+.stg-pp{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;font-variant-numeric:tabular-nums}
+.stg-b{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:18px}
+.stg-b .vbtn{margin:0!important}
+.stg-pc{position:absolute;left:50%;bottom:400px;border-radius:2px;pointer-events:none;will-change:transform,opacity}
+/* a linha em Conquistas › Extras */
+.vq-lib .st-mini{width:46px;height:46px;margin:0 -3px}
+.vq-lib.lk .st-mini img{opacity:.7}
+@media(max-height:620px){.stg-c{padding-top:70px}.stg-dito{top:-70px;width:140px;height:140px;margin-left:-70px}.stg h2{font-size:27px}.stg-c.abriu{padding-top:112px}.stg-art{top:-84px;width:186px;height:186px;margin-left:-93px}}
+@media(max-width:349px){.vbtn .st-mais{font-size:12px;padding:5px 8px}.stg-m{gap:10px;padding-inline:10px 12px}.stg-m .st-mini{width:36px;height:36px}.stg-m strong{font-size:15px}.stg-m small{font-size:12px}.stg-m .st-graos i{width:13px}}

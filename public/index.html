@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='28/12 às 02h47';
+const APP_VER='28/12 às 04h10';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -4517,8 +4517,8 @@ const TROF=(t,p)=>`/marca/trofeus/d-${MET[t]||'platina'}${p?'-p':''}.webp`;
 const est=(t,cls='',p)=>`<img class="vq-d${cls?' '+cls:''}" src="${TROF(t,p)}" alt="" draggable="false">`;
 const pra=t=>(t==='p'||t==='l'?'pra ':'pro ')+MET[t];
 const art=t=>(t==='p'||t==='l'?'a ':'o ')+MET[t];
-const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',platina:'Platina',secretos:'Secretos'};
-const SIMB={semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
+const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',espalhar:'Espalhar a ideia',platina:'Platina',secretos:'Secretos'};
+const SIMB={espalhou:'share',semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
  firme:'clock',limite:'heart',devolta:'repeat',quitou:'checkBadge',caminho:'flag',teste_ouro3d:'knot',teste_verde3d:'magic',
  scoreolho:'gauge',scorefaixa:'chart',acordo:'tag',nomelimpo:'shield',faturas:'card',invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};
 const FIN=new Set(['brl','menos','mes','fat','fixo']);
@@ -4535,6 +4535,8 @@ const simb=r=>SIMB[r.d.id]||'trophy';
 const priv=r=>!!(r&&r.d.pv);
 const cuidOn=()=>{try{return !!cuidBusca()}catch{return false}};
 const cuidN=()=>{try{return cuidNome()}catch{return 'Cuidado'}};
+/* quanto a pessoa ganha se compartilhar (nada, se já compartilhou) */
+const mais=st=>{const n=st&&window.STORY.vale(st);return n?`<em class="st-mais">+${n} pontos</em>`:''};
 const gNome=f=>f==='cuidado'?cuidN():GT[f]||(f?f[0].toUpperCase()+f.slice(1):'Outras');
 const gTit=f=>f==='cuidado'?cuidN()+' · só você vê':gNome(f);
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
@@ -4557,7 +4559,7 @@ function espera(r){const d=r.d,bw=()=>['ok','loading','idle'].includes(S.bank.st
 function situacao(r,L){const d=r.d,m=r.m;if(!L)return '';if(!m)return espera(r);
  if(d.u==='fixo'&&!(+m.tot>0))return `${MESL[NOW.getMonth()]} · ${brl0(m.cov)} separados`;
  try{return lvLab(d,L,m)||''}catch{return ''}}
-const regra=(r,L)=>!L?'':L.n===r.d.n?dsc(L):L.n;
+const regra=(r,L)=>!L?'':r.d.rg?r.d.rg(L):L.n===r.d.n?dsc(L):L.n;
 function falta(r,L){const d=r.d,m=r.m,t=L.t;if(!m)return '';
  if(d.u==='dias'){const f=Math.max(0,L.v-m.v);return `${f===1?'Falta 1 dia':'Faltam '+f+' dias'} ${pra(t)}`}
  if(d.u==='brl'){const g=L.gv?L.gv(m):L.v;return `Faltam ${brl0(Math.max(0,Math.ceil(g-m.v)))} ${pra(t)}`}
@@ -4634,7 +4636,7 @@ function extras(E){const n=E.lvl.n,fr=cqFrame(n);let on=false;try{on=cqHolo(E)}c
  const mold=[['p',5],['o',9],['l',13]].map(([t,lv])=>{const ok=n>=lv,cur=fr===t,m=MET[t];
   return `<div class="vrow vq-lib" data-m="${m}"><span class="vq-frame">${cur?`<span class="vq-ini">${ini}</span>`:''}</span><span class="info"><strong>Moldura ${m}</strong><small>${cur?'No seu nível, no Início':ok?'Liberada no nível '+lv:'Libera no nível '+lv}</small></span>${cur?'<span class="vq-ativa">Ativa</span>':ok?`<span class="vq-okic" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic" aria-label="Bloqueada">${VI('lock',20)}</span>`}</div>`}).join('');
  const SEL=[['Crédito em loja','Investidor pleno','bag'],['Jantar por conta','Zero dívida','dinner'],['Hambúrguer no salão','Um mês sem delivery','food'],['Café por conta','Mês no teto de comida','coffee']];
- return head('Desbloqueios')+panel(holo+mold,'vq-itens')+`<div class="vq-teste">${B('data-cq="cartoes"','Ver meus cartões'+VI('next',16),'vlink')}</div>`
+ return head('Desbloqueios')+panel(holo+mold+(window.STORY?window.STORY.linha():''),'vq-itens')+`<div class="vq-teste">${B('data-cq="cartoes"','Ver meus cartões'+VI('next',16),'vlink')}</div>`
   +head('Selos')+`<p class="vq-info">Em breve, algumas conquistas vão dar direito a mimos em lugares parceiros.</p><div class="vq-seals">${SEL.map(([a,b,ic],i)=>`<article class="vq-seal" data-cor="${i}" aria-label="${a}, ${b}. Em breve"><span aria-hidden="true">${VI(ic,30)}</span><b>${a}</b><small>${b}</small><em>Em breve</em></article>`).join('')}</div>`
   +`<p class="vq-rodape">Aqui não tem sorteio nem aposta. Você ganha o selo ao atingir a meta. E o que você conquista fica com você.</p>`}
 const conteudo=(E,list)=>[colecao,metas,extras][VT.aba](E,list);
@@ -4680,7 +4682,7 @@ function detHTML(E){
  if(VT.modo==='trofeu'&&l){const t=l.L.t,sec=!!r.d.sec;
   const prox=s.next&&!sec?B('data-cq="proxima"','Ver próxima meta','vbtn s'):'',st=window.STORY&&window.STORY.dados(r,l);
   /* dá pra compartilhar: o fechar do alto já volta pra coleção, então aqui embaixo ficam só dois botões */
-  const pe=st?`<div class="vbottom">${prox||B('data-cq="voltar"',deConq()?'Voltar à coleção':'Ver minha coleção','vbtn s')}${B('data-cq="compartilhar"',VI('share',21)+'Compartilhar','vbtn p')}</div>`:voltar().replace('%PROX%',prox);
+  const pe=st?`<div class="vbottom">${prox||B('data-cq="voltar"',deConq()?'Voltar à coleção':'Ver minha coleção','vbtn s')}${B('data-cq="compartilhar"',VI('share',21)+'Compartilhar'+mais(st),'vbtn p')}</div>`:voltar().replace('%PROX%',prox);
   return {topo:'Conquista',html:`<section class="vq-det ganhou" data-m="${MET[t]}"><div class="vq-show">${est(t)}${spark(12)}</div>
   <span class="vq-chip">${VI('checkBadge',17)} ${sec?'Troféu secreto de ':'Troféu de '}${MET[t]}</span><h1>${esc(mask(l.L.n))}</h1><p class="vq-lead">${esc(mask(dsc(l.L)))}</p>
   <p class="vq-fala">Desbloqueado em ${esc(dayLong(quando(l)))}. ${esc(falaDe(pv))}</p>${pv?`<p class="vq-pv">${VI('lock',14)} Só você vê este troféu.</p>`:''}</section>`+pe}}
@@ -4797,7 +4799,7 @@ function cvShow(o){const r=cvEl();limpa();cancelAnimationFrame(CV.raf);CV.raf=0;
  if(o.lv){lvEl.querySelector('b').textContent='Nível '+(o.lv.up?o.lv.n-1:o.lv.n);lvEl.querySelector('em').textContent='+'+plural(o.lv.pt,'ponto','pontos');const i=lvEl.querySelector('.vtrack i');i.style.transition='none';i.style.setProperty('--w',(o.lv.from*100).toFixed(1)+'%');void i.offsetWidth;i.style.transition=''}
  const st=row?estado(row):null;
  const nv=row&&row.lv.find(l=>l.L.n===o.n),bp=st&&st.next&&!sec?B('data-cqv="prox"','Ver próxima meta','vbtn s'):'';CV.st=window.STORY&&nv?window.STORY.dados(row,nv):null;
- r.querySelector('.cqv-btns').innerHTML=CV.st?(bp||B('data-cqv="ver"','Ver conquistas','vbtn s'))+B('data-cqv="share"',VI('share',21)+'Compartilhar','vbtn p'):bp+B('data-cqv="ver"','Ver conquistas','vbtn p');
+ r.querySelector('.cqv-btns').innerHTML=CV.st?(bp||B('data-cqv="ver"','Ver conquistas','vbtn s'))+B('data-cqv="share"',VI('share',21)+'Compartilhar'+mais(CV.st),'vbtn p'):bp+B('data-cqv="ver"','Ver conquistas','vbtn p');
  r.querySelector('.cqv-sr').textContent='';
  r.hidden=false;document.documentElement.classList.add('cqvon');try{T3S.on=true}catch{}
  cvTam();
@@ -9063,7 +9065,7 @@ if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.perfil={vai,estado:
    ("só você vê") não tem botão de compartilhar. */
 (function(){
 if(!window.VIO)return;
-const {VI,B,hap,calm,E_OUT,P,V_page,sh,sb}=window.VIO;
+const {VI,B,hap,calm,E_OUT,POP,P,V_page,sh,sb}=window.VIO;
 VI('plus');VI.s.share='<path d="M8.5 9.15H7.1c-2.13 0-3.2 1-3.2 3.1v5.85c0 2.1 1.07 3.1 3.2 3.1h9.8c2.13 0 3.2-1 3.2-3.1v-5.85c0-2.1-1.07-3.1-3.2-3.1h-1.4" fill="currentColor" fill-opacity=".22"/><path d="M12 14.4V3.1M8.25 6.55 12 2.8l3.75 3.75"/>';
 VI.s.baixa='<path d="M4 15.2v2.3c0 2.3 1.15 3.5 3.45 3.5h9.1c2.3 0 3.45-1.2 3.45-3.5v-2.3"/><path d="M12 3.2v11.4M8.1 10.9l3.9 3.9 3.9-3.9"/>';
 
@@ -9071,7 +9073,7 @@ VI.s.baixa='<path d="M4 15.2v2.3c0 2.3 1.15 3.5 3.45 3.5h9.1c2.3 0 3.45-1.2 3.45
    A assinatura da marca: a palavra muda, o nome fica. "Segurou. Desatou." O título é pra quem está de fora
    entender, então não usa o apelido interno do troféu quando ele não se explica sozinho. */
 const MET={b:'bronze',p:'prata',o:'ouro',l:'platina'};
-const LUZ={platina:'#cebbff',ouro:'#ffce86',prata:'#c7dafa',bronze:'#ffad91'};
+const LUZ={platina:'#cebbff',ouro:'#ffce86',prata:'#c7dafa',bronze:'#ffad91',desatou:'#ffc6ea'};
 const corte=(o,q)=>[['Cortou'],['R$\u00a0100 a menos '+o,'R$\u00a0300 a menos '+o,'R$\u00a0500 a menos '+o],q];
 const FR={ // id: [verbo por nível, título por nível, título com os valores escondidos]
  semdeliv:[['Segurou']],
@@ -9100,7 +9102,8 @@ const FR={ // id: [verbo por nível, título por nível, título com os valores 
  niver:[['Soprou'],['Mais um ano']],
  famonstro:[['Derrubou'],['Uma dívida a menos, em dupla']],
  fasonho:[['Realizou'],['Um sonho em dupla']],
- fundador:[['Fundou'],['Time fundador']]};
+ fundador:[['Fundou'],['Time fundador']],
+ espalhou:[['Espalhou']]};
 const escolhe=(l,i)=>l&&l.length?l[Math.min(i,l.length-1)]:'';
 const semValor=s=>String(s).replace(/R\$[\s\u00a0]?\d[\d.,]*(?:[\s\u00a0]?mil)?/g,'').replace(/\s{2,}/g,' ').trim();
 /* r: a conquista, l: o nível ganho. Devolve o que vai na arte, ou null se não pode sair daqui */
@@ -9108,7 +9111,7 @@ function dados(r,l){if(!r||!l||r.d.pv)return null;
  const f=FR[r.d.id]||[],i=l.i||0,nm=String(l.L.n||r.d.n),m=MET[l.L.t]||'ouro',q=String(l.got||TODAY);
  let t=escolhe(f[1],i)||nm;if(HIDE&&/R\$/.test(t))t=f[2]||semValor(t);
  const [a,me,d]=q.split('-').map(Number),mes=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][me-1];
- return {k:[r.d.id,i,HIDE?1:0].join(':'),m,verbo:(escolhe(f[0],i)||'Conquistou')+'.',tit:t,
+ return {k:[r.d.id,i,HIDE?1:0].join(':'),ch:l.key||r.d.id+':'+i,t:l.L.t,m,verbo:(escolhe(f[0],i)||'Conquistou')+'.',tit:t,
   sub:'Troféu de '+m+(mes?` · ${d} de ${mes}${a!==+TODAY.slice(0,4)?' de '+a:''}`:'')}}
 
 /* ---------- o letreiro ----------
@@ -9152,7 +9155,7 @@ function letreiro(x,D,G,ic,f){const tb=(f-BATE)/FPS,[tx,ty]=tremor(tb);x.save();
  if(f>64)for(const L of G.tit){const px=L.l.px;if(f>92)escreve(x,L.l,X0,L.y,rgb(CLARO,CLARO,0));
   else borra(x,rgb(CLARO,CLARO,0),Math.round(L.y-px*.86),Math.round(px*1.14),5,(c,df)=>{c.font=`${L.l.peso} ${px}px ${FT}`;for(const p of L.p){const e=sai((f+df-65-p.i*1.7)/14);if(e>0)for(const o of p.c)c.fillText(o.c,X0+o.x,L.y+px*1.12*(1-e))}})}
  // 4. o troféu e o dia
- if(f>73){const e=sai((f-74)/14);x.globalAlpha=ss(74,82,f);escreve(x,G.sub,X0,G.ysub+16*(1-e),LUZ[D.m]);x.globalAlpha=1}
+ if(f>73){const e=sai((f-74)/14);x.globalAlpha=ss(74,82,f);escreve(x,G.sub,X0,G.ysub+16*(1-e),LUZ[D.a||D.m]);x.globalAlpha=1}
  // 5. o ícone do app
  if(ic&&f>69){const u=(f-70)/FPS,z=u<0?0:f>105?1:1-Math.exp(-u*11)*Math.cos(u*17)*.5,s=124,cx=880+s/2,cy=1428+s/2;if(u>=0){x.save();x.globalAlpha=cl(u*FPS/3+.34);x.translate(cx,cy);x.scale(z,z);x.rotate(f>105?0:-.14*Math.exp(-u*9));
    x.beginPath();if(x.roundRect)x.roundRect(-s/2,-s/2,s,s,29);else x.rect(-s/2,-s/2,s,s);x.save();x.clip();x.imageSmoothingQuality='high';x.drawImage(ic,-s/2,-s/2,s,s);x.restore();x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.16)';x.stroke();x.restore()}}
@@ -9218,31 +9221,97 @@ async function codifica(F,D,G,ic,cv,c,pr,segue){const [,w,h]=c,x=cv.getContext('
   await Promise.race([enc.flush(),new Promise((_,n)=>setTimeout(()=>n(new Error('não fechou')),9000))]);olha();if(!ordem||q.length!==n||!desc)throw new Error('ordem');return monta(F,q,desc,cor,w,h)}
  finally{for(const f of fila.splice(0))f.close();for(const e of [dec,enc])try{if(e.state!=='closed')e.close()}catch{}}}
 async function fazVideo(D,cv,pr,segue){const cs=await cfgs();if(!cs.length)throw new Error('sem gravador');
- const G=prepara(D),[u,ic]=await Promise.all([baixa(`/compartilhar/${D.m}.mp4`,p=>pr(p*.16),segue),icone()]);let ult=null;
+ const G=prepara(D),[u,ic]=await Promise.all([baixa(`/compartilhar/${D.a||D.m}.mp4`,p=>pr(p*.16),segue),icone()]);let ult=null;
  for(const c of cs){if(!segue())throw SAIU;cv.width=c[1];cv.height=c[2];try{const ps=await codifica(filme(u),D,G,ic,cv,c,p=>pr(.16+p*.84),segue);return new File(ps,NOMEV,{type:'video/mp4'})}catch(e){if(e===SAIU)throw e;ult=e;console.warn('compartilhar:',c[0],e&&e.message||e)}}
  throw ult||new Error('vídeo')}
-async function fazFoto(D){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const [b,ic]=await Promise.all([img(`/compartilhar/${D.m}.webp`),icone()]),x=cv.getContext('2d',{alpha:false});x.imageSmoothingQuality='high';x.drawImage(b,0,0,W,H);letreiro(x,D,prepara(D),ic,999);
+async function fazFoto(D){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const [b,ic]=await Promise.all([img(`/compartilhar/${D.a||D.m}.webp`),icone()]),x=cv.getContext('2d',{alpha:false});x.imageSmoothingQuality='high';x.drawImage(b,0,0,W,H);letreiro(x,D,prepara(D),ic,999);
  const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.95));cv.width=cv.height=1;if(!bl)throw new Error('foto');return new File([bl],NOMEF,{type:'image/jpeg'})}
+
+/* ---------- quem compartilha ganha ----------
+   O app não enxerga se a pessoa postou: só sabe que ela mandou a arte pelo menu do celular (ou baixou). Por isso o prêmio
+   é de jogo: os pontos da conquista valem de novo, uma vez por conquista; três troféus; e a Edição Desatou da arte.
+   Nada de dinheiro, vale ou Plus em troca de postagem, e quem não compartilha não perde nada. */
+const EDN=3,PE={pend:{},on:false,de:false}; // quantas conquistas liberam a Edição Desatou; o que ainda não foi salvo
+const esp=()=>({...((S.settings||{}).espalhou||{}),...PE.pend}),quantas=()=>Object.keys(esp()).length,temEd=()=>quantas()>=EDN;
+const vale=D=>D&&D.ch&&!esp()[D.ch]?(CQT[D.t]||{}).pt||0:0,conqs=n=>n===1?'1 conquista':n+' conquistas';
+if(typeof CQD!=='undefined'&&!CQD.some(d=>d.id==='espalhou'))CQD.splice(Math.max(0,CQD.findIndex(d=>d.id==='platina')),0,{id:'espalhou',f:'espalhar',n:'Compartilhar conquistas',u:'n',rg:L=>L.v===1?'Compartilhe a primeira conquista':`Compartilhe ${L.v} conquistas diferentes`,m:c=>c.set?{v:quantas()}:null,L:[
+ {v:1,t:'b',n:'Contou pra galera',d:'Compartilhou a primeira conquista.'},
+ {v:5,t:'p',n:'Boca no trombone',d:'Compartilhou 5 conquistas diferentes.'},
+ {v:15,t:'o',n:'Porta-voz do Dito',d:'Compartilhou 15 conquistas diferentes.'}]});
+{const e0=cqEval;cqEval=function(){const E=e0();try{const j=esp();let x=0;for(const r of E.rows)if(!r.d.pv)for(const l of r.lv)if((l.got||l.ok)&&j[l.key])x+=CQT[l.L.t].pt;
+ if(x){E.dobro=x;E.pts+=x;E.lvl=cqLevel(E.pts)}}catch(e){console.warn('espalhou',e)}return E}}
+/* no Início e na conversa, a próxima meta nunca é compartilhar: isso fica só na página de Conquistas */
+{const n0=cqNext;cqNext=function(E){return n0({...E,rows:E.rows.filter(r=>r.d.id!=='espalhou')})}}
+async function guarda(){if(!root||!S.settings||!Object.keys(PE.pend).length)return;if(PE.on){PE.de=true;return}PE.on=true;const vai={...PE.pend},tudo=JSON.parse(JSON.stringify(esp()));
+ try{await root.update({espalhou:tudo});S.settings={...S.settings,espalhou:{...tudo,...(S.settings.espalhou||{})}};for(const k in vai)delete PE.pend[k]}catch(x){console.warn('espalhou: não salvou, tenta de novo depois')}finally{PE.on=false;if(PE.de){PE.de=false;guarda()}}}
+addEventListener('online',()=>guarda());document.addEventListener('visibilitychange',()=>{if(!document.hidden)guarda()});
+/* conta a conquista compartilhada e devolve o que ela rendeu (null se já tinha contado) */
+function conta(D){const pt=vale(D);if(!pt)return null;const a=cqEval(),n0=quantas();PE.pend[D.ch]=TODAY;const n=quantas(),p=a.pts+pt;CQ.st=cqEval();guarda();
+ /* o cartão mostra só o que este compartilhamento rendeu: um troféu novo de quem espalha chega depois, com os pontos dele */
+ return {a,b:{pts:p,lvl:cqLevel(p)},pt,n,abriu:n0<EDN&&n>=EDN}}
+/* o que vem depois: primeiro a edição, depois os troféus de quem espalha */
+function adiante(n){if(n<EDN)return {ed:true,nome:'Edição Desatou',falta:EDN-n,de:EDN,n};const L=CQD.find(d=>d.id==='espalhou').L.find(l=>n<l.v);return L?{m:MET[L.t],nome:L.n,falta:L.v-n,de:L.v,n}:null}
+const FALA={lata:'Agora aguenta a galera perguntando como faz.',firme:'Quem vê, acredita que também dá.',calmo:'Contar isso pode ser o empurrão que alguém precisava.',pistola:'Boa, porra! Agora aguenta a galera perguntando como faz.'};
+const EDP='/compartilhar/desatou-p.webp';
+const MINI=(m,tr)=>`<span class="st-mini${m==='desatou'?' ed':''}${tr?' lk':''}" aria-hidden="true"><img src="${m==='desatou'?EDP:`/marca/trofeus/d-${m}-p.webp`}" alt="" decoding="async" draggable="false">${tr?`<i>${VI('lock',12)}</i>`:''}</span>`;
+const GRAOS=(n,de)=>`<span class="st-graos" aria-hidden="true">${Array.from({length:de},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</span>`;
+function festa(G){const cm=calm(),prev=document.activeElement,r=document.createElement('div'),A=G.a.lvl,Z=G.b.lvl,up=Z.n>A.n,m=G.abriu?null:adiante(G.n),pc=E=>Math.max(0,Math.min(100,(E.pts-E.lvl.at)/Math.max(1,E.lvl.next-E.lvl.at)*100)).toFixed(1)+'%';
+ const vd=$s('.st-vd');if(vd)vd.pause(); // não toca escondido atrás do cartão
+ const solto=!CQ.busy;if(solto)CQ.busy=true; // o troféu novo de quem espalha espera este cartão fechar
+ r.className='stg';r.tabIndex=-1;r.setAttribute('role','dialog');r.setAttribute('aria-modal','true');r.setAttribute('aria-labelledby','stgT');r.setAttribute('aria-describedby','stgP');
+ r.innerHTML=`<div class="stg-bg"></div><div class="stg-c${G.abriu?' abriu':''}">${G.abriu?`<span class="stg-art" aria-hidden="true"><img class="stg-dt" src="${EDP}" alt="" draggable="false"></span>`:`<span class="stg-dito">${ditoImg('feito',{cls:'stg-dt',big:true})}</span>`}
+  <h2 id="stgT">${G.abriu?'Edição Desatou liberada!':'Espalhou!'}</h2><p id="stgP">${esc(G.abriu?'Seus troféus agora também saem cromados nas cores da Desatou.':FALA[ditoTom()]||FALA.lata)}</p>
+  <div class="cqv-lv stg-lv"><b>Nível ${A.n}</b><span class="vtrack"><i style="--w:${pc(G.a)}"></i></span><em>+${G.pt} pontos</em></div>
+  ${m?`<div class="stg-m"${m.m?` data-m="${m.m}"`:''}>${MINI(m.ed?'desatou':m.m,true)}<span class="stg-mt"><small>Próximo prêmio</small><strong>${esc(m.nome)}</strong></span><span class="stg-pp"><small>${m.n} de ${m.de}</small>${m.de<=5?GRAOS(m.n,m.de):''}</span></div>`:''}
+  <div class="stg-b">${G.abriu?B('data-stg="ok"','Depois','vbtn s')+B('data-stg="usa"','Usar agora','vbtn p'):B('data-stg="ok"','Valeu, Dito','vbtn p')}</div></div>`;
+ document.body.appendChild(r);r.focus({preventScroll:true});hap('ok');const c=r.querySelector('.stg-c'),b=r.querySelector('.stg-lv b'),i=r.querySelector('.stg-lv i'),w=v=>i.style.setProperty('--w',v);
+ const sobe=()=>{if(!up){w(pc(G.b));return}w('100%');setTimeout(()=>{b.textContent='Nível '+Z.n;i.style.transition='none';w('0%');void i.offsetWidth;i.style.transition='';w(pc(G.b));if(!cm)r.querySelector('.stg-lv').animate([{transform:'none'},{transform:'scale(1.05)'},{transform:'none'}],{duration:460,easing:E_OUT});try{t3Som('level')}catch(x){}hap('sel')},cm?0:900)};
+ if(cm){sobe();c.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'})}
+ else{r.querySelector('.stg-bg').animate([{opacity:0},{opacity:1}],{duration:240,easing:E_OUT});c.animate([{opacity:0,transform:'translateY(60px) scale(.94)'},{opacity:1,transform:'none'}],{duration:760,easing:POP,fill:'backwards'});
+  const d=r.querySelector('.stg-dt');if(d)d.animate([{opacity:0,transform:'translateY(46px) scale(.5) rotate(-10deg)'},{opacity:1,offset:.35},{opacity:1,transform:'none'}],{duration:900,delay:120,easing:POP,fill:'backwards'});
+  [...c.children].slice(1).forEach((x,j)=>x.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:440,delay:240+j*60,easing:E_OUT,fill:'backwards'}));setTimeout(sobe,680);chuva(r)}
+ let foi=false;const fecha=usa=>{if(foi)return;foi=true;document.removeEventListener('keydown',kd,true);
+  const fim=()=>{r.remove();if(solto)CQ.busy=false;try{renderConq();cqPump()}catch(x){console.warn(x)}if(usa)edicao(true);else mostra();const v=$s('[data-st="vai"]');if(v)v.focus({preventScroll:true});else if(prev&&prev.isConnected)prev.focus({preventScroll:true})};
+  if(cm)fim();else{c.animate([{transform:'none',opacity:1},{transform:'translateY(30px)',opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'});r.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out',fill:'forwards'}).finished.then(fim,fim)}};
+ const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fecha()}else if(e.key==='Tab'){e.preventDefault();const bs=[...r.querySelectorAll('button')],k=bs.indexOf(document.activeElement);bs[(k+(e.shiftKey?bs.length-1:1)+(k<0&&e.shiftKey?1:0))%bs.length].focus()}};
+ document.addEventListener('keydown',kd,true);r.addEventListener('click',e=>{const t=e.target.closest('[data-stg]');if(t)fecha(t.dataset.stg==='usa');else if(e.target.classList.contains('stg-bg'))fecha()})}
+/* papel picado nas cores da marca: poucos pedaços, uma vez só. Sobe freando, para um instante e cai */
+function chuva(r){const cs=['#8092ff','#ac54fa','#ff4ea6','#ff8c4c','#ffc862','#fff'],f=document.createDocumentFragment(),ps=[];for(let k=0;k<44;k++){const e=document.createElement('i');e.className='stg-pc';e.style.background=cs[k%6];e.style.width=6+(k%3)*2+'px';e.style.height=(k%4===3?6:10+(k%4)*2)+'px';if(k%4===3)e.style.borderRadius='50%';f.appendChild(e);ps.push(e)}
+ r.insertBefore(f,r.querySelector('.stg-c'));const L=Math.min(innerWidth,460)/2;
+ ps.forEach((e,k)=>{const a=-Math.PI*(.1+.8*((k*17)%44)/43),v=.35+((k*29)%44)/44*.65,x=Math.cos(a)*v*L*1.15,y=Math.sin(a)*v*330,g=330+(k*37)%200,rt=((k*97)%900)-450,rx=((k*61)%720)-360;
+  e.animate([{opacity:0,transform:'translate(0,0) scale(.3)',easing:'cubic-bezier(.12,.75,.3,1)'},{opacity:1,transform:`translate(${x*.45}px,${y*.6}px) rotate(${rt*.25}deg) rotateX(${rx*.2}deg)`,offset:.09,easing:'cubic-bezier(.2,.7,.4,1)'},{opacity:1,transform:`translate(${x}px,${y}px) rotate(${rt*.5}deg) rotateX(${rx*.6}deg)`,offset:.34,easing:'cubic-bezier(.45,0,.8,.6)'},{opacity:1,transform:`translate(${x*1.08}px,${y+g*.6}px) rotate(${rt*.85}deg) rotateX(${rx}deg)`,offset:.8,easing:'linear'},{opacity:0,transform:`translate(${x*1.1}px,${y+g}px) rotate(${rt}deg) rotateX(${rx*1.3}deg)`}],{duration:2100+(k*31)%700,delay:170+(k%6)*14,fill:'both'}).finished.then(()=>e.remove(),()=>e.remove())})}
 
 /* ---------- a página ----------
    Ao abrir, a foto sai primeiro (é rápida e já mostra a arte inteira) e em seguida o vídeo, que a pessoa vê sendo
    desenhado. O arquivo tem que estar pronto antes do toque: o iPhone só abre o menu de compartilhar dentro do toque. */
-const S0={D:null,modo:'video',foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,tok:0,faz:'',cv:null,som:false,fim:null,vig:0},$s=q=>sb.querySelector(q);
+const S0={D:null,modo:'video',foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,tok:0,faz:'',cv:null,som:false,fim:null,vig:0,ed:false,esp:0},$s=q=>sb.querySelector(q);
 const SVGS=d=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.6h2.9l4.2-3.7c.5-.4 1-.2 1 .5v11.2c0 .7-.5.9-1 .5l-4.2-3.7H4.2c-.7 0-1-.3-1-1v-2.8c0-.7.3-1 1-1Z" fill="currentColor" fill-opacity=".24"/>${d}</svg>`;
 const LIG=SVGS('<path d="M15.2 9.2a3.9 3.9 0 0 1 0 5.6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/>'),DESL=SVGS('<path d="m16 9.8 4.6 4.6m0-4.6L16 14.4"/>');
 const TOCAR='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8.6 5.5v13c0 .8.8 1.2 1.5.8l9.6-6.4c.6-.4.6-1.3 0-1.7l-9.6-6.5c-.7-.4-1.5 0-1.5.8Z" fill="currentColor"/></svg>';
 const pode=f=>{try{return !!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch{return false}};
 const aberta=()=>P.key==='comp'&&sh.classList.contains('on')&&!!$s('.st-tela');
-function solta(){S0.tok++;for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:'',cv:null})}
+const arte=()=>S0.ed?'desatou':S0.D.m,comArte=()=>S0.ed?{...S0.D,a:'desatou',sub:'Troféu de '+S0.D.m+' · Edição Desatou'}:S0.D;
+function solta(){S0.tok++;if(S0.cv)S0.cv.remove();for(const u of [S0.uf,S0.uv])if(u)URL.revokeObjectURL(u);Object.assign(S0,{foto:null,video:null,uf:'',uv:'',ef:false,ev:false,pc:0,faz:'',cv:null})}
 function abrir(D,fim){if(!D)return;if(!S0.D||S0.D.k!==D.k)solta();
- Object.assign(S0,{D,fim:fim||S0.fim||null,modo:temVideo()&&!calm()?'video':'foto',som:false});pagina();
+ Object.assign(S0,{D,fim:fim||S0.fim||null,modo:temVideo()&&!calm()?'video':'foto',som:false,ed:querEd()});guarda();pagina();
  /* saiu da página, por qualquer caminho: para o que estiver fazendo, solta os arquivos e segue a fila de troféus */
  clearInterval(S0.vig);S0.vig=setInterval(()=>{if(P.key==='comp'&&sh.classList.contains('on'))return;clearInterval(S0.vig);const f=S0.fim;S0.fim=null;solta();S0.D=null;if(f)try{f()}catch(x){console.warn(x)}},350)}
+/* a Edição Desatou: quem liberou escolhe, e o app lembra da escolha */
+const querEd=()=>{try{return temEd()&&localStorage.getItem('desatou-edicao')==='1'}catch{return false}};
+function edicao(v){if(v&&!temEd()){espia();return}try{localStorage.setItem('desatou-edicao',v?'1':'0')}catch{}if(S0.ed===v||!S0.D||!aberta()){mostra();return}hap('sel');
+ /* a arte que estava na tela fica por cima e só sai quando a nova estiver escrita */
+ const im=$s('.st-im'),fica=S0.uf&&im&&im.complete?im:null;S0.ed=v;solta();pagina();if(fica){fica.hidden=false;fica.className='st-troca';fica.alt='';$s('.st-tela').appendChild(fica);setTimeout(()=>some(fica),2600)}}
+const some=(e,ms=320)=>{if(!e||!e.isConnected||e._sai)return;e._sai=true;e.animate([{opacity:1},{opacity:0}],{duration:ms,easing:'ease-out',fill:'forwards'}).finished.then(()=>e.remove(),()=>e.remove())};
+/* trancada, mas à mostra: um toque deixa ver como fica */
+function espia(){const t=$s('.st-tela'),j=$s('.st-espia');clearTimeout(S0.esp);if(j){some(j,220);return}if(!t)return;hap('leve');
+ const n=quantas(),f=EDN-n,e=document.createElement('div');e.className='st-espia';e.setAttribute('role','status');e.innerHTML=`<span class="st-ea" aria-hidden="true"><img src="${EDP}" alt="" draggable="false"></span><strong>Edição Desatou</strong><small>${f===1?'Falta 1 conquista compartilhada':`Faltam ${f} conquistas compartilhadas`} pra ela ser sua.</small>${GRAOS(n,EDN)}`;t.appendChild(e);
+ if(!calm()){e.animate([{opacity:0},{opacity:1}],{duration:240,easing:E_OUT});e.querySelector('img').animate([{transform:'translateY(26px) scale(.82) rotate(-6deg)'},{transform:'none'}],{duration:760,easing:POP})}S0.esp=setTimeout(()=>some(e,220),4200)}
+function acab(){const ok=temEd(),n=quantas();return `<button type="button" class="st-ac" data-st="ed:0" aria-pressed="${!S0.ed}" aria-label="Troféu de ${S0.D.m}">${MINI(S0.D.m)}</button><button type="button" class="st-ac" data-st="ed:1" aria-pressed="${S0.ed}" aria-label="Edição Desatou${ok?'':', trancada. Compartilhe mais '+conqs(EDN-n)}">${MINI('desatou',!ok)}</button>`}
 function pagina(){const D=S0.D;if(!D)return;
- V_page('comp','Compartilhar',`<section class="st" data-m="${D.m}"><div class="st-tela" style="background-image:url(${S0.uf||`/compartilhar/${D.m}.webp`})">
-  <img class="st-im" alt="${esc(D.verbo+' Desatou. '+D.tit+'. '+D.sub)}" hidden><video class="st-vd" playsinline muted loop hidden aria-label="${esc('Vídeo: '+D.verbo+' Desatou. '+D.tit)}"></video>
+ V_page('comp','Compartilhar',`<section class="st" data-m="${arte()}"><div class="st-cena"><div class="st-tela" style="background-image:url(${S0.uf||`/compartilhar/${arte()}.webp`})">
+  <img class="st-im" alt="${esc(D.verbo+' Desatou. '+D.tit+'. '+comArte().sub)}" hidden><video class="st-vd" playsinline muted loop hidden aria-label="${esc('Vídeo: '+D.verbo+' Desatou. '+D.tit)}"></video>
   <span class="st-bar" aria-hidden="true"><i></i></span><button type="button" class="st-play" data-st="play" aria-label="Tocar o vídeo" hidden>${TOCAR}</button>
-  <button type="button" class="st-som" data-st="som" hidden></button></div>
+  <button type="button" class="st-som" data-st="som" hidden></button></div><div class="st-acs" role="group" aria-label="Acabamento do troféu"></div></div>
   ${temVideo()?`<div class="vq-seg st-seg" role="group" aria-label="Formato"><button type="button" data-st="modo:video">Vídeo</button><button type="button" data-st="modo:foto">Foto</button></div>`:''}
   <p class="cqv-sr" aria-live="polite"></p></section>
   <div class="vbottom st-pe"><p class="st-dica"></p>${B('data-st="vai"','','vbtn p')}</div>`,{reopen:pagina});
@@ -9251,36 +9320,50 @@ function pagina(){const D=S0.D;if(!D)return;
 function mostra(){if(!aberta())return;const v=S0.modo==='video',f=v?S0.video:S0.foto,er=v?S0.ev:S0.ef,im=$s('.st-im'),vd=$s('.st-vd'),bar=$s('.st-bar'),b=$s('[data-st="vai"]'),sm=$s('.st-som'),pl=$s('.st-play');
  sb.querySelectorAll('.st-seg button').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.st==='modo:'+S0.modo)));
  if(S0.uf){const t=$s('.st-tela'),u=`url("${S0.uf}")`;if(t.style.backgroundImage!==u)t.style.backgroundImage=u;if(im.getAttribute('src')!==S0.uf)im.src=S0.uf}
+ const ac=$s('.st-acs'),ah=acab();if(ac._h!==ah){ac._h=ah;ac.innerHTML=ah}
  im.hidden=v||!S0.foto;if(S0.cv)S0.cv.hidden=!v||!!f&&vd.dataset.ok===S0.uv;
  bar.hidden=!v||!!er;if(!f)bar.firstElementChild.style.transform=`scaleX(${S0.pc})`;
  sm.hidden=!(v&&f);sm.innerHTML=S0.som?LIG:DESL;sm.setAttribute('aria-pressed',String(S0.som));sm.setAttribute('aria-label',S0.som?'Desligar o som':'Ligar o som');
  /* o vídeo pronto já fica na tela, por baixo do último quadro desenhado: o iPhone não toca sozinho o que não aparece */
  if(v&&f){vd.hidden=false;if(vd.dataset.u!==S0.uv){vd.dataset.u=S0.uv;vd.src=S0.uv}vd.muted=!S0.som;if(vd.paused)toca()}else{vd.pause();vd.hidden=true;pl.hidden=true}
  const env=!f||pode(f);b.disabled=!f&&!er;b.classList.toggle('st-faz',!f&&!er);b.style.setProperty('--pc',(v&&!f?S0.pc:0).toFixed(3));
- b.innerHTML=er?VI('repeat',20)+'Tentar de novo':!f?`<span>${v?'Fazendo seu vídeo':'Preparando a foto'}</span>${v?`<em>${Math.round(S0.pc*100)}%</em>`:''}`:VI(env?'share':'baixa',21)+(env?'Compartilhar':v?'Baixar o vídeo':'Baixar a foto');
+ b.innerHTML=er?VI('repeat',20)+'Tentar de novo':!f?`<span>${v?'Fazendo seu vídeo':'Preparando a foto'}</span>${v?`<em>${Math.round(S0.pc*100)}%</em>`:''}`:VI(env?'share':'baixa',21)+(env?'Compartilhar':v?'Baixar o vídeo':'Baixar a foto')+(vale(S0.D)?`<em class="st-mais">+${vale(S0.D)} pontos</em>`:'');
  $s('.st-dica').textContent=er?(navigator.onLine===false?'Sem internet agora.':!v?'Não deu pra montar a foto agora.':er==='rede'?'O vídeo não chegou agora. A foto já vai.':'O vídeo não rolou neste aparelho. A foto vai.'):env?'Depois, toque em Instagram e escolha Story.':'Depois é só postar no seu story.'}
 function toca(){const vd=$s('.st-vd'),pl=$s('.st-play');if(!vd||!S0.video)return;const vai=()=>{if(!vd.isConnected||S0.modo!=='video')return;vd.dataset.ok=S0.uv;if(S0.cv)S0.cv.hidden=true;pl.hidden=true;anda()};
  let p;try{p=vd.play()}catch{}if(p&&p.then)p.then(vai,()=>{if(vd.isConnected&&S0.modo==='video')pl.hidden=false});else vai()} // pouca energia: o iPhone só toca com um toque
 function anda(){const vd=$s('.st-vd'),i=$s('.st-bar i');if(!vd||!i||vd.hidden||vd.paused||S0.modo!=='video')return;i.style.transform=`scaleX(${vd.duration?vd.currentTime/vd.duration:0})`;requestAnimationFrame(anda)}
 function progresso(p){S0.pc=p;if(S0.modo!=='video')return;const i=$s('.st-bar i'),b=$s('[data-st="vai"]'),e=b&&b.querySelector('em');if(i)i.style.transform=`scaleX(${p})`;if(e)e.textContent=Math.round(p*100)+'%';if(b)b.style.setProperty('--pc',p.toFixed(3))}
-function pronto(m){mostra();if(S0.modo!==m)return;const l=$s('.st .cqv-sr'),b=$s('[data-st="vai"]');if(l)l.textContent=m==='foto'?'Foto pronta.':'Vídeo pronto.';if(m==='video')hap('sel');if(b&&!calm())b.animate([{transform:'scale(.985)'},{transform:'none'}],{duration:260,easing:E_OUT})}
+function pronto(m){mostra();if(m==='foto')some($s('.st-troca'));if(S0.modo!==m)return;const l=$s('.st .cqv-sr'),b=$s('[data-st="vai"]');if(l)l.textContent=m==='foto'?'Foto pronta.':'Vídeo pronto.';if(m==='video')hap('sel');if(b&&!calm())b.animate([{transform:'scale(.985)'},{transform:'none'}],{duration:260,easing:E_OUT})}
 async function faz(){const D=S0.D;if(!D||S0.faz)return;const tok=++S0.tok,segue=()=>tok===S0.tok&&aberta();
- try{S0.faz='foto';if(!S0.foto){S0.ef=false;mostra();try{const f=await fazFoto(D);if(!segue())return;S0.foto=f;S0.uf=URL.createObjectURL(f);pronto('foto')}catch(e){if(!segue())return;console.warn('compartilhar: foto',e&&e.message||e);S0.ef=true;mostra()}}
+ try{S0.faz='foto';if(!S0.foto){S0.ef=false;mostra();try{const f=await fazFoto(comArte());if(!segue())return;S0.foto=f;S0.uf=URL.createObjectURL(f);pronto('foto')}catch(e){if(!segue())return;console.warn('compartilhar: foto',e&&e.message||e);S0.ef=true;mostra()}}
   if(S0.modo==='video'&&!S0.video){S0.faz='video';S0.ev=false;S0.pc=0;const cv=document.createElement('canvas');cv.className='st-cv off';cv.setAttribute('aria-hidden','true');S0.cv=cv;$s('.st-tela').prepend(cv);mostra();let ant=0;
-   try{const f=await fazVideo(D,cv,p=>{if(!segue())return;if(p>.16)cv.classList.remove('off');const t=performance.now();if(t-ant>70||p>=1){ant=t;progresso(p)}else S0.pc=p},segue);if(!segue())return;S0.video=f;S0.uv=URL.createObjectURL(f);S0.pc=1;pronto('video')}
+   try{const f=await fazVideo(comArte(),cv,p=>{if(!segue())return;if(p>.16)cv.classList.remove('off');const t=performance.now();if(t-ant>70||p>=1){ant=t;progresso(p)}else S0.pc=p},segue);if(!segue())return;S0.video=f;S0.uv=URL.createObjectURL(f);S0.pc=1;pronto('video')}
    catch(e){if(e===SAIU||!segue())return;console.warn('compartilhar: vídeo',e&&e.message||e);S0.ev=e&&e.rede?'rede':'aparelho';cv.remove();S0.cv=null;mostra()}}}
  finally{if(tok===S0.tok){S0.faz='';if(aberta()&&S0.modo==='video'&&!S0.video&&!S0.ev)faz()}}}
 function salva(f,u){const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
-async function vai(){const v=S0.modo==='video',f=v?S0.video:S0.foto,u=v?S0.uv:S0.uf;if(v?S0.ev:S0.ef){if(v)S0.ev=false;else S0.ef=false;mostra();faz();return}if(!f)return;hap('leve');
- if(!pode(f)){salva(f,u);return}
- try{await navigator.share({files:[f]});hap('ok')}catch(x){if(x&&x.name==='AbortError')return;if(x&&x.name==='NotAllowedError'){toast('Toque em Compartilhar de novo.');return}salva(f,u)}}
+/* Mandou ou desistiu? O menu do celular responde quando a pessoa termina, mas quando ela vai parar no Instagram a
+   resposta às vezes não vem, ou vem como desistência. Então sair do app com o menu aberto também conta como mandar.
+   Fechou o menu sem sair daqui: não conta nada. */
+function rastro(){let saiu=document.hidden,volta,sai;const t0=Date.now(),pv=new Promise(r=>volta=r),ps=new Promise(r=>sai=r),ouve=()=>{if(Date.now()-t0>9e5)return;if(document.hidden){saiu=true;sai(true)}else if(saiu)setTimeout(volta,700)};document.addEventListener('visibilitychange',ouve);
+ return {volta:pv,saiu:ms=>saiu?Promise.resolve(true):Promise.race([ps,new Promise(r=>setTimeout(()=>r(false),ms))]),fim:()=>document.removeEventListener('visibilitychange',ouve)}}
+function mandou(D){const G=conta(D);if(G)festa(G);else{hap('ok');mostra()}}
+async function vai(){const v=S0.modo==='video',D=S0.D,f=v?S0.video:S0.foto,u=v?S0.uv:S0.uf;if(v?S0.ev:S0.ef){if(v)S0.ev=false;else S0.ef=false;mostra();faz();return}if(!f)return;hap('leve');
+ if(!pode(f)){salva(f,u);mandou(D);return}
+ const R=rastro();let erro=null;try{await Promise.race([navigator.share({files:[f]}),R.volta])}catch(x){erro=x||{}}
+ const nm=erro&&erro.name;if(nm==='AbortError'&&await R.saiu(900)){if(document.hidden)await R.volta;erro=null}R.fim();
+ if(!erro){mandou(D);return}if(nm==='AbortError')return;
+ if(nm==='NotAllowedError'){toast('Toque em Compartilhar de novo.');return}if(nm==='InvalidStateError'){toast('Feche o menu de compartilhar e tente de novo.');return}
+ salva(f,u);mandou(D)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-st]');if(!t||!sb.contains(t))return;e.preventDefault();e.stopImmediatePropagation();const [k,a]=t.dataset.st.split(':');
  if(k==='vai')vai();
  else if(k==='modo'){if(a===S0.modo)return;S0.modo=a;hap('sel');mostra();faz()}
  else if(k==='som'){S0.som=!S0.som;const v=$s('.st-vd');v.muted=!S0.som;if(S0.som)try{v.currentTime=0}catch{}hap('sel');mostra()}
+ else if(k==='ed')edicao(a==='1');
  else if(k==='play')toca()},true);
-window.STORY={abrir,dados,temVideo};
-if(window.GWdev)window.GWdev.story={dados,abrir,filme,S:S0,FR,letreiro,prepara,fazFoto,fazVideo};
+/* a linha da Edição Desatou em Conquistas › Extras › Desbloqueios */
+const linha=()=>{const n=quantas(),ok=n>=EDN;return `<div class="vrow vq-lib${ok?'':' lk'}">${MINI('desatou')}<span class="info"><strong>Edição Desatou</strong><small>${ok?'Escolha na hora de compartilhar':`Compartilhe ${conqs(EDN)}${n?` · ${n} de ${EDN}`:''}`}</small></span>${ok?`<span class="vq-okic" role="img" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic">${VI('lock',20)}</span>`}</div>`};
+window.STORY={abrir,dados,temVideo,vale,linha};
+if(window.GWdev)window.GWdev.story={dados,abrir,filme,S:S0,FR,letreiro,prepara,fazFoto,fazVideo,nivel:()=>cqEval(),perto:()=>cqNext(cqEval()),esp,quantas,conta,festa,edicao};
 })();
 /*@/story.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
@@ -11344,6 +11427,8 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 /*@story.css@*/
 /* ================= Violeta · Compartilhar uma conquista ================= */
 .st{display:flex;flex-direction:column;align-items:center;gap:16px;flex:1;justify-content:center;padding:2px 0 4px}
+/* a cena segura a arte e, por cima dela (ou do lado, em tela baixa), a escolha do acabamento */
+.st-cena{position:relative;display:flex;max-width:100%}
 /* a arte no formato do story: ocupa o que sobra da tela, sem empurrar o botão pra fora */
 .st-tela{position:relative;height:clamp(300px,calc(100dvh - 246px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px);aspect-ratio:9/16;max-width:100%;border-radius:28px;overflow:hidden;isolation:isolate;background:#09090d center/cover no-repeat;
  box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px color-mix(in srgb,var(--edgeC) 55%,transparent),0 10px 26px #0007}
@@ -11351,6 +11436,7 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 .st-tela [hidden]{display:none!important}
 .st-cv{z-index:1;transition:opacity .3s var(--e-out)}
 .st-cv.off{opacity:0}
+.st-tela .st-troca{z-index:2;pointer-events:none}
 .st-bar{position:absolute;z-index:3;top:11px;left:14px;right:14px;height:3px;border-radius:3px;background:#ffffff3d;overflow:hidden;pointer-events:none}
 .st-bar i{display:block;height:100%;border-radius:3px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
 .st-som,.st-play{position:absolute;z-index:3;display:grid;place-items:center;border-radius:50%;color:#fff;background:#120d1c9e;box-shadow:inset 0 0 0 1px #ffffff24}
@@ -11366,6 +11452,61 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 .st-pe .st-faz em{font-style:normal;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
 @media(max-height:620px){.st{gap:11px}.st-tela{border-radius:22px;height:clamp(230px,calc(100dvh - 228px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px)}#sheetBody>.st-pe{padding-top:9px}}
 @media(prefers-reduced-motion:reduce){.st-cv{transition:none}}
+
+/* ---------- quem compartilha ganha ---------- */
+[data-m=desatou]{--hue:#ffc6ea;--edgeC:#c254ff}
+/* quanto vale compartilhar, dentro do próprio botão */
+.vbtn .st-mais{font-style:normal;font-size:13px;font-weight:650;line-height:1;letter-spacing:-.005em;padding:6px 10px;margin:-3px -4px -3px 3px;border-radius:99px;background:#ffffff2b;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* o acabamento: o troféu no metal dele ou na Edição Desatou */
+.st-acs{position:absolute;z-index:3;left:10px;bottom:10px;display:flex;gap:6px}
+.st-ac{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#120d1cb8;box-shadow:inset 0 0 0 1px #ffffff24;transition:box-shadow .2s var(--e-out)}
+.st-ac[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff}
+.st-mini{position:relative;display:grid;place-items:center;width:34px;height:34px;flex:none}
+.st-tela .st-mini img,.st-mini img{position:static;display:block;width:100%;height:100%;object-fit:contain}
+.st-mini.lk img{opacity:.62}
+.st-mini>i{position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;color:#fff;background:#2a2338;box-shadow:0 0 0 1.5px #0e0b15}
+.st-graos{display:flex;gap:5px}
+.st-graos i{width:17px;height:5px;border-radius:5px;background:#ffffff2e}
+.st-graos i:first-child:nth-last-child(n+5),.st-graos i:first-child:nth-last-child(n+5)~i{width:11px}
+.st-graos i.on{background:linear-gradient(90deg,#8092ff,#c05cff 45%,#ff5aa8)}
+/* trancada, mas à mostra */
+.st-espia{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px 18px 62px;text-align:center;pointer-events:none;
+ background:radial-gradient(ellipse 62% 40% at 26% 44%,#3f55c98c,transparent),radial-gradient(ellipse 62% 40% at 76% 30%,#a8265f8c,transparent),radial-gradient(ellipse 46% 22% at 68% 58%,#8a5a247a,transparent),#0a090eF5}
+.st-ea{width:70%;margin-bottom:6px}
+.st-tela .st-ea img{position:static;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 14px 22px #0009)}
+.st-espia strong,.st-espia small,.stg h2,.stg #stgP{position:relative;z-index:1}
+.st-espia strong{font-size:clamp(15px,2.5dvh,21px);font-weight:650;letter-spacing:-.03em;color:#fff}
+.st-espia small{font-size:clamp(11.5px,1.66dvh,14px);line-height:1.38;color:#dcd6e8;text-wrap:balance;max-width:21ch}
+.st-espia .st-graos{margin-top:8px}
+/* tela baixa: a arte fica menor, então a escolha vai pro lado dela e não cobre o que está escrito */
+@media(max-height:740px){.st-acs{left:auto;right:calc(100% + 12px);bottom:0;flex-direction:column}.st-espia{padding:12px 10px}}
+/* o prêmio: um cartão que sobe por cima da arte */
+.stg{position:fixed;inset:0;z-index:2147482900;outline:none;overflow:hidden}
+.stg-bg{position:absolute;inset:0;background:#09090dbd;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.stg-c{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:92px 20px 18px;border-radius:36px;text-align:center;
+ background:radial-gradient(ellipse 80% 46% at 50% 0,#6b3fd052,transparent),linear-gradient(#211a30,#14121b);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff0d,0 30px 80px #000a}
+.stg-dito{position:absolute;left:50%;top:-88px;width:172px;height:172px;margin-left:-86px}
+.stg-dito .stg-dt{width:100%;height:100%;object-fit:contain}
+.stg-c.abriu{padding-top:148px;background:radial-gradient(ellipse 50% 40% at 22% 0,#4a63e066,transparent),radial-gradient(ellipse 50% 40% at 78% 0,#c22c7066,transparent),linear-gradient(#211a30,#14121b)}
+.stg-art{position:absolute;left:50%;top:-106px;width:232px;height:232px;margin-left:-116px}
+.stg-art .stg-dt{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 26px #0008)}
+.stg h2{margin:0;font-size:32px;line-height:1.06;font-weight:660;letter-spacing:-.04em;color:#fff;text-wrap:balance}
+.stg #stgP{margin:8px auto 0;max-width:30ch;font-size:16.5px;line-height:1.42;color:#d9d4e4;text-wrap:balance}
+.stg .stg-lv{width:100%;margin-top:18px;background:#ffffff0b}
+.stg-m{display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 16px 11px 13px;border-radius:20px;background:#ffffff0b;border:1px solid #ffffff10;text-align:left}
+.stg-m .st-mini{width:42px;height:42px}
+.stg-mt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.stg-m small{font-size:13px;line-height:1.3;color:var(--v-dim)}
+.stg-m strong{font-size:16px;font-weight:600;letter-spacing:-.02em;color:#fff}
+.stg-pp{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;font-variant-numeric:tabular-nums}
+.stg-b{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:18px}
+.stg-b .vbtn{margin:0!important}
+.stg-pc{position:absolute;left:50%;bottom:400px;border-radius:2px;pointer-events:none;will-change:transform,opacity}
+/* a linha em Conquistas › Extras */
+.vq-lib .st-mini{width:46px;height:46px;margin:0 -3px}
+.vq-lib.lk .st-mini img{opacity:.7}
+@media(max-height:620px){.stg-c{padding-top:70px}.stg-dito{top:-70px;width:140px;height:140px;margin-left:-70px}.stg h2{font-size:27px}.stg-c.abriu{padding-top:112px}.stg-art{top:-84px;width:186px;height:186px;margin-left:-93px}}
+@media(max-width:349px){.vbtn .st-mais{font-size:12px;padding:5px 8px}.stg-m{gap:10px;padding-inline:10px 12px}.stg-m .st-mini{width:36px;height:36px}.stg-m strong{font-size:15px}.stg-m small{font-size:12px}.stg-m .st-graos i{width:13px}}
 /*@/story.css@*/
 </style>
 </body>

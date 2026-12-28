@@ -1,5 +1,6 @@
 # Compartilhar uma conquista: o botão no troféu e na comemoração, a escolha de vídeo ou foto, os arquivos que saem
 # (abre de verdade cada um) e o que nunca pode sair: troféu privado e quanto a pessoa tem.
+# O que ganha quem compartilha fica no ui_espalhou.py.
 # Roda depois de ./test/run.sh. Com ffprobe instalado, confere o vídeo também por ele.
 import base64, json, os, shutil, subprocess
 from playwright.sync_api import sync_playwright
@@ -9,7 +10,7 @@ UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.1
 FECHA = open(os.path.dirname(os.path.abspath(__file__)) + '/ui.py').read().split('FECHA = """')[1].split('"""')[0]
 # o menu de compartilhar do celular, de mentira: guarda o arquivo que recebeu
 MENU = """Object.defineProperty(Navigator.prototype,'canShare',{value:d=>!!(d&&d.files&&d.files.length),configurable:true});
-Object.defineProperty(Navigator.prototype,'share',{value:async d=>{if(window.__nega){const e=new Error('x');e.name=window.__nega;window.__nega='';throw e}const f=d.files[0],b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));(window.__f=window.__f||[]).push({n:f.name,t:f.type,b:btoa(s),ks:Object.keys(d).join()})},configurable:true});"""
+Object.defineProperty(Navigator.prototype,'share',{value:async d=>{if(window.__some)await window.__some();if(window.__nega){const e=new Error('x');e.name=window.__nega;window.__nega='';throw e}const f=d.files[0],b=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));(window.__f=window.__f||[]).push({n:f.name,t:f.type,b:btoa(s),ks:Object.keys(d).join()})},configurable:true});"""
 SEMMENU = "for(const k of ['share','canShare'])Object.defineProperty(Navigator.prototype,k,{value:undefined,configurable:true});"
 errs, fails, n = [], [], 0
 def ok(c, m):
@@ -33,13 +34,17 @@ with sync_playwright() as pw:
             p.wait_for_timeout(200)
         return False
     S = 'GWdev.story.S'
+    # o que está escrito no botão, sem a pílula dos pontos; e a pílula sozinha
+    bot = lambda p, q='[data-st="vai"]': p.evaluate("q=>{const b=document.querySelector(q).cloneNode(true);b.querySelectorAll('.st-mais').forEach(x=>x.remove());return b.textContent.trim()}", q)
+    pil = lambda p, q='[data-st="vai"]': p.evaluate("q=>{const e=document.querySelector(q+' .st-mais');return e?e.textContent:''}", q)
     ctx, page = aba()
     page.goto(B + '/?convite=k7q2mz'); page.wait_for_timeout(1500); page.click('#gwGo'); page.wait_for_timeout(300); page.click('#gwNewB'); page.wait_for_timeout(3500)
     tok = page.evaluate("localStorage.getItem('gestor-token')")
     PERFIL = {'v': 1, 'tipo': 'recomeco', 'tracos': [], 'tom': 'lata', 'nome': 'Ana', 'nasc': '1994-05-10', 'renda': 3500, 'varia': False, 'sobra': 600,
               'respostas': {'hoje': 'vermelho', 'pega': ['dividas'], 'motivo': ['dividas'], 'entra': ['salario'], 'renda': 3500, 'sobra': 600}, 'at': 1766000000000}
     CONQ = {'semdeliv:0': '2025-11-10', 'semdeliv:1': '2025-11-18', 'semdeliv:2': '2025-12-03', 'quitou:0': '2025-12-05', 'menosdeliv:0': '2025-12-01', 'menosdeliv:1': '2025-12-02', 'firme:0': '2025-12-04'}
-    page.evaluate("([t,d])=>fetch('/api/state',{method:'PUT',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({data:d})}).then(r=>r.status)", [tok, {'perfil': PERFIL, 'conq': CONQ, 'cuidado': {'busca': 'BAR DO ZE', 'nome': 'Bar'}}])
+    EST = {'perfil': PERFIL, 'conq': CONQ, 'cuidado': {'busca': 'BAR DO ZE', 'nome': 'Bar'}}
+    grava = lambda p, d: p.evaluate("([t,d])=>fetch('/api/state',{method:'PUT',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({data:d})}).then(r=>r.status)", [tok, d]); grava(page, EST)
     page.reload(); page.wait_for_timeout(8000); est = ctx.storage_state()
     abre = lambda p, id_, i: (p.evaluate("conqSheet()"), p.wait_for_timeout(700), p.evaluate("k=>{const b=document.createElement('button');b.dataset.cq='trofeu:'+k;document.getElementById('sheetBody').appendChild(b);b.click()}", f'{id_}:{i}'), p.wait_for_timeout(900))
 
@@ -73,10 +78,10 @@ with sync_playwright() as pw:
     ok(page.is_disabled('[data-st="vai"]') and 'Fazendo seu vídeo' in page.inner_text('[data-st="vai"]'), 'enquanto não fica pronto, o botão mostra quanto falta')
     page.wait_for_timeout(1200); shot(page, 'fazendo')
     ok(ate(page, f"!!{S}.video||{S}.ev") and not page.evaluate(f"{S}.ev"), 'o vídeo fica pronto'); page.wait_for_timeout(900); shot(page, 'pronto')
-    ok(page.inner_text('[data-st="vai"]').strip() == 'Compartilhar' and page.evaluate("(()=>{const v=document.querySelector('.st-vd');return !v.hidden&&!v.paused&&v.muted&&v.loop})()"), 'toca sozinho, sem som e em volta, com o botão liberado')
+    ok(bot(page) == 'Compartilhar' and page.evaluate("(()=>{const v=document.querySelector('.st-vd');return !v.hidden&&!v.paused&&v.muted&&v.loop})()"), 'toca sozinho, sem som e em volta, com o botão liberado')
     page.click('[data-st="som"]'); ok(page.evaluate("!document.querySelector('.st-vd').muted"), 'dá pra ouvir com um toque')
-    page.evaluate("window.__nega='AbortError'"); page.click('[data-st="vai"]'); page.wait_for_timeout(300); ok(page.evaluate("!window.__f"), 'desistir no menu não faz nada')
-    page.click('[data-st="vai"]'); page.wait_for_timeout(900)
+    page.evaluate("window.__nega='AbortError'"); page.click('[data-st="vai"]'); page.wait_for_timeout(300); ok(page.evaluate("!window.__f&&!document.querySelector('.stg')"), 'desistir no menu não faz nada')
+    page.click('[data-st="vai"]'); page.wait_for_timeout(1500); page.click('[data-stg="ok"]'); page.wait_for_timeout(700)
     page.click('[data-st="modo:foto"]'); page.wait_for_timeout(500); shot(page, 'foto')
     ok(page.is_visible('.st-im') and page.evaluate("document.querySelector('.st-vd').hidden"), 'na foto, o vídeo sai da frente'); page.click('[data-st="vai"]'); page.wait_for_timeout(700)
     fs = page.evaluate("window.__f"); ok([f['t'] for f in fs] == ['video/mp4', 'image/jpeg'] and all(f['ks'] == 'files' for f in fs), 'o menu recebe só o arquivo, sem texto junto: ' + ', '.join(f['n'] for f in fs))
@@ -96,10 +101,10 @@ with sync_playwright() as pw:
     ok(page.evaluate(f"!{S}.faz&&!{S}.video"), 'sair no meio para o vídeo')
     page.route('**/compartilhar/*.mp4', lambda r: r.abort()); page.click('[data-cq="compartilhar"]')
     ok(ate(page, f"{S}.ev", 20) and page.inner_text('[data-st="vai"]').strip() == 'Tentar de novo', 'vídeo que não baixa vira "Tentar de novo"'); shot(page, 'falhou')
-    page.click('[data-st="modo:foto"]'); page.wait_for_timeout(400); ok(page.inner_text('[data-st="vai"]').strip() == 'Compartilhar', 'e a foto continua valendo')
+    page.click('[data-st="modo:foto"]'); page.wait_for_timeout(400); ok(bot(page) == 'Compartilhar', 'e a foto continua valendo')
     page.unroute('**/compartilhar/*.mp4'); page.click('[data-st="modo:video"]'); page.wait_for_timeout(200); page.click('[data-st="vai"]'); ok(ate(page, f"!!{S}.video", 90), 'com a internet de volta, sai'); ctx.close()
     c2, p2 = aba(SEMMENU + "delete window.VideoEncoder;", estado=est); p2.goto(B + '/'); p2.wait_for_timeout(7000); abre(p2, 'semdeliv', 2); p2.click('[data-cq="compartilhar"]'); ate(p2, f"!!{S}.foto", 20); p2.wait_for_timeout(400); shot(p2, 'so-foto')
-    ok(not p2.query_selector('.st-seg') and p2.inner_text('[data-st="vai"]').strip() == 'Baixar a foto', 'sem gravador de vídeo, vai a foto; sem menu de compartilhar, baixa')
+    ok(not p2.query_selector('.st-seg') and bot(p2) == 'Baixar a foto', 'sem gravador de vídeo, vai a foto; sem menu de compartilhar, baixa')
     with p2.expect_download() as d: p2.click('[data-st="vai"]')
     ok(d.value.suggested_filename == 'desatou-conquista.jpg', 'o arquivo baixado tem nome de gente'); c2.close()
 
@@ -108,8 +113,8 @@ with sync_playwright() as pw:
     ok(p3.evaluate(f"{S}.modo==='foto'&&!{S}.video&&!{S}.faz"), 'com "Reduzir movimento", começa na foto e não faz vídeo sozinho'); c3.close()
     for w, h in ((320, 568), (360, 640), (375, 667), (430, 932), (820, 1180)):
         c4, p4 = aba(estado=est, w=w, h=h, reduced_motion='reduce'); p4.goto(B + '/'); p4.wait_for_timeout(6500); abre(p4, 'quitou', 0); p4.click('[data-cq="compartilhar"]'); ate(p4, f"!!{S}.foto", 20); p4.wait_for_timeout(500); shot(p4, f'{w}')
-        r = p4.evaluate("""()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),t=q('.st-tela'),s=q('.st-seg'),d=q('.st-dica'),b=q('[data-st="vai"]'),sh=document.getElementById('sheet');return {cabe:b.bottom<=innerHeight+1&&t.left>=0&&t.right<=innerWidth,ordem:t.bottom<=s.top&&s.bottom<=d.top+1&&d.bottom<=b.top+1,rola:sh.scrollHeight-sh.clientHeight,lado:sh.scrollWidth-sh.clientWidth,h:Math.round(t.height)}}""")
-        ok(r['cabe'] and r['ordem'] and r['rola'] <= 1 and r['lado'] <= 0, f'{w}x{h}: arte com {r["h"]} de altura, escolha, dica e botão na tela, sem rolar'); c4.close()
+        r = p4.evaluate("""()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),t=q('.st-tela'),s=q('.st-seg'),d=q('.st-dica'),b=q('[data-st="vai"]'),sh=document.getElementById('sheet');return {cabe:b.bottom<=innerHeight+1&&t.left>=0&&t.right<=innerWidth,ordem:t.bottom<=s.top&&s.bottom<=d.top+1&&d.bottom<=b.top+1,acab:(()=>{const a=q('.st-acs');return a.left>=0&&a.bottom<=t.bottom+1&&a.right<=innerWidth&&(innerHeight>740?a.top>t.top+t.height*.86:a.right<=t.left)})(),rola:sh.scrollHeight-sh.clientHeight,lado:sh.scrollWidth-sh.clientWidth,h:Math.round(t.height)}}""")
+        ok(r['cabe'] and r['ordem'] and r['acab'] and r['rola'] <= 1 and r['lado'] <= 0, f'{w}x{h}: arte com {r["h"]} de altura, escolha, dica e botão na tela, sem rolar'); c4.close()
 
     print('— na comemoração')
     c5, p5 = aba(estado=est, fecha=False); p5.goto(B + '/'); p5.wait_for_timeout(7500)

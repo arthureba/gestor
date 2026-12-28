@@ -25,6 +25,7 @@ node test/saber.mjs           # base de conhecimento do Dito: fatos, catálogo e
 node test/raiox.mjs           # Raio-X: a nota, a fase e os passos de cada perfil (não precisa do servidor)
 python3 test/ui_perfil.py     # Seu perfil: as três abas, o movimento, os estados e as larguras
 python3 test/ui_compartilhar.py # compartilhar uma conquista: o botão, a foto, o vídeo e o que não pode sair
+python3 test/ui_espalhou.py # quem compartilha ganha: pontos em dobro, troféus e a Edição Desatou
 ```
 
 ## Atualizar o app
@@ -136,7 +137,16 @@ Testes: `python3 test/ui_trofeus.py` (servidor zerado) e `python3 test/ui_conqui
 
 O filme sai do Blender (a mesma malha dos troféus). Um render serve pros quatro metais: a cor do metal entra em código nos três canais e o compositor troca. Os roteiros ficam fora deste repositório, na pasta do projeto.
 
-Teste: `python3 test/ui_compartilhar.py`, depois de `./test/run.sh`.
+**Quem compartilha ganha** (também em `web/story.js`):
+
+- Os pontos da conquista valem de novo, uma vez por conquista: bronze +15, prata +30, ouro +90, platina +300. A conta entra no `cqEval`, então nível, molduras e cartões holográficos sobem junto. O botão mostra quanto vale (`STORY.vale`) enquanto ela não foi compartilhada.
+- Três troféus (`CQD` `espalhou`): na 1ª, na 5ª e na 15ª conquista compartilhada.
+- Com 3 conquistas compartilhadas (`EDN`), libera a **Edição Desatou**: o troféu cromado nas cores da marca, na foto e no vídeo (`public/compartilhar/desatou.mp4`, `.webp` e `-p.webp`, a miniatura sem fundo). Antes disso, ela aparece trancada na página.
+- Fica em `settings.espalhou = {'<conquista>:<nível>': 'AAAA-MM-DD'}`. Sem internet, guarda na memória e salva quando ela volta.
+- **O app não sabe se a pessoa postou**, só que o menu do celular terminou, ou que ela saiu do app com o menu aberto e voltou (`rastro()`: indo pro Instagram, o iPhone às vezes não responde, ou responde como desistência). Baixar a arte também conta. Por isso o prêmio é só de jogo: nada de dinheiro, vale ou Plus em troca de postagem. A regra 3.2.2(vi) da App Store não deixa exigir ações (avaliar, ver vídeo, baixar outro app e parecidas) em troca de conteúdo ou recompensa. Compartilhar não está escrito lá, mas é o ponto pra olhar na revisão: se implicarem com a edição trancada, é só pôr `EDN` em 0.
+- Troféu privado não tem botão, não vale ponto e não conta. Quem não compartilha não perde nada, e o app não fica pedindo: a próxima meta do Início e da conversa nunca é compartilhar.
+
+Testes: `python3 test/ui_compartilhar.py` e `python3 test/ui_espalhou.py`, depois de `./test/run.sh`.
 
 ## Vários bancos
 

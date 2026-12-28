@@ -11,8 +11,8 @@ const TROF=(t,p)=>`/marca/trofeus/d-${MET[t]||'platina'}${p?'-p':''}.webp`;
 const est=(t,cls='',p)=>`<img class="vq-d${cls?' '+cls:''}" src="${TROF(t,p)}" alt="" draggable="false">`;
 const pra=t=>(t==='p'||t==='l'?'pra ':'pro ')+MET[t];
 const art=t=>(t==='p'||t==='l'?'a ':'o ')+MET[t];
-const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',platina:'Platina',secretos:'Secretos'};
-const SIMB={semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
+const GT={dia:'No dia a dia',dividas:'Dívidas',nome:'Nome limpo',investir:'Investir',sonhos:'Sonhos',fundador:'Time fundador',espalhar:'Espalhar a ideia',platina:'Platina',secretos:'Secretos'};
+const SIMB={espalhou:'share',semdeliv:'food',menosdeliv:'bag',menoscorr:'car',tetocomida:'dinner',tetotransp:'car',fatura:'card',fixo:'calendar',
  firme:'clock',limite:'heart',devolta:'repeat',quitou:'checkBadge',caminho:'flag',teste_ouro3d:'knot',teste_verde3d:'magic',
  scoreolho:'gauge',scorefaixa:'chart',acordo:'tag',nomelimpo:'shield',faturas:'card',invest:'chart',reserva:'shield',guardou:'coins',sonho:'flag',rumo:'plane',platina:'star',diagratis:'sparkle',pagueprimeiro:'wallet',discreto:'eyeOff',niver:'gift'};
 const FIN=new Set(['brl','menos','mes','fat','fixo']);
@@ -29,6 +29,8 @@ const simb=r=>SIMB[r.d.id]||'trophy';
 const priv=r=>!!(r&&r.d.pv);
 const cuidOn=()=>{try{return !!cuidBusca()}catch{return false}};
 const cuidN=()=>{try{return cuidNome()}catch{return 'Cuidado'}};
+/* quanto a pessoa ganha se compartilhar (nada, se já compartilhou) */
+const mais=st=>{const n=st&&window.STORY.vale(st);return n?`<em class="st-mais">+${n} pontos</em>`:''};
 const gNome=f=>f==='cuidado'?cuidN():GT[f]||(f?f[0].toUpperCase()+f.slice(1):'Outras');
 const gTit=f=>f==='cuidado'?cuidN()+' · só você vê':gNome(f);
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
@@ -51,7 +53,7 @@ function espera(r){const d=r.d,bw=()=>['ok','loading','idle'].includes(S.bank.st
 function situacao(r,L){const d=r.d,m=r.m;if(!L)return '';if(!m)return espera(r);
  if(d.u==='fixo'&&!(+m.tot>0))return `${MESL[NOW.getMonth()]} · ${brl0(m.cov)} separados`;
  try{return lvLab(d,L,m)||''}catch{return ''}}
-const regra=(r,L)=>!L?'':L.n===r.d.n?dsc(L):L.n;
+const regra=(r,L)=>!L?'':r.d.rg?r.d.rg(L):L.n===r.d.n?dsc(L):L.n;
 function falta(r,L){const d=r.d,m=r.m,t=L.t;if(!m)return '';
  if(d.u==='dias'){const f=Math.max(0,L.v-m.v);return `${f===1?'Falta 1 dia':'Faltam '+f+' dias'} ${pra(t)}`}
  if(d.u==='brl'){const g=L.gv?L.gv(m):L.v;return `Faltam ${brl0(Math.max(0,Math.ceil(g-m.v)))} ${pra(t)}`}
@@ -128,7 +130,7 @@ function extras(E){const n=E.lvl.n,fr=cqFrame(n);let on=false;try{on=cqHolo(E)}c
  const mold=[['p',5],['o',9],['l',13]].map(([t,lv])=>{const ok=n>=lv,cur=fr===t,m=MET[t];
   return `<div class="vrow vq-lib" data-m="${m}"><span class="vq-frame">${cur?`<span class="vq-ini">${ini}</span>`:''}</span><span class="info"><strong>Moldura ${m}</strong><small>${cur?'No seu nível, no Início':ok?'Liberada no nível '+lv:'Libera no nível '+lv}</small></span>${cur?'<span class="vq-ativa">Ativa</span>':ok?`<span class="vq-okic" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic" aria-label="Bloqueada">${VI('lock',20)}</span>`}</div>`}).join('');
  const SEL=[['Crédito em loja','Investidor pleno','bag'],['Jantar por conta','Zero dívida','dinner'],['Hambúrguer no salão','Um mês sem delivery','food'],['Café por conta','Mês no teto de comida','coffee']];
- return head('Desbloqueios')+panel(holo+mold,'vq-itens')+`<div class="vq-teste">${B('data-cq="cartoes"','Ver meus cartões'+VI('next',16),'vlink')}</div>`
+ return head('Desbloqueios')+panel(holo+mold+(window.STORY?window.STORY.linha():''),'vq-itens')+`<div class="vq-teste">${B('data-cq="cartoes"','Ver meus cartões'+VI('next',16),'vlink')}</div>`
   +head('Selos')+`<p class="vq-info">Em breve, algumas conquistas vão dar direito a mimos em lugares parceiros.</p><div class="vq-seals">${SEL.map(([a,b,ic],i)=>`<article class="vq-seal" data-cor="${i}" aria-label="${a}, ${b}. Em breve"><span aria-hidden="true">${VI(ic,30)}</span><b>${a}</b><small>${b}</small><em>Em breve</em></article>`).join('')}</div>`
   +`<p class="vq-rodape">Aqui não tem sorteio nem aposta. Você ganha o selo ao atingir a meta. E o que você conquista fica com você.</p>`}
 const conteudo=(E,list)=>[colecao,metas,extras][VT.aba](E,list);
@@ -174,7 +176,7 @@ function detHTML(E){
  if(VT.modo==='trofeu'&&l){const t=l.L.t,sec=!!r.d.sec;
   const prox=s.next&&!sec?B('data-cq="proxima"','Ver próxima meta','vbtn s'):'',st=window.STORY&&window.STORY.dados(r,l);
   /* dá pra compartilhar: o fechar do alto já volta pra coleção, então aqui embaixo ficam só dois botões */
-  const pe=st?`<div class="vbottom">${prox||B('data-cq="voltar"',deConq()?'Voltar à coleção':'Ver minha coleção','vbtn s')}${B('data-cq="compartilhar"',VI('share',21)+'Compartilhar','vbtn p')}</div>`:voltar().replace('%PROX%',prox);
+  const pe=st?`<div class="vbottom">${prox||B('data-cq="voltar"',deConq()?'Voltar à coleção':'Ver minha coleção','vbtn s')}${B('data-cq="compartilhar"',VI('share',21)+'Compartilhar'+mais(st),'vbtn p')}</div>`:voltar().replace('%PROX%',prox);
   return {topo:'Conquista',html:`<section class="vq-det ganhou" data-m="${MET[t]}"><div class="vq-show">${est(t)}${spark(12)}</div>
   <span class="vq-chip">${VI('checkBadge',17)} ${sec?'Troféu secreto de ':'Troféu de '}${MET[t]}</span><h1>${esc(mask(l.L.n))}</h1><p class="vq-lead">${esc(mask(dsc(l.L)))}</p>
   <p class="vq-fala">Desbloqueado em ${esc(dayLong(quando(l)))}. ${esc(falaDe(pv))}</p>${pv?`<p class="vq-pv">${VI('lock',14)} Só você vê este troféu.</p>`:''}</section>`+pe}}
@@ -291,7 +293,7 @@ function cvShow(o){const r=cvEl();limpa();cancelAnimationFrame(CV.raf);CV.raf=0;
  if(o.lv){lvEl.querySelector('b').textContent='Nível '+(o.lv.up?o.lv.n-1:o.lv.n);lvEl.querySelector('em').textContent='+'+plural(o.lv.pt,'ponto','pontos');const i=lvEl.querySelector('.vtrack i');i.style.transition='none';i.style.setProperty('--w',(o.lv.from*100).toFixed(1)+'%');void i.offsetWidth;i.style.transition=''}
  const st=row?estado(row):null;
  const nv=row&&row.lv.find(l=>l.L.n===o.n),bp=st&&st.next&&!sec?B('data-cqv="prox"','Ver próxima meta','vbtn s'):'';CV.st=window.STORY&&nv?window.STORY.dados(row,nv):null;
- r.querySelector('.cqv-btns').innerHTML=CV.st?(bp||B('data-cqv="ver"','Ver conquistas','vbtn s'))+B('data-cqv="share"',VI('share',21)+'Compartilhar','vbtn p'):bp+B('data-cqv="ver"','Ver conquistas','vbtn p');
+ r.querySelector('.cqv-btns').innerHTML=CV.st?(bp||B('data-cqv="ver"','Ver conquistas','vbtn s'))+B('data-cqv="share"',VI('share',21)+'Compartilhar'+mais(CV.st),'vbtn p'):bp+B('data-cqv="ver"','Ver conquistas','vbtn p');
  r.querySelector('.cqv-sr').textContent='';
  r.hidden=false;document.documentElement.classList.add('cqvon');try{T3S.on=true}catch{}
  cvTam();
