@@ -30,7 +30,15 @@
 const V=window.VIO;if(!V||typeof S==='undefined')return;
 const {VI,B,head,row,panel,PG,V_page,hap,calm,E_OUT}=V;
 
+if(!PG.conquistas)PG.conquistas=()=>conqSheet();
 const LEVAS=[ // da mais nova pra mais antiga
+ {id:'2026-12-compartilhar',mes:'Dezembro de 2026',titulo:'Compartilhar conquistas e o Seu perfil novo',pra:'todos',desde:Date.UTC(2026,11,29,3),
+  video:'/novidades/2026-12-compartilhar.mp4',
+  capa:'/novidades/2026-12-compartilhar.webp',
+  itens:[
+   {k:'conquistas',ic:'share',cor:'#ffce86',n:'Compartilhar conquista',t:'Sua conquista vira vídeo ou foto pro story. Abre um troféu que você já ganhou e toca em Compartilhar.'},
+   {k:'conquistas',ic:'trophy',cor:'#ffc6ea',n:'Pontos de novo',t:'Cada conquista compartilhada vale os pontos dela mais uma vez. Com 3, abre a Edição Desatou.'},
+   {k:'plano',ic:'chart',cor:'var(--v-mint)',n:'Seu perfil',t:'Agora em três abas: Hoje, Raio-X e Roteiro.'}]},
  {id:'2026-12-cuidado',mes:'Dezembro de 2026',titulo:'Meu cuidado, pra quem quer mudar um hábito',pra:'todos',desde:Date.UTC(2026,11,27,6),
   video:'/novidades/2026-12-cuidado.mp4',
   capa:'/novidades/2026-12-cuidado.webp',
