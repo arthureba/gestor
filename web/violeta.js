@@ -6,8 +6,11 @@ document.body.classList.add('vio');
 const RMV=matchMedia('(prefers-reduced-motion: reduce)');
 const calm=()=>RMV.matches;
 const E_OUT='cubic-bezier(.22,1,.36,1)',E_IO='cubic-bezier(.65,0,.35,1)',E_IN='cubic-bezier(.55,0,.75,.2)',E_NAV='cubic-bezier(.32,.72,0,1)';
-const SPRING='linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1)';
-const POP='linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1)';
+/* a mola em linear() é do iOS 17.2 pra cima (Chrome 113). Sem isso o animate() dá erro e para tudo: vai a curva mais parecida.
+   No CSS, as mesmas curvas estão no web/antigo.css */
+const MOLA=(()=>{try{return CSS.supports('transition-timing-function','linear(0,1)')}catch(x){return false}})();
+const SPRING=MOLA?'linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1)':'cubic-bezier(.34,.68,.07,1.13)';
+const POP=MOLA?'linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1)':'cubic-bezier(.41,1.63,.01,.91)';
 const T={tap:85,micro:200,ui:240,page:460};
 const E_VEM='cubic-bezier(.21,.83,.22,1)'; // a curva das telas novas (03-01, 12-01): entradas, barras e a volta do toque
 /* animar sem risco: num Safari que não entende as molas (linear()), a animação só não acontece; o resto segue */
@@ -626,17 +629,17 @@ const droid=()=>/Android/i.test(navigator.userAgent);
 /* a mesma trava com o nome que cada aparelho usa */
 const bioT=n=>n==='a senha do iPhone'?{t:'Senha do iPhone',o:'a senha do iPhone',l:'a senha',ok:'Senha ligada',s:'Senha',p:'Pede a senha quando o app abre'}
  :n==='biometria'?{t:'Biometria',o:'a sua biometria',l:'a biometria',ok:'Biometria ligada',s:'Biometria',p:'Pede a digital ou o rosto quando o app abre'}
- :{t:n,o:n,l:'o '+n,ok:n+' ligado',s:n,p:'Pede o rosto quando o app abre'};
+ :{t:n,o:n,l:'o '+n,ok:n+' ligado',s:n,p:n==='Touch ID'?'Pede a sua digital quando o app abre':'Pede o rosto quando o app abre'};
 PG.trava=function(){const T=GW&&GW.trava;if(!T)return;const t=T.status(),bt=bioT(t.nome),nm=bt.o,curto=bt.t,ios=GW.isIOS&&GW.isIOS();
  const box=t.on?`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid','var(--v-mint)')}<span class="info"><strong>Ligado neste aparelho</strong><small>Ninguém abre a Desatou sem ${esc(nm)}.</small></span></div></div>`
   :`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid')}<span class="info"><strong>Desligado</strong><small>Com o celular desbloqueado, qualquer um abre o app.</small></span></div></div>`;
  V_page('trava','Meu perfil',`<h1 class="vt">${esc(curto)} pra abrir</h1><p class="vlead">A Desatou pede ${esc(nm)} quando abre e quando você volta depois de ${t.minutos} minutos fora. Quando você sai, a tela fica escondida na lista de apps abertos.</p>${box}
  <p class="vnote" id="vtrNota" role="status">${esc(TRV.msg)}</p>
- <p class="vsmall vtr-fine">Vale só neste aparelho. ${ios?'O rosto fica no iPhone':'A sua digital e o seu rosto ficam no aparelho'}: o app recebe só sim ou não. Se ${ios?'o Face ID ':''}falhar, dá pra entrar com a sua chave de acesso.</p>
+ <p class="vsmall vtr-fine">Vale só neste aparelho. ${bt.s==='Touch ID'?'A sua digital fica no iPhone':ios?'O rosto fica no iPhone':'A sua digital e o seu rosto ficam no aparelho'}: o app recebe só sim ou não. Se ${ios?`o ${bt.s==='Touch ID'?bt.s:'Face ID'} `:''}falhar, dá pra entrar com a sua chave de acesso.</p>
  <div class="vbottom">${t.on?B('data-vtrdes','Desligar','vbtn s'):B('data-vtrlig id="vtrLig"',`Ligar ${esc(bt.l)}`,'vbtn p')}</div>`,{reopen:PG.trava});
  TRV.msg='';
  if(!t.on)T.disponivel().then(d=>{const n=document.getElementById('vtrNota'),b=document.getElementById('vtrLig');if(!n||d.ok)return;
-  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':ios?'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.':'Este aparelho ou navegador não deixa usar a biometria. Confere se ela tá ligada no celular e abre a Desatou pelo Chrome.';
+  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':ios?`Este navegador não deixa usar ${bt.l}. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.`:'Este aparelho ou navegador não deixa usar a biometria. Confere se ela tá ligada no celular e abre a Desatou pelo Chrome.';
   if(b)b.disabled=true}).catch(()=>{})};
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vtrlig],[data-vtrdes]');if(!t||!GW||!GW.trava)return;e.stopImmediatePropagation();
  if(t.matches('[data-vtrdes]')){GW.trava.desligar();hap('sel');toast('Desligado neste aparelho');PG.trava();return}

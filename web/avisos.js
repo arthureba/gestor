@@ -31,6 +31,7 @@ function desenha(){const el=document.getElementById('vAvs');if(!el)return;const 
 /* ---------- página ---------- */
 const linha=(ic,t,v,col)=>`<div class="vrow vinfo">${icon(ic,col||'var(--v-act)')}<span class="info"><strong>${t}</strong><small>${v}</small></span></div>`;
 function corpo(){const e=AV.est,ligado=AV.on===true;
+ if(GW.semAviso&&GW.semAviso())return `<p class="vlead">Este iPhone não recebe notificação da Desatou: a Apple só liberou isso a partir do iOS 16.4.</p><p class="vsmall" style="margin:16px 2px 0;line-height:1.5">O resto funciona igual, e os meus avisos ficam no sino do Início. Se o seu iPhone aceitar uma versão mais nova, atualize em Ajustes › Geral › Atualização de Software.</p>`;
  if(instalar())return `<p class="vlead">No iPhone, o aviso só chega com a Desatou instalada na Tela de Início.</p><div class="vbottom">${B('data-avinst','Ver como instalar','vbtn p')}</div>`;
  if(!da())return '<p class="vlead">Este navegador não recebe notificação de site.</p>';
  if(perm()==='denied')return `<p class="vlead">As notificações estão bloqueadas pra Desatou. Libere em ${ONDE()} e volte aqui.</p>`;

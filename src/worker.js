@@ -110,7 +110,7 @@ export class Registry extends DurableObject {
     // aparelhos de cada conta: dh = hash do cookie do aparelho, orig = 1 no principal (o primeiro que a conta registrou)
     s.exec('CREATE TABLE IF NOT EXISTS aparelhos(uid TEXT, dh TEXT, visto INTEGER, orig INTEGER, PRIMARY KEY(uid,dh))');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
-    falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT']]);
+    falta('users', [['nome', 'TEXT'], ['last', 'INTEGER'], ['inst', 'INTEGER'], ['perfil', 'INTEGER'], ['teste', 'INTEGER'], ['fund_em', 'INTEGER'], ['plus_meses', 'INTEGER'], ['plus_em', 'INTEGER'], ['plus_por', 'TEXT'], ['sempush', 'INTEGER']]);
     falta('invites', [['nome', 'TEXT'], ['visto', 'INTEGER'], ['teste', 'INTEGER'], ['tipo', 'TEXT'], ['usado', 'INTEGER']]);
     if (!this.kv('uso-desde')) this.setKv('uso-desde', String(Date.now()));
   }
@@ -247,7 +247,7 @@ export class Registry extends DurableObject {
   }
   // sinais = o que o espaço da própria pessoa diz (banco, extrato, notificações, cofre); nada de conteúdo
   fundador(uid, sinais, desde) {
-    let u = this.sql.exec('SELECT id, role, created, inst, perfil, fund_em, plus_meses, plus_em, plus_por FROM users WHERE id=?', uid).toArray()[0];
+    let u = this.sql.exec('SELECT id, role, created, inst, perfil, sempush, fund_em, plus_meses, plus_em, plus_por FROM users WHERE id=?', uid).toArray()[0];
     if (!u) return null;
     if (this.dev() && +this.kv('dev-plus-desde')) desde = +this.kv('dev-plus-desde');
     let status = this.fundStatus(u);
@@ -256,7 +256,8 @@ export class Registry extends DurableObject {
       const s = sinais || {}, dias = this.diasDeUso(uid);
       out.etapas = [
         { id: 'inst', ok: !!u.inst }, { id: 'perfil', ok: !!u.perfil }, { id: 'banco', ok: !!(s.banco || s.extrato) },
-        { id: 'avisos', ok: !!s.avisos }, { id: 'cofre', ok: !!s.cofre }, { id: 'dias', ok: dias >= FUND_DIAS, n: Math.min(dias, FUND_DIAS), de: FUND_DIAS },
+        // iPhone abaixo do iOS 16.4 não recebe notificação de site: a etapa não depende da pessoa, então conta (nao: a tela explica)
+        { id: 'avisos', ok: !!(s.avisos || u.sempush), ...(u.sempush && !s.avisos ? { nao: true } : {}) }, { id: 'cofre', ok: !!s.cofre }, { id: 'dias', ok: dias >= FUND_DIAS, n: Math.min(dias, FUND_DIAS), de: FUND_DIAS },
       ];
       if (status === 'candidato' && sinais && out.etapas.every((e) => e.ok)) {
         const agora = Date.now();
@@ -283,6 +284,8 @@ export class Registry extends DurableObject {
     const now = Date.now(), day = spDate(new Date(now).toISOString()), s = n(b.s, 3600), t = n(b.t, 5000), o = n(b.o, 20);
     this.sql.exec('INSERT INTO uso(uid,day,s,t,o) VALUES(?,?,?,?,?) ON CONFLICT(uid,day) DO UPDATE SET s=MIN(86400,s+excluded.s), t=t+excluded.t, o=o+excluded.o', uid, day, s, t, o);
     this.sql.exec('UPDATE users SET last=?, inst=MAX(COALESCE(inst,0),?), perfil=MAX(COALESCE(perfil,0),?) WHERE id=?', now, b.inst === true ? 1 : 0, b.perfil === true ? 1 : 0, uid);
+    // vale o último aparelho em que a pessoa abriu: trocou de iPhone, a etapa das notificações volta a depender dela
+    if (typeof b.sempush === 'boolean') this.sql.exec('UPDATE users SET sempush=? WHERE id=?', b.sempush ? 1 : 0, uid);
     this.sql.exec('DELETE FROM uso WHERE uid=? AND day<?', uid, spDate(new Date(now - 90 * 864e5).toISOString()));
   }
   painel(uid) {

@@ -1,0 +1,45 @@
+/* ---------- iPhone antigo ----------
+   Só o que o navegador da pessoa não conhece. Cada bloco está num "@supports not": em celular novo nada daqui vale, e
+   aqui a tela tem que ficar igual à dos outros. Vale do iOS 15.4 pra cima (iPhone 6s, 7 e SE de 2016 param no 15; 8 e X, no 16).
+   Função nova de CSS no app? Ponha o equivalente aqui e rode test/velhos.mjs. */
+
+/* a mola em linear() é do iOS 17.2 pra cima. Sem ela, a transição inteira é descartada: vai a curva mais parecida
+   (as mesmas de SPRING e POP, no web/violeta.js) */
+@supports not (transition-timing-function:linear(0,1)){
+ :root{--spring:cubic-bezier(.34,.68,.07,1.13);--pop:cubic-bezier(.41,1.63,.01,.91);
+  --ang:0deg}/* @property é do iOS 16.4: sem este valor, o degradê do --ai (o contorno da resposta que está chegando) some */
+}
+
+/* color-mix() é do iOS 16.2 pra cima. As cores dos metais e dos selos são fixas, então aqui vai a mesma conta pronta:
+   --hr, --er e --ir são --hue, --edgeC e --int em números, pra usar em rgba() */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+ [data-m=platina],body[data-moldura=platina] .vava{--hr:206,187,255;--er:143,93,255}
+ [data-m=ouro],body[data-moldura=ouro] .vava{--hr:255,206,134;--er:215,142,67}
+ [data-m=prata],body[data-moldura=prata] .vava{--hr:199,218,250;--er:123,165,207}
+ [data-m=bronze]{--hr:255,173,145;--er:212,100,73}
+ [data-m=aberto]{--hr:193,176,231;--er:134,102,203}
+ [data-m=desatou]{--hr:255,198,234;--er:194,84,255}
+ .vq-seal{--hr:197,174,255;--ir:112,80,211;--iq:#8163dc;--ik:#31225c}
+ .vq-seal[data-cor="1"]{--hr:255,183,203;--ir:189,69,120;--iq:#ca5c89;--ik:#4f1e39}
+ .vq-seal[data-cor="2"]{--hr:153,228,211;--ir:49,156,145;--iq:#46aa9e;--ik:#193f43}
+ .vq-seal[data-cor="3"]{--hr:175,191,255;--ir:82,106,202;--iq:#657bd5;--ik:#262c59}
+ .vq-metal{background:radial-gradient(ellipse 85% 49% at 50% 12%,rgba(var(--er),.23),rgba(var(--er),0)),linear-gradient(#1c1a23,#15151b)}
+ .vq-ic{background:linear-gradient(150deg,rgba(var(--hr),.19),rgba(var(--er),.1))}
+ .vq-seal{background:radial-gradient(ellipse at 50% 0%,rgba(var(--ir),.21),rgba(var(--ir),0) 65%),var(--v-panel)}
+ .vq-seal span{border-color:rgba(var(--hr),.7)}
+ .vq-seal span:before{background:linear-gradient(144deg,#fffc,var(--hue) 38%,var(--iq) 95%)}
+ .vq-seal svg{color:var(--ik)}
+ .vq-show:before{background:radial-gradient(ellipse,rgba(var(--er),.58),rgba(var(--er),0) 66%)}
+ .vq-chip{background:rgba(var(--hr),.12)}
+ .cqp-ic{background:linear-gradient(150deg,rgba(var(--hr),.22),rgba(var(--er),.12))}
+ .cqv-bg:after{background:radial-gradient(circle,rgba(var(--er),.46),rgba(var(--er),0) 60%)}
+ .cqv-flash{background:radial-gradient(circle,#fff 0,rgba(var(--hr),.7) 18%,rgba(var(--hr),0) 55%)}
+ .cqv-orb{background:radial-gradient(circle at 50% 38%,#fff 0,var(--hue) 26%,rgba(var(--er),.6) 62%,rgba(var(--er),0) 100%);box-shadow:0 0 70px rgba(var(--hr),.55),0 0 160px rgba(var(--er),.35)}
+ .cqv-show:before{background:radial-gradient(ellipse,rgba(var(--er),.62),rgba(var(--er),0) 66%)}
+ .st-tela{box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px rgba(var(--er),.55),0 10px 26px #0007}
+ .cd-dias i.ok{background:#5db196}
+ /* o quadradinho atrás do ícone é a cor do próprio ícone, bem fraca: uma camada com a cor inteira e opacidade baixa */
+ .vico,.vpf-ic{position:relative;isolation:isolate;background:none}
+ .vico:before,.vpf-ic:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:currentColor;opacity:.13}
+ .vpf-ic:before{opacity:.11}
+}

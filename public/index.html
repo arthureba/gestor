@@ -1031,7 +1031,7 @@ body.holo .deck .dk:not(.add):not(.ghost){box-shadow:0 26px 50px rgba(0,0,0,.55)
 <script src="/movimento/desatou.js"></script>
 <script src="/shim.js"></script>
 <script>
-{
+(()=>{
 const $=s=>document.querySelector(s);
 const SKY_OFF=true;/* o céu animado saiu: ambiente preto (Savee/W1D1) */
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='29/12 às 11h53';
+const APP_VER='29/12 às 14h41';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -3210,8 +3210,11 @@ document.body.classList.add('vio');
 const RMV=matchMedia('(prefers-reduced-motion: reduce)');
 const calm=()=>RMV.matches;
 const E_OUT='cubic-bezier(.22,1,.36,1)',E_IO='cubic-bezier(.65,0,.35,1)',E_IN='cubic-bezier(.55,0,.75,.2)',E_NAV='cubic-bezier(.32,.72,0,1)';
-const SPRING='linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1)';
-const POP='linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1)';
+/* a mola em linear() é do iOS 17.2 pra cima (Chrome 113). Sem isso o animate() dá erro e para tudo: vai a curva mais parecida.
+   No CSS, as mesmas curvas estão no web/antigo.css */
+const MOLA=(()=>{try{return CSS.supports('transition-timing-function','linear(0,1)')}catch(x){return false}})();
+const SPRING=MOLA?'linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1)':'cubic-bezier(.34,.68,.07,1.13)';
+const POP=MOLA?'linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1)':'cubic-bezier(.41,1.63,.01,.91)';
 const T={tap:85,micro:200,ui:240,page:460};
 const E_VEM='cubic-bezier(.21,.83,.22,1)'; // a curva das telas novas (03-01, 12-01): entradas, barras e a volta do toque
 /* animar sem risco: num Safari que não entende as molas (linear()), a animação só não acontece; o resto segue */
@@ -3830,17 +3833,17 @@ const droid=()=>/Android/i.test(navigator.userAgent);
 /* a mesma trava com o nome que cada aparelho usa */
 const bioT=n=>n==='a senha do iPhone'?{t:'Senha do iPhone',o:'a senha do iPhone',l:'a senha',ok:'Senha ligada',s:'Senha',p:'Pede a senha quando o app abre'}
  :n==='biometria'?{t:'Biometria',o:'a sua biometria',l:'a biometria',ok:'Biometria ligada',s:'Biometria',p:'Pede a digital ou o rosto quando o app abre'}
- :{t:n,o:n,l:'o '+n,ok:n+' ligado',s:n,p:'Pede o rosto quando o app abre'};
+ :{t:n,o:n,l:'o '+n,ok:n+' ligado',s:n,p:n==='Touch ID'?'Pede a sua digital quando o app abre':'Pede o rosto quando o app abre'};
 PG.trava=function(){const T=GW&&GW.trava;if(!T)return;const t=T.status(),bt=bioT(t.nome),nm=bt.o,curto=bt.t,ios=GW.isIOS&&GW.isIOS();
  const box=t.on?`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid','var(--v-mint)')}<span class="info"><strong>Ligado neste aparelho</strong><small>Ninguém abre a Desatou sem ${esc(nm)}.</small></span></div></div>`
   :`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid')}<span class="info"><strong>Desligado</strong><small>Com o celular desbloqueado, qualquer um abre o app.</small></span></div></div>`;
  V_page('trava','Meu perfil',`<h1 class="vt">${esc(curto)} pra abrir</h1><p class="vlead">A Desatou pede ${esc(nm)} quando abre e quando você volta depois de ${t.minutos} minutos fora. Quando você sai, a tela fica escondida na lista de apps abertos.</p>${box}
  <p class="vnote" id="vtrNota" role="status">${esc(TRV.msg)}</p>
- <p class="vsmall vtr-fine">Vale só neste aparelho. ${ios?'O rosto fica no iPhone':'A sua digital e o seu rosto ficam no aparelho'}: o app recebe só sim ou não. Se ${ios?'o Face ID ':''}falhar, dá pra entrar com a sua chave de acesso.</p>
+ <p class="vsmall vtr-fine">Vale só neste aparelho. ${bt.s==='Touch ID'?'A sua digital fica no iPhone':ios?'O rosto fica no iPhone':'A sua digital e o seu rosto ficam no aparelho'}: o app recebe só sim ou não. Se ${ios?`o ${bt.s==='Touch ID'?bt.s:'Face ID'} `:''}falhar, dá pra entrar com a sua chave de acesso.</p>
  <div class="vbottom">${t.on?B('data-vtrdes','Desligar','vbtn s'):B('data-vtrlig id="vtrLig"',`Ligar ${esc(bt.l)}`,'vbtn p')}</div>`,{reopen:PG.trava});
  TRV.msg='';
  if(!t.on)T.disponivel().then(d=>{const n=document.getElementById('vtrNota'),b=document.getElementById('vtrLig');if(!n||d.ok)return;
-  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':ios?'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.':'Este aparelho ou navegador não deixa usar a biometria. Confere se ela tá ligada no celular e abre a Desatou pelo Chrome.';
+  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':ios?`Este navegador não deixa usar ${bt.l}. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.`:'Este aparelho ou navegador não deixa usar a biometria. Confere se ela tá ligada no celular e abre a Desatou pelo Chrome.';
   if(b)b.disabled=true}).catch(()=>{})};
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vtrlig],[data-vtrdes]');if(!t||!GW||!GW.trava)return;e.stopImmediatePropagation();
  if(t.matches('[data-vtrdes]')){GW.trava.desligar();hap('sel');toast('Desligado neste aparelho');PG.trava();return}
@@ -5295,7 +5298,7 @@ PG.convite=function(k){const x=D.r&&D.r.lista.find(y=>y.k===k);if(!dona()||!x)re
  <label class="vfield">Nome<input class="vin" id="pnNome" data-pnk="${esc(k)}" value="${esc(x.nome)}" maxlength="40" autocomplete="off" placeholder="Quem é essa pessoa?" enterkeyhint="done"></label>
  ${graf}
  ${x.fund&&x.fund.status==='fundador'?panel(`<div class="vrow vinfo">${icon('trophy','#ffd98a')}<span class="info"><strong>Time fundador desde ${quando(x.fund.em)}</strong><small>1 ano de Plus garantido · ${x.fund.usados===1?'1 convite usado':x.fund.usados+' convites usados'}, ${Math.max(0,(x.fund.max||3)-x.fund.usados)} pra dar</small></span></div>`,'vpn-fund'):''}
- ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco||x.extrato,x.banco||!x.extrato?'Conectou o banco':'Mandou o extrato')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre')+(x.fund?(e=>passo(e.ok,'Usou o app em 7 dias',e.n+' de '+e.de+' dias'))(x.fund.etapas.find(e=>e.id==='dias')):''))}
+ ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco||x.extrato,x.banco||!x.extrato?'Conectou o banco':'Mandou o extrato')+passo(x.avisos,'Ligou as notificações',!x.avisos&&x.fund&&x.fund.etapas.some(e=>e.nao)?'O iPhone da pessoa não recebe: iOS abaixo do 16.4':'')+passo(x.cofre,'Trancou no cofre')+(x.fund?(e=>passo(e.ok,'Usou o app em 7 dias',e.n+' de '+e.de+' dias'))(x.fund.etapas.find(e=>e.id==='dias')):''))}
  ${x.entrou&&!x.last?'<p class="vfine" style="margin:12px 2px 0">Essa pessoa ainda não abriu o app desde que a medição começou. Quando abrir, o resto se completa sozinho.</p>':''}
  <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('settings','var(--v-dim)')}<span class="info"><strong>É conta de teste minha</strong><small>Sai da contagem</small></span><input type="checkbox" class="sw" id="pnTeste" data-pnk="${esc(k)}"${x.teste?' checked':''}></label></div>
  ${x.entrou?'':`<div class="vbottom">${B(`id="wiShare" data-code="${esc(x.code)}" data-link="${esc(location.origin+'/?convite='+x.code)}"`,'Mandar o convite de novo','vbtn p')}${B(`data-pnrev="${esc(x.code)}"`,'Revogar o convite','vbtn s')}</div>`}`,{reopen:()=>PG.convite(k)})};
@@ -5385,7 +5388,7 @@ const premio=()=>panel(info('gift','var(--v-act)','1 ano de Plus','Começa a con
  +info('user','var(--v-mint)','3 convites pros seus amigos','Cada um ganha 6 meses de Plus. Só o time fundador convida.')
  +info('trophy','#ffd98a','Troféu Time fundador','De ouro, na sua coleção'));
 function etapas(){const r=F.r;return panel(r.etapas.map(e=>{const [t,s]=ETAPA[e.id]||[e.id,''];
- const sub=e.id==='dias'?`${e.n} de ${e.de} dias${e.ok?'':' · conta um por dia'}`:s;
+ const sub=e.id==='dias'?`${e.n} de ${e.de} dias${e.ok?'':' · conta um por dia'}`:e.nao?'O seu iPhone não recebe notificação de site. Já conta como feita':s;
  return e.ok?`<div class="vrow vinfo vfund-e ok">${icon('check','var(--v-mint)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="val">Feito</span></div>`
   :e.id==='dias'?`<div class="vrow vinfo vfund-e">${icon('clock','var(--v-dim)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="vfund-n" aria-hidden="true">${[...Array(e.de)].map((_,i)=>`<i${i<e.n?' class="on"':''}></i>`).join('')}</span></div>`
   :row(`data-vetapa="${e.id}"`,'clock',t,sub,'Fazer','var(--v-dim)')}).join(''))}
@@ -5428,7 +5431,7 @@ PG.instalar=function(){const ios=GW.isIOS(),droid=VIO.droid(),share=`<svg class=
  const passos=ios?['No Safari, toque em Compartilhar '+share+' na barra de baixo.','Escolha <b>Adicionar à Tela de Início</b>.',fim]
   :CONVITE?[]:droid?['No Chrome, toque em '+mais+' no canto de cima.','Escolha <b>Adicionar à tela inicial</b> e depois <b>Instalar</b>.',fim]
   :['No Chrome ou no Edge, clique no ícone de instalar, no fim da barra de endereço.','Confirme em <b>Instalar</b>.',fim];
- V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na ${ios?'Tela de Início':droid?'tela inicial':'sua máquina'}</h1><p class="vlead">Assim a Desatou abre como app, com notificação e sem a barra do ${ios?'Safari':'navegador'}.</p>
+ V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na ${ios?'Tela de Início':droid?'tela inicial':'sua máquina'}</h1><p class="vlead">Assim a Desatou abre como app, ${GW.semAviso&&GW.semAviso()?'':'com notificação e '}sem a barra do ${ios?'Safari':'navegador'}.</p>
  ${passos.length?panel(passos.map((t,i)=>`<div class="vrow vinfo"><span class="vfund-i">${i+1}</span><span class="info"><strong>${t}</strong></span></div>`).join('')):`<div class="vbottom">${B('data-vfinst','Instalar agora','vbtn p')}</div>`}`,{reopen:PG.instalar})};
 
 /* ---------- toques ---------- */
@@ -8150,6 +8153,7 @@ function desenha(){const el=document.getElementById('vAvs');if(!el)return;const 
 /* ---------- página ---------- */
 const linha=(ic,t,v,col)=>`<div class="vrow vinfo">${icon(ic,col||'var(--v-act)')}<span class="info"><strong>${t}</strong><small>${v}</small></span></div>`;
 function corpo(){const e=AV.est,ligado=AV.on===true;
+ if(GW.semAviso&&GW.semAviso())return `<p class="vlead">Este iPhone não recebe notificação da Desatou: a Apple só liberou isso a partir do iOS 16.4.</p><p class="vsmall" style="margin:16px 2px 0;line-height:1.5">O resto funciona igual, e os meus avisos ficam no sino do Início. Se o seu iPhone aceitar uma versão mais nova, atualize em Ajustes › Geral › Atualização de Software.</p>`;
  if(instalar())return `<p class="vlead">No iPhone, o aviso só chega com a Desatou instalada na Tela de Início.</p><div class="vbottom">${B('data-avinst','Ver como instalar','vbtn p')}</div>`;
  if(!da())return '<p class="vlead">Este navegador não recebe notificação de site.</p>';
  if(perm()==='denied')return `<p class="vlead">As notificações estão bloqueadas pra Desatou. Libere em ${ONDE()} e volte aqui.</p>`;
@@ -10619,7 +10623,8 @@ if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.da={ag:(id,on)=>agS
 /*@/dividas_agenda.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
-}
+if(window.GWdev)Object.assign(window,{GW,cqEval,snapshot,openSheet,closeSheet,conqSheet,dvProxPlano});// só no servidor de teste: o que os testes chamam de fora
+})();
 </script>
 <style id="violeta">
 /* ================= DESATOU · VIOLETA =================
@@ -10765,8 +10770,10 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 @keyframes vsk{to{background-position:-200% 0}}
 .vbank .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--v-mint);margin-right:6px;vertical-align:1px}
 /* teto e fatura: um painel só, dois toques, um fio no meio. Valor exato com centavos, rótulo de estado com ponto */
+/* até o iOS 17, grade dentro de coluna flex com filho em altura % (o card, a foto do Dito) estica a fileira pela altura da tela, e o
+   conteúdo some atrás do card de baixo. Por isso o card não tem height:100% (a grade já estica) e as grades com a cara do Dito (.vzn, .cd-top, .cd-pl) usam align-content:start */
 .vduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:112px;margin-top:10px;border-radius:26px;background:var(--v-panel);box-shadow:inset 0 1px 0 #ffffff0f}
-.vw{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;height:100%;padding:14px 15px 13px 17px;border-radius:26px;text-align:left;color:var(--v-tx);background:none}
+.vw{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;padding:14px 15px 13px 17px;border-radius:26px;text-align:left;color:var(--v-tx);background:none}
 .vw+.vw:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:1px;background:#ffffff15}
 .vwm{display:flex;align-items:center;gap:6px;width:100%;min-width:0;font-size:calc(.895*var(--cr));font-weight:500;line-height:1.24;letter-spacing:calc(-.017*var(--cr))}
 .vwm>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -10890,7 +10897,7 @@ body.vio .lockc .lk{background:linear-gradient(150deg,#e2ccff,#8a55e8);color:#1b
 .vtst span{font-size:13px;color:var(--v-dim);letter-spacing:-.015em}
 .vtst b{font-size:min(21px,5.4vw);font-weight:570;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* a nota do Dito na página do teto */
-.vzn{--head:80px;display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;gap:10px;margin-top:12px;padding:15px 16px 15px 10px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
+.vzn{--head:80px;display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;align-content:start;gap:10px;margin-top:12px;padding:15px 16px 15px 10px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
 .vzn h3{margin:0;font-size:16px;font-weight:600;letter-spacing:-.023em;line-height:1.26;color:#fff;text-wrap:pretty}
 .vzn p{margin:5px 0 0;font-size:14.5px;line-height:1.34;color:var(--v-dim);text-wrap:pretty}
 .vlink.vzgo,.vlink.vdito-go{min-height:44px;margin:0 0 -8px;gap:6px;font-size:14.2px;font-weight:560;letter-spacing:-.015em}
@@ -12110,7 +12117,7 @@ a.vbtn{text-decoration:none}
 /* ---------- cuidado: a pergunta do Pix, Conta pro Dito, Meu cuidado e a hora da vontade ----------
    Tudo quieto: nada de vermelho, nada piscando. O verde é o dia sem; o dia com fica só o contorno. */
 .cd-cara{place-self:start}
-.cd-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;column-gap:10px;align-items:center;padding-top:2px}
+.cd-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;column-gap:10px;align-items:center;align-content:start;padding-top:2px}
 .cd-top .cd-cara{place-self:center end}
 .cd-top .vlead{grid-column:1/-1;margin-top:11px}
 .cd-op{margin-top:18px}
@@ -12151,7 +12158,7 @@ a.vbtn{text-decoration:none}
 .cd-rec .vradio{width:24px;height:24px}
 .cd-pq0{min-height:116px;resize:none;line-height:1.4}
 /* meu cuidado */
-.cd-pl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:15px;align-items:center;padding-top:8px}
+.cd-pl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:15px;align-items:center;align-content:start;padding-top:8px}
 .cd-pl span{display:block;color:var(--v-dim);font-size:16px;line-height:1.34;letter-spacing:-.018em}
 .cd-pl .vface{display:grid}
 .cd-n{display:block;font-size:62px;line-height:.98;font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
@@ -12463,8 +12470,9 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 .st{display:flex;flex-direction:column;align-items:center;gap:16px;flex:1;justify-content:center;padding:2px 0 4px}
 /* a cena segura a arte e, por cima dela (ou do lado, em tela baixa), a escolha do acabamento */
 .st-cena{position:relative;display:flex;max-width:100%}
-/* a arte no formato do story: ocupa o que sobra da tela, sem empurrar o botão pra fora */
-.st-tela{position:relative;height:clamp(300px,calc(100dvh - 246px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px);aspect-ratio:9/16;max-width:100%;border-radius:28px;overflow:hidden;isolation:isolate;background:#09090d center/cover no-repeat;
+/* a arte no formato do story (9:16): ocupa o que sobra da tela, sem empurrar o botão pra fora. A largura vai na conta, e não por
+   aspect-ratio: no iPhone antigo (iOS 15), dentro da .st-cena ela dava zero e a prévia sumia */
+.st-tela{--h:clamp(300px,calc(100dvh - 246px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px);position:relative;height:var(--h);width:calc(var(--h)*9/16);max-width:100%;border-radius:28px;overflow:hidden;isolation:isolate;background:#09090d center/cover no-repeat;
  box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px color-mix(in srgb,var(--edgeC) 55%,transparent),0 10px 26px #0007}
 .st-tela canvas,.st-tela img,.st-tela video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .st-tela [hidden]{display:none!important}
@@ -12484,13 +12492,13 @@ body.vio .vpf-top button:active,body.vio .vpf-fo .vr:active,body.vio .vpf-cta:ac
 #sheetBody .st-pe .vbtn.st-faz{position:relative;overflow:hidden;isolation:isolate;opacity:1;color:#efe7ff;background:#241d35;box-shadow:inset 0 0 0 1px #ffffff14}
 .st-pe .st-faz:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,#6d43c9,#8b5cf0);transform:scaleX(var(--pc,0));transform-origin:0 50%}
 .st-pe .st-faz em{font-style:normal;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
-@media(max-height:620px){.st{gap:11px}.st-tela{border-radius:22px;height:clamp(230px,calc(100dvh - 228px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px)}#sheetBody>.st-pe{padding-top:9px}}
+@media(max-height:620px){.st{gap:11px}.st-tela{border-radius:22px;--h:clamp(230px,calc(100dvh - 228px - max(12px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom))),660px)}#sheetBody>.st-pe{padding-top:9px}}
 /* a tela é uma só: a arte ocupa o que sobra, e nada rola nem balança com o dedo */
 body.vio .sheet:has(.st-cena){overflow:hidden;overscroll-behavior:none;touch-action:none}
 body.vio .sheet:has(.st-cena) #sheetBody{height:100%;min-height:0;padding-bottom:0}
 body.vio .sheet:has(.st-cena) .vnav{margin-bottom:16px}
 body.vio #sheetBody>.st{flex:1 1 0;min-height:0}
-@supports(height:1cqh){.st{container-type:size}.st-tela{height:min(100cqh - 66px,660px,100cqw*16/9)}}
+@supports(height:1cqh){.st{container-type:size}.st-tela{--h:min(100cqh - 66px,660px,100cqw*16/9)}}
 body.vio .sheet:has(.st-cena) #sheetBody>.st-pe{margin-bottom:0}
 
 /* ---------- quem compartilha ganha ---------- */
@@ -12656,7 +12664,7 @@ body.vio .op-r1 b,body.vio .op-r2t b{font-weight:600}
 .op-ts.g{margin:16px 0 0}.op-ts.g i{padding:8px 13px;font-size:14px}
 .op-vz{display:flex;flex-direction:column;align-items:center;text-align:center;padding:9dvh 4px 20px}
 #sheetBody .op-vz h1.vt{margin-top:18px;font-size:29px}
-.op-um{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:center}
+.op-um{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:center;align-content:start}
 .op-um div>strong{display:block;font-size:27px;letter-spacing:-.04em;line-height:1.1}
 body.vio .op-um div>strong{font-weight:600}
 .op-um div>span{display:block;margin-top:4px;font-size:15px;color:var(--v-dim)}
@@ -13565,6 +13573,53 @@ body.vio #v-dividas,body.vio #v-agenda{padding-bottom:calc(92px + max(17px,env(s
 
 @media (prefers-reduced-motion:reduce){.vmon img{animation:none}.da-d>summary>svg,.da-ex>svg,.da-sw>span,.da-sw>span:before,.da-cal>button:before{transition:none}}
 /*@/dividas_agenda.css@*/
+/*@antigo.css@*/
+/* ---------- iPhone antigo ----------
+   Só o que o navegador da pessoa não conhece. Cada bloco está num "@supports not": em celular novo nada daqui vale, e
+   aqui a tela tem que ficar igual à dos outros. Vale do iOS 15.4 pra cima (iPhone 6s, 7 e SE de 2016 param no 15; 8 e X, no 16).
+   Função nova de CSS no app? Ponha o equivalente aqui e rode test/velhos.mjs. */
+
+/* a mola em linear() é do iOS 17.2 pra cima. Sem ela, a transição inteira é descartada: vai a curva mais parecida
+   (as mesmas de SPRING e POP, no web/violeta.js) */
+@supports not (transition-timing-function:linear(0,1)){
+ :root{--spring:cubic-bezier(.34,.68,.07,1.13);--pop:cubic-bezier(.41,1.63,.01,.91);
+  --ang:0deg}/* @property é do iOS 16.4: sem este valor, o degradê do --ai (o contorno da resposta que está chegando) some */
+}
+
+/* color-mix() é do iOS 16.2 pra cima. As cores dos metais e dos selos são fixas, então aqui vai a mesma conta pronta:
+   --hr, --er e --ir são --hue, --edgeC e --int em números, pra usar em rgba() */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+ [data-m=platina],body[data-moldura=platina] .vava{--hr:206,187,255;--er:143,93,255}
+ [data-m=ouro],body[data-moldura=ouro] .vava{--hr:255,206,134;--er:215,142,67}
+ [data-m=prata],body[data-moldura=prata] .vava{--hr:199,218,250;--er:123,165,207}
+ [data-m=bronze]{--hr:255,173,145;--er:212,100,73}
+ [data-m=aberto]{--hr:193,176,231;--er:134,102,203}
+ [data-m=desatou]{--hr:255,198,234;--er:194,84,255}
+ .vq-seal{--hr:197,174,255;--ir:112,80,211;--iq:#8163dc;--ik:#31225c}
+ .vq-seal[data-cor="1"]{--hr:255,183,203;--ir:189,69,120;--iq:#ca5c89;--ik:#4f1e39}
+ .vq-seal[data-cor="2"]{--hr:153,228,211;--ir:49,156,145;--iq:#46aa9e;--ik:#193f43}
+ .vq-seal[data-cor="3"]{--hr:175,191,255;--ir:82,106,202;--iq:#657bd5;--ik:#262c59}
+ .vq-metal{background:radial-gradient(ellipse 85% 49% at 50% 12%,rgba(var(--er),.23),rgba(var(--er),0)),linear-gradient(#1c1a23,#15151b)}
+ .vq-ic{background:linear-gradient(150deg,rgba(var(--hr),.19),rgba(var(--er),.1))}
+ .vq-seal{background:radial-gradient(ellipse at 50% 0%,rgba(var(--ir),.21),rgba(var(--ir),0) 65%),var(--v-panel)}
+ .vq-seal span{border-color:rgba(var(--hr),.7)}
+ .vq-seal span:before{background:linear-gradient(144deg,#fffc,var(--hue) 38%,var(--iq) 95%)}
+ .vq-seal svg{color:var(--ik)}
+ .vq-show:before{background:radial-gradient(ellipse,rgba(var(--er),.58),rgba(var(--er),0) 66%)}
+ .vq-chip{background:rgba(var(--hr),.12)}
+ .cqp-ic{background:linear-gradient(150deg,rgba(var(--hr),.22),rgba(var(--er),.12))}
+ .cqv-bg:after{background:radial-gradient(circle,rgba(var(--er),.46),rgba(var(--er),0) 60%)}
+ .cqv-flash{background:radial-gradient(circle,#fff 0,rgba(var(--hr),.7) 18%,rgba(var(--hr),0) 55%)}
+ .cqv-orb{background:radial-gradient(circle at 50% 38%,#fff 0,var(--hue) 26%,rgba(var(--er),.6) 62%,rgba(var(--er),0) 100%);box-shadow:0 0 70px rgba(var(--hr),.55),0 0 160px rgba(var(--er),.35)}
+ .cqv-show:before{background:radial-gradient(ellipse,rgba(var(--er),.62),rgba(var(--er),0) 66%)}
+ .st-tela{box-shadow:0 0 0 1px #ffffff1a,0 24px 60px -18px rgba(var(--er),.55),0 10px 26px #0007}
+ .cd-dias i.ok{background:#5db196}
+ /* o quadradinho atrás do ícone é a cor do próprio ícone, bem fraca: uma camada com a cor inteira e opacidade baixa */
+ .vico,.vpf-ic{position:relative;isolation:isolate;background:none}
+ .vico:before,.vpf-ic:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:currentColor;opacity:.13}
+ .vpf-ic:before{opacity:.11}
+}
+/*@/antigo.css@*/
 </style>
 </body>
 </html>

@@ -20,11 +20,11 @@ const etapa = (r, id) => (r.etapas || []).find((e) => e.id === id) || {};
 const feitas = (r) => (r.etapas || []).filter((e) => e.ok).length;
 const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
 const inscreve = (tok, n) => call('/api/push/sub', { tok, body: { subscription: { endpoint: M.replace('http:', 'https:') + '/push/fund' + n, keys: { p256dh: b64u(ecdh.getPublicKey()), auth: b64u(crypto.randomBytes(16)) } } } });
-// faz as 6 etapas; com `semDias`, deixa os 7 dias pra depois
-async function etapas(tok, n, semDias) {
+// faz as 6 etapas; com `semDias`, deixa os 7 dias pra depois; com `semAvisos`, não liga as notificações
+async function etapas(tok, n, semDias, semAvisos) {
   await call('/api/uso', { tok, body: { s: 60, t: 3, o: 1, inst: true, perfil: true } });
   await call('/api/doc/extrato/conta' + n, { tok, method: 'PUT', body: { data: { inst: 'Banco', tipo: 'conta', t: [] } } });
-  await inscreve(tok, n);
+  if (!semAvisos) await inscreve(tok, n);
   const salt = b64u(crypto.randomBytes(32));
   const vault = { v: 1, salt, wraps: [{ t: 'rc', iv: b64u(crypto.randomBytes(12)), w: b64u(crypto.randomBytes(48)) }] };
   const r = await call('/api/vault/on', { tok, body: { vault, cols: { extrato: [{ ...enc({ inst: 'Banco', tipo: 'conta', t: [] }, 'extrato/conta' + n), id: 'conta' + n }] } } });
@@ -83,6 +83,18 @@ await etapas(K, 2, false);
 await call('/api/uso', { tok: K, body: { s: 30, t: 1, o: 1, inst: true, perfil: true } });
 p = (await call('/api/painel', { tok: A })).j;
 ok(p.lista.find((x) => x.code === c2).fund.status === 'fundador', 'virou fundador só usando o app');
+
+console.log('— iPhone que não recebe notificação (antes do iOS 16.4)');
+const c4 = (await conv(A)).j.code, V = (await call('/api/register', { body: { invite: c4 } })).j.token;
+const usa = (o) => call('/api/uso', { tok: V, body: { s: 30, t: 1, o: 1, inst: true, perfil: true, ...o } });
+await usa({}); r = await fund(V); ok(feitas(r) === 2 && !etapa(r, 'avisos').ok && !('nao' in etapa(r, 'avisos')), 'sem o aparelho dizer nada, a etapa das notificações espera a pessoa');
+await usa({ sempush: 'sim' }); ok(!etapa(await fund(V), 'avisos').ok, 'só vale verdadeiro ou falso');
+await usa({ sempush: true }); r = await fund(V); ok(etapa(r, 'avisos').ok && etapa(r, 'avisos').nao === true && feitas(r) === 3, 'o iPhone não recebe: a etapa conta, e diz o motivo');
+p = (await call('/api/painel', { tok: A })).j; const xv = p.lista.find((x) => x.code === c4);
+ok(xv.avisos === false && xv.fund.etapas.some((e) => e.id === 'avisos' && e.nao), 'a dona vê que ele não ligou, e por quê');
+await usa({ sempush: false }); r = await fund(V); ok(!etapa(r, 'avisos').ok && !etapa(r, 'avisos').nao, 'abriu num iPhone que recebe: volta a depender da pessoa');
+await usa({ sempush: true }); await etapas(V, 4, false, true);
+r = await fund(V); ok(r.status === 'fundador' && r.plano.meses === 12, 'com as outras cinco feitas, vira fundador');
 
 console.log('— Plus cobrado e prazo');
 const desde = Date.now() - 864e5;

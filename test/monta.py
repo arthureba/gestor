@@ -20,11 +20,15 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
-NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css', 'casa.js', 'casa.css', 'sonhos.js', 'sonhos.css', 'aparelho.js', 'conecta_video.js', 'conecta_video.css', 'tour.js', 'tour.css', 'dividas_agenda.js', 'dividas_agenda.css']  # arquivo novo: entra no fim, nesta ordem
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css', 'casa.js', 'casa.css', 'sonhos.js', 'sonhos.css', 'aparelho.js', 'conecta_video.js', 'conecta_video.css', 'tour.js', 'tour.css', 'dividas_agenda.js', 'dividas_agenda.css', 'antigo.css']  # arquivo novo: entra no fim, nesta ordem
 FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
 # texto que mora na base do index.html, fora de web/. Cada par troca uma vez só; depois que entra no commit, o antigo some e
 # o par não faz mais nada (dá pra apagar daqui)
 TEXTOS = [
+    # o script inteiro mora numa função, nunca num bloco solto { }: antes do iOS 17.4, função declarada num bloco solto não
+    # enxerga os const do bloco, e o app parava no começo (tela preta). O test/velhos.mjs confere
+    ("<script>\n{\nconst $=s=>document.querySelector(s);", "<script>\n(()=>{\nconst $=s=>document.querySelector(s);"),
+    ("claude.whenAuthed(()=>setTimeout(launchDone,3200));\n}\n</script>", "claude.whenAuthed(()=>setTimeout(launchDone,3200));\nif(window.GWdev)Object.assign(window,{GW,cqEval,snapshot,openSheet,closeSheet,conqSheet,dvProxPlano});// só no servidor de teste: o que os testes chamam de fora\n})();\n</script>"),
     # salvou de verdade? só então fecha e avisa. Se o servidor não respondeu, a página fica como está, com o que a pessoa escreveu
     ("  await put('debts',id,{...old,id:undefined,name:$('#dfName').value.trim()", "  if(!await put('debts',id,{...old,id:undefined,name:$('#dfName').value.trim()"),
     ("status:total&&paid>=total?'quitada':'aberta',updatedAt:Date.now()});closeSheet();toast('Salvo')}", "status:total&&paid>=total?'quitada':'aberta',updatedAt:Date.now()})){DA.naoSalvou(f);return}closeSheet();toast('Salvo')}"),

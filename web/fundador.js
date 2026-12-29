@@ -64,7 +64,7 @@ const premio=()=>panel(info('gift','var(--v-act)','1 ano de Plus','Começa a con
  +info('user','var(--v-mint)','3 convites pros seus amigos','Cada um ganha 6 meses de Plus. Só o time fundador convida.')
  +info('trophy','#ffd98a','Troféu Time fundador','De ouro, na sua coleção'));
 function etapas(){const r=F.r;return panel(r.etapas.map(e=>{const [t,s]=ETAPA[e.id]||[e.id,''];
- const sub=e.id==='dias'?`${e.n} de ${e.de} dias${e.ok?'':' · conta um por dia'}`:s;
+ const sub=e.id==='dias'?`${e.n} de ${e.de} dias${e.ok?'':' · conta um por dia'}`:e.nao?'O seu iPhone não recebe notificação de site. Já conta como feita':s;
  return e.ok?`<div class="vrow vinfo vfund-e ok">${icon('check','var(--v-mint)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="val">Feito</span></div>`
   :e.id==='dias'?`<div class="vrow vinfo vfund-e">${icon('clock','var(--v-dim)')}<span class="info"><strong>${t}</strong><small>${sub}</small></span><span class="vfund-n" aria-hidden="true">${[...Array(e.de)].map((_,i)=>`<i${i<e.n?' class="on"':''}></i>`).join('')}</span></div>`
   :row(`data-vetapa="${e.id}"`,'clock',t,sub,'Fazer','var(--v-dim)')}).join(''))}
@@ -107,7 +107,7 @@ PG.instalar=function(){const ios=GW.isIOS(),droid=VIO.droid(),share=`<svg class=
  const passos=ios?['No Safari, toque em Compartilhar '+share+' na barra de baixo.','Escolha <b>Adicionar à Tela de Início</b>.',fim]
   :CONVITE?[]:droid?['No Chrome, toque em '+mais+' no canto de cima.','Escolha <b>Adicionar à tela inicial</b> e depois <b>Instalar</b>.',fim]
   :['No Chrome ou no Edge, clique no ícone de instalar, no fim da barra de endereço.','Confirme em <b>Instalar</b>.',fim];
- V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na ${ios?'Tela de Início':droid?'tela inicial':'sua máquina'}</h1><p class="vlead">Assim a Desatou abre como app, com notificação e sem a barra do ${ios?'Safari':'navegador'}.</p>
+ V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na ${ios?'Tela de Início':droid?'tela inicial':'sua máquina'}</h1><p class="vlead">Assim a Desatou abre como app, ${GW.semAviso&&GW.semAviso()?'':'com notificação e '}sem a barra do ${ios?'Safari':'navegador'}.</p>
  ${passos.length?panel(passos.map((t,i)=>`<div class="vrow vinfo"><span class="vfund-i">${i+1}</span><span class="info"><strong>${t}</strong></span></div>`).join('')):`<div class="vbottom">${B('data-vfinst','Instalar agora','vbtn p')}</div>`}`,{reopen:PG.instalar})};
 
 /* ---------- toques ---------- */
