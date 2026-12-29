@@ -29,6 +29,8 @@ GET = "(async()=>{const db=await claude.use('db');const d=await db.collection('d
 PEND = "localStorage.getItem('gestor-token-novo')"
 PENDK = "((localStorage.getItem('gestor-token-novo')||'').split('.')[0]||null)"  # só a chave pendente, sem a hora do pedido
 TOAST = "(document.getElementById('toast')||{}).textContent||''"
+# o que a pessoa contou no Meu cuidado (web/cuidado.js): mora só neste aparelho, numa gaveta com o nome tirado da chave de acesso
+CUI = "(()=>{const d=(window.GWdev&&GWdev.cuidado&&GWdev.cuidado.local())||{};return [d.pq||'',d.cn||'',d.ct||''].join('|')})()"
 
 def novo_aparelho(br, nome):
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='pt-BR', timezone_id='America/Sao_Paulo')
@@ -106,6 +108,9 @@ with sync_playwright() as p:
     raw = a1.evaluate(RAW); ok(raw['state'].get('$c') == 1, 'cofre ligado: o servidor só guarda embaralhado')
     a1.evaluate("localStorage.setItem('desatou-trava', JSON.stringify({on:0,k:claude.web.token().slice(-10),at:1}))")  # trava desligada, só pra ver a etiqueta acompanhar a chave
 
+    a1.evaluate("GWdev.cuidado.poeLocal({tipo:'nd',pq:'quero parar',cn:'Fulana de Tal'})")
+    ok(a1.evaluate(CUI) == 'quero parar|Fulana de Tal|', 'antes da troca, a pessoa contou uma coisa no Meu cuidado (fica só neste aparelho)')
+
     print('— aparelho 1 troca a chave pela tela')
     abre_chave(a1)
     aviso = troca_pela_tela(a1)
@@ -115,6 +120,7 @@ with sync_playwright() as p:
     k1 = a1.evaluate(TOK)
     ok(k1 != k0 and re.fullmatch(r'[A-Za-z0-9_-]{43}', k1) is not None, 'a chave do app agora é outra (43 letras e números sorteados no aparelho)')
     ok(a1.evaluate("localStorage.getItem('gestor-token')") == k1 and a1.evaluate(PEND) is None, 'guardada no aparelho, sem resto da troca')
+    a1.evaluate("GWdev.cuidado.poeLocal({ct:'11912345678'})")  # e anota mais uma coisa no Meu cuidado, já com a chave nova
     ok(a1.evaluate(f"({ME})('{k0}')") == 401 and a1.evaluate(f"({ME})('{k1}')") == 200, 'a chave antiga morreu, a nova vale')
     ok(a1.is_visible('#wkOut') and a1.is_visible('#wkTroca') and k1 not in a1.inner_text('#sheetBody'), 'o painel da chave volta, com a chave nova escondida até pedir pra mostrar')
     a1.click('#wkShow'); a1.wait_for_timeout(200)
@@ -125,6 +131,7 @@ with sync_playwright() as p:
     a1.reload(); a1.wait_for_timeout(3000)
     ok(not a1.is_visible('#vlPk') and not a1.is_visible('#gwHave') and a1.evaluate(GET) == 100, 'ao reabrir, o cofre abre sozinho e nada pede chave de novo')
     ok(a1.evaluate("fetch('/api/a/sessao',{cache:'no-store'}).then(r=>r.json()).then(j=>j.token)") == k1, 'o cookie da conta também já é o da chave nova')
+    ok(ate(a1, f"{CUI}==='quero parar|Fulana de Tal|11912345678'", 8000), 'o que a pessoa contou no Meu cuidado continua no aparelho: o de antes da troca e o que anotou depois')
 
     print('— aparelho 2, com a chave antiga, sai sozinho')
     a2.evaluate('claude.web.refresh().catch(()=>0)')
@@ -168,6 +175,7 @@ with sync_playwright() as p:
     a1.reload(); a1.wait_for_timeout(3500)
     ok(bool(pend) and a1.evaluate(TOK) == pend and a1.evaluate(PEND) is None and not a1.is_visible('#gwHave'), 'na abertura seguinte o app confere e já entra com a chave certa')
     ok(not a1.is_visible('#vlPk') and a1.evaluate(GET) == 100, 'e o cofre abre sozinho')
+    ok(ate(a1, f"{CUI}==='quero parar|Fulana de Tal|11912345678'", 8000), 'e o Meu cuidado continua lá (a troca fechou na abertura, antes de ele ler o aparelho)')
     k3 = pend
 
     print('— o pedido nem chega no servidor (sem internet de verdade)')
@@ -204,6 +212,8 @@ with sync_playwright() as p:
     ok(ate(a1, f"{TOK}==='{pend}'&&!{PEND}", 12000) and not a1.is_visible('#gwHave'), 'o app assume a pendente: ninguém ficou de fora')
     fecha(a1); k4 = pend
     ok(a1.evaluate(GET) == 100, 'e os dados seguem abertos')
+    a1.reload(); a1.wait_for_timeout(3500)
+    ok(a1.evaluate(TOK) == k4 and ate(a1, f"{CUI}==='quero parar|Fulana de Tal|11912345678'", 8000), 'reabrindo depois de a troca fechar no meio do uso, o Meu cuidado continua lá')
 
     print('— duas abas do app no mesmo navegador')
     a3 = ctx1.new_page()

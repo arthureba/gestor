@@ -202,12 +202,34 @@
   function pendente() { const m = /^([A-Za-z0-9_-]{20,200})\.(\d{10,16})$/.exec(ls.get(PEND) || ''); return m ? { k: m[1], at: +m[2] } : null; }
   // Outra aba deste navegador trocou a chave: esta passa a usar a que ficou guardada. Sem isso, o primeiro pedido
   // recusado aqui tirava a conta do navegador inteiro, e a chave nova ia embora junto
+  // quem guarda coisa no aparelho pelo nome da chave (web/cuidado.js) fica sabendo que ela mudou
+  const avisaChave = () => { try { dispatchEvent(new Event('gw-chave')); } catch { /* segue */ } };
   function chaveDeOutraAba() {
     const g = ls.get(TK);
     if (!g || !token || g === token) return false;
-    token = g; return true;
+    token = g; avisaChave(); return true;
   }
-  addEventListener('storage', (e) => { if (e.key === TK && e.newValue && token && e.newValue !== token) token = e.newValue; });
+  addEventListener('storage', (e) => { if (e.key === TK && e.newValue && token && e.newValue !== token) { token = e.newValue; avisaChave(); } });
+  /* O "Meu cuidado" (web/cuidado.js) guarda o que a pessoa contou só neste aparelho, numa gaveta com o nome tirado da chave
+     de acesso, e na abertura apaga as gavetas que não são da conta. Sem levar a gaveta pro nome novo, trocar a chave
+     apagava tudo o que a pessoa contou. Aqui ela é copiada (a antiga fica: se a troca não fechar, é ela que vale; o
+     próprio cuidado apaga a que sobrar na abertura seguinte). */
+  async function levaCuidado(velho, novo) {
+    if (!velho || velho === novo || !window.indexedDB) return;
+    try {
+      // só mexe se o banco do cuidado já existe (abrir cria): quem nunca usou não ganha um banco vazio
+      if (indexedDB.databases) { const l = await indexedDB.databases(); if (!l.some((d) => d.name === 'desatou-cuidado')) return; }
+      const de = (await hexHash('desatou-cuidado:' + velho)).slice(0, 24), pra = (await hexHash('desatou-cuidado:' + novo)).slice(0, 24);
+      const db = await new Promise((ok, no) => { const r = indexedDB.open('desatou-cuidado', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error || new Error('ocupado')); });
+      try {
+        await new Promise((ok, no) => {
+          const t = db.transaction('c', 'readwrite'), g = t.objectStore('c');
+          for (const p of ['k:', 'd:']) { const q = g.get(p + de); q.onsuccess = () => { if (q.result !== undefined) g.put(q.result, p + pra); }; }
+          t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error || new Error('não gravou'));
+        });
+      } finally { db.close(); }
+    } catch { /* se não der, o cuidado recomeça neste aparelho */ }
+  }
   async function mudaChave(novo) {
     const velho = token, kv = 'dk:' + String(velho || '').slice(-10), kn = 'dk:' + novo.slice(-10);
     // A chave do cofre muda de etiqueta junto. Se o banco do navegador travar (acontece no iPhone), a troca não espera por
@@ -218,6 +240,7 @@
       if (!dk || kn === kv) return false;
       try { await idbSet(kn, dk); return true; } catch { return false; }
     })(), new Promise((ok) => setTimeout(() => ok(false), 3000))]);
+    await Promise.race([levaCuidado(velho, novo), new Promise((ok) => setTimeout(ok, 3000))]);
     // a cópia dos dados e a trava deste aparelho mudam de etiqueta antes da chave; a pendente só sai depois que a chave nova
     // ficou guardada de verdade. Se o app morrer no meio, a pendente ainda está lá e a próxima abertura termina o serviço
     const fim = novo.slice(-10);
@@ -225,6 +248,7 @@
     token = novo;
     if (ls.set(TK, novo)) ls.del(PEND);
     if (levou) idbDel(kv);
+    avisaChave();
   }
   // confere no servidor se a pendente já vale. Vale: assume. Recusada há mais de 2 minutos: o pedido não chegou, some
   async function adotaPendente() {

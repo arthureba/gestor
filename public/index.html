@@ -8896,6 +8896,10 @@ window.CUIDADO={on:cdOn,sem:()=>{const f=((L.d||{}).fora||[]).map(x=>x.d).filter
  /* se tem algo anotado aqui nos últimos 30 dias, a contagem não vai pra conversa: ela contaria o que era pra ficar só no aparelho */
  resumo:()=>{if(!cdOn())return null;const e=estado(),so=((L.d||{}).fora||[]).some(f=>dif(TODAY,f.d)<30);return {meta:{parar:'parar',diminuir:'diminuir, com limite por mês',olhar:'só acompanhar'}[e.m],...(e.m==='diminuir'?{limite_por_mes:e.lim}:{}),...(so?{}:{dias_inteiros_sem:e.sem,dias_sem:`${e.livres} dos últimos ${e.sei}`})}}};
 if(window.claude&&claude.whenAuthed)claude.whenAuthed(()=>abre());
+// A chave de acesso foi trocada (public/shim.js). A gaveta deste aparelho leva o nome tirado da chave, e a abertura apaga
+// as que não são da conta: então o que está aberto aqui é gravado de novo, chave e conteúdo, com o nome novo.
+// Sem isso, trocar a chave apagava o que a pessoa contou.
+addEventListener('gw-chave',()=>{if(!L.id)return;L.id=conta();if(!L.k||L.novo)return;const k=L.k,id=L.id;L.fila=L.fila.then(()=>loja('readwrite',s=>s.put(k,'k:'+id))).catch(()=>{});calado(guarda())});
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.cuidado={trof:()=>CQD.filter(d=>d.id==='firme'||d.id==='limite').map(d=>{try{return d.m(cqCtx())}catch(e){return String(e)}}),sha:cdSha,chave:cdChave,acha,pergunta,novo,estado,porMes,local:()=>L.d,poeLocal:p=>guarda(p),desenha,abre:()=>PG.cuidado(),pg:PG,VT,F,resumo:()=>CUIDADO.resumo(),ler:()=>TOOLS.find(x=>x.name==='ler_transacoes'),alerta:t=>txAlert(t)}},0);
 })();
 /*@/cuidado.js@*/
