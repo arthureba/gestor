@@ -86,6 +86,8 @@ with sync_playwright() as pw:
         {'id': 't-xss-parc', 'accountId': 'acc-cc', 'type': 'DEBIT', 'amount': 150, 'description': P('XMPC') + ' PARC 02/06', 'date': dia(2, 8), 'category': 'Shopping', 'creditCardMetadata': {'installmentNumber': 2, 'totalInstallments': 6, 'totalAmount': 900}},
     ] + [{'id': f't-xss-assin-{i}', 'accountId': 'acc-cc', 'type': 'DEBIT', 'amount': 29.9, 'description': P('XMAS'), 'date': dia(d, 13), 'category': 'Video streaming'} for i, d in enumerate([7, 37, 67])]
     for t in mov: mock('/_add', t)
+    # o mesmo Pix pra mesma pessoa em dias diferentes: é o que o "Meu cuidado" percebe e pergunta
+    for i, d in enumerate([24, 14, 4, 1]): mock('/_add', {'id': f't-xss-cui-{i}', 'accountId': 'acc-bank', 'type': 'DEBIT', 'amount': 300, 'description': 'Transferência enviada', 'paymentData': {'receiver': {'name': P('XMKR')}}, 'date': dia(d, 15), 'category': 'Transfers'})
 
     a = contexto('Ana'); ta = entra(a, 'k7q2mz')
     cb = api(a, ta, 'invite', 'POST')['j']['code']
@@ -109,8 +111,10 @@ with sync_playwright() as pw:
       await db.collection('dreams').doc('xsssonho001').set({name:p.so,cost:5000,saved:100,note:p.sn});
       await db.collection('notes').doc('xssnota0001').set({text:p.nt});
       await db.collection('agenda').doc('xssagenda01').set({title:p.ag,date:hoje,kind:'conta',value:120,note:p.an});
-      await db.collection('gastos').doc('xssgasto001').set({nome:p.ga,v:25,cat:p.gc,at:Date.now(),on:hoje});}""",
-      [{'cu': P('XMCU'), 'cd': P('XMCD'), 'dv': P('XMDV'), 'dn': P('XMDN'), 'dp': P('XMDP'), 'd2': P('XMDD'), 'so': P('XMSO'), 'sn': P('XMSN'), 'nt': P('XMNT'), 'ag': P('XMAG'), 'an': P('XMAN'), 'ga': P('XMGA'), 'gc': P('XMGC')}, hoje])
+      await db.collection('gastos').doc('xssgasto001').set({nome:p.ga,v:25,cat:p.gc,at:Date.now(),on:hoje});
+      await db.collection('alerts').doc('xssaviso001').set({kind:'in',title:p.at,msg:p.am,desc:p.ad,amount:77,at:Date.now()});
+      await db.collection('alerts').doc('xssaviso002').set({kind:'out',cat:'comida',title:p.au,msg:p.am,desc:p.ad,amount:31,at:Date.now()-60000});}""",
+      [{'cu': P('XMCU'), 'cd': P('XMCD'), 'dv': P('XMDV'), 'dn': P('XMDN'), 'dp': P('XMDP'), 'd2': P('XMDD'), 'so': P('XMSO'), 'sn': P('XMSN'), 'nt': P('XMNT'), 'ag': P('XMAG'), 'an': P('XMAN'), 'ga': P('XMGA'), 'gc': P('XMGC'), 'at': P('XMAT'), 'au': P('XMAU'), 'am': P('XMAM'), 'ad': P('XMAD')}, hoje])
     a.wait_for_timeout(1500)
 
     print('— conectar o banco de mentira (com os movimentos e nomes acima)')
@@ -132,8 +136,21 @@ with sync_playwright() as pw:
 
     print('— páginas')
     for nome in ['saldo', 'bancos', 'bancoNovo', 'teto', 'historico', 'resumo', 'adicionar', 'tom', 'plano', 'convites', 'fundador', 'instalar', 'conectar', 'extrato', 'contar', 'manual',
-                 'assinaturas', 'score', 'negativadas', 'parcelas', 'gasto', 'gastoDet', 'tetos', 'negociar', 'familia', 'fmTenho', 'novidades', 'trava', 'reiniciar']:
+                 'assinaturas', 'score', 'negativadas', 'parcelas', 'gasto', 'gastoDet', 'tetos', 'negociar', 'familia', 'fmTenho', 'novidades', 'trava', 'reiniciar',
+                 'meuPluggy', 'conquistas', 'raiox', 'roteiro', 'opiniao']:
         pagina(a, nome)
+    print('— Meu cuidado: quem recebe o Pix que se repete e o que a pessoa contou; dividir a entrada; notificações')
+    try:
+        a.evaluate("([q,n])=>{GWdev.cuidado.poeLocal({tipo:'nd',pq:q,cn:n,ct:'11912345678',ult:0,perg:{}});GWdev.cuidado.desenha()}", [P('XMKQ'), P('XMKN')]); a.wait_for_timeout(700); confere(a, 'início com a pergunta do cuidado')
+        for k in a.evaluate("GWdev.cuidado.acha().map(x=>x.k)")[:4]:
+            fecha(a); a.evaluate("k=>GWdev.cuidado.pg.cdPix(k)", k); a.wait_for_timeout(900); confere(a, 'cuidado: a pergunta sobre quem recebe')
+        for nome in ['cuidado', 'cdConta', 'cdMeta', 'cdOnde', 'cdHora', 'cdTodas', 'cdMais', 'cdVontade', 'cdAjuda', 'cdFreio']: pagina(a, nome, '', 800)
+    except Exception as e: errs.append('cuidado: ' + str(e)[:160])
+    try:
+        fecha(a); a.evaluate("GWdev.entrada.abre(77,'t-xss-paga')"); a.wait_for_timeout(1000); confere(a, 'dividir a entrada')
+        fecha(a); a.evaluate("GWdev.avisos.pagina()"); a.wait_for_timeout(1000); confere(a, 'página de notificações')
+    except Exception as e: errs.append('entrada e avisos: ' + str(e)[:160])
+    fecha(a)
     pagina(a, 'convites', '', 1800); a.evaluate(f"(()=>{{try{{GWdev.PG.convite({json.dumps(cb)})}}catch(e){{}}}})()"); a.wait_for_timeout(1200); confere(a, 'página do convite (com o nome dado pela dona)')
     pagina(a, 'banco', "'item-123'")
     for k in a.evaluate("GWdev.S.tx.map(t=>t.id||t.key||'').filter(Boolean)")[:60]:
@@ -178,6 +195,11 @@ with sync_playwright() as pw:
     fecha(a)
     try:
         a.evaluate("GWdev.renderAlerts()"); a.wait_for_timeout(500); confere(a, 'avisos')
+        # a página dos avisos de verdade (o sino do Início): título e texto de cada aviso
+        a.goto(B + '/#inicio'); a.wait_for_timeout(2000); fecha(a)
+        a.click('[data-vavisos] >> visible=true'); a.wait_for_timeout(1200); confere(a, 'página dos avisos (o sino)')
+        a.screenshot(path=f'{OUT}/5-avisos.png')
+        fecha(a)
     except Exception as e: errs.append('avisos: ' + str(e)[:120])
 
     print('— conversa: o que a pessoa escreve volta na tela')
@@ -226,6 +248,21 @@ with sync_playwright() as pw:
     for nome in ['fmCodigo', 'fmSair']: pagina(a, nome, '', 800)
     fecha(a); a.goto(B + '/#inicio'); a.wait_for_timeout(2500); fecha(a); confere(a, 'início da Ana depois da família')
     a.click('[data-vprofile] >> visible=true'); a.wait_for_timeout(900); confere(a, 'menu do perfil com a família')
+
+    print('— o que vem de outra conta: a opinião, que só a conta principal lê')
+    fecha(a)
+    cc = api(a, ta, 'invite', 'POST')['j']['code']  # convite sem nome dado pela dona: aparece o nome que a pessoa assinou
+    c = contexto('Caio'); tc = entra(c, cc)
+    r1 = api(b, tb, 'opiniao', 'POST', {'nota': 2, 'rec': 3, 'temas': ['erro', P('XMOZ')], 'txt': P('XMOT'), 'assina': True, 'nome': P('XMOB'), 'ver': P('XMOV')})
+    r2 = api(c, tc, 'opiniao', 'POST', {'nota': 4, 'rec': 9, 'temas': ['visual'], 'txt': P('XMOU'), 'assina': True, 'nome': P('XMON'), 'ver': '29/12'})
+    r3 = api(c, tc, 'opiniao', 'POST', {'nota': 5, 'rec': 10, 'temas': [], 'txt': P('XMOA'), 'assina': False, 'ver': 'x'})
+    ok(r1['s'] == 200 and r2['s'] == 200 and r3['s'] == 200, 'duas contas convidadas mandaram opinião com o texto de ataque (no texto, no nome e na versão)')
+    ok(api(b, tb, 'opinioes')['s'] == 403 and api(c, tc, 'opinioes/novas')['s'] == 403, 'conta convidada não lê as opiniões')
+    a.goto(B + '/#inicio'); a.wait_for_timeout(2500); fecha(a); confere(a, 'início da conta principal com opinião nova')
+    pagina(a, 'opinioes', '', 2500)
+    a.screenshot(path=f'{OUT}/4-opinioes.png')
+    for o in (api(a, ta, 'opinioes')['j'] or {}).get('lista', [])[:5]: pagina(a, 'opiUma', json.dumps(o['id']), 900)
+    fecha(a); a.click('[data-vprofile] >> visible=true'); a.wait_for_timeout(900); confere(a, 'menu do perfil com as opiniões')
     br.close()
 
 print('\n— resultado')
@@ -234,11 +271,12 @@ for x in achados: print('       ✗ ' + x)
 # de onde o texto precisava ter aparecido escrito (senão a varredura não olhou pra ele)
 precisa = {'XMDE': 'descrição do movimento', 'XMPG': 'nome de quem mandou o Pix', 'XMRC': 'nome de quem recebeu o Pix', 'XMDV': 'nome da dívida', 'XMSO': 'nome do sonho',
            'XMGA': 'nome do gasto anotado', 'XMNA': 'nome do perfil', 'XMIN': 'nome dado ao convite', 'XMCH': 'mensagem na conversa', 'XMCT': 'nome de conta, cartão ou banco', 'XMDP': 'chave Pix da dívida',
-           'XMFB': 'nome de outra pessoa da família', 'XMFC': 'conta da casa criada por outra pessoa', 'XMFS': 'sonho em dupla criado por outra pessoa', 'XMFM': 'monstro em dupla criado por outra pessoa'}
+           'XMFB': 'nome de outra pessoa da família', 'XMFC': 'conta da casa criada por outra pessoa', 'XMFS': 'sonho em dupla criado por outra pessoa', 'XMFM': 'monstro em dupla criado por outra pessoa',
+           'XMOT': 'texto da opinião de outra conta', 'XMON': 'nome assinado na opinião de outra conta', 'XMKQ': 'o que a pessoa contou no cuidado', 'XMAT': 'título de um aviso', 'XMAM': 'texto de um aviso'}
 for m, oque in precisa.items(): ok(m in vistos, f'apareceu escrito na tela: {oque} ({m})')
 outros = sorted(vistos - set(precisa))
 print('       também apareceram: ' + (', '.join(outros) or 'nenhum'))
-print('       não apareceram em nenhuma tela (o app não mostra esse campo, ou guarda de outro jeito): ' + (', '.join(sorted({'XMCA', 'XMLJ', 'XMLK', 'XMPC', 'XMAS', 'XMCU', 'XMCD', 'XMDN', 'XMDD', 'XMSN', 'XMNT', 'XMAG', 'XMAN', 'XMGC', 'XMFG'} - vistos)) or 'nenhum'))
+print('       não apareceram em nenhuma tela (o app não mostra esse campo, ou guarda de outro jeito): ' + (', '.join(sorted({'XMCA', 'XMLJ', 'XMLK', 'XMPC', 'XMAS', 'XMCU', 'XMCD', 'XMDN', 'XMDD', 'XMSN', 'XMNT', 'XMAG', 'XMAN', 'XMGC', 'XMFG', 'XMKR', 'XMKN', 'XMAU', 'XMAD', 'XMOU', 'XMOA', 'XMOV', 'XMOB', 'XMOZ'} - vistos)) or 'nenhum'))
 ruins = [e for e in errs if 'ERR_TUNNEL' not in e and 'favicon' not in e]
 print('\n'.join(ruins) or 'sem erros de página')
 if ruins: fails.append('a varredura não conseguiu passar por tudo')
