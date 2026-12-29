@@ -249,12 +249,13 @@ const zeroFala=t=>{const x=zeroTexto(t);return x?x.lead+' '+x.bold:''};
 
 /* ---------- casca: abas e botão de adicionar (fundo liso, sem luz atrás) ---------- */
 const tabsEl=document.querySelector('nav.tabs');
-const TABI={inicio:0,agenda:1,dividas:2,nome:3};
-if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a><a href="#nome" data-t="nome">${VI('gauge',23)}Score</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
+const TABI={inicio:0,agenda:1,dividas:2,nome:2,sonhos:3}; // o score (nome) abre por dentro de Dívidas: a pílula fica nela
+if(tabsEl){tabsEl.insertAdjacentHTML('beforeend',`<div class="vdock"><nav aria-label="Abas"><i class="vsel"></i><a href="#inicio" data-t="inicio">${VI('home',23)}Início</a><a href="#agenda" data-t="agenda">${VI('calendar',23)}Agenda</a><a href="#dividas" data-t="dividas">${VI('knot',23)}Dívidas</a><a href="#sonhos" data-t="sonhos">${VI('flag',23)}Sonhos</a></nav><button type="button" class="vplus" id="vPlus" aria-label="Adicionar">${VI('plus',29)}</button></div>`)}
 /* rolagem por baixo da barra de status (ilha, relógio): o conteúdo some antes de encostar nela */
 {const ed=document.createElement('div');ed.className='vedge';ed.setAttribute('aria-hidden','true');document.body.appendChild(ed)}
 function dockPill(anim){const sel=document.querySelector('.vdock .vsel');if(!sel)return;const i=TABI[document.body.dataset.tab];if(i==null)return;
  if(!anim)sel.style.transition='none';sel.style.transform=`translateX(calc(${i*100}% + ${i*2}px))`;if(!anim){void sel.offsetWidth;sel.style.transition=''}
+ const dentro=document.body.dataset.tab==='nome'&&document.querySelector('.vdock nav a[data-t="dividas"]');if(dentro)dentro.classList.add('on');
  document.querySelectorAll('.vdock nav a').forEach(a=>a.classList.contains('on')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 
 /* cada aba ganha o seu cabeçalho e o seu conteúdo; o que era antigo fica guardado, escondido */
@@ -262,22 +263,22 @@ function shell(id){const v=document.getElementById(id);if(!v)return null;let w=v
  const old=document.createElement('div');old.className='vlegacy';old.hidden=true;[...v.childNodes].forEach(n=>old.appendChild(n));
  w=document.createElement('div');w.className='vv';v.append(w,old);return w}
 const VIN=shell('v-inicio'),VAG=shell('v-agenda'),VDV=shell('v-dividas');
-VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vFund"></div><div id="vPlanBox" class="vplan"></div>
-<div class="vhead"><h2>Meus sonhos</h2><button type="button" class="vlink" data-board>Ver todos${VI('next',16)}</button></div><div class="vdreams" id="vDreams"></div>
-<div id="vCq"></div>
-<div class="vhead"><h2>Próximos dias</h2><a class="vlink" href="#agenda">Ver agenda${VI('next',16)}</a></div><div class="vpanel" id="vNext"></div>
-<div class="vhead"><h2>Movimentações</h2><button type="button" class="vlink" data-vpage="historico">Ver todas${VI('next',16)}</button></div><div class="vpanel" id="vTx"></div>
-<button type="button" class="vsecure" id="trustBtn">${VI('lock',16)}Seus dados são seus${VI('next',15)}</button>`;
-VAG.innerHTML=`<div class="vtop" id="vTopA"></div><div class="vmonth" id="vMonth"></div><div class="vstats" id="vStats"></div><div class="vcal" id="vCal"></div><button type="button" class="vweek" id="vWeek"></button><div class="vhead" id="vDayHead"></div><div id="vDay"></div>`;
+/* o Início: o saldo, o que dá pra gastar hoje, o próximo passo e um sonho. O resto saiu daqui e ficou a um toque (web/casa.js) */
+VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vFund"></div><div id="vSonhoI"></div><div id="vPlanBox" class="vplan"></div>`;
+VAG.innerHTML=`<div class="vtop" id="vTopA"></div><div class="vmonth" id="vMonth"></div><div class="vstats" id="vStats"></div><div class="vcal" id="vCal"></div><button type="button" class="vweek" id="vWeek"></button><div class="vhead" id="vDayHead"></div><div id="vDay"></div>
+<div class="vhead"><h2>Próximos dias</h2></div><div class="vpanel" id="vNext"></div>`;
 VDV.innerHTML=`<div class="vtop" id="vTopD"></div><div id="vDebts"></div>`;
 {const pb=document.getElementById('planBanner');if(pb)document.getElementById('vPlanBox').appendChild(pb)}
 {const old=document.querySelector('#v-inicio .vlegacy #trustBtn');if(old)old.id='trustBtnOld'}
 
+/* vai pra uma aba, fechando a página que estiver por cima */
+function irAba(t){try{if(document.getElementById('sheet').classList.contains('on'))closeSheet()}catch(e){}if(document.body.dataset.tab!==t)location.hash='#'+t;else try{scrollTo(0,0)}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ir]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();hap('leve');irAba(t.dataset.ir)},true);
 function topTab(title){return `<h1>${title}</h1><div class="vinline">${eyeBtn()}${perfilBtn()}</div>`}
 function renderTops(){const un=S.alerts.some(a=>!a.read);
  setH(document.getElementById('vTopI'),`<button type="button" class="vavab" data-vprofile aria-label="Meu perfil" style="padding:0;background:none;border-radius:50%">${ava()}</button><div class="vinline">${eyeBtn()}<button type="button" class="vr${un?' notify':''}" data-vavisos aria-label="${un?'Avisos novos':'Avisos'}">${VI('bell',22)}</button><a class="vr vorbb vdtop" href="#gestor" aria-label="Conversar com o Dito">${ditoImg('oi',{cls:'vdav vdtop-f'})}</a></div>`);
  const nm=firstName(),dt=NOW.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
- setH(document.getElementById('vGreet'),`<h1><span class="nm">${nm?'Oi, '+esc(nm):'Oi'}</span>${VI('sparkle',24)}</h1><small>${esc(dt)}</small>`);
+ setH(document.getElementById('vGreet'),`<h1><span class="nm">${nm?'Oi, '+esc(nm):'Oi'}</span>${VI('sparkle',24)}</h1>${window.FUND&&FUND.placa&&FUND.placa()||`<small>${esc(dt)}</small>`}`);
  setH(document.getElementById('vTopA'),topTab('Agenda'));setH(document.getElementById('vTopD'),topTab('Dívidas'))}
 
 /* ---------- Início ---------- */
@@ -292,13 +293,13 @@ const bancoMsg=b=>b.warn||BMSG[b.code]||BMSG[b.status]||'Não deu pra ler o banc
 renderBank=function(){const b=S.bank,box=document.getElementById('vBankBox');if(!box)return;const at=b.syncedAt?new Date(b.syncedAt):null,lendo=relendo(),st=lendo?'ok':b.status;
  const chip=`<span class="vchip">${esc(b.inst||'Banco')} ${VI('down',15)}</span>`;
  let h;
- if(st==='ok'){const used=+b.cardUsed||0,lim=+b.cardLimit||0;
-  const so=b.fonte==='manual'||b.fonte==='arquivo',ch=b.fonte==='manual'?'':chip;
+ if(st==='ok'){
+  const ch=b.fonte==='manual'?'':chip,ff=frescor(lendo),dentro=ff&&!ff.acao?`<span class="vfresh in">${ff.busy?'<i class="vspin" aria-hidden="true"></i>':'<span class="dot" aria-hidden="true"></span>'}${esc(ff.txt)}</span>`:'<span></span>';
   h=b.fonte==='manual'?`<span class="vbar"><span class="lbl">Saldo que você contou</span></span>${money(b.conta,{k:'saldo'})}<span class="vbar bl"><span>Sem banco conectado</span><span><b>Conectar ou mandar extrato</b></span></span>`
-   :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${so?(used?`<span>Cartão <b>${cash(used)}</b></span>`:`<span>Pelo extrato</span>`)+`<span>${esc(b.n>1?b.n+' contas':(b.bancos[0]||{}).nome||'')}</span>`:`<span>Cartão <b>${cash(used)}</b></span><span>Caixinhas <b>${b.caix==null?'…':cash(b.caix)}</b></span>`}</span>${lim?track(used/lim*100):''}`}
+   :`<span class="vbar"><span class="lbl">Saldo em conta</span>${ch}</span>${b.semSaldo?'<span class="msg">Falta o saldo de hoje.</span>':money(b.conta,{k:'saldo'})}<span class="vbar bl">${dentro}<span class="mv">${(S.tx||[]).length?'Movimentações':'Minha conta'}${VI('next',14)}</span></span>`}
  else if(st==='loading'||st==='idle'){h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${chip}</span><span class="sk" aria-label="Atualizando"></span><span class="vbar bl"><span>Atualizando os dados do banco…</span></span>`}
  else {const noconn=st==='noconn';h=`<span class="vbar"><span class="lbl">Saldo em conta</span>${noconn?'':chip}</span><span class="msg">${esc(bancoMsg(b))}</span>${noconn?`<span class="act">Começar${VI('next',16)}</span>`:`<span class="act">Tentar de novo${VI('repeat',16)}</span>`}`}
- const fr=frescoHtml(frescor(lendo)),key=st+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
+ const f0=frescor(lendo),fr=b.fonte==='manual'||(f0&&f0.acao)?frescoHtml(f0):'',key=st+'|'+h+'|'+fr;if(box._k===key)return;box._k=key;
  const act=st==='ok'||st==='loading'||st==='idle'?'data-vpage="saldo"':st==='noconn'?'data-vact="banco"':'data-vact="retry"';
  box.innerHTML=`<button type="button" class="vbank" ${act} aria-label="${st==='noconn'?'Começar: conectar o banco, mandar extrato ou contar o saldo':st==='ok'?(b.fonte==='manual'?'Saldo que você contou. Abrir minha conta':'Saldo em conta. Abrir minha conta'):'Banco. Tentar de novo'}">${h}</button>${b.warn&&st==='ok'?`<p class="vnote warn">${esc(b.warn)}</p>`:''}${st==='ok'?fr:''}`;
  V.roll(box);V.fill(box)};
@@ -534,7 +535,7 @@ debtView=nav(debtView,'Detalhes da dívida',id=>'debt:'+id,id=>{const d=S.debts.
 debtEdit=nav(debtEdit,id=>id?'Editar dívida':'Nova dívida',id=>'debtedit:'+(id||'new'),id=>{const ft=sb.querySelector('.ftitle'),d=id&&S.debts.find(x=>x.id===id);if(ft){ft.textContent=d?d.name:'O que você deve?';ft.insertAdjacentHTML('afterend',`<p class="vlead" style="margin-top:6px">${d?'Confira os dados antes de salvar.':'Conta, cartão, empréstimo ou alguém. Cada uma vira um nó.'}</p>`)}const n=sb.querySelector(':scope>.vnav');if(n){n.style.setProperty('--nt','1');n._ft=null}});
 agSheet=nav(agSheet,id=>id?'Compromisso':'Novo compromisso',(id,on)=>'ag:'+(id||'new'),id=>{const ft=sb.querySelector('.ftitle');if(ft&&!id){ft.textContent='O que vem por aí?';const n=sb.querySelector(':scope>.vnav');if(n){n.style.setProperty('--nt','1');n._ft=null}}});
 splitSheet=nav(splitSheet,'Dividir entrada',()=>'split');
-boardSheet=nav(boardSheet,'Quadro dos sonhos',()=>'board');
+boardSheet=()=>irAba('sonhos'); // o quadro dos sonhos virou a aba Sonhos
 dreamView=nav(dreamView,'Meu sonho',id=>'dream:'+id,id=>{const d=S.dreams.find(x=>x.id===id);if(!d)return;const amt=sb.querySelector('.damt');if(amt){const w=document.createElement('div');w.className='vdamt';w.innerHTML=money(+d.cost||0,{short:true});amt.replaceWith(w)}});
 dreamEdit=nav(dreamEdit,id=>id?'Editar sonho':'Novo sonho',id=>'dreamedit:'+(id||'new'),id=>{const ft=sb.querySelector('.ftitle');if(ft&&!id){ft.insertAdjacentHTML('beforebegin',`<div class="vwish">${VI('flag',38)}</div>`);ft.textContent='O que você quer realizar?';const n=sb.querySelector(':scope>.vnav');if(n){n.style.setProperty('--nt','1');n._ft=null}}});
 conqSheet=nav(conqSheet,'Conquistas',()=>'conq');
@@ -707,25 +708,30 @@ PG.tom=function(){const p=sett().perfil||{};TOMV.pick=p.tom||'lata';
  V_page('tom','Meu perfil',`<h1 class="vt">Tom de voz</h1><p class="vlead">A escolha vale no app inteiro até você mudar aqui.</p><div id="vTomBox">${vozes(TOMV.pick)}</div><div class="vbottom">${B('data-vtomsave','Salvar alterações','vbtn p')}</div>`,{reopen:PG.tom})};
 /* Face ID pra abrir o app (a trava mora no shim; aqui é só a tela de ligar e desligar) */
 const TRV={msg:''};
-PG.trava=function(){const T=GW&&GW.trava;if(!T)return;const t=T.status(),nm=t.nome==='a senha do iPhone'?'a senha do iPhone':t.nome,curto=t.nome==='a senha do iPhone'?'Senha do iPhone':t.nome;
+const droid=()=>/Android/i.test(navigator.userAgent);
+/* a mesma trava com o nome que cada aparelho usa */
+const bioT=n=>n==='a senha do iPhone'?{t:'Senha do iPhone',o:'a senha do iPhone',l:'a senha',ok:'Senha ligada',s:'Senha',p:'Pede a senha quando o app abre'}
+ :n==='biometria'?{t:'Biometria',o:'a sua biometria',l:'a biometria',ok:'Biometria ligada',s:'Biometria',p:'Pede a digital ou o rosto quando o app abre'}
+ :{t:n,o:n,l:'o '+n,ok:n+' ligado',s:n,p:'Pede o rosto quando o app abre'};
+PG.trava=function(){const T=GW&&GW.trava;if(!T)return;const t=T.status(),bt=bioT(t.nome),nm=bt.o,curto=bt.t,ios=GW.isIOS&&GW.isIOS();
  const box=t.on?`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid','var(--v-mint)')}<span class="info"><strong>Ligado neste aparelho</strong><small>Ninguém abre a Desatou sem ${esc(nm)}.</small></span></div></div>`
   :`<div class="vpanel"><div class="vrow vtr-st">${icon('faceid')}<span class="info"><strong>Desligado</strong><small>Com o celular desbloqueado, qualquer um abre o app.</small></span></div></div>`;
  V_page('trava','Meu perfil',`<h1 class="vt">${esc(curto)} pra abrir</h1><p class="vlead">A Desatou pede ${esc(nm)} quando abre e quando você volta depois de ${t.minutos} minutos fora. Quando você sai, a tela fica escondida na lista de apps abertos.</p>${box}
  <p class="vnote" id="vtrNota" role="status">${esc(TRV.msg)}</p>
- <p class="vsmall vtr-fine">Vale só neste aparelho. O rosto fica no iPhone: o app recebe só sim ou não. Se o Face ID falhar, dá pra entrar com a sua chave de acesso.</p>
- <div class="vbottom">${t.on?B('data-vtrdes','Desligar','vbtn s'):B('data-vtrlig id="vtrLig"',`Ligar ${t.nome==='a senha do iPhone'?'a senha':'o '+esc(t.nome)}`,'vbtn p')}</div>`,{reopen:PG.trava});
+ <p class="vsmall vtr-fine">Vale só neste aparelho. ${ios?'O rosto fica no iPhone':'A sua digital e o seu rosto ficam no aparelho'}: o app recebe só sim ou não. Se ${ios?'o Face ID ':''}falhar, dá pra entrar com a sua chave de acesso.</p>
+ <div class="vbottom">${t.on?B('data-vtrdes','Desligar','vbtn s'):B('data-vtrlig id="vtrLig"',`Ligar ${esc(bt.l)}`,'vbtn p')}</div>`,{reopen:PG.trava});
  TRV.msg='';
  if(!t.on)T.disponivel().then(d=>{const n=document.getElementById('vtrNota'),b=document.getElementById('vtrLig');if(!n||d.ok)return;
-  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.';
+  n.textContent=d.atualizar?'Falta atualizar o app do iPhone pra usar o Face ID aqui. No Safari e no ícone da Tela de Início já funciona.':d.via==='nativo'?'Ligue o Face ID ou a senha do iPhone nos Ajustes do iPhone primeiro.':ios?'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.':'Este aparelho ou navegador não deixa usar a biometria. Confere se ela tá ligada no celular e abre a Desatou pelo Chrome.';
   if(b)b.disabled=true}).catch(()=>{})};
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vtrlig],[data-vtrdes]');if(!t||!GW||!GW.trava)return;e.stopImmediatePropagation();
  if(t.matches('[data-vtrdes]')){GW.trava.desligar();hap('sel');toast('Desligado neste aparelho');PG.trava();return}
  if(t.disabled)return;t.disabled=true;const n=document.getElementById('vtrNota');if(n)n.textContent='';
- try{const st=await GW.trava.ligar();hap('ok');toast((st.nome==='a senha do iPhone'?'Senha':st.nome)+' ligado');PG.trava()}
+ try{const st=await GW.trava.ligar();hap('ok');toast(bioT(st.nome).ok);PG.trava()}
  catch(x){t.disabled=false;if(n)n.textContent=(x&&x.message)||'Não deu pra ligar agora. Tenta de novo.'}},true);
 menuSheet=function(){const p=sett().perfil,Pf=p&&PERFIS[p.tipo],E=CQ.st||(()=>{try{return cqEval()}catch{return null}})(),tot=E?E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l:0,nd=S.dreams.filter(d=>!d.done).length,nm=firstName();
  const tomL=(OPC.tom.find(o=>o[0]===((p&&p.tom)||'lata'))||[,'Na lata'])[1];
- const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',window.FUND?FUND.row():'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',(t.nome==='a senha do iPhone'?'Senha':t.nome)+' pra abrir',t.on?'Ligado neste aparelho':'Pede o rosto quando o app abre','',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
+ const web=GW?panel([row('id="mwPush"','bell','Notificações','Avisos no celular'),GW.role&&GW.role()==='owner'?row('data-vpage="convites"','chart','Seus convites','Quem entrou e quem está usando','','var(--v-mint)')+row('id="mwInv"','gift','Convidar alguém','','','var(--v-mint)'):'',window.FUND?FUND.row():'',GW.vault?row('id="mwVault"','lock','Cofre',GW.vault.status().on?'Ligado: seus dados saem trancados':'Trancar os seus dados','',GW.vault.status().on?'var(--v-mint)':undefined):'',GW.trava?(()=>{const t=GW.trava.status();return row('data-vpage="trava"','faceid',bioT(t.nome).s+' pra abrir',t.on?'Ligado neste aparelho':bioT(t.nome).p,'',t.on?'var(--v-mint)':undefined)})():'',row('id="mwKey"','key','Chave de acesso'),row('id="mwData"','download','Cópia dos seus dados'),S.settings&&/^https:\/\/claude\.ai\//.test(S.settings.gestorUrl||'')?row('id="mwChat"','chat','Conversar no Claude'):''].join(''),''):'';
  V_page('perfil-menu','Meu perfil',`<div class="vprof">${fotoBtn()}<h2>${esc(nm||'Seu perfil')}</h2>${Pf?B('data-vpage="plano"',`Perfil ${esc(Pf.n)}${VI('next',14)}`,'vprofpf'):'<span class="vsmall">Responda as perguntas de entrada</span>'}</div>
  <div class="vpstats">${B('data-conq id="mConq"',`<span class="vinline">${VI('trophy',23)}<b>${tot}</b></span><small>${tot===1?'Troféu':'Troféus'}</small>`)}${B('data-conq',`<span class="vinline">${VI('checkBadge',23)}<b>${E?E.lvl.n:1}</b></span><small>Nível</small>`)}${B('data-board id="mSonhos"',`<span class="vinline">${VI('flag',23)}<b>${nd}</b></span><small>${nd===1?'Sonho':'Sonhos'}</small>`)}</div>
  ${seven()}
@@ -867,7 +873,7 @@ applyHide=function(){const mudou=hide0!==HIDE;hide0=HIDE;
    A troca acontece dezenas de vezes por dia, então é curta: a tela antiga fica 110 ms por cima, no lugar
    onde estava, e a nova chega do lado da aba tocada. Nunca tem quadro vazio entre uma e outra. */
 const route0=route;let lastTab=document.body.dataset.tab;
-const TABO=['inicio','agenda','dividas','nome','gestor'];
+const TABO=['inicio','agenda','dividas','nome','sonhos','gestor'];
 function tabSai(el,y,r){if(el._vsai)el._vsai();el.classList.add('vsai');let a=null;
  /* presa na tela (r) quando dá: a aba nova pode rolar logo em seguida (a conversa desce pro fim) sem levar a antiga junto */
  if(r){el.classList.add('fx');el.style.top=r.top+'px';el.style.left=r.left+'px';el.style.width=r.width+'px'}else el.style.top=y+'px';
@@ -1191,5 +1197,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={bancoMsg,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai};
+window.VIO={bancoMsg,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai,droid,topTab,irAba,dreamIcon,tops:()=>renderTops()};
 })();

@@ -1,0 +1,59 @@
+/* ---------- a casa: Início enxuto, o score em Dívidas ---------- */
+.vv>[hidden]{display:none!important}
+#vSonhoI{order:1}.vv>.baixo{order:2}#vPlanBox{order:3}
+#vAvs:empty,#vCui:empty,#vOpi:empty,#vFund:empty{display:none}
+/* cabe numa tela: no iPhone de 6,1" o Início inteiro aparece sem rolar */
+body.vio #v-inicio{padding-bottom:calc(var(--v-nav) - 22px + env(safe-area-inset-bottom))}
+#v-inicio .vtop{margin-bottom:9px}#v-inicio .vgreet{margin-bottom:14px}
+#v-inicio .vbank{padding:15px 20px 16px}
+.vplan{margin:0}.vplan>:not(:empty){margin-top:12px}
+/* teto e fatura: nome, número e recado na mesma linha nos dois, mesmo com o número menor */
+.vw .vwv{line-height:calc(min(27.5px,7.05vw)*1.12)}.vw .vwv .u,.vw .vwv .c{line-height:0}.vw.due .vwv{top:min(2px,.51vw)}
+/* cartões empilhados numa página nunca encostam um no outro */
+body.vio #sheetBody>.vpanel+.vpanel:not([style]),body.vio #sheetBody>.vcard+.vpanel:not([style]){margin-top:10px}
+/* em Dívidas: os monstros, o score, negociar e, por último, as parcelas do cartão */
+#vDsc{order:1}#vNeg{order:2}#vPc{order:3}
+/* o saldo: um número só e, embaixo, a hora da leitura e o caminho pras movimentações */
+.vbank .bl .vfresh.in{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.vbank .bl .vfresh.in .dot{margin:0;flex:none}
+.vbank .bl{font-size:13px;min-height:20px}
+.vbank .bl .mv{display:inline-flex;align-items:center;gap:3px;font-weight:560;color:#fff}
+.vbank .bl .mv svg{width:14px;height:14px;opacity:.8}
+.vbank .vmoney{margin:6px 0 13px}
+/* a plaquinha do time fundador, no lugar da data */
+.vfplaca{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;padding:3px 13px 3px 5px;border-radius:99px;color:#ffe2ac;font:590 14px/1 var(--sf);letter-spacing:-.015em;font-variant-numeric:tabular-nums;background:linear-gradient(118deg,#3a2c14,#231d18);box-shadow:inset 0 0 0 1px #ffd98a30;position:relative}
+.vfplaca:after{content:"";position:absolute;inset:-4px 0}
+.vfplaca img{width:31px;height:31px;object-fit:contain;filter:drop-shadow(0 2px 4px #0007)}
+/* o próximo passo: a fala em cima e um botão só, na largura toda */
+.vdito.passo{--head:78px}.vdito.passo .vdito-row{padding:13px 16px 11px 12px;gap:11px}
+.vdito.passo .vdito-b p{font-size:16.4px;line-height:1.3;color:#f1eef7;font-weight:480}
+.vdito-q.um{grid-template-columns:minmax(0,1fr);font-size:16px}
+.vdito-q.um .vdito-a{min-height:47px;font-weight:600}
+.vdito-q.um .vdito-a:not(.on){background:#ffffff12;border-color:#ffffff12;color:var(--v-tx)}
+.vdito-q.um .vdito-a.on{color:var(--v-ink);background:linear-gradient(113deg,#ddcaff 0,#c8acff 82%);border-color:transparent;box-shadow:inset 0 1px 0 #fff7}
+.vsk{display:block;background:linear-gradient(100deg,#ffffff06 20%,#ffffff10 40%,#ffffff06 60%) 0 0/200% 100%!important;animation:vsk 1.4s linear infinite}
+.vdito.vsk{height:163px;box-shadow:none}
+/* o sonho, no pé do Início */
+.vsi{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;width:100%;min-height:84px;margin-top:12px;padding:12px 16px 14px 18px;border-radius:25px;overflow:hidden;position:relative;isolation:isolate;text-align:left;color:#fff;background:linear-gradient(120deg,#6a45c0,#3b2360)}
+.vsi img.vph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;z-index:-2}
+.vsi.vph:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#120a22e6,#150c288f 58%,#1a103033)}
+.vsi-l{display:flex;align-items:center;gap:8px}
+.vsi-t{flex:1;min-width:0}
+.vsi small{display:block;font-size:13px;color:#e9e1f7;font-weight:480}
+.vsi strong{display:block;margin-top:2px;font-size:19px;font-weight:590;letter-spacing:-.03em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsi b{font-size:17px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.vsi>.vsi-l>svg{width:18px;height:18px;flex:none;opacity:.85}
+.vsi .vtrack{height:5px;background:#ffffff38}.vsi .vtrack i{background:#fff}
+.vsi.vsk{min-height:84px}
+#vSonhoI .vdream.add{margin-top:12px;width:100%}
+/* o score em Dívidas */
+.vdsc{display:flex;align-items:center;gap:14px;width:100%;min-height:86px;padding:12px 16px 12px 15px;border-radius:var(--v-r);background:var(--v-panel);color:var(--v-tx);text-align:left}
+.vdsc-a{position:relative;flex:none;width:76px;height:55px}
+.vdsc-a svg{display:block;width:100%;height:100%}
+.vdsc-a b{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:21px;font-weight:620;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.vdsc .info{flex:1;min-width:0;line-height:1.22}
+.vdsc .info strong{display:block;font-size:17px;font-weight:570;letter-spacing:-.022em}
+.vdsc .info small{display:block;margin-top:4px;font-size:14px;color:var(--v-dim)}
+.vdsc>svg{width:18px;height:18px;color:var(--v-dim);flex:none}
+@media (max-width:374px){.vdito.passo .vdito-b p{font-size:15.4px}.vfplaca{padding-right:11px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.vsk{animation:none}}

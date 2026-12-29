@@ -20,14 +20,31 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
-NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css']  # arquivo novo: entra no fim, nesta ordem
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css', 'casa.js', 'casa.css', 'sonhos.js', 'sonhos.css', 'aparelho.js']  # arquivo novo: entra no fim, nesta ordem
 FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
+# texto que mora na base do index.html, fora de web/. Cada par troca uma vez só; depois que entra no commit, o antigo some e
+# o par não faz mais nada (dá pra apagar daqui)
+TEXTOS = [
+    ("s:'Vai direto pro seu quadro dos sonhos, já com a meta de cada mês.'", "s:'Vai direto pra aba Sonhos, já com a meta de cada mês.'"),
+    ("Você já tem ${has} no quadro. Se quiser, põe mais um.", "Você já tem ${has} na aba Sonhos. Se quiser, põe mais um."),
+    ("'Separo uma meta só pra ela no quadro dos sonhos'", "'Separo uma meta só pra ela na aba Sonhos'"),
+    ("toast(id?'Salvo':'Sonho no quadro')", "toast(id?'Salvo':'Sonho guardado na aba Sonhos')"),
+    ("n:'Sonho no quadro',d:'Colocou o primeiro sonho no quadro.'", "n:'Primeiro sonho',d:'Colocou o primeiro sonho no papel.'"),
+    ("{id:'sonho',f:'sonhos',n:'Quadro dos sonhos',", "{id:'sonho',f:'sonhos',n:'Primeiro sonho',"),
+    ("empty:'Aparece quando tiver um sonho no quadro'", "empty:'Aparece quando você tiver um sonho'"),
+    ("Coloca um sonho no Quadro dos sonhos dele (", "Coloca um sonho na aba Sonhos dele ("),
+]
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)
     return r.stdout.decode('utf-8') if r.returncode == 0 else None
 html = git(IDX)
 if html is None: sys.exit('não achei o public/index.html no último commit')
 base = html; feitos = []
+for era, fica in TEXTOS:
+    k = html.count(era)
+    if k > 1: sys.exit(f'texto repetido {k} vezes na base: {era[:60]}. Nada foi gravado.')
+    if k: html = html.replace(era, fica)
+if html != base: feitos.append('textos da base')
 for f in sorted(os.listdir('web')):
     if not f.endswith(('.js', '.css')) or f in FORA: continue
     novo = open('web/' + f, encoding='utf-8').read(); velho = git('web/' + f)

@@ -64,8 +64,9 @@ with sync_playwright() as pw:
     ok(t == [['Padaria do Zé', 32.5, 'CASH', 'Dinheiro']], 'vira movimentação de dinheiro: ' + str(t))
     ok(abs(page.evaluate("GWdev.S.bank.conta") - 867.5) < .01, 'sai do saldo contado: R$ 867,50')
     ok(page.evaluate("VIO.teto().hoje") == 32.5 and page.evaluate("GWdev.gasto.spent().comida") == 32.5, 'entra no gasto livre de hoje e no teto da comida')
-    ok('Padaria do Zé' in T(page, '#vTx'), 'aparece nas movimentações do Início')
     shot(page, 'inicio')
+    page.click('.vbank'); page.wait_for_timeout(900)
+    ok('Padaria do Zé' in T(page, '#sheetBody'), 'aparece nas movimentações, em Minha conta'); page.keyboard.press('Escape'); page.wait_for_timeout(600)
 
     print('— editar e apagar')
     page.evaluate("GWdev.PG.movimento('man-'+GWdev.gasto.gastos()[0].id)"); page.wait_for_timeout(900)

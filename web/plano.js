@@ -17,7 +17,7 @@ const pc=x=>Math.max(0,Math.min(100,Math.round((Number(x)||0)*100)));
 const BARATAS=['financiamento','consignado']; // juros baixos e parcelas longas: seguem nas parcelas
 const H=[3,6,12,36,60];
 const HAB={recomeco:'Pagar as contas fixas no dia em que o dinheiro cai',impulso:'Esperar 24 horas antes de comprar o que não tava no plano',
- foco:'Contar pro Dito o gasto que foge do controle e escolher a meta',explorador:'Transformar a viagem em meta com data no quadro dos sonhos',
+ foco:'Contar pro Dito o gasto que foge do controle e escolher a meta',explorador:'Transformar a viagem em meta com data na aba Sonhos',
  construtor:'Separar o dinheiro do plano no dia em que ele cai',onda:'Viver da média da renda e guardar o que passar dela'};
 
 /* ---------- perfis mais variados: o estado de hoje (no vermelho) pesa menos que o comportamento ---------- */
@@ -114,7 +114,7 @@ function base(){const p=(sett()||{}).perfil||null,a=(p&&p.respostas)||{};
  // parcelas no cartão achadas no banco (as que não viraram dívida): seguem como parcelas, fora do plano até acabar
  try{if(typeof pcSoltas==='function')for(const c of pcSoltas())fixas.push({id:'pc:'+c.k,nome:c.nome,fam:'cartao',nv:3,v:c.v,n:c.falta,ini:Math.max(0,dvOff(c.next)),rem:c.rem,atr:false,cartao:true})}catch(x){}
  for(const x of [...mensais,...caras])jaPago+=pagoMes[x.id]||0;
- const sonho=(S.dreams||[]).filter(d=>!d.done&&(+d.cost||0)>0).sort((x,y)=>(x.order??99)-(y.order??99))[0]||null;
+ const sonho=(S.dreams||[]).filter(d=>!d.done&&(+d.cost||0)>0).sort(dOrd)[0]||null; // o mesmo primeiro da fila que a aba Sonhos mostra
  return {p,a,R,R0,G,G0,Rd,Gd,me,w,varia,alvo,lazer,gastos,resAlvo,capR,rule,ativas,fixas,mensais,caras,baratas,todas:[...fixas,...mensais,...caras],sonho,
   m0:NOW.getDate()>20?1:0,jaPago,pagoMes}}
 
@@ -300,7 +300,7 @@ function chegando(){const k=S.bank||{},st=k.status;
  return true}
 /* o que muda esta página: o mesmo do roteiro, mais a leitura do banco e o olhinho */
 function sinal(){agora();const k=S.bank||{};return [AG.k,k.status,k.fonte,k.conta,k.caix,k.warn||'',k.velho?1:0,S.txOk?1:0,S.prevOk?1:0,S.histOk?1:0,S.billsOk?1:0,S.invOk?1:0,HIDE?1:0,chegando()?1:0].join('|')}
-window.PLANO.sinal=sinal;
+window.PLANO.sinal=sinal;window.PLANO.chegando=chegando;
 
 /* ---------- a página ---------- */
 PG.plano=function(o){CENT=true;try{return pagina(o||{})}finally{CENT=false}};

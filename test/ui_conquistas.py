@@ -25,9 +25,9 @@ TXT = "document.getElementById('sheetBody').innerText"
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx, pg = novo(br)
-    # 1. pelo Início
-    pg.click('.vach'); pg.wait_for_timeout(900)
-    ok(J(pg, "GWdev.P.key") == 'conq', 'abre pelo Início')
+    # 1. pela aba Sonhos
+    pg.click('.vdock a[data-t=sonhos]'); pg.wait_for_timeout(700); pg.click('.vach'); pg.wait_for_timeout(900)
+    ok(J(pg, "GWdev.P.key") == 'conq', 'abre pela aba Sonhos')
     tot = int(re.search(r'(\d+) troféu', J(pg, "document.querySelector('.vq-hero h1').textContent")).group(1))
     tiles = J(pg, "[...document.querySelectorAll('.vq-metal strong')].map(e=>+e.textContent)")
     ok(sum(tiles) == tot, f'contagem: {tot} = soma dos metais {tiles}')
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(3500)
     ok(J(pg, "document.body.classList.contains('holo')") != h0, 'preferência guardada depois de abrir de novo')
     # 7. pelo perfil, e a volta
-    pg.click('.vavab'); pg.wait_for_timeout(900)
+    pg.click('.vdock a[data-t=inicio]'); pg.wait_for_timeout(700); pg.click('.vavab'); pg.wait_for_timeout(900)
     pg.click('#mConq'); pg.wait_for_timeout(900)
     ok(J(pg, "GWdev.P.key") == 'conq' and J(pg, "GWdev.P.stack.map(e=>e.key).join()") == 'perfil-menu', 'abre pelo perfil')
     pg.click('#sheetBody>.vnav [data-vback]'); pg.wait_for_timeout(900)
@@ -136,7 +136,7 @@ with sync_playwright() as p:
     # 11. movimento reduzido, texto maior e larguras
     for w, h, extra, nome in [(320, 640, {}, '320'), (375, 667, {'reduced_motion': 'reduce'}, '375-calmo'), (402, 874, {}, '402'), (430, 932, {}, '430'), (768, 1024, {}, '768')]:
         c2, p2 = novo(br, w, h, **extra)
-        p2.click('.vach'); p2.wait_for_timeout(900)
+        p2.click('.vdock a[data-t=sonhos]'); p2.wait_for_timeout(700); p2.click('.vach'); p2.wait_for_timeout(900)
         for aba in (0, 1, 2):
             p2.click(f'[data-cq="aba:{aba}"]'); p2.wait_for_timeout(300)
             larg = J(p2, "Math.max(document.getElementById('sheet').scrollWidth-document.getElementById('sheet').clientWidth,document.documentElement.scrollWidth-innerWidth)")
@@ -149,7 +149,7 @@ with sync_playwright() as p:
         c2.close()
     c3, p3 = novo(br, 402, 874)
     p3.evaluate("document.documentElement.style.zoom='1.35'"); p3.wait_for_timeout(300)
-    p3.click('.vach'); p3.wait_for_timeout(900)
+    p3.click('.vdock a[data-t=sonhos]'); p3.wait_for_timeout(700); p3.click('.vach'); p3.wait_for_timeout(900)
     p3.screenshot(path=f'{OUT}/6-texto-maior.png')
     for aba in (0, 1, 2):
         p3.click(f'[data-cq="aba:{aba}"]'); p3.wait_for_timeout(300)

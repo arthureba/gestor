@@ -50,7 +50,7 @@ async function webPushInsc(){const reg=await swReady();if(!reg)throw new Error('
 async function webPushLiga(){let perm='default';try{perm=await Notification.requestPermission()}catch{}
  if(perm!=='granted')return false;await webPushInsc();
  const r=await GW.api('push/test',{method:'POST'});GW.api('push/checkin',{method:'POST'}).catch(()=>{}); // a primeira olhada só marca o que já existe
- toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere em Ajustes.');return true}
+ toast(r.sent?'Ligado! Chegou o teste aí?':'Ligado. Se o teste não chegar, confere as notificações nos ajustes do celular.');return true}
 async function webPushOn(btn){btn.disabled=true;const t=btn.textContent;btn.textContent='Ligando…';
  try{if(!(await webPushLiga()))toast('Sem permissão, não dá pra avisar');webPushSheet()}
  catch{toast('Não deu pra ligar agora');btn.disabled=false;btn.textContent=t}}
@@ -99,7 +99,7 @@ document.addEventListener('click',async e=>{if(!GW)return;const t=e.target.close
   try{await GW.api('bank/config',{method:'DELETE'});closeSheet();S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank();toast('Banco desconectado')}catch{toast('Não desconectou, tenta de novo')}return}
  if(t.id==='wpOn'){webPushOn(t);return}
  if(t.id==='wpTest'){t.disabled=true;try{const r=await GW.api('push/test',{method:'POST'});toast(r.sent?'Teste enviado':'Não chegou em nenhum aparelho. Liga de novo.')}catch{toast('Não deu pra mandar agora')}t.disabled=false;return}
- if(t.id==='wiShare'){const link=t.dataset.link,code=t.dataset.code,msg=`Te chamei pro Gestor, um app que organiza o dinheiro com você, sem julgamento. No iPhone, abre no Safari e adiciona à Tela de Início. Seu convite: ${code}`;
+ if(t.id==='wiShare'){const link=t.dataset.link,code=t.dataset.code,msg=`Te chamei pro Gestor, um app que organiza o dinheiro com você, sem julgamento. No iPhone, abre no Safari; no Android, no Chrome. Depois adiciona à tela de início. Seu convite: ${code}`;
   try{if(navigator.share){await navigator.share({title:'Gestor',text:msg,url:link});return}}catch(x){if(x&&x.name==='AbortError')return}
   toast(await wCopy(msg+' '+link)?'Convite copiado':'Copie o código: '+code);return}
  if(t.id==='wiCopy'){toast(await wCopy(t.dataset.link)?'Link copiado':'Não deu pra copiar');return}

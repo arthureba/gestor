@@ -27,7 +27,7 @@ def fecha(page): page.evaluate("document.querySelector('#scrim')&&document.query
 def rele(page):
     page.evaluate("GWdev.banco.ler()"); page.wait_for_timeout(300); until(page, "GWdev.S.bank.status==='ok'&&GWdev.S.txOk", 15000); page.wait_for_timeout(600)
 def aba(page):
-    if page.evaluate("document.body.dataset.tab") != 'nome': page.click('.vdock a[data-t=nome]')
+    if page.evaluate("document.body.dataset.tab") != 'nome': page.evaluate("void(location.hash='#nome')")
     page.wait_for_timeout(900)
 def divida(page, nome): return page.evaluate(f"GWdev.S.debts.find(d=>d.name==={json.dumps(nome)})||null")
 def proposta(page, ok_debt=None, nova=None, devia=None, forma='vista', vista=None, n_=None, parc=None, ent=None, vale=None, onde=None, neg=None):
@@ -68,9 +68,9 @@ with sync_playwright() as p:
 
     # ---------- a aba ----------
     tabs = page.evaluate("[...document.querySelectorAll('.vdock nav a')].map(a=>a.innerText.trim())")
-    check(tabs == ['Início', 'Agenda', 'Dívidas', 'Score'], 'quatro abas: %s' % tabs)
-    aba(page); check(page.evaluate("document.body.dataset.tab") == 'nome' and txt(page, '#vTopN h1') == 'Meu nome', 'abre a aba Meu nome')
-    check(page.evaluate("getComputedStyle(document.querySelector('.vdock .vsel')).transform") != 'none', 'a pílula do menu foi pra quarta aba')
+    check(tabs == ['Início', 'Agenda', 'Dívidas', 'Sonhos'], 'quatro abas: %s' % tabs)
+    aba(page); check(page.evaluate("document.body.dataset.tab") == 'nome' and txt(page, '#vTopN strong') == 'Score', 'abre a tela do score')
+    check(page.evaluate("document.querySelector('.vdock nav a.on,.vdock nav a[aria-current]').dataset.t") == 'dividas' and page.evaluate("!!document.querySelector('#vTopN a.vr[href=\"#dividas\"]')"), 'o score mora em Dívidas: o menu marca Dívidas e o voltar leva pra lá')
     shot(page, 'aba-vazia')
     nm = txt(page, '#vNome')
     check('Qual é o seu score hoje?' in nm and 'Como o score é feito' in nm and 'Mitos e verdades' in nm, 'score vazio, pesos e mitos')

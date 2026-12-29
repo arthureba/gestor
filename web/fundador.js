@@ -8,7 +8,7 @@ const {VI,B,panel,head,icon,row,setH,hap,PG,V_page}=VIO;
 const F={r:null,at:0,p:null,cq:false};
 const TROFEU='/marca/trofeus/d-ouro.webp',TROFEU_P='/marca/trofeus/d-ouro-p.webp';
 const ETAPA={
- inst:['Instalar o app','Na Tela de Início do iPhone ou o app da Desatou'],
+ inst:['Instalar o app','Na tela inicial do celular'],
  perfil:['Responder as perguntas de entrada','Pro Dito entender o seu momento'],
  banco:['Conectar o banco ou mandar o extrato','Pra ver o seu dinheiro de verdade'],
  avisos:['Ligar as notificações','Pra saber quando entra ou sai dinheiro, sem abrir o app'],
@@ -39,15 +39,16 @@ function poeTrofeu(){const st=F.r&&F.r.status;if(F.cq||typeof CQD==='undefined'|
 
 /* ---------- Início ---------- */
 const ESC='desatou-presente-visto';
+/* a plaquinha do topo do Início: quantas etapas faltam (ou os convites pra dar). Um toque abre a página */
+function placa(){const r=F.r;if(!r)return '';let t='',l='';
+ if(r.status==='candidato'){const n=feitas(),d=faltam();t=`${n} de 6`;l=`Time fundador: ${n} de 6 etapas, ${d===1?'falta 1 dia':d===0?'último dia':'faltam '+d+' dias'}`}
+ else if(r.status==='fundador'){const n=r.convitesMax-(r.convites||[]).filter(x=>x.usado).length;if(n<=0)return '';t=n===1?'1 convite':n+' convites';l=`Você é do time fundador. ${n===1?'1 convite':n+' convites'} pra dar`}
+ return t?`<button type="button" class="vfplaca" data-vfund aria-label="${l}"><img src="${TROFEU_P}" alt="" draggable="false"><span>${t}</span></button>`:''}
 function cartao(){const r=F.r;if(!r)return '';
- if(r.status==='candidato'){const n=feitas(),d=faltam();
-  return `<button type="button" class="vcard vfund" data-vfund><img class="vfund-d" src="${TROFEU_P}" alt=""><span class="info"><strong>Entre pro time fundador</strong><small>${n} de 6 etapas · ${d===1?'falta 1 dia':d===0?'último dia':'faltam '+d+' dias'}</small><span class="vfund-bar" aria-hidden="true"><i style="width:${(n/6*100).toFixed(1)}%"></i></span></span>${VI('next',18)}</button>`}
- if(r.status==='fundador'){const c=(r.convites||[]),livres=r.convitesMax-c.filter(x=>x.usado).length;if(livres<=0)return '';
-  return `<button type="button" class="vcard vfund ok" data-vfund><img class="vfund-d" src="${TROFEU_P}" alt=""><span class="info"><strong>Você é do time fundador</strong><small>${livres===1?'1 convite':livres+' convites'} pra dar. Cada amigo ganha 6 meses de Plus.</small></span>${VI('next',18)}</button>`}
  if(r.status==='convidado'){let v='';try{v=localStorage.getItem(ESC)}catch{}if(v)return '';
   return `<div class="vcard vfund ok vfund-pr"><button type="button" class="vfund-x" data-vfundx aria-label="Fechar">${VI('close',16)}</button><button type="button" class="vfund-in" data-vfund>${icon('gift','var(--v-act)')}<span class="info"><strong>Você ganhou 6 meses de Plus</strong><small>Presente de quem te convidou, que é do time fundador da Desatou.</small></span>${VI('next',18)}</button></div>`}
  return ''}
-function desenha(){const el=document.getElementById('vFund');if(el)setH(el,cartao())}
+function desenha(){const el=document.getElementById('vFund');if(el)setH(el,cartao());try{VIO.tops()}catch{}}
 
 /* ---------- linha em Meu perfil ---------- */
 function linha(){const r=F.r;if(!r)return '';
@@ -97,16 +98,24 @@ PG.fundador=async function(){
  if(!F.r)await carrega(true);else carrega(true).then(()=>{if(document.querySelector('#sheetBody [data-vfundpg]'))abre()});
  abre()};
 
-/* ---------- instalar ---------- */
-PG.instalar=function(){const share=`<svg class="vfund-sh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>`;
- V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na Tela de Início</h1><p class="vlead">Assim a Desatou abre como app, com notificação e sem a barra do Safari.</p>
- ${panel(['No Safari, toque em Compartilhar '+share+' na barra de baixo.','Escolha <b>Adicionar à Tela de Início</b>.','Abra a Desatou pelo ícone novo. A etapa conta sozinha.'].map((t,i)=>`<div class="vrow vinfo"><span class="vfund-i">${i+1}</span><span class="info"><strong>${t}</strong></span></div>`).join(''))}`)};
+/* ---------- instalar: o passo a passo do aparelho da pessoa ---------- */
+let CONVITE=null; // o Chrome (Android e computador) deixa o app abrir o "Instalar" dele
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();CONVITE=e;if(VIO.P.key==='instalar')PG.instalar()});
+addEventListener('appinstalled',()=>{CONVITE=null;toast('Instalado. Abra a Desatou pelo ícone novo');if(VIO.P.key==='instalar')VIO.back()});
+PG.instalar=function(){const ios=GW.isIOS(),droid=VIO.droid(),share=`<svg class="vfund-sh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>`,
+  mais=`<svg class="vfund-sh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,fim='Abra a Desatou pelo ícone novo. A etapa conta sozinha.';
+ const passos=ios?['No Safari, toque em Compartilhar '+share+' na barra de baixo.','Escolha <b>Adicionar à Tela de Início</b>.',fim]
+  :CONVITE?[]:droid?['No Chrome, toque em '+mais+' no canto de cima.','Escolha <b>Adicionar à tela inicial</b> e depois <b>Instalar</b>.',fim]
+  :['No Chrome ou no Edge, clique no ícone de instalar, no fim da barra de endereço.','Confirme em <b>Instalar</b>.',fim];
+ V_page('instalar','Instalar o app',`<h1 class="vt">Instalar na ${ios?'Tela de Início':droid?'tela inicial':'sua máquina'}</h1><p class="vlead">Assim a Desatou abre como app, com notificação e sem a barra do ${ios?'Safari':'navegador'}.</p>
+ ${passos.length?panel(passos.map((t,i)=>`<div class="vrow vinfo"><span class="vfund-i">${i+1}</span><span class="info"><strong>${t}</strong></span></div>`).join('')):`<div class="vbottom">${B('data-vfinst','Instalar agora','vbtn p')}</div>`}`,{reopen:PG.instalar})};
 
 /* ---------- toques ---------- */
-const fala=(code)=>`Te chamei pra Desatou, o app que ajuda a sair das dívidas e organizar o dinheiro. Entrando pelo meu convite, você ganha 6 meses de Plus. No iPhone, abre no Safari e adiciona à Tela de Início. Seu convite: ${code}`;
+const fala=(code)=>`Te chamei pra Desatou, o app que ajuda a sair das dívidas e organizar o dinheiro. Entrando pelo meu convite, você ganha 6 meses de Plus. No iPhone, abre no Safari; no Android, no Chrome. Depois adiciona à tela de início. Seu convite: ${code}`;
 async function copia(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vfund],[data-vfundx],[data-vetapa],[data-vfnovo],[data-vfshare]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vfund],[data-vfundx],[data-vetapa],[data-vfnovo],[data-vfshare],[data-vfinst]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  if(t.matches('[data-vfundx]')){try{localStorage.setItem(ESC,String(Date.now()))}catch{}hap('sel');desenha();return}
+ if(t.matches('[data-vfinst]')){const c=CONVITE;if(!c)return;hap('leve');t.disabled=true;try{await c.prompt();const r=await c.userChoice;if(r&&r.outcome==='accepted'){CONVITE=null;return}}catch(x){}t.disabled=false;return}
  if(t.matches('[data-vfund]')){hap('leve');PG.fundador();return}
  if(t.matches('[data-vetapa]')){hap('leve');const k=t.dataset.vetapa;
   if(k==='inst'){PG.instalar();return}
@@ -126,5 +135,5 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
 {const ra=renderAlerts;renderAlerts=function(){const r=ra.apply(this,arguments);try{desenha();if(!F.p&&(!F.r||Date.now()-F.at>60000))carrega()}catch{}return r}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega(true)});
 if(window.claude&&window.claude.whenAuthed)window.claude.whenAuthed(()=>carrega(true));
-window.FUND={row:linha,status:()=>F.r,carrega};
+window.FUND={row:linha,status:()=>F.r,carrega,placa};
 })();

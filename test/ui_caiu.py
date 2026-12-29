@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     ok('3.500' not in m and 'separa tudo pra Cartão da Bia' in m.replace('Separa', 'separa') and 'faltam R$ 2.688' in m, 'o aviso não pede 3.500 de quem recebeu 800')
     page.evaluate("document.querySelector('[data-vavisos]').click()"); page.wait_for_timeout(900); shot(page, 'avisos')
     ok('3.500' not in page.inner_text('#vAvisos') and 'Não é meu' in page.inner_text('#vAvisos'), 'na lista de avisos também')
-    page.click('[data-asplit]'); page.wait_for_timeout(900); shot(page, 'dividir')
+    page.click('#vAvisos [data-asplit]'); page.wait_for_timeout(900); shot(page, 'dividir')
     t = page.inner_text('#sheetBody')
     ok('Pra onde vai' in t and t.index('Cartão da Bia') < t.index('Advogado') and 'Ainda sem dinheiro' in t, 'o toque no aviso já abre a divisão, com o cartão em cima e o advogado sem dinheiro')
     ok('Livre' not in t and 'Caixinha' not in t, 'não sobra nada pra livre nem caixinha')

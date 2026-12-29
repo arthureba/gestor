@@ -67,7 +67,7 @@ Testes: `node test/api_cofre.mjs` (servidor), `python3 test/ui_cofre.py` (no nav
 Meu perfil › toque na foto (o botão da câmera). Sem foto, abre direto a escolha do iPhone (fototeca ou câmera). Com foto, abre uma folha no estilo do iPhone: escolher outra, remover ou cancelar. Depois de escolher, a pessoa ajusta a foto num círculo (arrastar, pinça, barra de zoom ou rodinha) e toca em Usar.
 
 - **O que fica guardado:** um quadrado de 320 px em JPEG (uns 20 a 40 KB), como `data:` URL, na coleção `perfil`, documento `foto` (`{ img, at }`). Fica nos dados da pessoa, junto com o resto: com o cofre ligado, vai trancada como os outros documentos, e o servidor só vê embaralhado. Não usa o guardador de fotos dos sonhos, que fica de fora do cofre.
-- **Onde aparece:** no botão de perfil do Início, no de cada aba (Agenda, Dívidas e Score) e no topo de Meu perfil. Sem foto, continua a inicial do nome.
+- **Onde aparece:** no botão de perfil do Início, no de cada aba (Agenda, Dívidas e Sonhos) e no topo de Meu perfil. Sem foto, continua a inicial do nome.
 - **Segurança:** só entra na tela uma imagem que passe no formato `data:image/(jpeg|png|webp);base64,...`; o resto é ignorado.
 - **App do iPhone:** o `Info.plist` precisa de `NSCameraUsageDescription` pra opção de tirar foto (sem ela, o app fecha ao abrir a câmera). Já está no projeto; vale depois de rodar de novo pelo Xcode.
 
@@ -97,13 +97,33 @@ O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfíc
 - Vidro só no cartão do saldo, na barra de abas, no rótulo do sonho e no aviso rápido (toast).
 - Ícones: os 55 da Desatou, desenhados por código (`VI(nome, tamanho)`), mais `minus`, `download` e `info` no mesmo traço.
 - Marca: `public/marca/` (o "d" 3D, a marca horizontal e a vertical, o troféu e o letreiro em vetor).
-- Abas: Início, Agenda e Dívidas com o + ao lado. A Conversa abre pela esfera colorida.
+- Abas: Início, Agenda, Dívidas e Sonhos, com o + ao lado (seção "A casa"). A Conversa abre pelo rosto do Dito.
 - Páginas: tudo o que era folha de baixo virou página inteira, com voltar, título no meio e botão principal embaixo. Abrir uma página por cima de outra empilha; voltar (botão, Esc ou puxar da borda esquerda) desempilha. Uma página antiga sem título que se abre por cima da mesma página só atualiza no lugar, e tela de "Conferindo…" não fica no histórico.
 - Movimento: toque afunda rápido (140 ms) e volta na mola; páginas entram em 460 ms na curva de navegação do iOS; abas trocam com a pílula deslizando (a tela que sai some em 110 ms por cima da que entra); listas entram em cascata; números contam até o valor novo; barras enchem; o nó da arena acompanha o dedo e sai pro lado enquanto o próximo entra; aviso sai arrastando pro lado. O que foi fechado depois está em Acabamento. Com "Reduzir movimento" ligado, tudo vira troca simples; com "Reduzir transparência", o vidro vira cor sólida.
 - Primeiro acesso: o fluxo é o mesmo; o `violeta.js` só redesenha cada passo depois do `obRender` (contador, esfera com o assunto, opções com ícone e marcação, tons na ordem Na lata, Firme e gentil, Calmo, Pistola).
 - Entrar: o convite virou um bilhete ("Convite pessoal"); a chave de acesso usa o mesmo bilhete.
 
 Testes, depois de `./test/run.sh`: `python3 test/ui.py`, `ui_entrada.py`, `ui_arena.py`, `ui_chat.py`, `ui_cofre.py`, `ui_trofeus.py`, `ui_movimento.py` (pílula, voltar puxando da borda, aviso saindo no deslize) e `ui_import.py <cópia.json>`. Pra ver as telas: `python3 test/fotos_violeta.py /tmp/x/d` (faz o primeiro acesso inteiro e fotografa as telas e páginas); `test/olhar.py` e `test/filme.py` reaproveitam a conta salva pra fotos rápidas e pra filmar uma transição quadro a quadro.
+
+## A casa: Início, Sonhos e o próximo passo
+
+O Início responde três coisas e cabe numa tela só: quanto eu tenho (um saldo, com o caminho pras movimentações), quanto dá pra gastar hoje (o teto, com a fatura ao lado) e qual é o próximo passo. Embaixo fica o motivo: um sonho, o primeiro da fila. Antes eram 21 valores e 23 lugares pra tocar em duas telas de rolagem; agora são 5 valores.
+
+- **Próximo passo** (`web/casa.js`, por cima do `ditoRecado` de `web/dito.js`). Uma coisa só, a que mais pesa agora, nesta ordem: dinheiro que caiu e ninguém dividiu · a pergunta do Dia Zero · o Dia Zero · conta atrasada (casa e luz primeiro, a mesma ordem de "Caiu dinheiro") · fatura e proposta vencendo · o que vence hoje ou amanhã · o recado do dia · o próximo pagamento · tudo em dia. Sempre com um botão. A resposta do Dito a uma pergunta fica 6 s e dá lugar ao próximo passo.
+- **Um assunto por vez.** Pedido do app (Meu cuidado, ligar os avisos, presente de fundador, opinião, nesta ordem) entra no lugar do próximo passo quando não tem nada urgente. Com urgência, espera embaixo do sonho: quem vive com conta atrasada também precisa ver o pedido. Nunca aparecem dois. Enquanto o banco carrega, nenhum.
+- **O que saiu do Início** continua a um toque: movimentações em Minha conta (toque no saldo), próximos dias na Agenda, os outros sonhos e as conquistas em Sonhos, time fundador na plaquinha do topo, "Seus dados são seus" em Meu perfil.
+- **Score** (`#nome`) deixou de ser aba: abre pelo cartão em Dívidas e por Meu perfil. O menu continua marcando Dívidas, e o voltar leva pra lá.
+- **Aba Sonhos** (`#sonhos`, `web/sonhos.js` e `web/sonhos.css`): o primeiro sonho em tamanho grande, com Guardar; o caminho até lá (hoje, livre das dívidas, sonho) com as datas do roteiro; os outros sonhos; os realizados; as conquistas. O antigo Quadro dos sonhos virou esta aba (`boardSheet` leva pra ela). "Pôr em primeiro", na página do sonho, escolhe qual aparece grande e no Início (`order`).
+- **"O que tá te afastando desse sonho?"** O Dito pergunta e cada resposta abre um caminho com o dinheiro da pessoa, sem precisar da IA: As dívidas (quando elas acabam e quando o sonho chega), Falta dinheiro (onde achar), O prazo (quatro datas com o valor por mês; escolher muda `target` e `when`) e Um hábito (abre o "Conta pro Dito", que fica só no aparelho). O toque na resposta só abre a página: o app não guarda nem manda qual foi.
+
+Teste: `python3 test/ui_casa.py` depois de `./test/run.sh`.
+
+## Android, tablet e computador
+
+- **Voltar do celular** (`web/aparelho.js`, só no Android): o voltar fecha o que está por cima, uma camada por vez, com o `CloseWatcher` do Chrome (um vigia por camada aberta; os `<dialog>` já têm o deles). Entre as abas, leva pro Início; do Início, sai do app. Navegador sem `CloseWatcher` continua como era. `GWdev.aparelho.volta()` faz o papel do botão nos testes.
+- **Instalar o app** (`PG.instalar`, em `web/fundador.js`): no Android, o botão chama o convite do próprio navegador (`beforeinstallprompt`) quando ele existe; senão, mostra o caminho do menu ⋮. No iPhone, continua o passo a passo do Safari.
+- **Biometria e avisos**: os textos seguem o aparelho (Face ID só no iPhone).
+- **Larguras**: conferido de 320 a 1440 px. No tablet e no computador, o app é uma coluna de celular no meio da tela; não existe versão larga.
 
 ## Conquistas (Violeta)
 
@@ -161,7 +181,7 @@ Testes: `python3 test/ui_compartilhar.py` e `python3 test/ui_espalhou.py`, depoi
 - **O que sai do aparelho:** só quando a pessoa toca em Mandar, e só o que está na tela: `{nota, rec, temas, txt, assina, nome, ver}`. Nada do banco, das dívidas ou da conversa. Não passa pelo cofre, e a tela diz quem vai ler. A página de privacidade conta isso também.
 - **Sem nome é sem nome:** o servidor não guarda a conta nem a hora, só o dia, numa tabela sem ordem de chegada. O limite de 5 por dia por conta fica na memória, não no banco. E a conta principal não é avisada na hora: as sem nome entram num resumo, uma vez por dia, na primeira volta depois das 19h.
 - **Quem lê:** só a conta principal, em Meu perfil › Opiniões. Média das caras, média de 0 a 10, NPS (9 e 10 menos 0 a 6), o gráfico das notas, os temas mais citados e o que escreveram. Vale a última resposta de cada pessoa que assinou; o que a própria conta principal manda é teste e fica fora da conta. "Copiar tudo" leva em texto puro.
-- **Quando o app pede:** um cartão no Início, a partir do 3º dia de uso (quem já usava entra contando 1), sem outro pedido na tela. Em dia de gasto zero ou de conta vencendo, espera, mas não passa do 7º dia. "Agora não" vale 30 dias, quem respondeu descansa 60, e o cartão que ficou 5 dias sem toque sai sozinho. Fica em `settings.opiniao = {em, nao, n}`.
+- **Quando o app pede:** um cartão no Início, a partir do 3º dia de uso (quem já usava entra contando 1), sem outro pedido na tela. Sem nada urgente, ele entra no lugar do próximo passo; com urgência, vem fino, embaixo do sonho. Em dia de gasto zero ou de conta vencendo, espera, mas não passa do 7º dia. "Agora não" vale 30 dias, quem respondeu descansa 60, e o cartão que ficou 5 dias sem toque sai sozinho. Fica em `settings.opiniao = {em, nao, n}`.
 
 Servidor (`src/worker.js`, tabela `opinioes` no Registry): `POST /api/opiniao` (qualquer conta), `GET /api/opinioes`, `GET /api/opinioes/novas`, `POST /api/opinioes/lidas` e `DELETE /api/opinioes/<id>` (só a conta principal). O aviso no celular não leva nome nem texto e abre `/#opinioes`.
 
@@ -222,14 +242,14 @@ Teste: `python3 test/ui_dia.py` (banco conectado, 4 meses, cobrança em dobro) e
 
 ## Meu nome: score e propostas de acordo
 
-A quarta aba (Score, `#nome`), em `web/nome.js` e `web/nome.css`; as contas, sem tela, em `web/nome_plano.js` (`NPLANO`, roda também no Node). O Desatou não consulta CPF nem score em lugar nenhum: a pessoa anota o número que vê de graça na Serasa.
+A tela do score (`#nome`), em `web/nome.js` e `web/nome.css`, abre pelo cartão "Seu score" da aba Dívidas e por Meu perfil; as contas, sem tela, em `web/nome_plano.js` (`NPLANO`, roda também no Node). O Desatou não consulta CPF nem score em lugar nenhum: a pessoa anota o número que vê de graça na Serasa.
 
 - Score: `settings.score = [{v, em, at}]`, um por dia (anotar de novo no mesmo dia troca), até 48. Arco com os risquinhos do teto, na cor da faixa da Serasa (0–300 baixo, 301–500 regular, 501–700 bom, 701–1.000 excelente), quanto falta pra próxima faixa, subida desde a última anotação e linha do tempo (`PG.score`). Com o olhinho fechado, nada do score aparece.
 - O que mexe no seu score, com o que o app sabe: conta vencida (a mesma do teto), últimas faturas pagas inteiras (pagamentos da fatura no banco), dívida negativada ou protestada (`d.neg`, marcada em `PG.negativadas`), pedido de crédito, cadastro e Cadastro Positivo conferidos (`settings.nomeChk.cad`) e tempo de mercado, cada um com o peso que a Serasa divulga (29, 24, 21, 12, 8 e 6%). Depois, os seis pesos explicados e mitos e verdades (a de "fatura maior sobe mais o score" aparece como sem base: a Serasa não diz isso).
 - Propostas de acordo: ficam na própria dívida (`d.ofertas = [{id, devia, vista, entrada, n, parcela, vale, onde, em, st}]`), anotadas em Chegou uma proposta (`PG.ofNova`, também no botão +). O plano (`NPLANO.calc`) cruza a proposta com o dinheiro livre até a próxima entrada (o mesmo do teto, menos o do dia a dia) e a sobra do mês pra dívidas (a do roteiro): quitar hoje, juntar por semana até vencer, aceitar o parcelado, contrapropor (com a mensagem pronta pra copiar) ou deixar pra depois; desconto pequeno com outra dívida cobrando 8% ao mês ou mais manda pagar a cara antes. Nunca conta cheque especial nem cartão como dinheiro pro acordo.
 - Fechei o acordo (`PG.acordo`): a dívida vira o valor do acordo, sem juros (`d.acordo`), e os pagamentos vão pra agenda (entrada e parcelas todo mês até a última). Paguei: quita na hora pelo mesmo caminho do "Dito e feito!". Toda proposta mostra o canal oficial, a conferência de quem recebe, o validador de boleto da Serasa e o prazo pra sair da negativação ou do protesto.
 - Empréstimos do banco: a ferramenta `open_finance_list_loans` (`src/pluggy.js`, só leitura) traz saldo pra quitar, parcelas pagas e atrasadas, juros ao mês e CET. Aparecem em Achei no seu banco, viram dívida com um toque (`d.loanId`, e o saldo passa a acompanhar o banco) ou são ignorados (`settings.emprIgn`). Banco sem esse produto só não mostra nada.
-- O Dito: cartão de próximo passo na aba (proposta vencendo, conta vencida, dívida no nome, score velho) e recado no Início quando uma proposta vence em até 3 dias.
+- O Dito: cartão de próximo passo na tela do score (proposta vencendo, conta vencida, dívida no nome, score velho) e recado no Início quando uma proposta vence em até 3 dias.
 - Troféus da família Nome limpo: De olho no score, Subiu de faixa e Score excelente, Acordo fechado e Acordo cumprido, Nome limpo, e três ou seis faturas seguidas pagas inteiras. Troféu não mexe no score; comemora o mesmo hábito.
 
 Testes: `node test/nome.mjs` (o plano, sem servidor) e `python3 test/ui_nome.py` depois de `./test/run.sh`. O banco falso aceita `/_set?empr=1` (um empréstimo com parcelas atrasadas, um financiamento e um já quitado).
@@ -240,7 +260,7 @@ O gestor tem nome e cara: o Dito, um rapaz que saiu das dívidas em poucos anos,
 
 - Conversa: a cara dele no topo, na abertura e em cada resposta. O modelo começa a resposta com `[cara:…]` (oi, pensando, ideia, comemora, alerta, apoio, confere, ok, quitou); o servidor tira a etiqueta do texto e devolve `cara` à parte, que fica guardada na mensagem. A persona está no `CEREBRO` (`src/ai.js`): ele conta a própria história só quando ajuda, não promete riqueza nem indica investimento e, se perguntarem, diz que é a IA da Desatou.
 - Avisos: a cara pelo tipo do aviso e pelo tom.
-- Início: um recado por dia, só quando vale (fatura vencendo, teto passado ou, depois das 20h, "nada vence amanhã"). Dispensou, só volta no dia seguinte. Gasto em cuidado nunca aparece aqui.
+- Início: ele dá o próximo passo, sempre um só, com um botão (seção "A casa"). O recado do dia (teto passado, cobrança repetida) dá pra fechar: some até o dia seguinte e volta o próximo passo. Gasto em cuidado nunca aparece aqui.
 - Primeiro acesso: ele se apresenta, pergunta com a cara de quem escuta, mostra as caras de cada tom e faz as contas no carregamento. Meu perfil › Tom de voz também mostra as caras.
 - "Dito e feito!": quando um pagamento quita a dívida, ele entra depois que o monstro cai; um troféu grande da mesma hora espera ele terminar.
 
@@ -442,7 +462,7 @@ Quem entrou por convite da conta principal vira fundador ao fazer 6 etapas até 
 - Prêmio: 1 ano de Plus, 3 convites e o troféu de ouro "Time fundador". Quem entra pelo convite de um fundador ganha 6 meses de Plus e não convida. Só a conta principal (sem limite) e os fundadores (até 3) criam convites.
 - Os meses de Plus contam a partir da variável `PLUS_DESDE` da Cloudflare (data ISO; ainda sem valor), ou da data do prêmio, se for depois. No beta todo mundo usa tudo; o registro (`plus_meses`, `plus_em`, `plus_por`) serve pra quando o Plus for cobrado.
 - Servidor: `GET /api/fundador` devolve a situação (candidato, fundador, convidado, encerrado, fora ou dona), o prazo, as etapas e os convites. As etapas saem dos sinais do espaço da pessoa (perfil, banco ou extrato, avisos, cofre) e dos dias de uso. Quem completa vira fundador na hora; os convites dele levam o tipo `fundador` e a marca de usado.
-- App (`web/fundador.js`, `web/fundador.css`): cartão no Início com as etapas que faltam e os dias até o prazo, página Time fundador (Meu perfil) com o prêmio, as etapas com o botão de cada uma e os 3 convites pra criar e mandar. Quem chegou pelo convite de um fundador vê uma vez o presente dos 6 meses.
+- App (`web/fundador.js`, `web/fundador.css`): plaquinha no topo do Início ("3 de 6", depois "3 convites"), no lugar da data, e página Time fundador (Meu perfil) com o prêmio, as etapas com o botão de cada uma e os 3 convites pra criar e mandar. Quem chegou pelo convite de um fundador vê uma vez o presente dos 6 meses.
 - Teste: `node test/api_fundador.mjs` e `python3 test/ui_fundador.py`, depois de `./test/run.sh`. Só no servidor de teste (`DEV_PUSH=1`) existe `POST /api/_dev`, que mexe nos dias de uso, no prazo e no começo do Plus.
 
 ## Conversa enquanto a IA não liga
@@ -501,7 +521,7 @@ A pessoa tem que saber o que entrou e o que saiu sem abrir o app.
 - **O que vira aviso (`src/alerts.js`):** entrada e saída a partir de R$ 20 (`MIN`), com de quem veio ou pra onde foi, inclusive compra no cartão; comida e transporte com o total do mês; a pergunta do dia de gasto zero. Mais de 3 de uma vez vira resumo. O gasto em cuidado chega como "O Dito deixou um recado", sem nome, sem valor e sem dizer do que se trata, pra ninguém ler na tela bloqueada; o dinheiro que volta dele chega sem nome.
 - **Aviso que não chegou:** falha de passagem (rede, 429, 5xx) vai pra fila (`fila`) e sai na volta seguinte, por até 12 h. Aparelho que não existe mais (404, 410) ou inscrição com chave velha (`VapidPkHashMismatch`, `BadDeviceToken`) sai da lista e o endereço fica em `mortos`; quando o app abre e manda o mesmo endereço, o servidor responde `{morto: true}` e o app pede um novo.
 - **A leitura parou (`saude`, `avisoBanco`):** conexão expirada, 48 h sem dado novo ou conexão a 7 dias de vencer viram aviso, um por problema e por banco, de novo só depois de 3 dias. Pluggy fora do ar por um momento não assusta.
-- **No app (`web/avisos.js`):** cartão no Início enquanto os avisos estão desligados neste aparelho (trocar o ícone da Tela de Início zera a permissão no iPhone, sem avisar), com "agora não" por 7 dias. Toda vez que o app abre com a permissão dada, ele confere a inscrição e refaz se sumiu (`webPushSync`, em `web/patch.js`). A página Notificações mostra a última olhada, o último dado que o banco mandou e o último aviso que saiu (`GET /api/push/estado`).
+- **No app (`web/avisos.js`):** cartão no Início (no lugar do próximo passo, ou embaixo do sonho quando tem coisa urgente) enquanto os avisos estão desligados neste aparelho (trocar o ícone da Tela de Início zera a permissão no iPhone, sem avisar), com "agora não" por 7 dias. Toda vez que o app abre com a permissão dada, ele confere a inscrição e refaz se sumiu (`webPushSync`, em `web/patch.js`). A página Notificações mostra a última olhada, o último dado que o banco mandou e o último aviso que saiu (`GET /api/push/estado`).
 - Nos testes, o cartão só aparece com `localStorage['desatou-avisos-teste'] = '1'`.
 - Testes, cada um depois de `./test/run.sh`: `node test/api_vigia.mjs` e `python3 test/ui_avisos.py`. O banco de mentira ganhou `/_set?fixo=<hora do último dado>`, `caiu=1`, `consent=<data>` e `/_pusherro?code=503&n=1`.
 

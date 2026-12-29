@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     p.click('[data-vprofile] >> visible=true'); p.wait_for_timeout(700)
     ok('Ligado' in p.inner_text('#mwVault'), 'o menu mostra o cofre ligado')
     p.keyboard.press('Escape'); p.wait_for_timeout(500)
-    p.evaluate("document.getElementById('trustBtn').click()"); p.wait_for_timeout(800)
+    p.click('[data-vprofile] >> visible=true'); p.wait_for_timeout(700); p.click('#mPriv'); p.wait_for_timeout(800)
     ok('Seus dados estão no cofre' in p.inner_text('#sheet'), '"Seus dados são seus" conta que está no cofre')
     p.keyboard.press('Escape'); p.wait_for_timeout(500)
 

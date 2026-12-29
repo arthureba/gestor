@@ -84,10 +84,10 @@ with sync_playwright() as p:
     r = page.evaluate("(document.querySelector('#vDito')||{}).innerText||''")
     page.evaluate("localStorage.setItem('fin-hide','0')")
     page.click('#vDito [data-dito-x]'); page.wait_for_timeout(900); shot(page, '07-recado-dispensado')
-    ok(page.evaluate("document.querySelector('#vDito').innerHTML") == '', 'recado sai quando dispensa')
+    ok('Comida passou' not in page.inner_text('#vDito') and page.evaluate("!!document.querySelector('#vDito .vdito.passo')"), 'recado sai quando dispensa, e volta o próximo passo: ' + page.inner_text('#vDito').replace('\n', ' | '))
     page.reload(); page.wait_for_timeout(4500)
     page.evaluate(SET, ['firme', {'comida': 10}]); page.evaluate("GWdev.dito.home()"); page.wait_for_timeout(500)
-    ok(page.evaluate("document.querySelector('#vDito').innerHTML") == '', 'dispensado: não volta no mesmo dia')
+    ok('Comida passou' not in page.inner_text('#vDito') and not page.evaluate("!!document.querySelector('#vDito [data-dito-x]')"), 'dispensado: não volta no mesmo dia')
     page.evaluate("localStorage.removeItem('vio-dito-x')")
     for w in (320, 430):
         page.set_viewport_size({'width': w, 'height': 844}); page.evaluate("GWdev.dito.home()"); page.wait_for_timeout(1200); shot(page, f'08-recado-{w}')

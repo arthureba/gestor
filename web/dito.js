@@ -44,7 +44,7 @@ const DITO={busy:false,after:[],dk:null};
 
 /* ---------- recado do dia no Início: no máximo um por dia, e só quando vale ---------- */
 function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n=>HIDE?'••••':brl0(n);
- const zq=zeroPend()[0];if(zq)return zeroPergunta(zq,t);
+ const zq=DITO.sem?null:zeroPend()[0];if(zq)return zeroPergunta(zq,t); // DITO.sem: a pessoa fechou a pergunta por hoje
  const V=window.VIO,Z=V&&V.teto?V.teto():null,x=Z&&Z.zero&&V.zeroTexto?V.zeroTexto(Z):null;
  if(x)return {k:'teto',txt:x.lead+' '+x.bold,h:esc(x.lead)+'<br><strong>'+esc(x.bold)+'</strong>',go:'teto',at:'porque',cta:'Ver por quê'};
  const bl=(typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean)).filter(b=>b.open>.5),many=bl.length>1;
@@ -61,24 +61,26 @@ function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n
   if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber'&&!x.plano)){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
    return {k:'noite',txt:txt[t]||txt.lata}}}
  return null}
-/* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto), o X no canto com toque de 44,
-   e as duas respostas, de mesmo peso, na largura toda embaixo. Durante a gravação, os botões travam; se falhar,
-   a pergunta fica e dá pra tentar de novo */
-const DITO_LER=4500;
+/* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto) e, embaixo, o que fazer, na largura
+   toda. Dois tipos: o próximo passo (sempre tem um, com botão) e o recado (dá pra fechar no X; aí volta o próximo passo).
+   A pergunta do Dia Zero tem duas respostas de mesmo peso; durante a gravação, os botões travam; se falhar, a pergunta
+   fica e dá pra tentar de novo */
+const DITO_LER=6000; // a resposta do Dito fica o tempo de ler; depois volta o próximo passo
 function ditoHome(){const box=document.getElementById('vDito');if(!box)return;
  if(box._dk&&window.VIO&&window.VIO.relendo&&window.VIO.relendo())return; // o banco está sendo lido de novo: o recado fica onde está
- let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}
+ let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}const sem=off===TODAY;
  let r=null;
- if(off!==TODAY){
-  if(DITO.sv){const q=S.tx.find(t=>zId(t)===DITO.sv.id);if(q)r=zeroPergunta(q,ditoTom())}
-  const rs=DITO.resp;if(!r&&rs&&rs.dia===TODAY&&!(Date.now()-rs.at>DITO_LER&&zeroPend().length))r=rs;
-  if(!r)r=ditoRecado()}
+ if(DITO.sv){const q=S.tx.find(t=>zId(t)===DITO.sv.id);if(q)r=zeroPergunta(q,ditoTom())}
+ const rs=DITO.resp;if(!r&&rs&&rs.dia===TODAY&&Date.now()-rs.at<=DITO_LER)r=rs;
+ if(!r)r=ditoRecado(sem);
  const sv=DITO.sv&&r&&r.ask===DITO.sv.id?DITO.sv:null;
- const key=r?[r.k,r.txt,ditoTom(),r.ask||'',sv?(sv.err?'erro':'salva')+sv.r:''].join('|'):'';if(box._dk===key)return;const first=!box._dk&&!!r;box._dk=key;
- if(!r){box.innerHTML='';return}const VI=window.VIO&&window.VIO.VI,trava=sv&&!sv.err;
- const acts=r.ask?`<div class="vdito-q" role="group" aria-label="Responder pro Dito"${trava?' aria-busy="true"':''}>${[['ess','Era essencial'],['nao','Não precisava']].map(([k,l])=>`<button type="button" class="vdito-a${sv&&sv.r===k?' on':''}" data-zr="${k}" data-zid="${esc(r.ask)}"${trava?' disabled':''}>${l}</button>`).join('')}</div>${sv&&sv.err?'<p class="vdito-err" role="alert">Não deu pra salvar agora. Tenta de novo.</p>':''}`:'';
- const link=r.go&&!r.ask?`<button type="button" class="vlink vdito-go" data-dito-go="${r.go}"${r.at?` data-dito-at="${r.at}"`:''}>${esc(r.cta)}${VI?VI('arrowRight',16):''}</button>`:'';
- box.innerHTML=`<article class="vdito${r.ask?' ask':''}" aria-label="Mensagem do Dito"><div class="vdito-row">${ditoFace(r.k)}<div class="vdito-b"><small class="vdito-by">${VI?VI('sparkle',13):''}Dito</small><p${r.resp?' role="status"':''}>${r.h||esc(r.txt)}</p>${link}</div><button type="button" class="vdito-x" data-dito-x aria-label="Fechar mensagem do Dito">${VI?VI('close',16):'×'}</button></div>${acts}</article>`;
+ const key=r?[r.k,r.txt,ditoTom(),r.ask||'',r.bt||r.go||'',sv?(sv.err?'erro':'salva')+sv.r:''].join('|'):'';if(box._dk===key)return;const first=!box._dk&&!!r;box._dk=key;
+ if(!r){box.innerHTML=S.bank.status==='loading'||S.bank.status==='idle'?'<span class="vdito vsk" aria-hidden="true"></span>':'';return}const VI=window.VIO&&window.VIO.VI,trava=sv&&!sv.err;
+ const go=r.bt||(r.go?`data-dito-go="${r.go}"${r.at?` data-dito-at="${esc(r.at)}"`:''}`:''),passo=!!(r.passo||r.urg&&!r.ask),x=!passo&&!r.fica;
+ const acts=r.ask?`<div class="vdito-q" role="group" aria-label="Responder pro Dito"${trava?' aria-busy="true"':''}>${[['ess','Era essencial'],['nao','Não precisava']].map(([k,l])=>`<button type="button" class="vdito-a${sv&&sv.r===k?' on':''}" data-zr="${k}" data-zid="${esc(r.ask)}"${trava?' disabled':''}>${l}</button>`).join('')}</div>${sv&&sv.err?'<p class="vdito-err" role="alert">Não deu pra salvar agora. Tenta de novo.</p>':''}`
+  :passo&&go?`<div class="vdito-q um"><button type="button" class="vdito-a${r.urg?' on':''}" ${go}>${esc(r.cta)}</button></div>`:'';
+ const link=go&&!r.ask&&!passo?`<button type="button" class="vlink vdito-go" ${go}>${esc(r.cta)}${VI?VI('arrowRight',16):''}</button>`:'';
+ box.innerHTML=`<article class="vdito${r.ask?' ask':''}${passo?' passo':''}${r.urg?' urg':''}" aria-label="${passo?'Próximo passo':'Mensagem do Dito'}"><div class="vdito-row">${ditoFace(r.k)}<div class="vdito-b"><small class="vdito-by">${VI?VI('sparkle',13):''}${passo?'Próximo passo':'Dito'}</small><p${r.resp?' role="status"':''}>${r.h||esc(r.txt)}</p>${link}</div>${x?`<button type="button" class="vdito-x" data-dito-x aria-label="Fechar mensagem do Dito">${VI?VI('close',16):'×'}</button>`:''}</div>${acts}</article>`;
  if(r.ask){ditoPre('ok');ditoPre('teto')}
  if(first&&!(window.VIO&&window.VIO.calm()))box.firstElementChild.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:window.VIO.E_OUT,fill:'backwards',delay:80})}
 /* troca o que o cartão diz sem trocar de lugar: a altura acompanha e o texto novo aparece */
@@ -89,8 +91,9 @@ function ditoTroca(){const box=document.getElementById('vDito');if(!box)return;c
 {const ru0=renderUpcoming;renderUpcoming=function(){ru0();try{ditoHome()}catch(x){console.warn('dito',x)}}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dito-x],[data-dito-go]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  if(t.hasAttribute('data-dito-go')){const P=window.VIO&&window.VIO.PG,k=t.dataset.ditoGo;if(P&&P[k])P[k](t.dataset.ditoAt?{at:t.dataset.ditoAt}:undefined);return}
- try{localStorage.setItem('vio-dito-x',TODAY)}catch(x){}DITO.resp=null;if(DITO.sv&&DITO.sv.err)DITO.sv=null;const box=document.getElementById('vDito'),c=box&&box.firstElementChild;
- const fim=()=>{if(box){box.innerHTML='';box._dk=''}};
+ const box=document.getElementById('vDito'),c=box&&box.firstElementChild,lida=!!(DITO.resp&&c&&c.querySelector('[role="status"]')); // fechar a resposta não fecha o recado do dia
+ if(!lida)try{localStorage.setItem('vio-dito-x',TODAY)}catch(x){}DITO.resp=null;if(DITO.sv&&DITO.sv.err)DITO.sv=null;
+ const fim=()=>{if(box){box.innerHTML='';box._dk='';ditoHome()}}; // fechou o recado: volta o próximo passo
  if(!c||(window.VIO&&window.VIO.calm())){fim();return}const h=c.offsetHeight;
  c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.97)'}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(()=>box.animate([{height:h+12+'px'},{height:'0px'}],{duration:260,easing:'cubic-bezier(.65,0,.35,1)'}).finished).then(fim,fim)},true);
 
@@ -126,7 +129,7 @@ async function zeroResponde(id,r){if(DITO.sv&&!DITO.sv.err)return; /* um toque p
  const T=ditoTom(),R=ZR[r]||ZR.nao,[a,b]=R[T]||R.lata;
  DITO.resp={k:r==='ess'?'ok':'teto',txt:a+' '+b,h:`<strong>${esc(a)}</strong><br>${esc(b)}`,dia:TODAY,at:Date.now(),resp:true};
  await ditoPre(DITO.resp.k);ditoTroca();try{renderCaps()}catch(x){}
- if(zeroPend().length)setTimeout(ditoTroca,DITO_LER+80)}
+ setTimeout(ditoTroca,DITO_LER+80)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-zr]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  if(t.disabled||(DITO.sv&&!DITO.sv.err))return;window.GWhap&&GWhap('sel');zeroResponde(t.dataset.zid,t.dataset.zr)},true);
 /* aviso do app: no dia zero, gasto livre vira a mesma pergunta */

@@ -82,9 +82,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500); shot(page, 'inicio-com-foto')
     page.click('.vdock a[data-t=agenda]'); page.wait_for_timeout(900)
     check(page.evaluate("!!document.querySelector('#vTopA .vr-foto img')"), 'a foto aparece na Agenda')
-    page.click('.vdock a[data-t=nome]'); page.wait_for_timeout(900)
-    check(page.evaluate("!!document.querySelector('#vTopN .vr-foto img')"), 'a foto aparece no Score')
-    shot(page, 'score-com-foto')
+    page.click('.vdock a[data-t=sonhos]'); page.wait_for_timeout(900)
+    check(page.evaluate("!!document.querySelector('#vTopS .vr-foto img')"), 'a foto aparece em Sonhos')
+    shot(page, 'sonhos-com-foto')
     page.click('.vdock a[data-t=inicio]'); page.wait_for_timeout(900)
 
     # ---------- continua depois de recarregar ----------

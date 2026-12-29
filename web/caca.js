@@ -72,9 +72,10 @@ async function contarGo(btn){const i=document.getElementById('vcSaldo'),v=num(i&
  btn.disabled=true;btn.textContent='Guardando…';
  try{await EXT.saldo(v);hap('ok');closeSheet();toast('Saldo guardado')}catch(e){btn.disabled=false;btn.textContent='Guardar';const el=document.getElementById('vcErr');if(el)el.textContent=e&&e.message||'Não salvou agora. Tenta de novo.'}}
 /* a conta no modo saldo contado */
-PG.manual=function(){const b=S.bank,f=V.frescor();
+PG.manual=function(){const b=S.bank,f=V.frescor(),mv=V.txSorted().slice(0,3).map(V.txRow).join('');
  V_page('saldo','Minha conta',`<div class="vbank" style="padding-bottom:19px"><div class="vbar"><b style="font-size:17px">Saldo que você contou</b>${VI('coins',25)}</div><div style="margin-top:20px" class="lbl">Saldo em conta</div>${V.money(b.conta,{k:'man'})}<div class="vinline" style="font-size:13px"><span class="dot"${f&&f.warn?' style="background:var(--v-coral)"':''}></span>${esc(f?f.txt:'')}</div></div>
  <div class="vacts">${B('data-vact="contar"',VI('repeat',20)+'Atualizar o saldo','vbtn s')}</div>
+ ${mv?head('Últimas movimentações','data-vpage="historico"','Ver todas')+panel(mv):''}
  ${head('Pra eu ver os gastos sozinho')}${panel(row('data-vcx="pluggy"','bank','Conectar o banco','Pelo Pluggy Passport, só leitura')+row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV, serve conta de empresa'))}
  <p class="vfine" style="margin:12px 2px 0">Sem o banco, eu não vejo os gastos do dia. O teto usa o saldo que você contou e as contas da agenda.</p>`,{reopen:PG.manual,right:V.eyeBtn()})};
 

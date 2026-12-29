@@ -112,10 +112,10 @@ with sync_playwright() as pw:
     def pede(dias, conta=None, dito=False, avisos=False):
         ex = LIGA + f"try{{if(!sessionStorage.getItem('pos')){{sessionStorage.setItem('pos','1');localStorage.removeItem('desatou-op');localStorage.setItem('desatou-op-dias',JSON.stringify({{n:{dias - 1},u:'2020-01-01'}}))}}}}catch(e){{}};"
         c, p = aba(estado=est, extra=ex); p.goto(B + '/'); p.wait_for_timeout(1000); api(p, tok, 'state', 'PATCH', {'patch': {'opiniao': conta or {}}}); p.evaluate("sessionStorage.removeItem('pos')"); p.reload(); p.wait_for_timeout(6500)
-        p.evaluate("([d,a])=>{document.getElementById('vDito').innerHTML=d?'<b>recado</b>':'';document.getElementById('vAvs').innerHTML=a?'<b>ligar</b>':''}", [dito, avisos]); p.wait_for_timeout(200); return c, p
+        p.evaluate("([d,a])=>{document.getElementById('vDito').innerHTML=d?'<article class=\"vdito passo urg\"><p>conta atrasada</p></article>':'';document.getElementById('vAvs').innerHTML=a?'<b>ligar</b>':''}", [dito, avisos]); p.wait_for_timeout(200); return c, p
     tem_ = "(()=>{const e=document.getElementById('vOpi');return !e.innerHTML?'nada':e.querySelector('.op-fino')?'fino':'cheio'})()"
     for q, esp, m in [((1,), 'nada', 'no primeiro dia não pede'), ((2,), 'nada', 'nem no segundo'), ((3,), 'cheio', 'no terceiro, pede'), ((9, {'em': atras(10)}), 'nada', 'respondeu há 10 dias: não pede'), ((9, {'em': atras(61)}), 'cheio', 'respondeu há 61: pede de novo'),
-                      ((9, {'nao': atras(29)}), 'nada', '"agora não" vale 30 dias'), ((9, {'nao': atras(30)}), 'cheio', 'depois dos 30, volta uma vez'), ((9, None, True), 'fino', 'com recado do Dito na tela, vem fino'), ((9, None, False, True), 'nada', 'com aviso mais importante, espera')]:
+                      ((9, {'nao': atras(29)}), 'nada', '"agora não" vale 30 dias'), ((9, {'nao': atras(30)}), 'cheio', 'depois dos 30, volta uma vez'), ((9, None, True), 'fino', 'com coisa urgente no próximo passo, vem fino, embaixo'), ((9, None, False, True), 'nada', 'com aviso mais importante, espera')]:
         c, p = pede(*q); v = p.evaluate(tem_); ok(v == esp, m + ('' if v == esp else f' (veio {v})'))
         if m == 'no terceiro, pede':
             p.evaluate("document.getElementById('vOpi').scrollIntoView({block:'center'})"); p.wait_for_timeout(300); shot(p, 'pedido'); p.click('#vOpi [data-opnao]'); p.wait_for_timeout(600); ok(p.evaluate(tem_) == 'nada', '"Agora não" tira da tela'); p.reload(); p.wait_for_timeout(6500); ok(p.evaluate(tem_) == 'nada', 'e continua fora quando abre de novo')

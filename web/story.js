@@ -38,7 +38,7 @@ const FR={ // id: [verbo por nível, título por nível, título com os valores 
  invest:[['Guardou'],['Investidor júnior','Investidor pleno','Investidor sênior','Investidor no nível máximo']],
  reserva:[['Guardou'],['Reserva de emergência cheia']],
  guardou:[['Guardou'],['Dinheiro guardado no mês','Um mês guardando de verdade','Mês de investidor']],
- sonho:[['Sonhou'],['Primeiro sonho no quadro']],
+ sonho:[['Sonhou'],['Primeiro sonho no papel']],
  rumo:[['Começou','Avançou','Realizou'],['Primeiro depósito pro sonho','Metade do sonho já guardada','Sonho realizado']],
  platina:[['Zerou'],['Vida em ordem']],
  diagratis:[['Segurou'],['Um dia inteiro sem gastar']],

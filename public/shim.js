@@ -40,6 +40,8 @@
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isNative = () => /GestorApp\//.test(navigator.userAgent);
   const isStandalone = () => isNative() || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  /* a biometria com o nome de cada aparelho: Face ID no iPhone, biometria no resto. a: com o artigo */
+  const FID = (a) => isIOS() ? (a ? 'o Face ID' : 'Face ID') : (a ? 'a biometria' : 'biometria');
 
   /* ---------- cofre: os dados saem do aparelho trancados com uma chave que só a pessoa tem ---------- */
   const te = new TextEncoder(), td = new TextDecoder();
@@ -676,7 +678,7 @@
     return (id) => V.ui.querySelector('#' + id);
   }
   function vaultClose() { if (!V.ui) return; const o = V.ui; V.ui = null; V.locked = false; o.style.transition = 'opacity .3s'; o.style.opacity = '0'; setTimeout(() => o.remove(), 320); }
-  const pkErr = (e) => (e && e.code === 'prf' ? 'Este aparelho não deixa usar o Face ID no cofre. Dá pra usar só o código de recuperação.'
+  const pkErr = (e) => (e && e.code === 'prf' ? `Este aparelho não deixa usar ${FID(1)} no cofre. Dá pra usar só o código de recuperação.`
     : e && e.name === 'NotAllowedError' ? 'Cancelado. Quando quiser, é só tentar de novo.'
     : e && e.name === 'InvalidStateError' ? 'Esse aparelho já tem uma chave do cofre. Tenta de novo.'
     : e && e.code === 'offline' ? 'Sem internet agora. Tenta de novo.'
@@ -705,8 +707,8 @@
   function vaultOffer(o) {
     const pk = pkUsa(), pode = cofreOk();
     const $ = vaultOv(`${LOCK}<h1>Tranque seus dados</h1><p class="gw-sub">Dívidas, agenda, sonhos, extratos, conversas, foto do perfil e configurações passam a sair do seu celular trancados. No servidor fica tudo embaralhado: nem quem faz o app consegue ler.</p>
-<div class="gw-card"><b>Como funciona</b><ol><li>Seu celular cria uma chave que só existe com você.</li><li>Neste celular, o cofre abre sozinho.${pk ? ' Num celular novo, o Face ID abre também.' : ''}</li><li>Você ganha um código de recuperação. Guarde bem: num celular novo, ele abre seus dados${pk ? ' se o Face ID não der' : ''}. Sem ele, ninguém abre, nem a gente.</li></ol></div>${OUTSIDE}
-<button class="gw-btn" id="vgOn"${pode ? '' : ' disabled'}>Trancar meus dados</button><button class="gw-link" id="vgNoPk" hidden>Trancar sem Face ID</button><button class="gw-link" id="vgX">${o.auto ? 'Agora não' : 'Fechar'}</button>
+<div class="gw-card"><b>Como funciona</b><ol><li>Seu celular cria uma chave que só existe com você.</li><li>Neste celular, o cofre abre sozinho.${pk ? ` Num celular novo, ${FID(1)} abre também.` : ''}</li><li>Você ganha um código de recuperação. Guarde bem: num celular novo, ele abre seus dados${pk ? ` se ${FID(1)} não der` : ''}. Sem ele, ninguém abre, nem a gente.</li></ol></div>${OUTSIDE}
+<button class="gw-btn" id="vgOn"${pode ? '' : ' disabled'}>Trancar meus dados</button><button class="gw-link" id="vgNoPk" hidden>Trancar sem ${FID()}</button><button class="gw-link" id="vgX">${o.auto ? 'Agora não' : 'Fechar'}</button>
 <p class="gw-err" id="vgErr" role="alert">${pode ? '' : 'Esse navegador não consegue trancar os dados. Atualize o celular e abra pelo Safari.'}</p>`, 'Cofre');
     $('vgX').onclick = () => { if (o.auto) ls.set(CX, String(Date.now() + 864e5)); vaultClose(); };
     const semPk = async (b) => { b.disabled = true; try { vaultCode(await vaultKeys(rnd(32), null, null)); } catch (x) { $('vgErr').textContent = pkErr(x); b.disabled = false; } };
@@ -720,12 +722,12 @@
       catch (x) {
         // cancelou ou o aparelho não deixou usar a chave de acesso: dá pra tentar de novo ou trancar só com o código
         $('vgErr').textContent = pkErr(x); $('vgNoPk').hidden = false;
-        b.disabled = false; b.textContent = 'Tentar com Face ID de novo'; return;
+        b.disabled = false; b.textContent = `Tentar com ${FID()} de novo`; return;
       }
       if (r.out) { vaultCode(await vaultKeys(salt, r.id, r.out)); return; }
       // alguns aparelhos só entregam o cadeado num segundo toque
-      const $2 = vaultOv(`${LOCK}<h1>Falta um toque</h1><p class="gw-sub">A chave foi criada. Agora confirme com o Face ID pra fazer o cadeado.</p>
-<button class="gw-btn" id="vgConf">Confirmar com Face ID</button><button class="gw-link" id="vgNoPk2">Trancar sem Face ID</button><button class="gw-link" id="vgX2">Cancelar</button><p class="gw-err" id="vgErr2" role="alert"></p>`);
+      const $2 = vaultOv(`${LOCK}<h1>Falta um toque</h1><p class="gw-sub">A chave foi criada. Agora confirme com ${FID(1)} pra fazer o cadeado.</p>
+<button class="gw-btn" id="vgConf">Confirmar com ${FID()}</button><button class="gw-link" id="vgNoPk2">Trancar sem ${FID()}</button><button class="gw-link" id="vgX2">Cancelar</button><p class="gw-err" id="vgErr2" role="alert"></p>`);
       $2('vgX2').onclick = vaultClose;
       $2('vgNoPk2').onclick = async (ev) => { ev.currentTarget.disabled = true; vaultCode(await vaultKeys(rnd(32), null, null)); };
       $2('vgConf').onclick = async (ev) => {
@@ -748,10 +750,10 @@
   }
   function vaultCode(k) {
     const share = typeof navigator.share === 'function';
-    const $ = vaultOv(`${LOCK}<h1>Código de recuperação</h1><p class="gw-sub">${k.pk ? 'Num celular novo, o Face ID abre o cofre. Se ele não der, é com este código.' : 'Neste celular o cofre abre sozinho. Num celular novo, só este código abre.'} Guarde fora do app: nas Notas, num gerenciador de senhas ou num papel.</p>
+    const $ = vaultOv(`${LOCK}<h1>Código de recuperação</h1><p class="gw-sub">${k.pk ? `Num celular novo, ${FID(1)} abre o cofre. Se não der, é com este código.` : 'Neste celular o cofre abre sozinho. Num celular novo, só este código abre.'} Guarde fora do app: nas Notas, num gerenciador de senhas ou num papel.</p>
 <div class="gw-code" id="vgCode">${esc(k.rc)}</div>
 <button class="gw-btn" id="vgCopy">Copiar o código</button><button class="gw-btn gw-sec" id="vgShare">${share ? 'Salvar ou mandar pra mim' : 'Baixar em arquivo'}</button><button class="gw-btn gw-sec" id="vgSaved" disabled>Já guardei, pode trancar</button>
-<p class="gw-err" id="vgErr" role="alert"></p><p class="gw-fine">Sem ${k.pk ? 'o Face ID, sem ' : ''}este celular e sem esse código, ninguém consegue abrir seus dados. Nem a gente.</p>`, 'Código de recuperação');
+<p class="gw-err" id="vgErr" role="alert"></p><p class="gw-fine">Sem ${k.pk ? `${FID(1)}, sem ` : ''}este celular e sem esse código, ninguém consegue abrir seus dados. Nem a gente.</p>`, 'Código de recuperação');
     const saved = $('vgSaved');
     setTimeout(() => { if (saved) saved.disabled = false; }, 6000);
     $('vgCopy').onclick = async (e) => {
@@ -771,7 +773,7 @@
     saved.onclick = async () => {
       saved.disabled = true; $('vgCopy').disabled = true;
       vaultOv(`${LOCK}<h1>Trancando…</h1><p class="gw-sub">Não feche o app. Leva só uns segundos.</p>`, 'Trancando');
-      try { await vaultActivate(k); vaultDone('Cofre ligado', k.pk ? 'Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use o Face ID ou o código.' : 'Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use o código de recuperação.'); }
+      try { await vaultActivate(k); vaultDone('Cofre ligado', k.pk ? `Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use ${FID(1)} ou o código.` : 'Seus dados agora saem do celular trancados. Neste celular ele abre sozinho; num celular novo, use o código de recuperação.'); }
       catch (x) {
         const $e = vaultOv(`${LOCK}<h1>Não trancou</h1><p class="gw-sub">${esc(pkErr(x))} Seus dados continuam como estavam.</p><button class="gw-btn" id="vgAgain">Tentar de novo</button><button class="gw-link" id="vgX3">Fechar</button>`);
         $e('vgAgain').onclick = () => vaultCode(k);
@@ -788,8 +790,8 @@
     V.locked = true;
     if (V.meta === undefined) { try { V.meta = (await api('vault', { noLogout: true })).vault || null; } catch { /* segue */ } }
     const pk = temPk() && pkUsa();
-    const $ = vaultOv(`${LOCK}<h1>Seus dados estão no cofre</h1><p class="gw-sub">${pk ? 'Pra abrir neste aparelho, use a sua chave (Face ID) ou o código de recuperação.' : 'Pra abrir neste aparelho, use o seu código de recuperação.'}</p>
-${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com Face ID</button>
+    const $ = vaultOv(`${LOCK}<h1>Seus dados estão no cofre</h1><p class="gw-sub">${pk ? `Pra abrir neste aparelho, use a sua chave (${FID()}) ou o código de recuperação.` : 'Pra abrir neste aparelho, use o seu código de recuperação.'}</p>
+${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com ${FID()}</button>
 <button class="gw-link" id="vlRc">Usar o código de recuperação</button>` : '<button class="gw-link" id="vlRc" hidden>Usar o código de recuperação</button>'}
 <form id="vlForm"${pk ? ' hidden' : ''}><label for="vlCode">Código de recuperação<textarea class="gw-in" id="vlCode" rows="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…"></textarea></label><button class="gw-btn" id="vlRcB">Abrir</button></form>
 <p class="gw-err" id="vlErr" role="alert"></p><button class="gw-link" id="vlOut">Sair da conta</button>`, 'Destrancar');
@@ -842,7 +844,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
       ls.set(TRK, JSON.stringify({ ...base, via: 'nativo' }));
     } else {
       if (isNative()) throw new ApiError('bio_off', 'Falta atualizar o app do iPhone pra usar o Face ID aqui.', 0);
-      if (!pkOk()) throw new ApiError('bio_off', 'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.', 0);
+      if (!pkOk()) throw new ApiError('bio_off', isIOS() ? 'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.' : 'Este navegador não deixa usar a biometria. Abra a Desatou pelo Chrome ou pelo ícone da tela inicial.', 0);
       base.nome = bioNome();
       // sem nada esperando antes: o Safari só mostra o Face ID se o pedido sair na hora do toque
       let cred;
@@ -888,7 +890,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com F
     const el = document.createElement('div');
     el.className = 'gw-ov gw-tr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Desatou trancada'); el.setAttribute('tabindex', '-1');
     el.innerHTML = `<div class="gw-box"><div class="gw-top"><img src="/marca/nome.svg" alt="Desatou"></div>
-<div class="gw-hi">${FACE}<h1>Só você abre</h1><p class="gw-sub">Use ${nome === 'a senha do iPhone' ? nome : 'o ' + esc(nome)} pra abrir a Desatou.</p></div>
+<div class="gw-hi">${FACE}<h1>Só você abre</h1><p class="gw-sub">Use ${nome === 'a senha do iPhone' ? nome : nome === 'biometria' ? 'a sua biometria' : 'o ' + esc(nome)} pra abrir a Desatou.</p></div>
 <div class="gw-acts"><button class="gw-btn" id="trGo">Abrir com ${esc(nome)}</button>
 <button class="gw-link" id="trKey">Entrar com a chave de acesso</button>
 <form id="trForm" hidden><label for="trTok">Sua chave de acesso<textarea class="gw-in" id="trTok" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave aqui"></textarea></label><button class="gw-btn" id="trTokB">Abrir</button></form>

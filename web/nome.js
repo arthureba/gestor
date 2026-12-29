@@ -16,10 +16,10 @@ const espera=async(ok,ms=2500)=>{const t0=Date.now();while(!ok()&&Date.now()-t0<
 const tom=()=>{try{return ditoTom()}catch(x){return 'lata'}};
 const face=k=>{try{return ditoFace(k)}catch(x){return ''}};
 
-/* ---------- a aba ---------- */
+/* ---------- a tela (#nome). Abre por dentro de Dívidas ---------- */
 {const dv=document.getElementById('v-dividas');
  if(dv&&!document.getElementById('v-nome')){const s=document.createElement('section');s.className='view';s.id='v-nome';
-  s.innerHTML='<div class="vv"><div class="vtop" id="vTopN"></div><div id="vNome"></div></div>';dv.after(s)}
+  s.innerHTML='<div class="vv"><div class="vnav" id="vTopN"></div><div id="vNome"></div></div>';dv.after(s)}
  if(typeof TABS!=='undefined'&&!TABS.includes('nome'))TABS.splice(Math.max(0,TABS.indexOf('gestor')),0,'nome');
  if(location.hash==='#nome'&&typeof route==='function')setTimeout(route,0)}
 
@@ -67,7 +67,7 @@ function anima(box,v){if(calm()||HIDE)return;const g=box.querySelector('.vnga');
  if(pin)pin.animate([{opacity:0,transform:pin.getAttribute('transform')+' scale(.4)'},{opacity:1,transform:pin.getAttribute('transform')+' scale(1)'}],{duration:520,delay:t,easing:POP,fill:'backwards'});
  if(n){const t0=performance.now(),go=now=>{const u=Math.min(1,(now-t0)/t),q=1-Math.pow(1-u,3);n.textContent=String(Math.round(v*q));if(u<1&&n.isConnected)requestAnimationFrame(go);else n.textContent=String(v)};requestAnimationFrame(go)}}
 
-/* ---------- a aba Meu nome ---------- */
+/* ---------- a tela do score ---------- */
 function cardScore(){const s=scoreAt();
  if(!s)return `<div class="vcard vnsc vnsc0"><div class="vnsc-h">${VI('gauge',21)}<span>Seu score</span></div>
   <h2>Qual é o seu score hoje?</h2><p class="vsmall">Veja de graça no app ou no site da Serasa e anote aqui. Eu guardo a linha do tempo e mostro o que faz ele subir.</p>
@@ -173,7 +173,7 @@ function secSonho(){const d=(S.dreams||[]).find(x=>!x.done&&/\b(casa|ap(e|ê|art
  return `<div class="vcard vnsonho">${VI('flag',22)}<div><strong>Pro sonho: ${esc(d.name)}</strong><p class="vsmall">Pra financiar, o banco olha o score, a renda e quanto dela já vai pra parcela. Nome limpo e score na faixa Bom (501 ou mais) ajudam a abrir a porta.</p></div></div>`}
 
 function renderNome(){const box=document.getElementById('vNome');if(!box)return;
- setH(document.getElementById('vTopN'),`<h1>Meu nome</h1><div class="vinline">${eyeBtn()}${V.perfilBtn?V.perfilBtn():R('data-vprofile','user','Meu perfil')}</div>`);
+ setH(document.getElementById('vTopN'),`<a class="vr" href="#dividas" aria-label="Voltar pra Dívidas">${VI('back',22)}</a><strong>Score</strong>${eyeBtn()}`);
  if(S.bank.status==='ok')emprLe();
  const c=contexto(null),s=scoreAt();
  const k=[HIDE,TODAY,tom(),JSON.stringify(scoreHist().slice(-2)),JSON.stringify((sett()||{}).nomeChk||{}),ign().join(),
@@ -437,6 +437,8 @@ if(typeof CQD!=='undefined'&&!CQD.some(x=>x.id==='scoreolho')){
    {v:6,t:'o',n:'Seis faturas inteiras',d:'Seis faturas seguidas pagas inteiras.'}]}];
  const i=CQD.findIndex(x=>x.id==='caminho');CQD.splice(i<0?CQD.length:i+1,0,...novos)}
 
-window.NOME={render:renderNome,emprLe,plano:(dId,oId)=>{const d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId);return d&&o?planoDe(d,o):null},contexto};
+/* o score em uma linha, pra Dívidas e Meu perfil */
+function scoreLinha(){const s=scoreAt();if(!s)return null;const h=scoreHist(),a=h.length>1?h[h.length-2]:null,f=NP.faixa(s.v);return {v:s.v,faixa:f.nome,cor:corDe(s.v),dif:a?s.v-a.v:0,desde:a?a.em:''}}
+window.NOME={render:renderNome,resumo:scoreLinha,emprLe,plano:(dId,oId)=>{const d=(S.debts||[]).find(x=>x.id===dId),o=d&&ofs(d).find(x=>x.id===oId);return d&&o?planoDe(d,o):null},contexto};
 if(window.GWdev)window.GWdev.nome={...window.NOME,scoreSet:a=>root.update({score:a})};
 })();

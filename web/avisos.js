@@ -10,6 +10,8 @@ const DEPOIS='desatou-avisos-depois',lst=k=>{try{return localStorage.getItem(k)}
 const TESTE=!!window.GWdev; // nos testes o cartão só aparece com localStorage['desatou-avisos-teste']='1'
 const AV={on:null,est:null,ja:false}; // on: true ligado, false desligado, null sem saber
 const instalar=()=>GW.isIOS()&&!GW.isStandalone();
+/* onde a pessoa libera um aviso bloqueado, no aparelho dela */
+const ONDE=()=>GW.isIOS()?'Ajustes › Notificações › Desatou':V.droid()?'Configurações do celular, nas notificações da Desatou':'permissões do site, no cadeado da barra de endereço';
 const da=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!instalar();
 const perm=()=>{try{return Notification.permission}catch(x){return 'default'}};
 /* o servidor sabe se este aparelho está inscrito: a permissão sozinha não garante que o aviso chega */
@@ -21,7 +23,7 @@ function cartao(){if(!da()||AV.on!==false||(TESTE&&lst('desatou-avisos-teste')!=
  const b=S.bank||{};if(b.fonte!=='pluggy'||!sett().perfil)return '';
  if(Date.now()<(+lst(DEPOIS)||0))return '';
  const bloq=perm()==='denied';
- return `<div class="vnotice av-c"><button type="button" class="x" data-avx aria-label="Agora não">${VI('close',16)}</button><span class="vinline">${icon('bell','var(--v-act)')}<strong>${bloq?'Os avisos estão bloqueados':'Quer que eu te avise?'}</strong></span><p>${bloq?'Libere em Ajustes › Notificações › Desatou, e eu volto a te contar quando entra ou sai dinheiro.':'Quando entrar ou sair dinheiro, eu te conto aqui no celular, mesmo com o app fechado.'}</p>${bloq?'':`<div class="av-b">${B('data-avliga','Ligar os avisos','vbtn p')}</div>`}</div>`}
+ return `<div class="vnotice av-c"><button type="button" class="x" data-avx aria-label="Agora não">${VI('close',16)}</button><span class="vinline">${icon('bell','var(--v-act)')}<strong>${bloq?'Os avisos estão bloqueados':'Quer que eu te avise?'}</strong></span><p>${bloq?`Libere em ${ONDE()}, e eu volto a te contar quando entra ou sai dinheiro.`:'Quando entrar ou sair dinheiro, eu te conto aqui no celular, mesmo com o app fechado.'}</p>${bloq?'':`<div class="av-b">${B('data-avliga','Ligar os avisos','vbtn p')}</div>`}</div>`}
 function desenha(){const el=document.getElementById('vAvs');if(el)setH(el,cartao())}
 {const rb=renderBank;renderBank=function(){const r=rb.apply(this,arguments);try{desenha()}catch(x){}return r}}
 
@@ -30,7 +32,7 @@ const linha=(ic,t,v,col)=>`<div class="vrow vinfo">${icon(ic,col||'var(--v-act)'
 function corpo(){const e=AV.est,ligado=AV.on===true;
  if(instalar())return `<p class="vlead">No iPhone, o aviso só chega com a Desatou instalada na Tela de Início.</p><div class="vbottom">${B('data-avinst','Ver como instalar','vbtn p')}</div>`;
  if(!da())return '<p class="vlead">Este navegador não recebe notificação de site.</p>';
- if(perm()==='denied')return `<p class="vlead">As notificações estão bloqueadas pra Desatou. Libere em Ajustes › Notificações › Desatou e volte aqui.</p>`;
+ if(perm()==='denied')return `<p class="vlead">As notificações estão bloqueadas pra Desatou. Libere em ${ONDE()} e volte aqui.</p>`;
  const diz=!e?'…':null,falhou=e&&e.recusa;
  return `${panel(linha(ligado?'check':'bell','Neste aparelho',AV.on==null?(AV.ja?'Não deu pra conferir agora':'Conferindo…'):ligado?'Ligadas':'Desligadas',ligado?'var(--v-mint)':'var(--v-coral)')
    +(ligado?linha('repeat','Última olhada no banco',diz||(e.olhou?quando(e.olhou):'Ainda não olhei. Leva até 15 minutos'))
@@ -63,7 +65,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if('avinst' in t.dataset){e.preventDefault();e.stopImmediatePropagation();hap('leve');if(PG.instalar)PG.instalar();return}
  if('avliga' in t.dataset){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;t.disabled=true;hap('leve');
   // a permissão do iPhone só abre se for pedida na hora do toque
-  webPushLiga().then(ok=>{AV.on=ok;if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em Ajustes › Notificações › Desatou':'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
+  webPushLiga().then(ok=>{AV.on=ok;if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em '+ONDE():'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
    .catch(()=>{t.disabled=false;toast('Não deu pra ligar agora. Tenta de novo.')});return}
 },true);
 claude.whenAuthed(()=>setTimeout(confere,4200));
