@@ -40,8 +40,16 @@
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isNative = () => /GestorApp\//.test(navigator.userAgent);
   const isStandalone = () => isNative() || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  /* a biometria com o nome de cada aparelho: Face ID no iPhone, biometria no resto. a: com o artigo */
-  const FID = (a) => isIOS() ? (a ? 'o Face ID' : 'Face ID') : (a ? 'a biometria' : 'biometria');
+  /* a versão do iOS vem na identificação do Safari ("CPU iPhone OS 15_8 like Mac OS X"): 1508. Sem versão (iPad em modo computador), 0.
+     iosAntes(1604): antes do 16.4. Usar só pro que a Apple liberou numa versão certa e o app não consegue descobrir testando */
+  const iosVer = () => { const m = isIOS() && /\bOS (\d+)_(\d+)/.exec(navigator.userAgent); return m ? m[1] * 100 + +m[2] : 0; };
+  const iosAntes = (n) => { const v = iosVer(); return v > 0 && v < n; };
+  // notificação de site no iPhone é do iOS 16.4 pra cima, e só instalado. Antes disso não tem como: o app explica em vez de mandar instalar
+  const semAviso = () => !isNative() && iosAntes(1604) && !('PushManager' in window);
+  /* a biometria com o nome de cada aparelho: Touch ID no iPhone com botão (a tela dele é 16:9), Face ID nos outros, biometria no resto. a: com o artigo */
+  const temBotao = () => /iPhone|iPod/.test(navigator.userAgent) && Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height) < 1.9;
+  const bioIOS = () => (temBotao() ? 'Touch ID' : 'Face ID');
+  const FID = (a) => isIOS() ? (a ? 'o ' : '') + bioIOS() : (a ? 'a biometria' : 'biometria');
 
   /* ---------- cofre: os dados saem do aparelho trancados com uma chave que só a pessoa tem ---------- */
   const te = new TextEncoder(), td = new TextDecoder();
@@ -546,7 +554,7 @@
     web: {
       api, refresh: () => refresh(true), role: () => role, ia: () => ia, token: () => token, fresh: () => store.fresh,
       chave: { pode: () => podeTrocar(), trocar: () => trocaChave() },
-      isIOS, isStandalone, isNative, justJoined: () => justJoined,
+      isIOS, isStandalone, isNative, semAviso, justJoined: () => justJoined,
       logout: () => lostAuth(true),
       vault: { open: () => openVault(), status: () => ({ on: vaultOn(), open: !!V.dk, supported: pkOk(), since: V.meta && V.meta.at }) },
       trava: { status: () => trStatus(), disponivel: () => trDisp(), ligar: () => trLigar(), desligar: () => trDesligar(), agora: () => trMostra() },
@@ -600,7 +608,7 @@
     const cvCard = inv ? `<div class="gw-card gw-cv"><b>Seu código de convite</b><div class="gw-code" id="gwCv">${inv}</div><p>Quando abrir pelo ícone, ele já deve estar lá. Se não estiver, toque em Colar.</p><button class="gw-btn gw-sec" id="gwCopy" type="button">Copiar o código</button></div>` : '';
     const share = '<svg class="gw-sh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>';
     ov.innerHTML = `<div class="gw-box"><div class="gw-top"><img src="/marca/nome.svg" alt="Desatou"><span class="gw-beta">Beta</span></div>
-<div id="gwInstall"${install ? '' : ' hidden'}><div class="gw-card"><b>Primeiro, instale no iPhone</b><ol><li>Toque em Compartilhar ${share} aqui embaixo no Safari.</li><li>Escolha <b style="display:inline">Adicionar à Tela de Início</b>.</li><li>Abra a Desatou pelo ícone novo e entre por lá.</li></ol><p style="margin-top:10px">É pelo ícone que as notificações funcionam.</p></div>${cvCard}<button class="gw-link" id="gwGo" type="button">Continuar no navegador mesmo assim</button></div>
+<div id="gwInstall"${install ? '' : ' hidden'}><div class="gw-card"><b>Primeiro, instale no iPhone</b><ol><li>Toque em Compartilhar ${share} aqui embaixo no Safari.</li><li>Escolha <b style="display:inline">Adicionar à Tela de Início</b>.</li><li>Abra a Desatou pelo ícone novo e entre por lá.</li></ol>${semAviso() ? '' : '<p style="margin-top:10px">É pelo ícone que as notificações funcionam.</p>'}</div>${cvCard}<button class="gw-link" id="gwGo" type="button">Continuar no navegador mesmo assim</button></div>
 <div id="gwForms"${install ? ' hidden' : ''}>
 <form id="gwNew"><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M11.99 7.55C11.21 3.8 9.98 2 7.93 2c-3.65 0-3.08 5.55 1.03 5.55m3.03 0C12.77 3.8 14 2 16.05 2c3.65 0 3.08 5.55-1.03 5.55"/><path d="M4.34 12.76h15.32v5.49q0 3.28-3.28 3.28H7.62q-3.28 0-3.28-3.28Z" fill="currentColor" fill-opacity=".2"/><path d="M4.74 7.55h14.52q2.31 0 2.31 2.3v.61q0 2.3-2.31 2.3H4.74q-2.31 0-2.31-2.3v-.61q0-2.3 2.31-2.3Z" fill="currentColor" fill-opacity=".32"/><path d="M12 7.55v13.64"/></svg>Convite pessoal</span><button class="gw-colar" id="gwPaste" type="button"${inv ? ' hidden' : ''}>Colar</button><label for="gwInv"><span class="gw-vh">Código do convite</span><input class="gw-in" id="gwInv" name="convite" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="Seu código" value="${inv}"></label><div class="gw-perf"></div><div class="gw-foot"><span>Beta</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi! Vamos começar?</h1><p>Seu convite dá acesso à versão de teste da Desatou.</p></div><button class="gw-btn" id="gwNewB">Criar meu acesso</button></form>
 <form id="gwKey" hidden><div class="gw-tk"><span class="gw-tkl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M8.05 11.28A6.87 6.87 0 1 1 12.72 16l-1.78 1.78H8.47v2.46l-1.29 1.29H2.49v-4.69Z" fill="currentColor" fill-opacity=".24"/><circle cx="16.17" cy="7.81" r="1.73" stroke="none" fill="currentColor"/></svg>Chave de acesso</span><label for="gwTok"><span class="gw-vh">Sua chave de acesso</span><textarea class="gw-in" id="gwTok" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave aqui"></textarea></label><div class="gw-perf"></div><div class="gw-foot"><span>Só sua</span><i class="gw-bar" aria-hidden="true"></i></div></div><div class="gw-hi"><h1>Oi de novo.</h1><p>Use a sua chave de acesso pra voltar à sua conta.</p></div><button class="gw-btn" id="gwKeyB">Entrar</button></form>
@@ -715,7 +723,8 @@
   }
   const cofreOk = () => !!(window.crypto && crypto.subtle && window.indexedDB);
   // no app do iPhone, o Face ID no cofre só funciona depois da conta de desenvolvedor da Apple (domínio associado); até lá, só o código
-  const pkUsa = () => pkOk() && !isNative();
+  // e antes do iOS 18 a chave de acesso não entrega o segredo que abre o cofre (o PRF): vai direto pro código, sem pedir o rosto à toa
+  const pkUsa = () => pkOk() && !isNative() && !iosAntes(1800);
   const temPk = () => !!(V.meta && (V.meta.wraps || []).some((w) => w.t === 'pk'));
   async function vaultActivate(k) {
     for (let tent = 0; ; tent++) {
@@ -963,7 +972,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
     try { const c = JSON.parse(ls.get(TRK) || 'null'); return c && c.on && token && c.k === token.slice(-10) ? c : null; } catch { return null; }
   }
   function bioNat() { const C = window.Capacitor; return isNative() && C && C.Plugins && C.Plugins.Biometria ? C.Plugins.Biometria : null; }
-  function bioNome(t) { return t === 'touchid' ? 'Touch ID' : t === 'senha' ? 'a senha do iPhone' : isIOS() || t === 'faceid' ? 'Face ID' : 'biometria'; }
+  function bioNome(t) { return t === 'touchid' ? 'Touch ID' : t === 'senha' ? 'a senha do iPhone' : t === 'faceid' ? 'Face ID' : isIOS() ? bioIOS() : 'biometria'; }
   function trStatus() { const c = trCfg(); return { on: !!c, nome: (c && c.nome) || bioNome(), via: (c && c.via) || null, minutos: LONGE / 60000 }; }
   async function trDisp() {
     const n = bioNat();
@@ -987,7 +996,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
       ls.set(TRK, JSON.stringify({ ...base, via: 'nativo' }));
     } else {
       if (isNative()) throw new ApiError('bio_off', 'Falta atualizar o app do iPhone pra usar o Face ID aqui.', 0);
-      if (!pkOk()) throw new ApiError('bio_off', isIOS() ? 'Este navegador não deixa usar o Face ID. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.' : 'Este navegador não deixa usar a biometria. Abra a Desatou pelo Chrome ou pelo ícone da tela inicial.', 0);
+      if (!pkOk()) throw new ApiError('bio_off', isIOS() ? `Este navegador não deixa usar ${FID(1)}. Abra a Desatou pelo Safari ou pelo ícone da Tela de Início.` : 'Este navegador não deixa usar a biometria. Abra a Desatou pelo Chrome ou pelo ícone da tela inicial.', 0);
       base.nome = bioNome();
       // sem nada esperando antes: o Safari só mostra o Face ID se o pedido sair na hora do toque
       let cred;
@@ -1098,7 +1107,7 @@ ${pk ? `<button class="gw-btn" id="vlPk"${pkOk() ? '' : ' disabled'}>Abrir com $
   const U = { s: 0, t: 0, o: 1, mexeu: Date.now(), saiu: 0, env: 0 };
   function mandaUso() {
     if (!token || !authed || role === 'owner' || !(U.s || U.t || U.o)) return;
-    const b = { s: U.s, t: U.t, o: U.o, inst: isStandalone(), perfil: !!(store.state && store.state.perfil) };
+    const b = { s: U.s, t: U.t, o: U.o, inst: isStandalone(), perfil: !!(store.state && store.state.perfil), sempush: semAviso() };
     U.s = U.t = U.o = 0; U.env = Date.now();
     const volta = () => { U.s += b.s; U.t += b.t; U.o += b.o; };
     fetch('/api/uso', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(b) }).then((r) => { if (r.status >= 500) volta(); }, volta);

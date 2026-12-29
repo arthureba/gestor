@@ -105,7 +105,7 @@ body.vio .op-r1 b,body.vio .op-r2t b{font-weight:600}
 .op-ts.g{margin:16px 0 0}.op-ts.g i{padding:8px 13px;font-size:14px}
 .op-vz{display:flex;flex-direction:column;align-items:center;text-align:center;padding:9dvh 4px 20px}
 #sheetBody .op-vz h1.vt{margin-top:18px;font-size:29px}
-.op-um{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:center}
+.op-um{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:center;align-content:start}
 .op-um div>strong{display:block;font-size:27px;letter-spacing:-.04em;line-height:1.1}
 body.vio .op-um div>strong{font-weight:600}
 .op-um div>span{display:block;margin-top:4px;font-size:15px;color:var(--v-dim)}

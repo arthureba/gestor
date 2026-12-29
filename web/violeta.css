@@ -141,8 +141,10 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 @keyframes vsk{to{background-position:-200% 0}}
 .vbank .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--v-mint);margin-right:6px;vertical-align:1px}
 /* teto e fatura: um painel só, dois toques, um fio no meio. Valor exato com centavos, rótulo de estado com ponto */
+/* até o iOS 17, grade dentro de coluna flex com filho em altura % (o card, a foto do Dito) estica a fileira pela altura da tela, e o
+   conteúdo some atrás do card de baixo. Por isso o card não tem height:100% (a grade já estica) e as grades com a cara do Dito (.vzn, .cd-top, .cd-pl) usam align-content:start */
 .vduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:112px;margin-top:10px;border-radius:26px;background:var(--v-panel);box-shadow:inset 0 1px 0 #ffffff0f}
-.vw{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;height:100%;padding:14px 15px 13px 17px;border-radius:26px;text-align:left;color:var(--v-tx);background:none}
+.vw{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;padding:14px 15px 13px 17px;border-radius:26px;text-align:left;color:var(--v-tx);background:none}
 .vw+.vw:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:1px;background:#ffffff15}
 .vwm{display:flex;align-items:center;gap:6px;width:100%;min-width:0;font-size:calc(.895*var(--cr));font-weight:500;line-height:1.24;letter-spacing:calc(-.017*var(--cr))}
 .vwm>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -266,7 +268,7 @@ body.vio .lockc .lk{background:linear-gradient(150deg,#e2ccff,#8a55e8);color:#1b
 .vtst span{font-size:13px;color:var(--v-dim);letter-spacing:-.015em}
 .vtst b{font-size:min(21px,5.4vw);font-weight:570;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* a nota do Dito na página do teto */
-.vzn{--head:80px;display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;gap:10px;margin-top:12px;padding:15px 16px 15px 10px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
+.vzn{--head:80px;display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;align-content:start;gap:10px;margin-top:12px;padding:15px 16px 15px 10px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
 .vzn h3{margin:0;font-size:16px;font-weight:600;letter-spacing:-.023em;line-height:1.26;color:#fff;text-wrap:pretty}
 .vzn p{margin:5px 0 0;font-size:14.5px;line-height:1.34;color:var(--v-dim);text-wrap:pretty}
 .vlink.vzgo,.vlink.vdito-go{min-height:44px;margin:0 0 -8px;gap:6px;font-size:14.2px;font-weight:560;letter-spacing:-.015em}

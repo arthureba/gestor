@@ -1,7 +1,7 @@
 /* ---------- cuidado: a pergunta do Pix, Conta pro Dito, Meu cuidado e a hora da vontade ----------
    Tudo quieto: nada de vermelho, nada piscando. O verde é o dia sem; o dia com fica só o contorno. */
 .cd-cara{place-self:start}
-.cd-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;column-gap:10px;align-items:center;padding-top:2px}
+.cd-top{display:grid;grid-template-columns:minmax(0,1fr) 86px;column-gap:10px;align-items:center;align-content:start;padding-top:2px}
 .cd-top .cd-cara{place-self:center end}
 .cd-top .vlead{grid-column:1/-1;margin-top:11px}
 .cd-op{margin-top:18px}
@@ -42,7 +42,7 @@
 .cd-rec .vradio{width:24px;height:24px}
 .cd-pq0{min-height:116px;resize:none;line-height:1.4}
 /* meu cuidado */
-.cd-pl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:15px;align-items:center;padding-top:8px}
+.cd-pl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:15px;align-items:center;align-content:start;padding-top:8px}
 .cd-pl span{display:block;color:var(--v-dim);font-size:16px;line-height:1.34;letter-spacing:-.018em}
 .cd-pl .vface{display:grid}
 .cd-n{display:block;font-size:62px;line-height:.98;font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums}

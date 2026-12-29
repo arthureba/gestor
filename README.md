@@ -29,6 +29,8 @@ node test/api_opiniao.mjs     # opinião: o que entra, quem lê, o limite por di
 python3 test/ui_opiniao.py    # opinião: os três passos, a leitura da conta principal e quando o app pede
 python3 test/ui_espalhou.py # quem compartilha ganha: pontos em dobro, troféus e a Edição Desatou
 node test/api_seguranca.mjs   # roteiro de segurança: tenta entrar onde não pode, do jeito que um invasor tentaria
+node test/velhos.mjs          # iPhone antigo: o que derruba o app no iOS 15 e 16 não pode voltar (não precisa do servidor)
+python3 test/ui_iphone_antigo.py # iPhone antigo: sem notificação, com Touch ID e o cofre só com o código
 ```
 
 ## Atualizar o app
@@ -81,6 +83,7 @@ Meu perfil › Face ID pra abrir. Ligado, o app pede o Face ID quando abre e qua
 - **Safari e ícone da Tela de Início:** uma chave de acesso (passkey) só pra abrir o app, criada no aparelho com verificação do usuário (o Face ID). O app guarda só o id dela; quem confere o rosto é o iPhone.
 - **App do iPhone (Capacitor):** o plugin `Biometria`, que mora no próprio app (`ios/App/App/CapacitorView.swift`, registrado num `CAPBridgeViewController` próprio), usa o LocalAuthentication do iPhone (Face ID, com a senha do aparelho como saída) e devolve só sim ou não. Ele também cobre a tela quando o app sai da frente. Precisa de `NSFaceIDUsageDescription` no `Info.plist`. No app antigo, sem o plugin, a página avisa que falta atualizar; no Safari continua funcionando.
 - **Saída:** "Entrar com a chave de acesso" abre com a chave da conta, se o Face ID falhar.
+- **iPhone com botão** (6s, 7, 8 e SE): tudo isso aparece como Touch ID, reconhecido pela tela 16:9.
 
 A trava protege quem está com o celular na mão. Os dados no servidor continuam protegidos pelo cofre.
 
@@ -126,6 +129,20 @@ O Início responde três coisas e cabe numa tela só: quanto eu tenho (um saldo,
 
 Teste: `python3 test/ui_casa.py` depois de `./test/run.sh`.
 
+## iPhone antigo (iOS 15 e 16)
+
+O app funciona do iOS 15.4 pra cima (iPhone 6s, 7 e SE de 2016 param no 15; 8, 8 Plus e X, no 16). Até 29/12/2026 ele abria preto em todo iPhone abaixo do iOS 17.4. O que quebrava, e a regra que ficou:
+
+- **O script inteiro mora numa função, `(()=>{ … })()`, nunca num bloco solto `{ … }`.** Antes do iOS 17.4, função declarada num bloco solto da página não enxerga os `const` do bloco: o app parava no `edgeKick` (`Can't find variable: EDGE`) e só sobrava a tela preta com o menu antigo. O `test/monta.py` põe a função. Por causa dela, nada do app fica solto no `window`; o que os testes chamam de fora sai na última linha do script, só no servidor de teste.
+- **Mola em `linear()` é do iOS 17.2 pra cima.** No `animate()` ela dá erro e para o que vem depois; no CSS, a transição some. Use sempre `SPRING` e `POP` (`web/violeta.js`) ou `var(--spring)` e `var(--pop)`: em iPhone antigo eles viram a curva mais parecida.
+- **`color-mix()` é do iOS 16.2 pra cima.** Cada regra que usa tem o par em rgba no `web/antigo.css`, que só vale quando o navegador não entende. Cor nova em `color-mix()` precisa do par lá.
+- **Grade dentro de coluna flex, com filho em altura %:** até o iOS 17, a fileira estica pela altura da tela e o conteúdo some atrás do bloco de baixo (era o Teto e a Fatura no Início). Tire o `height:100%` do filho (a grade já estica) ou ponha `align-content:start` na grade.
+- **Item de coluna flex só com altura e `aspect-ratio`** fica com largura zero no iOS 15 (a prévia do Compartilhar sumia). Dê a largura na conta, `width:calc(var(--h)*9/16)`, como no `.st-tela`.
+- **`overflow:clip`** (iOS 16) vai sempre com `overflow:hidden` antes.
+- **O que esse iPhone não tem, o app fala:** notificação é do iOS 16.4 pra cima (`GW.semAviso()`), então a página Notificações explica, a instalação não promete aviso e a etapa do Time fundador conta sozinha. Antes do iOS 18 a passkey não entrega o segredo do cofre (PRF), e o cofre vai direto pro código. iPhone com botão tem Touch ID, e os textos dizem isso (`temBotao`, no `public/shim.js`).
+
+`node test/velhos.mjs` confere essas regras no código. Pra ver o app rodando num motor dessa época, use o `test/ios15/` (o WebKit 2.36, da mesma geração do Safari 15.4 a 15.6): o `LEIA.md` de lá explica. Um iPhone de verdade continua sendo a prova final.
+
 ## Dívidas e Agenda
 
 `web/dividas_agenda.js` e `web/dividas_agenda.css`: o que se vê e o que se toca nas duas abas e nas páginas que saem delas. As contas continuam onde estavam: `web/divida.js` (prioridade, jeito de pagar e a agenda que se monta sozinha), `web/plano.js` (o roteiro), `web/negociar.js`, `web/parcelas.js` e `web/patch.js` (qual é o nó de cada dívida). O estilo vive todo dentro de `.da`, então não encosta no Início nem em Sonhos. As peças (cartão, linha, dobra, campo, data, barra, página) saem de `window.DA`, e Parcelas no cartão e Negociar usam as mesmas: tela nova dessas áreas também.
@@ -147,7 +164,7 @@ Teste: `python3 test/ui_dividas_agenda.py`, depois de `./test/run.sh` (o carross
 
 - **Voltar do celular** (`web/aparelho.js`, só no Android): o voltar fecha o que está por cima, uma camada por vez, com o `CloseWatcher` do Chrome (um vigia por camada aberta; os `<dialog>` já têm o deles). Entre as abas, leva pro Início; do Início, sai do app. Navegador sem `CloseWatcher` continua como era. `GWdev.aparelho.volta()` faz o papel do botão nos testes.
 - **Instalar o app** (`PG.instalar`, em `web/fundador.js`): no Android, o botão chama o convite do próprio navegador (`beforeinstallprompt`) quando ele existe; senão, mostra o caminho do menu ⋮. No iPhone, continua o passo a passo do Safari.
-- **Biometria e avisos**: os textos seguem o aparelho (Face ID só no iPhone).
+- **Biometria e avisos**: os textos seguem o aparelho (Face ID ou Touch ID no iPhone, biometria no resto).
 - **Larguras**: conferido de 320 a 1440 px. No tablet e no computador, o app é uma coluna de celular no meio da tela; não existe versão larga.
 
 ## Conquistas (Violeta)
@@ -557,6 +574,7 @@ Quem entrou por convite da conta principal vira fundador ao fazer 6 etapas até 
 - Os meses de Plus contam a partir da variável `PLUS_DESDE` da Cloudflare (data ISO; ainda sem valor), ou da data do prêmio, se for depois. No beta todo mundo usa tudo; o registro (`plus_meses`, `plus_em`, `plus_por`) serve pra quando o Plus for cobrado.
 - Servidor: `GET /api/fundador` devolve a situação (candidato, fundador, convidado, encerrado, fora ou dona), o prazo, as etapas e os convites. As etapas saem dos sinais do espaço da pessoa (perfil, banco ou extrato, avisos, cofre) e dos dias de uso. Quem completa vira fundador na hora; os convites dele levam o tipo `fundador` e a marca de usado.
 - App (`web/fundador.js`, `web/fundador.css`): plaquinha no topo do Início ("3 de 6", depois "3 convites"), no lugar da data, e página Time fundador (Meu perfil) com o prêmio, as etapas com o botão de cada uma e os 3 convites pra criar e mandar. Quem chegou pelo convite de um fundador vê uma vez o presente dos 6 meses.
+- iPhone que não recebe notificação (abaixo do iOS 16.4): o app avisa na medição de uso (`sempush` no `POST /api/uso`), a etapa das notificações conta como feita e vem com `nao: true`, pra tela dizer o motivo. Vale o último aparelho em que a pessoa abriu.
 - Teste: `node test/api_fundador.mjs` e `python3 test/ui_fundador.py`, depois de `./test/run.sh`. Só no servidor de teste (`DEV_PUSH=1`) existe `POST /api/_dev`, que mexe nos dias de uso, no prazo e no começo do Plus.
 
 ## Conversa enquanto a IA não liga
