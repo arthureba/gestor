@@ -223,6 +223,16 @@ Testes: `node test/api.mjs`, `node test/api_banco.mjs` (nome do banco) e `python
 
 Teste: `python3 test/ui_itemid.py`, depois de `./test/run.sh`. O banco falso tem o `item-preso` (403).
 
+## O vídeo que ensina a conectar o banco
+
+`web/conecta_video.js`, `web/conecta_video.css` e `public/novidades/ajuda-conectar-banco.mp4` (1080x2340, uns 73 segundos, narrado, com a capa em `.webp`).
+
+- Abre em tela cheia e com som no primeiro toque em "Conectar o banco" (primeiro acesso ou `webBankForm`). É o toque que libera o som no iPhone: `abre()` não pode esperar nada antes do `play()`. Se o aparelho recusar, aparece o botão de tocar.
+- "Pular" e o fim do vídeo levam pro guia (`web/itemid.js`), que já está pronto embaixo. O aparelho lembra que já mostrou (`localStorage['desatou-video-banco']`), e daí em diante ele fica num cartão em cima do guia (`.gb`). Em Outro banco, o cartão abre direto na parte do Item ID (`ITEM`, em segundos).
+- Fecha com Esc, e por isso também com o voltar do Android.
+- O vídeo mostra os três passos, a ordem dos campos e os nomes dos botões do guia. Mudou um deles, aqui ou na Pluggy, o vídeo tem que ser refeito. Trocou o vídeo, troca o nome do arquivo (ele fica 1 dia guardado no aparelho).
+- Teste: `python3 test/ui_video_banco.py`, depois de `./test/run.sh`. Nos testes, só abre sozinho com `localStorage['desatou-video-banco-teste'] = '1'`.
+
 ## Começar sem banco: extrato em arquivo e saldo contado
 
 Ninguém fica preso no banco. No primeiro acesso há três jeitos (`web/onboard.js`): conectar pelo Pluggy Passport, mandar o extrato ou só contar o saldo. Depois, pelo cartão do Início ou por Minha conta › Adicionar banco ou extrato (`PG.conectar` em `web/caca.js`).
