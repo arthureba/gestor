@@ -1,4 +1,4 @@
-// Painel de convites: quem abriu o link, quem entrou, quanto usa. Só a dona lê, e nenhum dado sai.
+// Painel de convites: quem abriu o link, quem entrou, quanto usa. Só a dona lê, e nenhum dado sai. E só ela revoga convite.
 const B = 'http://127.0.0.1:8787'; let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL') + ' ' + m); if (!c) fails++; };
 const call = async (p, { tok, method, body } = {}) => { const r = await fetch(B + p, { method: method || (body ? 'POST' : 'GET'), headers: { ...(tok ? { authorization: 'Bearer ' + tok } : {}), 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { s: r.status, j: await r.json() }; };
@@ -24,4 +24,14 @@ ok((await call('/api/painel', { tok: F })).s === 403 && (await call('/api/painel
 await call('/api/painel/' + c1, { tok: A, method: 'PATCH', body: { nome: '  Bia ' } }); await call('/api/painel/' + c3, { tok: A, method: 'PATCH', body: { teste: true } });
 r = await painel(); ok(acha(r, c1).nome === 'Bia' && acha(r, c3).teste === true && acha(r, c1).teste === false, 'nome e conta de teste');
 await call('/api/convite/visto', { body: { code: c1 } }); ok((await call('/api/uso', { body: { s: 5 } })).s === 401, 'uso sem chave é recusado');
+// revogar: só a conta principal, e só convite que ninguém usou. O código some: o link para de valer e o cadastro não acha mais
+const del = (c, tok) => call('/api/invite/' + c, { tok, method: 'DELETE' });
+ok((await del(c2, F)).s === 403 && (await del(c2)).s === 401, 'convidado e estranho não revogam');
+r = await del(c1, A); ok(r.s === 409 && r.j.error.code === 'usado' && acha(await painel(), c1).entrou > 0 && (await call('/api/me', { tok: F })).s === 200, 'convite de quem já entrou não se revoga, e a pessoa continua dentro');
+ok((await del('ZZZZZZ', A)).s === 404 && (await del('x', A)).s === 404 && (await del("AAAAAA%27--", A)).s === 404, 'código que não existe ou torto: não achei');
+r = await del(c2.toLowerCase(), A); ok(r.s === 200 && r.j.ok === true, 'a conta principal revoga um convite que ninguém usou');
+r = await painel(); ok(!acha(r, c2) && r.lista.length === 2 && !!acha(r, c1) && !!acha(r, c3), 'ele some do painel, e os outros ficam');
+r = await call('/api/register', { body: { invite: c2 } }); ok(r.s === 403 && r.j.error.code === 'invite', 'o código revogado não cadastra mais ninguém');
+ok((await del(c2, A)).s === 404, 'revogar de novo: não achei');
+ok((await del(c3, A)).s === 200 && (await painel()).lista.length === 1, 'convite marcado como conta de teste também revoga');
 console.log(fails ? fails + ' falhas' : 'tudo certo'); process.exit(fails ? 1 : 0);

@@ -65,6 +65,9 @@ r = await fund(G);
 ok(r.status === 'convidado' && r.plano.tipo === 'plus' && r.plano.meses === 6 && r.plano.por === 'convite' && !r.etapas, 'quem entra por fundador ganha 6 meses e não tem etapas');
 ok((await conv(G)).s === 403, 'convidado do fundador não convida');
 r = await fund(F); ok(r.convites.length === 3 && r.convites[0].usado > 0 && !r.convites[1].usado, 'o fundador vê qual convite foi usado');
+const del = (c, tok) => call('/api/invite/' + c, { tok, method: 'DELETE' });
+ok((await del(f2.j.code, F)).s === 403, 'fundador não revoga convite (só a conta principal)');
+ok((await del(f2.j.code, A)).s === 404 && (await fund(F)).convites.length === 3, 'e a conta principal não revoga convite de fundador: ele continua lá');
 ok(!JSON.stringify(r).includes(G.slice(0, 12)), 'nada de quem entrou');
 
 console.log('— painel da conta principal');

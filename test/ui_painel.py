@@ -1,4 +1,5 @@
 # Seus convites: a dona vê quem abriu, entrou e usa; a amiga não vê a página e é avisada do que quem convidou vê.
+# E a dona revoga o convite que ninguém usou: o código some e o link para de valer.
 import os
 from playwright.sync_api import sync_playwright
 B='http://127.0.0.1:8787'; OUT='/tmp/ui_painel'; os.makedirs(OUT,exist_ok=True)
@@ -42,5 +43,32 @@ with sync_playwright() as pw:
     for w in (320,430):
         p.set_viewport_size({'width':w,'height':800});p.evaluate("VIO.PG.convites()");p.wait_for_timeout(1500)
         ok(p.evaluate("[...document.querySelectorAll('#sheetBody *')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"),f'nada vaza em {w}');p.screenshot(path=f'{OUT}/7-{w}.png')
+    # revogar: só em convite que ninguém usou, com dois toques. O código some e o link para de valer
+    PAG="(()=>{const e=document.querySelector('#sheetBody [data-pnpg]');return e?e.dataset.pnpg:''})()";TOAST="document.getElementById('toast').textContent"
+    n_lista=lambda:len(p.evaluate(API,['painel','GET',None])['lista']);n_err=len(errs)
+    p.set_viewport_size({'width':390,'height':844});p.evaluate("VIO.PG.convites()");p.wait_for_timeout(1500);antes=n_lista()
+    p.click('#sheetBody [data-pn="%s"]'%cod[0]);p.wait_for_timeout(1000);ok(p.evaluate(PAG)=='convite' and p.evaluate("!document.querySelector('#sheetBody [data-pnrev]')"),'quem já entrou não tem o botão de revogar')
+    p.click('#sheetBody [data-vback], .vnav [data-vback]');p.wait_for_timeout(1500)
+    p.click('#sheetBody [data-pn="%s"]'%cod[2]);p.wait_for_timeout(1000)
+    ok(p.inner_text('#sheetBody [data-pnrev]')=='Revogar o convite' and 'Mandar o convite de novo' in txt(p),'o convite do Téo, que ninguém usou, tem Revogar o convite')
+    p.evaluate("document.querySelector('#sheet').scrollTop=9999");p.wait_for_timeout(400);p.screenshot(path=OUT+'/9-revogar.png')
+    alt=p.evaluate("document.querySelector('#sheetBody [data-pnrev]').getBoundingClientRect().height");ok(alt>=44,'o botão tem altura de toque (%d)'%alt)
+    p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(400)
+    ok(p.inner_text('#sheetBody [data-pnrev]')=='Toque de novo pra revogar' and n_lista()==antes,'o primeiro toque só pede a confirmação');p.screenshot(path=OUT+'/10-revogar-confirma.png')
+    p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(2000);t=txt(p)
+    ok(p.evaluate(PAG)=='convites' and 'Convite revogado' in p.evaluate(TOAST),'o segundo revoga, avisa e volta pra lista')
+    ok('Téo' not in t and n_lista()==antes-1 and 'Bia S.' in t and 'Nina' in t,'o convite do Téo sumiu, e os outros continuam');p.screenshot(path=OUT+'/11-revogado.png')
+    # a Nina abriu o link e ficou na tela de entrada: revogado, o código dela não cadastra mais
+    p.click('#sheetBody [data-pn="%s"]'%cod[1]);p.wait_for_timeout(1000);p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(300);p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(2000)
+    ok('Nina' not in txt(p) and n_lista()==antes-2,'o convite da Nina, que já tinha aberto o link, também revoga')
+    b.click('#gwNewB');b.wait_for_timeout(1500)
+    ok('Não achei esse convite' in b.inner_text('#gwErr') and not b.evaluate("localStorage.getItem('gestor-token')"),'e ela não entra mais com o link revogado: '+b.inner_text('#gwErr'))
+    # a pessoa entrou enquanto a página do convite estava aberta: o servidor recusa e a lista volta atualizada
+    p.click('#sheetBody [data-pn="%s"]'%cod[3]);p.wait_for_timeout(1000)
+    c4=br.new_context();e=c4.new_page();e.goto(B+'/');st=e.evaluate("c=>fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({invite:c})}).then(r=>r.status)",cod[3]);c4.close()
+    p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(300);p.click('#sheetBody [data-pnrev]');p.wait_for_timeout(2500)
+    r=p.evaluate(API,['painel','GET',None]);x=[y for y in r['lista'] if y['k']==cod[3]]
+    ok(st==200 and 'já entrou' in p.evaluate(TOAST) and p.evaluate(PAG)=='convites' and len(x)==1 and x[0].get('entrou'),'se a pessoa entrou no meio do caminho, não revoga: avisa e mostra que ela entrou ("%s")'%p.evaluate(TOAST))
+    errs[n_err:]=[x for x in errs[n_err:] if 'status of 403' not in x and 'status of 409' not in x]  # as duas recusas esperadas: o cadastro com o código revogado e o revogar de quem já entrou
     br.close()
 print('\n'.join(errs) or 'sem erros no console');print('tudo certo' if not fails and not errs else f'{len(fails)} falhas')

@@ -203,6 +203,17 @@ export class Registry extends DurableObject {
     this.sql.exec('INSERT INTO invites(code,created,by,tipo) VALUES(?,?,?,?)', code, Date.now(), uid, tipo);
     return { code };
   }
+  // revogar: só a conta principal, e só convite dela que ninguém usou. O código deixa de existir: o link para de valer na
+  // hora, e o cadastro responde "não achei", como pra qualquer código que não existe. Quem já entrou não é afetado, e
+  // convite de fundador (que é dele, e conta nos 3) não se revoga por aqui
+  revogaConvite(uid, code) {
+    if (!this.isOwner(uid)) return { error: 'forbidden' };
+    const i = this.sql.exec('SELECT used_by, tipo FROM invites WHERE code=?', code).toArray()[0];
+    if (!i || i.tipo === 'fundador') return { error: 'convite' };
+    if (i.used_by) return { error: 'usado' };
+    this.sql.exec('DELETE FROM invites WHERE code=? AND used_by IS NULL', code);
+    return { ok: true };
+  }
   /* ---- fundadores ---- */
   diasDeUso(uid) { return this.sql.exec('SELECT COUNT(*) AS n FROM uso WHERE uid=? AND (o>0 OR s>=20)', uid).one().n; }
   // quem é quem no programa: dona, candidato (entrou pelo convite da dona), fundador, convidado (por fundador), encerrado ou fora
@@ -1110,6 +1121,14 @@ async function api(req, env, url, ctx) {
       const r = await R.createInvite(u.id);
       if (r.code) return json({ code: r.code });
       return fail('forbidden', r.error === 'sem_convites' ? 'Seus 3 convites já foram criados.' : 'Só a conta principal e os fundadores podem convidar.', 403);
+    } else if (m === 'DELETE' && p[1] && !p[2]) {
+      // revogar um convite que ninguém usou (Seus convites): só a conta principal, e a conta sai da sessão
+      if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal revoga convite.', 403);
+      const c = String(p[1]).toUpperCase();
+      const r = /^[A-Z0-9]{6}$/.test(c) ? await R.revogaConvite(u.id, c) : { error: 'convite' };
+      if (r.ok) return json({ ok: true });
+      if (r.error === 'usado') return fail('usado', 'Essa pessoa já entrou com esse convite.', 409);
+      return r.error === 'forbidden' ? fail('forbidden', 'Só a conta principal revoga convite.', 403) : fail('convite', 'Não achei esse convite.', 404);
     } break;
     case 'uso': if (m === 'POST') {
       await R.usar(u.id, (await readBody(req, 1e3)) || {});

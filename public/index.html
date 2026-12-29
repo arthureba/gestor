@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='29/12 às 10h06';
+const APP_VER='29/12 às 10h28';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -5504,10 +5504,11 @@ if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.plano={base:()=>bas
 
 /* ================= SEUS CONVITES =================
    Só a conta principal vê: quem abriu o link, quem entrou, o que já ligou e quanto usa.
-   Vem de /api/painel. Nunca mostra dado de ninguém: nem valor, nem dívida, nem conversa. */
+   Vem de /api/painel. Nunca mostra dado de ninguém: nem valor, nem dívida, nem conversa.
+   Convite que ninguém usou dá pra revogar (DELETE /api/invite/<código>): o código some e o link para de valer. */
 (()=>{
 if(typeof GW==='undefined'||!GW||!window.VIO)return;
-const {VI,B,R,panel,head,icon,row,PG,V_page}=VIO;
+const {VI,B,R,panel,head,icon,row,PG,V_page,hap,back}=VIO;
 const D={r:null,at:0,erro:''};
 const dona=()=>GW.role&&GW.role()==='owner';
 const tempo=s=>{s=+s||0;if(!s)return '0 min';if(s<60)return 'menos de 1 min';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')};
@@ -5555,12 +5556,21 @@ PG.convite=function(k){const x=D.r&&D.r.lista.find(y=>y.k===k);if(!dona()||!x)re
  ${head('Até onde chegou')}${panel((x.code?passo(!!(x.visto||x.entrou),'Abriu o link',x.visto?quando(x.visto):''):'')+passo(!!x.entrou,'Cadastrou',x.entrou?quando(x.entrou):'')+passo(x.inst,'Instalou na Tela de Início')+passo(x.perfil,'Respondeu as perguntas')+passo(x.banco||x.extrato,x.banco||!x.extrato?'Conectou o banco':'Mandou o extrato')+passo(x.avisos,'Ligou as notificações')+passo(x.cofre,'Trancou no cofre')+(x.fund?(e=>passo(e.ok,'Usou o app em 7 dias',e.n+' de '+e.de+' dias'))(x.fund.etapas.find(e=>e.id==='dias')):''))}
  ${x.entrou&&!x.last?'<p class="vfine" style="margin:12px 2px 0">Essa pessoa ainda não abriu o app desde que a medição começou. Quando abrir, o resto se completa sozinho.</p>':''}
  <div class="vpanel" style="margin-top:16px"><label class="vrow" style="cursor:pointer">${icon('settings','var(--v-dim)')}<span class="info"><strong>É conta de teste minha</strong><small>Sai da contagem</small></span><input type="checkbox" class="sw" id="pnTeste" data-pnk="${esc(k)}"${x.teste?' checked':''}></label></div>
- ${x.entrou?'':`<div class="vbottom">${B(`id="wiShare" data-code="${esc(x.code)}" data-link="${esc(location.origin+'/?convite='+x.code)}"`,'Mandar o convite de novo','vbtn p')}</div>`}`,{reopen:()=>PG.convite(k)})};
+ ${x.entrou?'':`<div class="vbottom">${B(`id="wiShare" data-code="${esc(x.code)}" data-link="${esc(location.origin+'/?convite='+x.code)}"`,'Mandar o convite de novo','vbtn p')}${B(`data-pnrev="${esc(x.code)}"`,'Revogar o convite','vbtn s')}</div>`}`,{reopen:()=>PG.convite(k)})};
 async function marca(k,b){const x=D.r&&D.r.lista.find(y=>y.k===k),old=x&&{...x};if(x)Object.assign(x,b);
  try{await GW.api('painel/'+encodeURIComponent(k),{method:'PATCH',body:b});return true}catch(e){if(x)Object.assign(x,old);toast('Não salvou. Tenta de novo.');return false}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pn],[data-pnre]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  if(t.matches('[data-pnre]')){carrega().then(()=>{if(na('convites')){document.getElementById('pnBox').innerHTML=lista();if(!D.erro)toast('Atualizado')}});return}
  PG.convite(t.dataset.pn)},true);
+/* revogar um convite que ninguém usou: dois toques, como as outras ações sem volta. O código some e o link para de valer.
+   Se a pessoa entrou nesse meio tempo, o servidor recusa e a lista volta atualizada */
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-pnrev]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;
+ const c=t.dataset.pnrev;if(!t.dataset.sure){t.dataset.sure='1';t.textContent='Toque de novo pra revogar';hap('leve');return}
+ t.disabled=true;
+ try{await GW.api('invite/'+encodeURIComponent(c),{method:'DELETE'});if(D.r)D.r.lista=D.r.lista.filter(x=>x.code!==c);hap('ok');back();toast('Convite revogado')}
+ catch(x){const k=x&&x.code;
+  if(k==='usado'||k==='convite'){await carrega();back();toast(k==='usado'?'Essa pessoa já entrou com esse convite':'Esse convite já não existe')}
+  else{t.disabled=false;delete t.dataset.sure;t.textContent='Revogar o convite';toast(k==='offline'?'Sem internet agora':'Não revogou. Tenta de novo')}}},true);
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.pnk)return;
  if(t.id==='pnTeste'){const v=t.checked;if(!await marca(t.dataset.pnk,{teste:v}))t.checked=!v;return}
  if(await marca(t.dataset.pnk,{nome:t.value.trim()})){toast('Nome salvo');if(t.id==='pnNome'){const h=document.querySelector('#sheetBody .vnav strong');if(h&&t.value.trim())h.textContent=t.value.trim()}}});
