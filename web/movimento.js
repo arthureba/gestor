@@ -16,17 +16,20 @@ try{aberto=sessionStorage.getItem('ds-aberto')==='1'}catch(x){}
 function some(){const L=document.getElementById('launch');if(!L||L.classList.contains('off'))return;L.style.transition='none';L.classList.add('off')}
 
 /* ---------- abertura pelo "d" ---------- */
+/* a tela que aparece tem a entrada dela (web/casa.js): espera é quanto falta pro "d" abrir */
+const entrada=espera=>{try{if(window.CASA)CASA.abre(espera)}catch(x){console.warn('entrada',x)}};
 async function abre(){
- if(aberto||!M||!GW||reduz()){aberto=true;some();return}
+ if(aberto||!M||!GW||reduz()){aberto=true;some();entrada(0);return}
  aberto=true;try{sessionStorage.setItem('ds-aberto','1')}catch(x){}
  const a=await espera(ASSETS,1800); // os recursos já vêm carregando desde o começo; sem eles, abre direto
- if(!a){some();return}
+ if(!a){some();entrada(0);return}
  const host=document.createElement('div');host.className='ds-abre';host.setAttribute('aria-hidden','true');document.body.appendChild(host);
  const ctl=new AbortController();abrindo=ctl;
  const fim=M.intro(host,a,{signal:ctl.signal}); // o 1º quadro (roxo + símbolo) sai na hora
+ entrada(1720); // o "d" começa a abrir no quadro 103 de 60 por segundo
  /* a camada roxa some por baixo do "d", mas só "desliga" no fim: assim avisos e troféus esperam a abertura acabar */
  const L=document.getElementById('launch');if(L){L.style.transition='none';L.style.visibility='hidden'}
- try{await fim}finally{host.remove();some();if(abrindo===ctl)abrindo=null}}
+ try{await fim}finally{host.remove();some();if(window.CASA)CASA.adianta();if(abrindo===ctl)abrindo=null}}
 if(GW&&typeof launchDone==='function'){
  // a tela de lançamento fica até a primeira tela estar montada; aí o "d" abre pra ela
  launchDone=function(){if(launched)return;launched=true;const need=obNeeded();

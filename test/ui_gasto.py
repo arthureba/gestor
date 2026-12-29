@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     ok(abs(page.evaluate("GWdev.S.bank.conta") - 867.5) < .01, 'sai do saldo contado: R$ 867,50')
     ok(page.evaluate("VIO.teto().hoje") == 32.5 and page.evaluate("GWdev.gasto.spent().comida") == 32.5, 'entra no gasto livre de hoje e no teto da comida')
     shot(page, 'inicio')
-    page.click('.vbank'); page.wait_for_timeout(900)
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(900)
     ok('Padaria do Zé' in T(page, '#sheetBody'), 'aparece nas movimentações, em Minha conta'); page.keyboard.press('Escape'); page.wait_for_timeout(600)
 
     print('— editar e apagar')

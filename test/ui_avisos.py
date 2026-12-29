@@ -45,7 +45,9 @@ with sync_playwright() as pw:
 
     print('— desligados')
     abre(); ok('Quer que eu te avise?' in page.inner_text('#vAvs'), 'cartão no Início'); shot(page, 'cartao')
-    page.click('[data-avliga]'); page.wait_for_timeout(1800)
+    if page.is_visible('#vAvs .vfaixa-b'): page.click('#vAvs .vfaixa-b'); page.wait_for_timeout(500); shot(page, 'folha'); page.click('.vfolha [data-avliga]')  # com coisa urgente em cima, o pedido é a faixa embaixo do sonho, e ela abre a folha
+    else: page.click('#vAvs .vdito [data-avliga]')
+    page.wait_for_timeout(1800)
     ok(page.inner_text('#vAvs') == '' and api('push/estado', 'GET')['aparelhos'] == 1, 'um toque liga: o cartão some e o aparelho fica inscrito')
     abre(); ok(page.inner_text('#vAvs') == '', 'ligado, não aparece mais')
 
@@ -63,7 +65,7 @@ with sync_playwright() as pw:
 
     print('— não deixou, agora não')
     page.evaluate("localStorage.setItem('t-perm','denied')"); abre(); ok('bloqueados' in page.inner_text('#vAvs'), 'bloqueado nos Ajustes: diz onde liberar'); shot(page, 'bloqueado')
-    page.evaluate("localStorage.setItem('t-perm','default')"); abre(); page.click('[data-avx]'); page.wait_for_timeout(500); ok(page.inner_text('#vAvs') == '', 'agora não: some'); abre(); ok(page.inner_text('#vAvs') == '', 'e fica quieto por 7 dias')
+    page.evaluate("localStorage.setItem('t-perm','default')"); abre(); page.click('#vAvs [data-avx]:visible'); page.wait_for_timeout(500); ok(page.inner_text('#vAvs') == '', 'agora não: some'); abre(); ok(page.inner_text('#vAvs') == '', 'e fica quieto por 7 dias')
 
     print('— iPhone pelo Safari (sem instalar)')
     c2 = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, user_agent=IOS, is_mobile=True, has_touch=True, locale='pt-BR', timezone_id='America/Sao_Paulo')

@@ -153,25 +153,29 @@ PG.assinaturas=function(){const b=S.bank;
    ${usa.length?head('Você usa')+panel(usa.map(x=>row(`data-vxr="" data-vxid="${esc(x.id)}"`,'repeat',esc(x.nome),'Todo dia '+pd(x.ultima).getDate(),vbrl(x.v),'var(--v-act)',false)).join('')):''}`;
  V_page('assinaturas','Gastos que se repetem',`<div data-cacapg>${h}</div>
  <p class="vfine" style="margin:16px 2px 0">Eu olho os últimos meses: a mesma loja cobrando o mesmo valor todo mês. Pix pra pessoas, contas da casa, parcelas e o que é do seu cuidado ficam de fora.${usa.length?' Toque num item de "Você usa" pra perguntar de novo.':''}</p>`,{reopen:PG.assinaturas,right:V.eyeBtn()})};
+/* o resumo dos gastos que se repetem, pra "Minha conta" e pra "Falta dinheiro" (web/sonhos.js). São duas contas diferentes:
+   achados é o que se repete e a pessoa não disse que não é assinatura; resp é o que ainda espera resposta dela, contando também
+   a cobrança que pode ter vindo em dobro. Por isso o selo pode ser maior do que os achados. null: sem banco lido */
+PG.assinInfo=function(){const b=S.bank;if(b.status!=='ok'||b.fonte==='manual')return null;const {subs,dups}=cacar(),r=RESP(),at=subs.filter(x=>!r[x.id]||r[x.id].r!=='nao'),rs=subs.filter(x=>!r[x.id]).length,rd=dups.filter(x=>!r[x.id]).length,resp=rs+rd;
+ return {achados:at.length,resp,sub:!S.histOk&&b.fonte==='pluggy'&&!at.length?'Olhando os últimos meses':at.length?(at.length===1?'1 achado':at.length+' achados')+' · '+vbrl(sumV(at))+' por mês':'Nada se repete por enquanto',
+  diz:resp?`${resp} esperando a sua resposta: ${[rs?(rs===1?'1 gasto que se repete':rs+' gastos que se repetem'):'',rd?(rd===1?'1 cobrança que pode ser em dobro':rd+' cobranças que podem ser em dobro'):''].filter(Boolean).join(' e ')}`:''}};
+/* o selo: na tela, o número; pra quem ouve, o que ele conta */
+PG.assinSelo=(i,cls='vxbadge')=>i&&i.resp?`<span class="${cls}"><span aria-hidden="true">${i.resp}</span><span class="vh">${esc(i.diz)}</span></span>`:'';
 /* a linha na página da conta */
-PG.assinRow=function(){const b=S.bank;if(b.status!=='ok'||b.fonte==='manual')return '';const {subs,dups}=cacar(),r=RESP(),at=subs.filter(x=>!r[x.id]||r[x.id].r!=='nao'),nov=subs.filter(x=>!r[x.id]).length+dups.filter(x=>!r[x.id]).length;
- const sub=!S.histOk&&b.fonte==='pluggy'&&!at.length?'Olhando os últimos meses':at.length?(at.length===1?'1 achado':at.length+' achados')+' · '+vbrl(sumV(at))+' por mês':'Nada se repete por enquanto';
- return panel(row('data-vpage="assinaturas"','repeat','Gastos que se repetem',esc(sub),nov?`<span class="vxbadge">${nov}</span>`:'','var(--v-act)'),'')};
+PG.assinRow=function(){const i=PG.assinInfo();if(!i)return '';
+ return panel(row('data-vpage="assinaturas"','repeat','Gastos que se repetem',esc(i.sub),PG.assinSelo(i),'var(--v-act)'),'')};
 
 /* ---------- o Dito avisa: cobrança em dobro, assinatura nova, saldo contado ou extrato velho ---------- */
-function cacaRecado(){const b=S.bank;if(b.status!=='ok')return null;const t=typeof ditoTom==='function'?ditoTom():'lata',dv=n=>HIDE?'••••':brl(n),r=RESP();
- if(b.fonte==='manual'){const h=(Date.now()-new Date(b.manualAt))/36e5;if(h<=20)return null;
-  const txt={lata:'Quanto tem na conta hoje? Me conta que eu refaço o teto.',firme:'Me diz o saldo de hoje pra eu acertar o teto.',calmo:'Quando puder, me conta quanto tem na conta hoje. Eu refaço as contas.',pistola:'Quanto tem na conta hoje? Sem isso eu tô chutando, porra.'};
-  return {k:'contar',txt:txt[t]||txt.lata,go:'contar',cta:'Contar o saldo'}}
- if(b.fonte==='arquivo'&&b.arquivoAte){const d=Math.round((pd(TODAY)-pd(b.arquivoAte))/864e5);if(d>=3){
-  const txt={lata:`Seu extrato vai até ${diaMes(b.arquivoAte)}. Manda o novo pra eu acertar o teto.`,firme:`O extrato parou em ${diaMes(b.arquivoAte)}. Manda o de hoje que eu acerto o teto.`,calmo:`Quando der, manda o extrato novo. O que eu tenho vai até ${diaMes(b.arquivoAte)}.`,pistola:`Seu extrato é de ${diaMes(b.arquivoAte)}, porra. Manda o novo que eu acerto o teto.`};
-  return {k:'extrato',txt:txt[t]||txt.lata,go:'extrato',cta:'Mandar extrato'}}}
+function cacaRecado(){const b=S.bank;if(b.status!=='ok'||typeof ditoNota!=='function')return null;const dv=n=>HIDE?'••••':brl(n),r=RESP();
+ if(b.fonte==='manual'){const h=(Date.now()-new Date(b.manualAt))/36e5;if(h<=20)return null;const q='Quanto tem na conta hoje?';
+  return ditoNota({lata:[q,'','Me conta que eu refaço o teto.'],firme:['Me diz o saldo de hoje','pra eu acertar o teto.'],calmo:[q,'','Quando puder, me conta. Eu refaço as contas.'],pistola:[q,'','Sem isso eu tô chutando, porra.']},{k:'contar',go:'contar',cta:'Contar o saldo'})}
+ if(b.fonte==='arquivo'&&b.arquivoAte){const d=Math.round((pd(TODAY)-pd(b.arquivoAte))/864e5);if(d>=3){const ate=diaMes(b.arquivoAte);
+  return ditoNota({lata:[`Seu extrato vai até ${ate}.`,'','Manda o novo pra eu acertar o teto.'],firme:[`O extrato parou em ${ate}.`,'','Manda o de hoje que eu acerto o teto.'],calmo:[`O extrato que eu tenho vai até ${ate}.`,'','Quando der, manda o novo.'],pistola:[`Seu extrato é de ${ate}, porra.`,'','Manda o novo que eu acerto o teto.']},{k:'extrato',go:'extrato',cta:'Mandar extrato'})}}
  const {subs,dups}=cacar(),d=dups.find(x=>!r[x.id]);
- if(d){const txt={lata:`${d.nome} cobrou ${dv(d.v)} duas vezes no mesmo dia. Vale conferir.`,firme:`${d.nome} cobrou ${dv(d.v)} duas vezes no mesmo dia. Confere se foi em dobro.`,calmo:`Vi duas cobranças iguais de ${d.nome}, de ${dv(d.v)}, no mesmo dia. Quer conferir comigo?`,pistola:`${d.nome} cobrou ${dv(d.v)} duas vezes no mesmo dia. Confere isso, que dinheiro em dobro não volta sozinho.`};
-  return {k:'dobro',txt:txt[t]||txt.lata,go:'assinaturas',cta:'Conferir'}}
- const nv=subs.filter(x=>!r[x.id]);if(!nv.length)return null;const tot=sumV(nv),um=nv.length===1;
- const txt={lata:`Achei ${um?'um gasto que se repete':nv.length+' gastos que se repetem'} todo mês: ${dv(tot)}. Ainda usa?`,firme:`${um?'Um gasto se repete':nv.length+' gastos se repetem'} todo mês: ${dv(tot)}. Vamos ver o que dá pra cortar?`,calmo:`Achei ${um?'um gasto que se repete':nv.length+' gastos que se repetem'} todo mês, ${dv(tot)} no total. Quer ver comigo se ainda faz sentido?`,pistola:`${um?'Um gasto tá':nv.length+' gastos tão'} comendo ${dv(tot)} todo mês. Bora ver o que dá pra cortar.`};
- return {k:'assina',txt:txt[t]||txt.lata,go:'assinaturas',cta:um?'Ver qual':'Ver quais'}}
+ if(d){const f=`${d.nome} cobrou ${dv(d.v)}`,m='duas vezes no mesmo dia.';
+  return ditoNota({lata:[f,m,'Vale conferir.'],firme:[f,m,'Confere se foi em dobro.'],calmo:['Vi duas cobranças iguais',`de ${d.nome}, de ${dv(d.v)}, no mesmo dia.`,'Quer conferir comigo?'],pistola:[f,m,'Confere isso, que dinheiro em dobro não volta sozinho.']},{k:'dobro',go:'assinaturas',cta:'Conferir'})}
+ const nv=subs.filter(x=>!r[x.id]);if(!nv.length)return null;const tot=dv(sumV(nv)),um=nv.length===1,q=um?'um gasto que se repete':nv.length+' gastos que se repetem',s1=um?'Um gasto se repete':nv.length+' gastos se repetem';
+ return ditoNota({lata:['Achei '+q,`todo mês: ${tot}.`,'Ainda usa?'],firme:[s1,`todo mês: ${tot}.`,'Vamos ver o que dá pra cortar?'],calmo:['Achei '+q,`todo mês, ${tot} no total.`,'Quer ver comigo se ainda faz sentido?'],pistola:[`${um?'Um gasto tá':nv.length+' gastos tão'} comendo ${tot}`,'todo mês.','Bora ver o que dá pra cortar.']},{k:'assina',go:'assinaturas',cta:um?'Ver qual':'Ver quais'})}
 if(typeof ditoRecado==='function'){const d0=ditoRecado;ditoRecado=function(){const r=d0();if(r&&r.k!=='noite')return r;return cacaRecado()||r}}
 
 /* ---------- toques ---------- */

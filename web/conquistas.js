@@ -102,12 +102,15 @@ function heroi(E,list){const lv=E.lvl,tot=list.length,fim=lv.next,faltam=Math.ma
  return `<span class="vq-rank">${VI('checkBadge',17)} Nível ${lv.n}</span><h1>${plural(tot,'troféu','troféus')}</h1><span class="vq-pts">${E.pts} de ${fim} pontos</span>${pic}
  ${trackH(pc,`${E.pts} de ${fim} pontos`)}<span class="vq-depois">Faltam <b>${plural(faltam,'ponto','pontos')}</b> pro nível ${lv.n+1}</span>`}
 
-/* ---------- abas ---------- */
+/* ---------- abas ----------
+   Pra que servem os troféus: o programa de benefícios, com marcas parceiras. Ele ainda não abriu, então o texto fala no futuro e não
+   promete marca, valor nem data; o link leva pros selos, em Extras, marcados como "Em breve". Troféu privado fica fora dele */
+const rodape=t=>`<p class="vq-rodape">${t}</p><div class="vq-teste">${B('data-cq="beneficios"','Ver o que vem aí'+VI('next',16),'vlink')}</div>`;
 function colecao(E,list){
  const tiles=`<div class="vq-metais" role="group" aria-label="Filtrar troféus por metal">${ORD.map(t=>{const n=list.filter(x=>x.t===t).length,m=MET[t];
   return B(`data-cq="metal:${m}" data-m="${m}" aria-pressed="${VT.metal===m}"`,`${est(t,n?'':'zero',1)}<strong>${n}</strong><span>${MN[t]}</span>`,'vq-metal',`${MN[t]}, ${plural(n,'troféu','troféus')}`)}).join('')}</div>`;
  if(!list.length&&!VT.metal){const f=primeira(E);
-  return tiles+head('Primeira meta')+(f?panel(meta(f.r,{rg:falta(f.r,f.l.L)||undefined}),'vq-itens'):'')+`<p class="vq-rodape">Seu primeiro troféu sai daqui. E o que você conquista fica com você.</p>`}
+  return tiles+head('Primeira meta')+(f?panel(meta(f.r,{rg:falta(f.r,f.l.L)||undefined}),'vq-itens'):'')+rodape('Seu primeiro troféu sai daqui. Ele fica com você e vai contar pro programa de benefícios da Desatou.')}
  const tier=VT.metal?ORD.find(t=>MET[t]===VT.metal):'',pub=list.filter(x=>!priv(x.r));
  const show=tier?list.filter(x=>x.t===tier):VT.todos?list:pub.slice(0,3);
  const tit=tier?MN[tier]:VT.todos?'Todos os troféus':'Últimos troféus';
@@ -115,12 +118,12 @@ function colecao(E,list){
  let h=tiles+head(tit,lnk[0],lnk[1])+(show.length?panel(show.map(ganho).join(''),'vq-itens'):`<p class="vq-vazio">${tier?'Nenhum troféu de '+VT.metal+' ainda.':'Seus troféus aparecem aqui.'}</p>`);
  if(tier&&!show.length){const f=primeira(E,tier);if(f)h+=head('Rumo '+(tier==='p'||tier==='l'?'à ':'ao ')+VT.metal)+panel(meta(f.r,{rg:falta(f.r,f.l.L)||undefined}),'vq-itens')}
  if(!tier){const q=perto(E);if(q)h+=head('Quase lá','data-cq="aba:1"','Ver metas')+panel(meta(q.r,{rg:falta(q.r,q.l.L)||undefined}),'vq-itens')}
- return h+`<p class="vq-rodape">Cada passo conta. Os troféus que você ganha ficam com você.</p>`}
+ return h+rodape('Cada passo conta. Os troféus ficam com você e vão contar pro programa de benefícios da Desatou, com marcas parceiras.')}
 function metas(E){const gs=grupos(E),sel=VT.grupo&&gs.some(g=>g.f===VT.grupo)?VT.grupo:'';
  let h=`<div class="vq-cat"><label for="cqCat">${esc(sel?gNome(sel):'Todas as categorias')}${VI('down',17)}</label><select id="cqCat" aria-label="Categoria da meta"><option value="">Todas as categorias</option>${gs.map(g=>`<option value="${esc(g.f)}"${sel===g.f?' selected':''}>${esc(gNome(g.f))}</option>`).join('')}</select></div>`;
  for(const g of gs){if(sel&&g.f!==sel)continue;
   const vis=g.rows.filter(r=>!(r.d.sec&&!estado(r).top)),sec=g.rows.filter(r=>r.d.sec&&!estado(r).top);
-  const note=g.f==='platina'?'O troféu mais raro reúne três conquistas.':g.f==='cuidado'?'Esses troféus são só seus. Não vão pra perfil, ranking nem pra amigo nenhum.':'';
+  const note=g.f==='platina'?'O troféu mais raro reúne três conquistas.':g.f==='cuidado'?'Esses troféus são só seus. Não vão pra perfil, ranking, amigo nem marca nenhuma.':'';
   h+=`<section class="vq-grupo">${sel?'':head(esc(g.t))}${note?`<p class="vq-fine">${note}</p>`:''}${panel(vis.map(r=>meta(r)).join('')+secretos(sec,g.f),'vq-itens')}</section>`}
  return h}
 function extras(E){const n=E.lvl.n,fr=cqFrame(n);let on=false;try{on=cqHolo(E)}catch{}
@@ -129,10 +132,10 @@ function extras(E){const n=E.lvl.n,fr=cqFrame(n);let on=false;try{on=cqHolo(E)}c
   :`<div class="vrow vq-lib lk"><span class="vq-holo off"><i></i></span><span class="info"><strong>Cartões holográficos</strong><small>Libera no nível 3</small></span><span class="vq-lkic">${VI('lock',20)}</span></div>`;
  const mold=[['p',5],['o',9],['l',13]].map(([t,lv])=>{const ok=n>=lv,cur=fr===t,m=MET[t];
   return `<div class="vrow vq-lib" data-m="${m}"><span class="vq-frame">${cur?`<span class="vq-ini">${ini}</span>`:''}</span><span class="info"><strong>Moldura ${m}</strong><small>${cur?'No seu nível, no Início':ok?'Liberada no nível '+lv:'Libera no nível '+lv}</small></span>${cur?'<span class="vq-ativa">Ativa</span>':ok?`<span class="vq-okic" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic" aria-label="Bloqueada">${VI('lock',20)}</span>`}</div>`}).join('');
- const SEL=[['Crédito em loja','Investidor pleno','bag'],['Jantar por conta','Zero dívida','dinner'],['Hambúrguer no salão','Um mês sem delivery','food'],['Café por conta','Mês no teto de comida','coffee']];
+ const SEL=[['Comida','Restaurantes','dinner'],['Roupa','Lojas','bag'],['Viagem','Agências','plane'],['Experiências','Pra sair da rotina','star']]; // só as áreas: prêmio e meta entram quando a regra e o parceiro estiverem fechados
  return head('Desbloqueios')+panel(holo+mold+(window.STORY?window.STORY.linha():''),'vq-itens')+`<div class="vq-teste">${B('data-cq="cartoes"','Ver meus cartões'+VI('next',16),'vlink')}</div>`
-  +head('Selos')+`<p class="vq-info">Em breve, algumas conquistas vão dar direito a mimos em lugares parceiros.</p><div class="vq-seals">${SEL.map(([a,b,ic],i)=>`<article class="vq-seal" data-cor="${i}" aria-label="${a}, ${b}. Em breve"><span aria-hidden="true">${VI(ic,30)}</span><b>${a}</b><small>${b}</small><em>Em breve</em></article>`).join('')}</div>`
-  +`<p class="vq-rodape">Aqui não tem sorteio nem aposta. Você ganha o selo ao atingir a meta. E o que você conquista fica com você.</p>`}
+  +head('Programa de benefícios').replace('<h2>','<h2 id="vqBen" tabindex="-1">')+`<p class="vq-info">Vem aí: benefícios em marcas parceiras. Suas conquistas vão contar, e as regras chegam junto com o programa.</p><div class="vq-seals">${SEL.map(([a,b,ic],i)=>`<article class="vq-seal" data-cor="${i}" aria-label="${a}, ${b}. Em breve"><span aria-hidden="true">${VI(ic,30)}</span><b>${a}</b><small>${b}</small><em>Em breve</em></article>`).join('')}</div>`
+  +`<p class="vq-rodape">Aqui não tem sorteio nem aposta, e os troféus ficam com você.</p>`}
 const conteudo=(E,list)=>[colecao,metas,extras][VT.aba](E,list);
 
 /* ---------- a página ---------- */
@@ -198,6 +201,8 @@ function abreDet(id,modo,lv,foco){VT.id=id;VT.modo=modo;VT.lv=lv==null?-1:+lv;VT
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cq]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  VT.kbd=e.detail===0;const a=t.dataset.cq,[k,x,y]=a.split(':');
  if(k==='aba'){trocaAba(+x,VT.kbd);return}
+ if(k==='beneficios'){trocaAba(2);const e=document.getElementById('vqBen'),c=sb.querySelector('.vq-ctl');if(!e)return; // Extras, já no programa, logo embaixo das abas
+  sh.scrollTo({top:sh.scrollTop+e.getBoundingClientRect().top-(c?(parseFloat(getComputedStyle(c).top)||0)+c.offsetHeight:0)-14,behavior:calm()?'auto':'smooth'});e.focus({preventScroll:true});return}
  if(k==='metal'){VT.metal=x==='limpar'||VT.metal===x?'':x;VT.todos=false;hap('sel');refaz(x==='limpar'?'aba:0':a);return}
  if(k==='todos'){VT.todos=!VT.todos;hap('sel');refaz(a);return}
  if(k==='trofeu'){hap('leve');abreDet(x,'trofeu',y,a);return}

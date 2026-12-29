@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     ok('1.850,40' in fat.replace('\n', '') and 'Venceu há' in fat, 'fatura com centavos, sem arredondar: ' + fat.replace('\n', ' | '))
     bal = txt(p, '#vBankBox')
     ok('2.100,00' not in bal and '3.200,00' not in bal and 'Movimentações' in bal, 'o saldo tem um número só: ' + bal.replace('\n', ' | '))
-    p.click('.vbank'); p.wait_for_timeout(900); mc = txt(p, '#sheet')
+    p.click('#vBankBox [data-vpage="saldo"]'); p.wait_for_timeout(900); mc = txt(p, '#sheet')
     ok('Cartão de crédito' in mc and 'Caixinhas' in mc and '3.200' in mc, 'cartão e caixinhas ficam em Minha conta: ' + mc.replace('\n', ' ')[:260])
     p.keyboard.press('Escape'); p.wait_for_timeout(700)
     ok(p.evaluate("getComputedStyle(document.querySelector('.vw.today')).backgroundImage==='none'&&getComputedStyle(document.querySelector('.vw.due')).backgroundImage==='none'"), 'cartões lisos, sem luz')
@@ -75,9 +75,9 @@ with sync_playwright() as pw:
     ok(ate(p, "!!(GWdev.S.settings&&GWdev.S.settings.zero&&GWdev.S.settings.zero.on)", 6000), 'o Dia Zero fica guardado (pro Dito e pro aviso no celular)')
     dito = txt(p, '#vDito')
     ok('A fatura venceu.' in dito and 'Hoje, só o essencial.' in dito and 'Ver por quê' in dito, 'o Dito explica no Início, pela causa real: ' + dito.replace('\n', ' | '))
-    ok(p.evaluate("document.querySelector('#vDito .vdito-b strong').innerText==='Hoje, só o essencial.'"), 'a segunda linha em destaque')
+    ok(p.evaluate("document.querySelector('#vDito .vp-n').innerText==='Hoje, só o essencial.'&&document.querySelector('#vDito .vp-o').innerText==='A fatura venceu.'"), 'o essencial em destaque, a causa embaixo')
     f = json.loads(p.evaluate(FACE, '#vDito .vdito'))
-    ok(f['w'] == 78 and f['meio'] <= 2 and f['dentro'] and not f['luz'] and f['toque'] == 'none', 'rosto de 78 no centro do texto, inteiro, sem luz e sem pegar toque: ' + json.dumps(f))
+    ok(f['w'] == 71 and f['meio'] <= 2 and f['dentro'] and not f['luz'] and f['toque'] == 'none', 'rosto de 71 no centro do texto, inteiro, sem luz e sem pegar toque: ' + json.dumps(f))
     ok(p.evaluate("!document.querySelector('#vDito .vdito-x')&&document.querySelector('#vDito .vdito').classList.contains('passo')"), 'o Dia Zero é o próximo passo: não tem X, só o botão')
     b = p.evaluate("(()=>{const b=document.querySelector('#vDito [data-dito-go]').getBoundingClientRect(),c=document.querySelector('#vDito .vdito').getBoundingClientRect();return [Math.round(b.height),Math.round(c.width-b.width)]})()")
     ok(b[0] >= 44 and b[1] <= 30, 'botão na largura do cartão, com toque de 44 ou mais: ' + str(b))
@@ -194,7 +194,7 @@ with sync_playwright() as pw:
     # o tom escolhido vale: Pistola
     p.evaluate("GWdev.S.settings={...GWdev.S.settings,perfil:{...(GWdev.S.settings.perfil||{}),tom:'pistola'}}")
     r = p.evaluate("(GWdev.dito.recado()||{}).txt||''")
-    ok('Hoje é zero, porra.' in r and r.startswith('A fatura venceu.'), 'no Pistola, a mesma causa no tom dele: ' + r)
+    ok(r.startswith('Hoje é zero, porra.') and 'A fatura venceu.' in r, 'no Pistola, a mesma causa no tom dele: ' + r)
     p.evaluate("GWdev.S.settings={...GWdev.S.settings,perfil:{...(GWdev.S.settings.perfil||{}),tom:'lata'}}")
 
     # ---------- 07 e 08 · caiu dinheiro: o teto volta ----------

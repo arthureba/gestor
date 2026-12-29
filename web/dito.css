@@ -15,17 +15,7 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 /* rosto do Dito: moldura de tamanho fixo (--head), cabeça transparente centrada, sem fundo, brilho nem toque */
 .vface{width:var(--head,88px);aspect-ratio:1;display:grid;place-items:center;align-self:center;flex:none;pointer-events:none;background:none;box-shadow:none;filter:none}
 .vface>img,.vface>canvas,.vface>video{display:block;width:100%;height:100%;object-fit:contain;background:transparent;filter:none;box-shadow:none;-webkit-user-select:none;user-select:none}
-/* recado do Dito no Início: rosto e fala na primeira linha, respostas na largura toda embaixo */
-#vDito:empty{display:none}
-.vdito{--head:88px;position:relative;overflow:hidden;margin-top:12px;border-radius:25px;background:#1d1d24;box-shadow:inset 0 0 0 1px #ffffff13}
-.vdito-row{display:grid;grid-template-columns:var(--head) minmax(0,1fr);align-items:center;gap:9px;padding:13px 30px 13px 10px}
-.vdito-b{min-width:0;padding:2px 2px 2px 0}
-.vdito-by{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;font-weight:600;letter-spacing:.065em;text-transform:uppercase;color:var(--v-act)}
-.vdito-by svg{width:13px;height:13px;flex:none}
-.vdito-b p{margin:6px 0 0;font-size:15.7px;line-height:1.32;letter-spacing:-.02em;color:#e6e4ec;text-wrap:pretty;overflow-wrap:anywhere}
-.vdito-b p strong{color:#fff;font-weight:595}
-.vdito-x{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;color:#afacba;background:none;border-radius:0 25px 0 18px}
-.vdito-x svg{width:16px;height:16px}
+/* o cartão do Dito (próximo passo, recado, pergunta e "Conta pro Dito") fica no web/casa.css */
 /* avisos */
 .vnotice .vdn-f{width:42px;height:42px;margin:-4px 0}
 /* primeiro acesso e tom de voz */
@@ -63,29 +53,3 @@ body.vio .vma.live .vdav{animation:vdpensa 2.4s ease-in-out infinite}
 #ob .obdito .odh p{margin:0;font-size:16.5px;line-height:1.45;color:#dcd7e6;text-wrap:pretty}
 #ob .obdito .foot{display:block;text-align:center;margin-top:12px;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){#ob .obdito .odc{transition:none}}
-
-/* pergunta do Dia Zero: duas respostas de mesmo peso, sem nenhuma marcada; empilham se não couberem lado a lado */
-.vdito-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2em),1fr));gap:9px;padding:0 14px 14px;font-size:14.4px}
-.vdito-a{min-height:46px;padding:8px 6px;border:1px solid #ffffff0b;border-radius:30px;font:inherit;font-weight:550;letter-spacing:-.015em;line-height:1.2;text-align:center;color:#efe7ff;background:#303039;cursor:pointer;transition:background-color .16s,color .16s,opacity .16s,transform .14s var(--e-out)}
-.vdito-a:active{transform:scale(.97)}
-.vdito-a.on{background:var(--v-act);color:#201332}
-.vdito-a[disabled]{cursor:default}.vdito-a[disabled]:not(.on){opacity:.45}
-@media (hover:hover) and (pointer:fine){.vdito-a:not([disabled]):hover{background:var(--v-act);color:#201332}}
-.vdito-a:focus-visible,.vdito-x:focus-visible,.vdito-go:focus-visible{outline:2px solid var(--v-act);outline-offset:2px}
-.vdito-err{margin:-4px 16px 14px;font-size:13.5px;line-height:1.35;color:var(--v-coral)}
-@media (max-width:374px){.vdito{--head:76px}.vdito-row{gap:8px;padding-left:7px}.vdito-b p{font-size:14.8px}.vdito-q{padding:0 10px 10px;gap:7px;font-size:13.3px}}
-@media (max-width:349px){.vdito{--head:68px}}
-@media (max-width:300px){.vdito-row{padding-right:20px}.vdito-b p{font-size:14.4px}}
-/* conversa antes de a IA ligar */
-.vchoff{padding-bottom:8px}
-.vchoff>p{max-width:360px;margin-left:auto;margin-right:auto;font-size:16.5px;line-height:1.45;font-weight:420;text-wrap:pretty}
-.vchoff-c{margin:22px 0 0;padding:16px 16px 6px;border-radius:var(--v-r);background:var(--v-panel);text-align:left}
-.vchoff-c>b{display:block;margin:0 2px 8px;font-size:15px;font-weight:620;color:var(--v-tx)}
-.vchoff-c ul{list-style:none;margin:0;padding:0}
-.vchoff-c li{display:flex;gap:13px;align-items:flex-start;padding:11px 0;border-top:1px solid #ffffff0f}
-.vchoff-c li:first-child{border-top:0}
-.vchoff-c li .vico{flex:none;margin-top:1px}
-.vchoff-c li span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
-.vchoff-c li strong{font-size:15.5px;font-weight:600;color:var(--v-tx)}
-.vchoff-c li small{font-size:14px;line-height:1.4;color:var(--v-dim)}
-body.vio .vthread p.vchoff-f,.cstage p.vchoff-f{max-width:none;margin:16px 4px 0;font-size:13px;line-height:1.42;font-weight:400;color:var(--v-dim)}

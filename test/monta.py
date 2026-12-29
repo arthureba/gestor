@@ -33,6 +33,7 @@ TEXTOS = [
     ("{id:'sonho',f:'sonhos',n:'Quadro dos sonhos',", "{id:'sonho',f:'sonhos',n:'Primeiro sonho',"),
     ("empty:'Aparece quando tiver um sonho no quadro'", "empty:'Aparece quando você tiver um sonho'"),
     ("Coloca um sonho no Quadro dos sonhos dele (", "Coloca um sonho na aba Sonhos dele ("),
+    ("const CR_AR=.7,CR_W=840,CR_H=1200;", "const CR_AR=1.42,CR_W=1278,CR_H=900;"),  # a foto do sonho é deitada na aba, no Início e na página dele
 ]
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)

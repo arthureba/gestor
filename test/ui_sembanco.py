@@ -90,7 +90,7 @@ with sync_playwright() as p:
     check('Saldo que você contou' in card and 'Sem banco conectado' in card, 'cartão do Início no modo saldo contado: ' + card)
     check('Você contou agora' in txt(page, '#vBankBox .vfresh'), 'frescor do saldo contado: ' + txt(page, '#vBankBox .vfresh'))
     tt = page.evaluate("VIO.teto()"); check(tt['pronto'] is True, 'teto funciona só com o saldo contado')
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(900); shot(page, 'conta-saldo-contado')
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(900); shot(page, 'conta-saldo-contado')
     check('Pra eu ver os gastos sozinho' in txt(page, '#sheetBody'), 'página da conta oferece conectar ou mandar extrato')
     # contar de novo
     page.click('#sheetBody [data-vact=contar]'); page.wait_for_timeout(800); shot(page, 'contar-de-novo')
@@ -99,7 +99,7 @@ with sync_playwright() as p:
     check(page.evaluate("VIO.teto().zero") is True, 'saldo negativo dá Dia Zero')
 
     # ---------- 2. mandar extrato: OFX com saldo ----------
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(800)
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(800)
     page.click('#sheetBody [data-vcx=extrato]'); page.wait_for_timeout(800); shot(page, 'extrato-pedir')
     page.set_input_files('#vxArq', os.path.join(DIR, 'itau.ofx')); page.wait_for_selector('#vxUsa', timeout=8000); page.wait_for_timeout(300); shot(page, 'extrato-lido-ofx')
     lido = txt(page, '#sheetBody')
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     check(page.evaluate("VIO.gastoTipo(GWdev.S.tx.find(t=>/ENEL/.test(t.description)))") == 'ess', 'conta de luz do extrato é essencial')
 
     # ---------- 3. segundo extrato: CSV sem saldo (pede o saldo de hoje) ----------
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(800); shot(page, 'conta-extrato')
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(800); shot(page, 'conta-extrato')
     page.click('#sheetBody [data-vact=extrato]'); page.wait_for_timeout(700)
     page.set_input_files('#vxArq', os.path.join(DIR, 'NU_conta_2026-12.csv')); page.wait_for_selector('#vxUsa', timeout=8000); page.wait_for_timeout(300); shot(page, 'extrato-lido-csv')
     check(page.is_disabled('#vxUsa') and page.query_selector('#vxS0') is not None, 'CSV sem saldo pede o saldo de hoje')
@@ -122,11 +122,11 @@ with sync_playwright() as p:
     page.click('#vxUsa'); until(page, "GWdev.S.bank.n===2", 10000); page.wait_for_timeout(1000); shot(page, 'inicio-dois-extratos')
     check(abs(page.evaluate("GWdev.S.bank.conta") - (1234.56 + 310)) < .01, 'saldo soma as duas contas')
     # mandar o mesmo arquivo de novo não repete
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(700); page.click('#sheetBody [data-vact=extrato]'); page.wait_for_timeout(600)
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(700); page.click('#sheetBody [data-vact=extrato]'); page.wait_for_timeout(600)
     page.set_input_files('#vxArq', os.path.join(DIR, 'itau.ofx')); page.wait_for_selector('#vxUsa', timeout=8000); page.click('#vxUsa'); page.wait_for_timeout(2500)
     check(page.evaluate("GWdev.S.extrato.length") == 2 and page.evaluate("GWdev.S.extrato.find(d=>d.inst==='Itaú').t.length") == 5, 'mesma conta junta sem repetir')
     # página de bancos: extratos não contam no limite
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(700); page.click('#sheetBody [data-vpage=bancos]'); page.wait_for_timeout(800); shot(page, 'extratos-lista')
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(700); page.click('#sheetBody [data-vpage=bancos]'); page.wait_for_timeout(800); shot(page, 'extratos-lista')
     lb = txt(page, '#sheetBody'); check('Extrato em arquivo não conta no limite de bancos.' in lb and 'Acesso da Pluggy' not in lb, 'lista de extratos sem Pluggy: ' + lb[:300])
     page.click('#sheetBody [data-vbanco^="arq-"]'); page.wait_for_timeout(800); shot(page, 'extrato-conta')
     check('Apagar este extrato' in txt(page, '#sheetBody'), 'conta do extrato tem apagar')
@@ -148,7 +148,7 @@ with sync_playwright() as p:
     check(len(page.evaluate("Object.keys(GWdev.S.settings.assin)")) == 2 and 'Ainda usa?' not in txt(page, '#sheetBody'), 'não é assinatura sai da pergunta')
     # apagar um extrato
     fecha(page)
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(700); page.click('#sheetBody [data-vpage=bancos]'); page.wait_for_timeout(700)
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(700); page.click('#sheetBody [data-vpage=bancos]'); page.wait_for_timeout(700)
     page.click('#sheetBody [data-vbanco^="arq-"]'); page.wait_for_timeout(700)
     page.click('#sheetBody [data-vxapaga]'); page.wait_for_timeout(200); page.click('#sheetBody [data-vxapaga]'); until(page, "GWdev.S.extrato.length===1", 8000); page.wait_for_timeout(1200)
     check(page.evaluate("GWdev.S.bank.n") == 1, 'apagou um extrato')

@@ -131,10 +131,8 @@ function cartao(){if(TESTE&&ls('desatou-opiniao-teste')!=='1')return '';if(!S.se
  if(cheio('vAvs')||cheio('vCui')||(typeof zeroPend==='function'&&zeroPend().length))return '';
  if(n<DIAS_R&&S.bank.status==='ok'){let ruim=false;try{ruim=V.teto().zero||S.debts.some(d=>{const u=d.status!=='quitada'&&dueOf(d);return u&&u.on===TODAY})}catch(x){}if(ruim)return ''}
  if(!o.v||faz(o.v)>NAO){const v={...js(KS),v:TODAY};ls(KS,JSON.stringify(v))}else if(faz(o.v)>VISTO){setTimeout(()=>guarda({nao:TODAY}),0);return ''}
- // com coisa urgente no próximo passo, o pedido fica fino, embaixo do sonho. Sem urgência, ele entra no lugar (web/casa.js)
- if(document.querySelector('#vDito .vdito.urg'))return `<div class="vpanel op-fino">${row('data-opabre','opiniao','O que você tá achando?','3 passos rápidos, pra melhorar o app','','var(--v-act)',false)}<button type="button" class="x" data-opnao aria-label="Agora não">${VI('close',16)}</button></div>`;
- return `<div class="vnotice cd-c"><div class="cd-cr"><span class="vface cd-cara" aria-hidden="true" style="--head:62px"><img src="/dito/m/02-escuta.webp" alt="" decoding="async" draggable="false"></span><div><strong>O que você tá achando?</strong><p>São 3 passos rápidos. Me ajuda a melhorar o app.</p></div></div><div class="cd-b2">${B('data-opabre','Bora','vbtn p')}${B('data-opnao','Agora não','vbtn s')}</div></div>`}
-function desenha(){const e=document.getElementById('vOpi');if(!e)return;let h='';try{h=cartao()}catch(x){console.warn('opinião',x)}setH(e,h)}
+ return window.CASA?CASA.pedido({cara:'02-escuta',ic:'opiniao',t:'O que você tá achando?',p:'São 3 passos rápidos. Me ajuda a melhorar o app.',at:'data-opabre',cta:'Bora',x:'data-opnao',sub:'3 passos rápidos'}):''}
+function desenha(){const e=document.getElementById('vOpi');if(!e)return;let h='';try{h=cartao()}catch(x){console.warn('opinião',x)}if(!h&&window.CASA)CASA.segue('vOpi');setH(e,h)}
 {const f=document.getElementById('vCuiL')||document.getElementById('vDito');if(f){const d=document.createElement('div');d.id='vOpi';f.after(d);for(const k of ['vAvs','vCui','vDito']){const e=document.getElementById(k);if(e)new MutationObserver(desenha).observe(e,{childList:true})}}}
 {const rb=renderBank;renderBank=function(){const r=rb.apply(this,arguments);try{desenha()}catch(x){}return r}}
 

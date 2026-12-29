@@ -105,6 +105,8 @@ body.vio .vq-itens .vq-row:active{transform:scale(.985)}
 .vq-holo.off i,.vq-lib:has(#cqHolo:not(:checked)) .vq-holo i{filter:grayscale(1);opacity:.7}
 .vq-teste{display:flex;justify-content:flex-end;margin-top:4px}
 .vq-teste .vlink{min-height:44px;font-size:15px}
+.vq-rodape+.vq-teste{justify-content:center;margin:0 0 8px}
+#vqBen{outline:none}
 .vq-info{font-size:14px;color:#c6c1d1;margin:-3px 0 15px;line-height:1.45}
 .vq-seals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .vq-seal{--hue:#c5aeff;--int:#7050d3;border-radius:24px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:17px 8px 14px;isolation:isolate;

@@ -22,9 +22,10 @@ async function confere(){if(!da()){AV.on=false;return}AV.on=perm()==='granted'?a
 function cartao(){if(!da()||AV.on!==false||(TESTE&&lst('desatou-avisos-teste')!=='1'))return '';
  const b=S.bank||{};if(b.fonte!=='pluggy'||!sett().perfil)return '';
  if(Date.now()<(+lst(DEPOIS)||0))return '';
- const bloq=perm()==='denied';
- return `<div class="vnotice av-c"><button type="button" class="x" data-avx aria-label="Agora não">${VI('close',16)}</button><span class="vinline">${icon('bell','var(--v-act)')}<strong>${bloq?'Os avisos estão bloqueados':'Quer que eu te avise?'}</strong></span><p>${bloq?`Libere em ${ONDE()}, e eu volto a te contar quando entra ou sai dinheiro.`:'Quando entrar ou sair dinheiro, eu te conto aqui no celular, mesmo com o app fechado.'}</p>${bloq?'':`<div class="av-b">${B('data-avliga','Ligar os avisos','vbtn p')}</div>`}</div>`}
-function desenha(){const el=document.getElementById('vAvs');if(el)setH(el,cartao())}
+ const bloq=perm()==='denied';if(!window.CASA)return '';
+ return CASA.pedido({folha:'avisos',ic:'bell',t:bloq?'Os avisos estão bloqueados':'Quer que eu te avise?',p:bloq?`Libere em ${ONDE()}, e eu volto a te contar quando entra ou sai dinheiro.`:'Quando entrar ou sair dinheiro, eu te conto aqui no celular, mesmo com o app fechado.',
+  at:bloq?'':'data-avliga',cta:'Ligar os avisos',sub:bloq?'Ver como liberar':'Ligar os avisos',x:'data-avx'})}
+function desenha(){const el=document.getElementById('vAvs');if(!el)return;const h=cartao();if(!h&&window.CASA)CASA.segue('vAvs');setH(el,h)}
 {const rb=renderBank;renderBank=function(){const r=rb.apply(this,arguments);try{desenha()}catch(x){}return r}}
 
 /* ---------- página ---------- */
@@ -65,8 +66,8 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if('avinst' in t.dataset){e.preventDefault();e.stopImmediatePropagation();hap('leve');if(PG.instalar)PG.instalar();return}
  if('avliga' in t.dataset){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;t.disabled=true;hap('leve');
   // a permissão do iPhone só abre se for pedida na hora do toque
-  webPushLiga().then(ok=>{AV.on=ok;if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em '+ONDE():'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
-   .catch(()=>{t.disabled=false;toast('Não deu pra ligar agora. Tenta de novo.')});return}
+  webPushLiga().then(ok=>{AV.on=ok;if(window.CASA)CASA.fechaFolha();if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em '+ONDE():'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
+   .catch(()=>{t.disabled=false;if(window.CASA)CASA.fechaFolha();toast('Não deu pra ligar agora. Tenta de novo.')});return}
 },true);
 claude.whenAuthed(()=>setTimeout(confere,4200));
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.avisos={AV,confere,desenha,pagina:()=>webPushSheet(),poe:(on,est)=>{AV.on=on;if(est)AV.est=est;desenha()},corpo}},0);

@@ -75,7 +75,7 @@ with sync_playwright() as p:
     page.click('.vdock a[data-t=dividas]'); page.wait_for_timeout(600)
     go('40-divida', lambda: page.click('.vdcard'))
     page.click('.vdock a[data-t=inicio]'); page.wait_for_timeout(700)
-    go('41-minha-conta', lambda: page.click('#vBankBox .vbank'))
+    go('41-minha-conta', lambda: page.click('#vBankBox [data-vpage="saldo"]'))
     go('42-teto', lambda: page.click('[data-vpage=teto]'))
     go('43-movimentacoes', lambda: page.evaluate('void GWdev.PG.historico()'))
     go('43b-movimento', lambda: (page.evaluate('void GWdev.PG.historico()'), page.wait_for_timeout(700), page.click('#sheetBody [data-vtx]')))

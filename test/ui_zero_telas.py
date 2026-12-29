@@ -67,8 +67,8 @@ with sync_playwright() as pw:
     mock('/_add', {'id': 't-zt-aluguel', 'accountId': 'acc-bank', 'type': 'DEBIT', 'amount': 300, 'description': 'Transferência enviada', 'paymentData': {'receiver': {'name': 'Dono do Ap'}}, 'date': now(), 'category': 'Transfers'})
 
     # ---------- larguras e texto ampliado: Início com a pergunta, Teto no Dia Zero ----------
-    TAM = [('320', 320, 2, (68, 66)), ('360', 360, 3, (76, 72)), ('390', 390, 3, (88, 80)), ('430', 430, 3, (88, 80)),
-           ('390-texto-130', 300, 3.9, (68, 66)), ('390-texto-150', 260, 4.5, (68, 66))]
+    TAM = [('320', 320, 2, (58, 66)), ('360', 360, 3, (58, 72)), ('390', 390, 3, (71, 80)), ('430', 430, 3, (71, 80)),
+           ('390-texto-130', 300, 3.9, (58, 66)), ('390-texto-150', 260, 4.5, (58, 66))]
     for nome, w, dsf, (hh, ht) in TAM:
         print('— %s' % nome)
         c, p = abre(br, tok, w, dsf); pronto(p)
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     ok(ate(p, "/Era essencial\\?/.test(document.getElementById('vDito').innerText)", 8000), 'a pergunta aparece')
     tx = p.evaluate("(()=>{const q=['#vBankBox','#vDuo','#vDito'].map(s=>document.querySelector(s));const t=q.map(e=>e.innerText).join(' ')+' '+q.flatMap(e=>[...e.querySelectorAll('[aria-label]')]).map(e=>e.getAttribute('aria-label')).join(' ');return t})()")
     ok(not __import__('re').search(r'\d+,\d\d|R\$\s?\d', tx.replace('\xa0', ' ')), 'Início sem nenhum valor (texto, fala e rótulos)')
-    ok('•••• pra Dono do Ap' in tx and 'valor oculto' in tx, 'a fala esconde o valor e o rótulo diz "valor oculto"')
+    ok('pra Dono do Ap' in tx and 'valor oculto' in tx and p.evaluate("document.querySelector('#vDito .cob').getAttribute('aria-hidden')==='true'"), 'a fala cobre o valor, e quem ouve a tela escuta "valor oculto"')
     ok(p.evaluate("[...document.querySelectorAll('#vBankBox .vtrack i')].every(i=>parseFloat(getComputedStyle(i).width)===0)"), 'barra do banco vazia')
     p.screenshot(path='/tmp/ui/zt-oculto-inicio.png')
     p.click('.vw.today'); p.wait_for_timeout(1000)

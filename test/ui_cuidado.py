@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     print('— o cartão no Início')
     c = txt('#vCui'); print('  ', c.replace('\n', ' · ')); page.evaluate("document.querySelector('#vCui').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'cartao')
     ok('Posso te perguntar uma coisa?' in c and not any(x in c.lower() for x in ('bruno', 'r$', 'vício', 'droga', 'ilícit')), 'pergunta sem nome, sem valor e sem acusar')
-    ok(page.locator('#vCui .vnotice').count() == 1, 'uma pergunta por vez')
+    ok(page.locator('#vCui .vped').count() == 1 and page.locator('#vCui .vfaixa').count() == 1, 'uma pergunta por vez')
     page.click('[data-cdx]'); page.wait_for_timeout(700); ok(page.inner_text('#vCui') == '', 'agora não: some'); abre(); ok(page.inner_text('#vCui') == '', 'e não aparece outra na mesma semana')
     page.evaluate("GWdev.cuidado.poeLocal({ult:0})"); page.evaluate("GWdev.cuidado.desenha()"); ok(page.evaluate("GWdev.cuidado.pergunta().k") != 'BRUNO EXEMPLO DE TAL', 'passada a semana, pergunta de outra pessoa; a primeira espera 14 dias')
 

@@ -174,7 +174,8 @@ function abre(L,o={}){if(NV.on||!L)return;const r=el();NV.L=L;NV.on=true;NV.outr
  NV.entrou=calm()?Promise.resolve():r.animate([{opacity:0},{opacity:1}],{duration:260,easing:E_OUT}).finished.catch(()=>{});
  if(L.video&&(o.video||!calm()))filme();else lista(true);
  marca(o.auto?levas().filter(x=>x===L||(!visto(x)&&antes(x))):[L])} // abriu, está visto (e as antigas que ninguém viu ficam vistas junto)
-function fecha(then){if(!NV.on)return;NV.on=false;cineFim();cancelAnimationFrame(NV.raf);clearTimeout(NV.vez);NV.quer=false;const r=NV.el,v=$n('.nvv-v');try{v.pause()}catch(e){}
+function fecha(then){if(!NV.on)return;NV.on=false;if(presa&&!then&&window.CASA)try{CASA.abre(0)}catch(e){} // o app abriu pelo vídeo: agora é a vez do Início entrar
+ cineFim();cancelAnimationFrame(NV.raf);clearTimeout(NV.vez);NV.quer=false;const r=NV.el,v=$n('.nvv-v');try{v.pause()}catch(e){}
  let a=null;const fim=()=>{if(a)try{a.cancel()}catch(e){}r.hidden=true;document.documentElement.classList.remove('nvvon');solta();
   try{v.removeAttribute('src');delete v.dataset.src;v.load()}catch(e){}
   const prev=NV.prev;NV.prev=null;NV.L=null;

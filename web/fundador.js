@@ -46,9 +46,9 @@ function placa(){const r=F.r;if(!r)return '';let t='',l='';
  return t?`<button type="button" class="vfplaca" data-vfund aria-label="${l}"><img src="${TROFEU_P}" alt="" draggable="false"><span>${t}</span></button>`:''}
 function cartao(){const r=F.r;if(!r)return '';
  if(r.status==='convidado'){let v='';try{v=localStorage.getItem(ESC)}catch{}if(v)return '';
-  return `<div class="vcard vfund ok vfund-pr"><button type="button" class="vfund-x" data-vfundx aria-label="Fechar">${VI('close',16)}</button><button type="button" class="vfund-in" data-vfund>${icon('gift','var(--v-act)')}<span class="info"><strong>Você ganhou 6 meses de Plus</strong><small>Presente de quem te convidou, que é do time fundador da Desatou.</small></span>${VI('next',18)}</button></div>`}
+  return window.CASA?CASA.pedido({ic:'gift',t:'Você ganhou 6 meses de Plus',p:'Presente de quem te convidou, que é do time fundador da Desatou.',at:'data-vfund',cta:'Ver o presente',x:'data-vfundx'}):''}
  return ''}
-function desenha(){const el=document.getElementById('vFund');if(el)setH(el,cartao());try{VIO.tops()}catch{}}
+function desenha(){const el=document.getElementById('vFund');if(el){const h=cartao();if(!h&&window.CASA)CASA.segue('vFund');setH(el,h)}try{VIO.tops()}catch{}}
 
 /* ---------- linha em Meu perfil ---------- */
 function linha(){const r=F.r;if(!r)return '';

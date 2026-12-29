@@ -6,12 +6,15 @@
  --v-vio:#8046ea;--v-vio2:#9064fb;--v-act:#ceb7ff;--v-ink:#1b0c32;--v-mint:#75e0bd;--v-coral:#ff928f;
  --v-edge:#ffffff11;--v-line:#ffffff10;--side:21px;--v-nav:106px;
  --v-r:26px;--v-r-sm:17px;--v-r-ico:15px;
+ --v-grad:linear-gradient(110deg,#ddcaff 5%,#c8acff 95%); /* o botão principal e a aba acesa */
+ --cr:16px; /* a letra da pessoa (web/casa.js mede): 16 é o padrão do iPhone; o Início, Sonhos e o menu crescem com ela */
  /* movimento: uma família de curvas para o app inteiro */
  --e-out:cubic-bezier(.22,1,.36,1);
  --e-io:cubic-bezier(.65,0,.35,1);
  --e-in:cubic-bezier(.55,0,.75,.2);
  --e-nav:cubic-bezier(.32,.72,0,1);
  --e-snap:cubic-bezier(.21,.93,.27,1.09);
+ --e-vem:cubic-bezier(.21,.83,.22,1); /* entradas, barras e a volta do toque nas telas novas */
  --spring:linear(0,.005 1.2%,.014 2%,.025 2.8%,.055 4.2%,.102 6%,.148 7.5%,.198 9%,.433 15.5%,.536 18.5%,.592 20.2%,.636 21.8%,.717 24.8%,.786 27.8%,.816 29.2%,.848 31%,.896 34.2%,.934 37.5%,.964 41%,.988 45%,1.004 49.5%,1.012 54.5%,1.015 63.5%,1.004 85%,1);
  --pop:linear(0,.002 .5%,.006 1%,.014 1.5%,.03 2.2%,.044 2.8%,.069 3.5%,.097 4.2%,.13 5%,.19 6.2%,.256 7.5%,.525 12.2%,.647 14.5%,.709 15.8%,.767 17%,.82 18.2%,.859 19.2%,.894 20.2%,.934 21.5%,.963 22.5%,.993 23.8%,1.015 24.8%,1.037 26%,1.055 27.3%,1.07 28.5%,1.084 30.2%,1.092 32%,1.095 34%,1.092 36.2%,1.078 40%,1.035 48.2%,1.016 52.8%,1.001 57.5%,.993 62.5%,.991 70%,.999 88%,1);
  --t-tap:140ms;--t-micro:200ms;--t-ui:240ms;--t-page:460ms;
@@ -94,17 +97,16 @@ a.vlink,a.vr{text-decoration:none}
 .vava>span svg{width:24px;height:24px}
 
 /* ---------- barra de abas flutuante ---------- */
-body.vio .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:block;pointer-events:none;padding:24px var(--side) max(17px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#09090dfa 0%,#09090da8 55%,transparent);transform:none;transition:transform var(--t-page) var(--e-nav),opacity .3s}
-body.vio[data-tab=inicio] .tabs{background:linear-gradient(0deg,#09090d 10%,#09090de3 46%,transparent)}
+body.vio .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:block;pointer-events:none;padding:24px var(--side) max(17px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#09090d00,#09090df5 22%,#09090d 50%);transform:none;transition:transform var(--t-page) var(--e-nav),opacity .3s}
 body.vio[data-tab=gestor] .tabs,body.vio.onb .tabs{transform:translateY(130%);opacity:0}
 .vdock{pointer-events:auto;max-width:460px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.vdock nav{display:flex;flex:1;gap:2px;padding:5px;height:68px;border:1px solid #ffffff21;border-top-color:#ffffff42;background:linear-gradient(120deg,#37353ddb,#19171fdb);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:64px;box-shadow:0 9px 24px #0008;position:relative}
-.vdock nav a{flex:1;color:#d0ced9;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:11px;z-index:1;font-weight:540;text-decoration:none;border-radius:50px;transition:color var(--t-ui) var(--e-out);background:none!important;box-shadow:none!important;padding:0}
-.vdock nav a svg{width:23px;height:23px}
-.vdock nav a.on{color:#26133a}
-.vdock .vsel{position:absolute;left:5px;top:5px;bottom:5px;display:block;background:var(--v-act);border-radius:50px;box-shadow:0 1px 4px #0001,inset 0 1px 1px #fff8;width:calc((100% - 16px)/4);transition:transform .52s var(--spring),scale .2s var(--e-out)}
-.vdock nav:active .vsel{scale:1.03 1.06}
-.vplus{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#dabfff,#b694ff);color:#1f0c33;box-shadow:inset 0 1px 3px #fff7}
+.vdock nav{display:flex;flex:1;padding:5px;min-height:68px;border:1px solid #ffffff21;background:linear-gradient(130deg,#27252e,#18181e 95%);border-radius:40px;box-shadow:inset 0 1px 0 #ffffff12;position:relative}
+.vdock nav a{flex:1 1 0;min-width:0;min-height:56px;color:#c8c4d0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:min(calc(.725*var(--cr)),13.6px);line-height:1.24;letter-spacing:-.018em;z-index:1;font-weight:500;text-decoration:none;border-radius:32px;transition:color var(--t-ui) var(--e-out);background:none!important;box-shadow:none!important;padding:0}
+.vdock nav a svg{width:22px;height:22px;flex:none}
+.vdock nav a.on{color:var(--v-ink);font-weight:625}
+.vdock .vsel{position:absolute;left:5px;top:5px;bottom:5px;display:block;background:var(--v-grad);border-radius:32px;width:calc((100% - 10px)/4);transition:transform .52s var(--spring),scale .2s var(--e-out)}
+.vdock nav:active .vsel{scale:1.02 1.03}
+.vplus{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--v-grad);color:var(--v-ink);box-shadow:inset 0 1px 1px #ffffffbf}
 .vplus svg{width:29px;height:29px;transition:transform .5s var(--spring)}
 .vplus:active svg{transform:rotate(90deg)}
 body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
@@ -138,23 +140,24 @@ body.vio .tabs .aibtn,body.vio .tabs .tabcap{display:none!important}
 .vbank .sk{display:block;height:44px;width:62%;border-radius:12px;margin:12px 0 22px;background:linear-gradient(100deg,#ffffff1c 20%,#ffffff40 40%,#ffffff1c 60%) 0 0/200% 100%;animation:vsk 1.4s linear infinite}
 @keyframes vsk{to{background-position:-200% 0}}
 .vbank .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--v-mint);margin-right:6px;vertical-align:1px}
-/* cartões do Início: superfície lisa, valor exato com centavos, rótulo de estado com ponto */
-.vduo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:10px;margin-top:11px}
-.vw{padding:14px 14px 15px;border-radius:23px;overflow:hidden;position:relative;isolation:isolate;background:var(--v-panel);box-shadow:inset 0 1px 0 #ffffff09;display:block;text-align:left;color:var(--v-tx);min-width:0}
-.vwm{display:flex;align-items:center;gap:6px;font-size:13.7px;font-weight:510;white-space:nowrap;min-width:0}
-.vwm>span{overflow:hidden;text-overflow:ellipsis}
+/* teto e fatura: um painel só, dois toques, um fio no meio. Valor exato com centavos, rótulo de estado com ponto */
+.vduo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:112px;margin-top:10px;border-radius:26px;background:var(--v-panel);box-shadow:inset 0 1px 0 #ffffff0f}
+.vw{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;height:100%;padding:14px 15px 13px 17px;border-radius:26px;text-align:left;color:var(--v-tx);background:none}
+.vw+.vw:before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:1px;background:#ffffff15}
+.vwm{display:flex;align-items:center;gap:6px;width:100%;min-width:0;font-size:calc(.895*var(--cr));font-weight:500;line-height:1.24;letter-spacing:calc(-.017*var(--cr))}
+.vwm>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vwm>svg:first-child{color:var(--v-act);width:19px;height:19px;flex:none}
-.vwm>svg:last-child{margin-left:auto;color:#9896a5;width:14px;height:14px;flex:none}
-.vwv{display:block;font-size:min(27.5px,7.05vw);font-weight:600;letter-spacing:-.05em;line-height:1.12;margin:13px 0 8px;white-space:nowrap;font-variant-numeric:tabular-nums;position:relative;z-index:1}
-.vw.due .vwv{font-size:min(25.6px,6.56vw)}
-.vwv .u,.vwv .c{font-size:.58em;letter-spacing:-.03em;font-weight:510}
-.vwv .u{margin-right:.22em}
-.vw .vwv.w1{font-size:min(22px,5.6vw)}.vw .vwv.w2{font-size:min(18px,4.6vw)}
-.vwl{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%;font-size:12.4px;font-weight:510;line-height:1.35;color:var(--v-dim);position:relative;z-index:2}
+.vwm>svg:last-child{margin-left:auto;color:#9c96a9;width:15px;height:15px;flex:none}
+body.vio .vwv{font-weight:635}
+.vwv{display:block;font-size:calc(1.59*var(--cr));letter-spacing:-.041em;line-height:1.06;white-space:nowrap;font-variant-numeric:lining-nums}
+.vwv .u{font-size:.61em;letter-spacing:-.04em;font-weight:500;margin-right:.24em}
+.vwv .c{font-size:.67em;letter-spacing:-.03em;font-weight:500}
+.vw .vwv.w1{font-size:calc(1.38*var(--cr))}.vw .vwv.w2{font-size:calc(1.15*var(--cr))}
+.vwl{display:flex;align-items:center;gap:6px;max-width:100%;min-height:18px;font-size:calc(.8*var(--cr));font-weight:490;line-height:1.24;letter-spacing:calc(-.017*var(--cr));color:var(--v-dim)}
 .vwl i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .vwl.c{color:var(--v-coral)}.vwl.k{color:var(--v-act)}.vwl.m{color:var(--v-mint)}
 .vw.due:has(.art) .vwl{max-width:calc(100% - 34px)}
-.vw .art{position:absolute;right:0;bottom:-4px;width:45px;height:45px;object-fit:contain;z-index:-1}
+.vw .art{position:absolute;right:13px;bottom:8px;width:31px;height:31px;object-fit:contain}
 .vdreams{display:flex;overflow:auto;gap:12px;border-radius:26px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .vdreams::-webkit-scrollbar{display:none}
 .vdream{display:flex;padding:17px 19px 16px;flex-direction:column;border-radius:26px;overflow:hidden;justify-content:flex-end;flex:none;width:100%;min-height:151px;scroll-snap-align:center;text-align:left;color:#fff;position:relative;isolation:isolate;
@@ -701,23 +704,20 @@ body.vio #ob .nl li i svg{width:22px;height:22px}
 @media (max-width:369px){
  :root{--side:15px}
  .vtop h1,#sheetBody h1.vt{font-size:30px}
- .vgreet h1{font-size:32px}
  .vrow{gap:8px;padding-inline:12px}.vrow .val{font-size:14px}.vrow .info strong{font-size:15px}.vrow .info small{font-size:12px}.vrow .vico{width:36px;height:36px}.vrow+.vrow:before{left:56px}
  .vmoney{font-size:41px}.vbig{font-size:35px}
- .vbank{padding:15px}.vbank .bl{font-size:11px}
+ .vbank{padding:15px}
  .vseg .vpill{font-size:13px;padding:9px 12px}
  .vstats b{font-size:18px}.vcal{gap:4px}.vcal button{min-height:44px}
  .vmon .fr{height:185px}.vdtotal .vmoney{font-size:39px}
  .vstage{grid-template-columns:40px minmax(0,1fr) 40px}
  .vdream .nm{font-size:22px}
  .vmonth h2{font-size:21px}
- .vdock{gap:8px}.vplus{width:58px;height:58px}
 }
 @media (max-height:720px) and (max-width:739px){
  .vmon .fr{height:clamp(120px,22svh,164px)}
  .vdtotal .vmoney{font-size:35px}
  .vbank{padding-block:13px}.vbank .vmoney{margin:6px 0 13px}
- .vw{padding-block:12px}
  .vdream{min-height:123px;padding-block:13px}.vdream .nm{margin-top:12px}
  .vcal button{min-height:43px}
 }
@@ -765,18 +765,15 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 
 /* ---------- telas estreitas e texto ampliado (zoom do Safari) ---------- */
 @media (max-width:374px){
- .vw{padding:13px 11px}.vwl{font-size:11.6px}.vw .art{width:42px;height:42px}
  .vtst>div{padding:0 13px}.vtst span{font-size:12.3px}
  .vzn{--head:72px}
 }
 @media (max-width:349px){
- .vwm>svg:last-child{display:none}
  .vzn{--head:66px;gap:8px;padding-inline:8px 13px}
  .vseven{gap:4px}.vseven button{border-radius:12px}
  .vadj{width:90%}
 }
 @media (max-width:300px){
- .vgreet{flex-wrap:wrap;row-gap:4px}.vgreet h1{font-size:32px}
  .vtst{grid-template-columns:minmax(0,1fr)}
  .vtst>div{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
  .vtst>div+div{border-left:0;border-top:1px solid #ffffff17;margin-top:11px;padding-top:10px}
@@ -802,7 +799,8 @@ body.vio.vpaged .cqpop:not(.on){transform:translate(-50%,calc(-100% - 140px - en
 
 /* rolagem por baixo da barra de status (ilha, relógio): o conteúdo some antes de encostar nela.
    Só existe onde tem área segura em cima (app instalado no iPhone); no navegador, a altura dá zero. */
-.vedge{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px)*1.3);z-index:12;pointer-events:none;background:linear-gradient(180deg,#09090d 0,#09090df5 50%,#09090d00)}
+.vedge{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px)*1.3);z-index:12;pointer-events:none;background:linear-gradient(180deg,#09090d 0,#09090df5 50%,#09090d00);opacity:0;transition:opacity .2s}
+.vedge.on{opacity:1}
 body.vio.onb .vedge{display:none}
 
 /* troca de aba: a tela que sai fica por cima, no lugar, e some; a que entra nunca começa de um quadro vazio */
@@ -815,9 +813,9 @@ body.vio .view.vsai.fx{position:fixed;right:auto}
 @media (max-width:500px){body.vio .app{overflow-x:clip}}
 
 /* olhinho: os valores entram desfocados e focam; o ícone troca com um pulinho */
-body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vstats b,body.vio.vveu .vdcard .vbar b,body.vio.vveu .vrow .val{animation:vveu .36s var(--e-out) both}
+body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vstats b,body.vio.vveu .vdcard .vbar b,body.vio.vveu .vrow .val{animation:vveu .18s linear both}
 body.vio.vveu .eye svg{animation:vtick .45s var(--pop) both}
-@keyframes vveu{from{filter:blur(8px);opacity:.25}}
+@keyframes vveu{from{opacity:.3}}
 
 /* agenda: a cópia dos dias que saem (semana ↔ mês) não recebe toque nem foco */
 .vcalg button{transition:none}

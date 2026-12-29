@@ -46,27 +46,39 @@ const DITO={busy:false,after:[],dk:null};
 function ditoRecado(){if(S.bank.status!=='ok')return null;const t=ditoTom(),dv=n=>HIDE?'••••':brl0(n);
  const zq=DITO.sem?null:zeroPend()[0];if(zq)return zeroPergunta(zq,t); // DITO.sem: a pessoa fechou a pergunta por hoje
  const V=window.VIO,Z=V&&V.teto?V.teto():null,x=Z&&Z.zero&&V.zeroTexto?V.zeroTexto(Z):null;
- if(x)return {k:'teto',txt:x.lead+' '+x.bold,h:esc(x.lead)+'<br><strong>'+esc(x.bold)+'</strong>',go:'teto',at:'porque',cta:'Ver por quê'};
+ if(x){const [,n1,n2]=/^(.+?[.!])(?:\s+(.+))?$/.exec(x.bold)||[0,x.bold],o=[x.lead,n2].filter(Boolean).join(' ');return {k:'teto',nome:n1,o,txt:n1+' '+o,go:'teto',at:'porque',cta:'Ver por quê'}}
  const bl=(typeof billsInfo==='function'?billsInfo():[billInfo()].filter(Boolean)).filter(b=>b.open>.5),many=bl.length>1;
+ /* a fatura, em três linhas: o quê e quanto, quando, e o que fazer */
  for(const b of bl){const d=Math.round((pd(b.due)-pd(TODAY))/864e5);if(d>2)continue;
-  const nf=many&&typeof billName==='function'?' do '+billName(b):'',v=dv(b.open),q=d===0?'hoje':d===1?'amanhã':'dia '+pd(b.due).getDate();
-  const txt=d<0?{lata:`A fatura${nf} de ${v} venceu e ainda tá aberta. Cada dia aberta é juro.`,firme:`A fatura${nf} de ${v} venceu e ainda tá aberta. Vamos ver como pagar?`,calmo:`A fatura${nf} de ${v} venceu. Vamos ver juntos como resolver?`,pistola:`A fatura${nf} de ${v} venceu, porra. Rotativo é juro de agiota. Resolve isso hoje.`}
-   :{lata:`A fatura${nf} de ${v} vence ${q}. Paga inteira pra não cair no rotativo.`,firme:`A fatura${nf} de ${v} vence ${q}. Dá pra deixar separado hoje?`,calmo:`Sem pressa: a fatura${nf} de ${v} vence ${q}. Quer ver os detalhes?`,pistola:`A fatura${nf} de ${v} vence ${q}. Paga inteira, que juro de cartão é de foder.`};
-  return {k:'vence',txt:txt[t]||txt.lata,go:'saldo',cta:'Ver fatura'}}
+  const nome='Fatura'+(many&&typeof billName==='function'?' do '+billName(b):''),dia=b.due.slice(0,7)===TODAY.slice(0,7)?'dia '+pd(b.due).getDate():'em '+(V?V.diaMes(b.due):pd(b.due).getDate());
+  const q=d<0?(d===-1?'Venceu ontem':'Venceu '+dia):d===0?'Vence hoje':d===1?'Vence amanhã':'Vence '+dia;
+  const T=d<0?{lata:[q+' e ainda tá aberta.','Cada dia aberta é juro.'],firme:[q+' e ainda tá aberta.','Vamos ver como pagar?'],calmo:[q+'.','Vamos ver juntos como resolver?'],pistola:[q+', porra.','Rotativo é juro de agiota. Resolve isso hoje.']}
+   :{lata:[q+'.','Paga inteira pra não cair no rotativo.'],firme:[q+'.','Dá pra deixar separado hoje?'],calmo:[q+'.','Sem pressa. Quer ver os detalhes?'],pistola:[q+'.','Paga inteira, que juro de cartão é de foder.']},[l2,l3]=T[t]||T.lata;
+  return {k:'vence',nome,v:b.open,q:l2,late:d<0,o:l3,txt:`${nome} · ${HIDE?'••••':brl(b.open)}. ${l2} ${l3}`,go:'saldo',cta:'Ver fatura'}}
  const sp=spent(),bud=(sett()||{}).budgets||{};
  for(const k of ['comida','transporte']){const cap=+bud[k]||0;if(!cap||!(sp[k]>cap))continue;const Lab=capLab(k),lab=Lab.toLowerCase(),x=dv(sp[k]-cap);
-  const txt={lata:`${Lab} ficou ${x} acima do teto do mês.`,firme:`${Lab} passou ${x} do que você planejou. Vamos olhar os gastos?`,calmo:`Vamos por partes. ${Lab} ficou ${x} acima do que você planejou.`,pistola:`Porra, o teto de ${lab} era ${dv(cap)}. Já deu ${dv(sp[k])}. Segura aí.`};
-  return {k:'teto',txt:txt[t]||txt.lata,go:'teto',cta:'Ver gastos'}}
+  return ditoNota({lata:[`${Lab} ficou ${x} acima`,'do teto do mês.'],firme:[`${Lab} passou ${x}`,'do que você planejou.','Vamos olhar os gastos?'],calmo:[`${Lab} ficou ${x} acima`,'do que você planejou.','Vamos por partes.'],pistola:[`Porra, já deu ${dv(sp[k])} de ${lab}.`,`O teto era ${dv(cap)}.`,'Segura aí.']},{k:'teto',go:'teto',cta:'Ver gastos'})}
  if(NOW.getHours()>=20){const am=new Date(NOW);am.setDate(am.getDate()+1);const d1=pd(ymd(am));
   if(!itemsBetween(d1,d1).some(x=>!x.done&&x.kind!=='receber'&&!x.plano)){const txt={lata:'Nada vence amanhã. Dia fechado.',firme:'Nada vence amanhã. Bom trabalho hoje.',calmo:'Nada vence amanhã. Por hoje, é isso. Boa noite.',pistola:'Nada vence amanhã. Dia fechado. Vai descansar.'};
    return {k:'noite',txt:txt[t]||txt.lata}}}
  return null}
-/* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto) e, embaixo, o que fazer, na largura
-   toda. Dois tipos: o próximo passo (sempre tem um, com botão) e o recado (dá pra fechar no X; aí volta o próximo passo).
-   A pergunta do Dia Zero tem duas respostas de mesmo peso; durante a gravação, os botões travam; se falhar, a pergunta
-   fica e dá pra tentar de novo */
+/* o recado: em negrito o que aconteceu, o resto na mesma linha e, embaixo, o que fazer */
+function ditoNota(por,o){const l=por[ditoTom()]||por.lata,[f,m,b]=l;return {...o,forte:f,meio:m||'',o:b||'',txt:l.filter(Boolean).join(' ')}}
+/* o cartão: rosto e texto na primeira linha (o rosto no centro do bloco de texto) e, embaixo, o que fazer. Quatro tipos, todos
+   na mesma área, pra um trocar pelo outro sem mexer no resto da tela:
+     o próximo passo, em linhas: o quê e quanto (r.nome, r.v), quando (r.q; r.late em coral) e o que o Dito diz (r.o; pode ser uma lista)
+     a pergunta do Dia Zero (r.ask, r.tit), com duas respostas de mesmo peso. Durante a gravação, os botões travam; se falhar, a
+       pergunta fica e dá pra tentar de novo
+     a resposta do Dito (r.resp) · o recado (r.forte), com o link embaixo do texto
+   A pergunta, a resposta e o recado fecham no X; aí volta o próximo passo. O valor tem centavos, e escondido some também pro
+   leitor de tela */
+const COBERTO='<span aria-hidden="true" class="cob">••••</span><span class="vh">valor oculto</span>';
+const ditoV=n=>`<span class="n">${HIDE?COBERTO:esc(window.VIO?window.VIO.cash(n):brl(n))}</span>`;
+const ditoE=x=>esc(x).replace(/••••/g,COBERTO);
+const ditoLinhas=r=>r.forte?`<p class="vp-o vp-r"><b>${ditoE(r.forte)}</b>${r.meio?' '+ditoE(r.meio):''}${r.o?'<br>'+ditoE(r.o):''}</p>`
+ :`<h2 class="vp-n">${r.tit||esc(r.nome)+(r.v!=null?(r.cola||' <span aria-hidden="true">·</span> ')+ditoV(r.v)+(r.fim||''):'')}</h2>${r.q||r.o?`<p class="vp-o"${r.resp?' role="status"':''}>${r.q?`<span class="q${r.late?' c':''}">${esc(r.q)}</span>`:''}${[].concat(r.o||[]).map(ditoE).join('<br>')}</p>`:''}`;
 const DITO_LER=6000; // a resposta do Dito fica o tempo de ler; depois volta o próximo passo
-function ditoHome(){const box=document.getElementById('vDito');if(!box)return;
+function ditoHome(trocando){const box=document.getElementById('vDito');if(!box)return;
  if(box._dk&&window.VIO&&window.VIO.relendo&&window.VIO.relendo())return; // o banco está sendo lido de novo: o recado fica onde está
  let off='';try{off=localStorage.getItem('vio-dito-x')||''}catch(x){}const sem=off===TODAY;
  let r=null;
@@ -74,28 +86,29 @@ function ditoHome(){const box=document.getElementById('vDito');if(!box)return;
  const rs=DITO.resp;if(!r&&rs&&rs.dia===TODAY&&Date.now()-rs.at<=DITO_LER)r=rs;
  if(!r)r=ditoRecado(sem);
  const sv=DITO.sv&&r&&r.ask===DITO.sv.id?DITO.sv:null;
- const key=r?[r.k,r.txt,ditoTom(),r.ask||'',r.bt||r.go||'',sv?(sv.err?'erro':'salva')+sv.r:''].join('|'):'';if(box._dk===key)return;const first=!box._dk&&!!r;box._dk=key;
+ const key=r?[r.k,r.txt,ditoTom(),r.ask||'',r.bt||r.go||'',HIDE?'oculto':'',sv?(sv.err?'erro':'salva')+sv.r:''].join('|'):'';if(box._dk===key)return;const first=!box._dk&&!!r&&!trocando;box._dk=key;
  if(!r){box.innerHTML=S.bank.status==='loading'||S.bank.status==='idle'?'<span class="vdito vsk" aria-hidden="true"></span>':'';return}const VI=window.VIO&&window.VIO.VI,trava=sv&&!sv.err;
- const go=r.bt||(r.go?`data-dito-go="${r.go}"${r.at?` data-dito-at="${esc(r.at)}"`:''}`:''),passo=!!(r.passo||r.urg&&!r.ask),x=!passo&&!r.fica;
+ const go=r.bt||(r.go?`data-dito-go="${r.go}"${r.at?` data-dito-at="${esc(r.at)}"`:''}`:''),passo=!!(r.passo||r.urg&&!r.ask),x=!passo&&!r.fica,tipo=r.ask?'ask':passo?'passo':r.resp?'resp':'rec';
  const acts=r.ask?`<div class="vdito-q" role="group" aria-label="Responder pro Dito"${trava?' aria-busy="true"':''}>${[['ess','Era essencial'],['nao','Não precisava']].map(([k,l])=>`<button type="button" class="vdito-a${sv&&sv.r===k?' on':''}" data-zr="${k}" data-zid="${esc(r.ask)}"${trava?' disabled':''}>${l}</button>`).join('')}</div>${sv&&sv.err?'<p class="vdito-err" role="alert">Não deu pra salvar agora. Tenta de novo.</p>':''}`
-  :passo&&go?`<div class="vdito-q um"><button type="button" class="vdito-a${r.urg?' on':''}" ${go}>${esc(r.cta)}</button></div>`:'';
- const link=go&&!r.ask&&!passo?`<button type="button" class="vlink vdito-go" ${go}>${esc(r.cta)}${VI?VI('arrowRight',16):''}</button>`:'';
- box.innerHTML=`<article class="vdito${r.ask?' ask':''}${passo?' passo':''}${r.urg?' urg':''}" aria-label="${passo?'Próximo passo':'Mensagem do Dito'}"><div class="vdito-row">${ditoFace(r.k)}<div class="vdito-b"><small class="vdito-by">${VI?VI('sparkle',13):''}${passo?'Próximo passo':'Dito'}</small><p${r.resp?' role="status"':''}>${r.h||esc(r.txt)}</p>${link}</div>${x?`<button type="button" class="vdito-x" data-dito-x aria-label="Fechar mensagem do Dito">${VI?VI('close',16):'×'}</button>`:''}</div>${acts}</article>`;
+  :passo&&go?`<div class="vdito-q um"><button type="button" class="vdito-a${r.urg?' on':''}" ${go}>${esc(r.cta)}${VI?VI('arrowRight',19):''}</button></div>`
+  :go?`<button type="button" class="vlink vdito-go" ${go}>${esc(r.cta)}${VI?VI('arrowRight',17):''}</button>`:'';
+ const tinha=box.contains(document.activeElement);
+ box.innerHTML=`<article class="vdito ${tipo}${r.urg?' urg':''}${r.curto?' curto':''}" aria-label="${passo?'Próximo passo':'Mensagem do Dito'}" tabindex="-1">${x?`<button type="button" class="vdito-x" data-dito-x aria-label="Fechar mensagem do Dito">${VI?VI('close',17):'×'}</button>`:''}<div class="vdito-row">${ditoFace(r.k)}<div class="vdito-b"><small class="vdito-by">${VI?VI('sparkle',14):''}${passo?'Próximo passo':'Dito'}</small>${r.nome!=null||r.tit||r.forte?ditoLinhas(r):`<p class="vp-o vp-r">${ditoE(r.txt)}</p>`}</div></div>${acts}</article>`;
+ if(tinha)try{box.firstElementChild.focus({preventScroll:true})}catch(x){} // o botão tocado saiu da tela: a leitura segue no que entrou no lugar
  if(r.ask){ditoPre('ok');ditoPre('teto')}
- if(first&&!(window.VIO&&window.VIO.calm()))box.firstElementChild.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:window.VIO.E_OUT,fill:'backwards',delay:80})}
-/* troca o que o cartão diz sem trocar de lugar: a altura acompanha e o texto novo aparece */
-function ditoTroca(){const box=document.getElementById('vDito');if(!box)return;const c0=box.firstElementChild,h0=c0?c0.offsetHeight:0;ditoHome();
- const c1=box.firstElementChild;if(!c0||!c1||c1===c0||(window.VIO&&window.VIO.calm()))return;const h1=c1.offsetHeight;
- if(Math.abs(h1-h0)>1)c1.animate([{height:h0+'px'},{height:h1+'px'}],{duration:280,easing:window.VIO.E_IO});
- const b=c1.querySelector('.vdito-b');if(b)b.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})}
+ /* a entrada é do Início inteiro (web/casa.js). Se o passo chegou depois dela, ele só aparece, sem empurrar nada */
+ if(first&&window.VIO&&!window.VIO.calm()&&window.CASA&&CASA.passou('inicio'))box.firstElementChild.animate([{opacity:.1},{opacity:1}],{duration:240,easing:'ease-out'})}
+/* respondeu ou fechou: a área fica parada e só o conteúdo dela troca, de 5 pt abaixo até repousar */
+function ditoTroca(){const box=document.getElementById('vDito');if(!box)return;const c0=box.firstElementChild,h0=c0?c0.offsetHeight:0;box._dk='';ditoHome(true);
+ const c1=box.firstElementChild,V=window.VIO;if(!c0||!c1||c1===c0||!V||V.calm())return;const h1=c1.offsetHeight;
+ try{if(Math.abs(h1-h0)>1)c1.animate([{height:h0+'px'},{height:h1+'px'}],{duration:320,easing:V.E_VEM});
+  for(const e of c1.children)e.animate([{opacity:.28,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:320,easing:V.E_VEM})}catch(x){}}
 {const ru0=renderUpcoming;renderUpcoming=function(){ru0();try{ditoHome()}catch(x){console.warn('dito',x)}}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dito-x],[data-dito-go]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
  if(t.hasAttribute('data-dito-go')){const P=window.VIO&&window.VIO.PG,k=t.dataset.ditoGo;if(P&&P[k])P[k](t.dataset.ditoAt?{at:t.dataset.ditoAt}:undefined);return}
- const box=document.getElementById('vDito'),c=box&&box.firstElementChild,lida=!!(DITO.resp&&c&&c.querySelector('[role="status"]')); // fechar a resposta não fecha o recado do dia
+ const box=document.getElementById('vDito'),lida=!!(DITO.resp&&box&&box.querySelector('[role="status"]')); // fechar a resposta não fecha o recado do dia
  if(!lida)try{localStorage.setItem('vio-dito-x',TODAY)}catch(x){}DITO.resp=null;if(DITO.sv&&DITO.sv.err)DITO.sv=null;
- const fim=()=>{if(box){box.innerHTML='';box._dk='';ditoHome()}}; // fechou o recado: volta o próximo passo
- if(!c||(window.VIO&&window.VIO.calm())){fim();return}const h=c.offsetHeight;
- c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.97)'}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(()=>box.animate([{height:h+12+'px'},{height:'0px'}],{duration:260,easing:'cubic-bezier(.65,0,.35,1)'}).finished).then(fim,fim)},true);
+ ditoTroca()},true);
 
 /* ---------- Dia Zero: o Dito pergunta do gasto livre que saiu ----------
    Vale pros gastos dos últimos 3 dias feitos num Dia Zero (do começo ao fim guardados em settings.zero).
@@ -106,15 +119,11 @@ function zeroPend(){const V=window.VIO;if(!V||!V.gastoTipo||S.bank.status!=='ok'
  const resp=s.zeroResp||{},d2=new Date(NOW);d2.setDate(d2.getDate()-2);const de=z.desde>ymd(d2)?z.desde:ymd(d2);
  return S.tx.filter(t=>{const iso=String(t.date).slice(0,10),id=zId(t);if(!id||iso<de||iso>TODAY)return false;if(!z.on&&z.ate&&iso>=z.ate)return false;
   return V.gastoTipo(t)==='livre'&&val(t)>=5&&!resp[id]}).sort((a,b)=>val(b)-val(a))}
-/* a pergunta: valor e destinatário de verdade, numa frase, no tom da pessoa */
-function zeroPergunta(q,T){const V=window.VIO,v=V&&V.cash?V.cash(val(q)):(HIDE?'••••':brl(val(q))),iso=String(q.date).slice(0,10),nome=V&&V.txName?V.txName(q):pretty(nameOf(q));
- const n=Math.round((pd(TODAY)-pd(iso))/864e5),qd=n===0?'':n===1?'Ontem':'Dia '+pd(iso).getDate();
- const em=/PIX|TRANSF/i.test(String(q.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''))?'pra':'em',x=`<strong>${esc(v)}</strong> ${em} ${esc(nome)}`;
- const h={lata:qd?`${qd} era Dia Zero e saiu ${x}. Era essencial?`:`${x}. Era essencial?`,
-  firme:qd?`${qd} era Dia Zero e saiu ${x}. Era essencial mesmo?`:`Saiu ${x}. Era essencial mesmo?`,
-  calmo:qd?`${qd} era Dia Zero e saiu ${x}. Me conta: era essencial?`:`Saiu ${x}. Me conta: era essencial?`,
-  pistola:qd?`${qd} era Dia Zero, porra, e saiu ${x}. Era essencial?`:`${x}, porra. Era essencial?`}[T]||`${x}. Era essencial?`;
- return {k:'escuta',h,txt:h.replace(/<[^>]+>/g,''),ask:zId(q)}}
+/* a pergunta: valor e destinatário de verdade no título; embaixo, o dia (se não foi hoje) e a pergunta, no tom da pessoa */
+function zeroPergunta(q,T){const V=window.VIO,iso=String(q.date).slice(0,10),nome=V&&V.txName?V.txName(q):pretty(nameOf(q)),n=Math.round((pd(TODAY)-pd(iso))/864e5);
+ const dia=n===0?'':`${n===1?'Ontem':'Dia '+pd(iso).getDate()} era Dia Zero${T==='pistola'?', porra':''}.`,em=/PIX|TRANSF/i.test(String(q.description||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''))?'pra':'em';
+ const saiu=T==='firme'||T==='calmo'?'Saiu ':'',fim=T==='pistola'&&!dia?', porra.':/\.$/.test(nome)?'':'.',o={firme:'Era essencial mesmo?',calmo:'Me conta: era essencial?'}[T]||'Era essencial?',v=HIDE?'••••':V&&V.cash?V.cash(val(q)):brl(val(q));
+ return {k:'escuta',tit:`${saiu}${ditoV(val(q))} ${em} ${esc(nome)}${fim}`,q:dia,o,txt:[`${saiu}${v} ${em} ${nome}${fim}`,dia,o].filter(Boolean).join(' '),ask:zId(q)}}
 /* o que o Dito responde, depois que a resposta ficou guardada */
 const ZR={ess:{lata:['Ficou fora do teto.','Não vou perguntar de novo sobre essa saída.'],firme:['Beleza, ficou fora do teto.','Dessa saída eu não pergunto mais.'],
   calmo:['Tudo certo, ficou fora do teto.','Não pergunto de novo sobre essa saída.'],pistola:['Essencial pode, porra.','Ficou fora do teto. Dessa saída eu não pergunto mais.']},
@@ -126,8 +135,9 @@ async function zeroResponde(id,r){if(DITO.sv&&!DITO.sv.err)return; /* um toque p
  try{if(!root)throw new Error('sem dados');await root.update(patch)}
  catch(x){DITO.sv={id,r,err:true};const b=box();if(b)b._dk=null;ditoHome();window.GWhap&&GWhap('warn');return}
  S.settings={...(S.settings||{}),...patch};DITO.sv=null;
+ if(S.alerts.some(a=>a.id===id&&!a.read))readAlert(id); // respondeu: o aviso dessa saída não fica mais como novo no sino
  const T=ditoTom(),R=ZR[r]||ZR.nao,[a,b]=R[T]||R.lata;
- DITO.resp={k:r==='ess'?'ok':'teto',txt:a+' '+b,h:`<strong>${esc(a)}</strong><br>${esc(b)}`,dia:TODAY,at:Date.now(),resp:true};
+ DITO.resp={k:r==='ess'?'ok':'teto',nome:a,o:b,txt:a+' '+b,dia:TODAY,at:Date.now(),resp:true};
  await ditoPre(DITO.resp.k);ditoTroca();try{renderCaps()}catch(x){}
  setTimeout(ditoTroca,DITO_LER+80)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-zr]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
@@ -168,7 +178,8 @@ function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO|
  if(ok&&d&&+d.total&&r0>0&&v>=r0-0.005)ditoFeito(d);return ok}}
 /* troféu grande espera o Dito terminar */
 {const ts0=trofeuShow;trofeuShow=function(o){if(!DITO.busy)return ts0(o);return new Promise(res=>DITO.after.push(()=>Promise.resolve(ts0(o)).then(res,res)))}}
-if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()},zero:{pend:()=>zeroPend().map(t=>({id:zId(t),v:val(t),d:t.description})),responde:(id,r)=>zeroResponde(id,r)}}}
+if(window.GWdev){window.GWdev.dito={feito:d=>ditoShowFeito(String(d||'Você quitou o teste. Esse nó desatou!')),recado:()=>ditoRecado(),cara:(k,t)=>ditoCara(k,t),pagar:(id,v)=>payDebt(id,v),home:()=>{const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()},
+ /* põe um cartão qualquer na tela, pra conferir o desenho */poe:r=>{DITO.resp=r?{...r,dia:TODAY,at:Date.now()+36e5}:null;const b=document.getElementById('vDito');if(b)b._dk=null;ditoHome()},V:n=>ditoV(n),zero:{pend:()=>zeroPend().map(t=>({id:zId(t),v:val(t),d:t.description})),responde:(id,r)=>zeroResponde(id,r)}}}
 
 /* ---- o Dito se apresenta no fim do primeiro acesso (antes de entrar no app) ---- */
 function ditoOiVez(){if(!OB||!OB.on)return false;if(!OB.redo)return true;try{return !localStorage.getItem('vio-dito-oi')}catch(x){return false}}

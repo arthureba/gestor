@@ -1,5 +1,5 @@
-# A casa: o Início enxuto com um próximo passo só, a aba Sonhos com o Dito, o score dentro de Dívidas, o voltar do
-# Android e a tela em larguras de celular, tablet e computador. Dados inventados. Rodar depois de ./test/run.sh.
+# A casa: o Início enxuto com um próximo passo só (e as variações dele), a aba Sonhos com o Dito, a página de um sonho, o
+# score dentro de Dívidas, o voltar do Android e a tela em larguras de celular, tablet e computador. Dados inventados. Rodar depois de ./test/run.sh.
 # Fotos em /tmp/ui/ca-*.png.
 import json, os, re, time, datetime, urllib.request
 from zoneinfo import ZoneInfo
@@ -63,6 +63,8 @@ CABE = """()=>{const W=innerWidth,r=[],v=document.querySelector('.view.on')||doc
   if(!rola&&(b.right>W+1||b.left<-1))r.push((e.id||e.className||e.tagName)+' '+Math.round(b.left)+'..'+Math.round(b.right))}
  return {lado:Math.max(0,document.scrollingElement.scrollWidth-W),r:r.slice(0,4)}}"""
 
+os.makedirs('/tmp/ui', exist_ok=True)
+from PIL import Image as _I; _I.new('RGB', (1200, 1500), (214, 120, 96)).save('/tmp/ui/ca-foto.png')
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     # ---------- conta nova, sem nada ----------
@@ -71,7 +73,16 @@ with sync_playwright() as pw:
     c, p = ctx_new(br, tok); p.goto(B + '/'); ate(p, "GWdev.S.loaded.debts&&GWdev.S.loaded.dreams&&GWdev.S.loaded.agenda"); p.wait_for_timeout(2500)
     ok(p.evaluate("[...document.querySelectorAll('.vdock nav a')].map(a=>a.innerText.trim())") == ['Início', 'Agenda', 'Dívidas', 'Sonhos'], 'quatro abas: Início, Agenda, Dívidas e Sonhos')
     ok('Seu primeiro sonho' in txt(p, '#vSonhoI'), 'no Início, o convite pro primeiro sonho'); foto(p, 'vazio-inicio')
-    aba(p, 'sonhos'); t = txt(p, '#vSonhos'); ok('O que você quer realizar?' in t and 'Pôr meu primeiro sonho' in t, 'Sonhos vazia explica e convida: ' + t[:90]); foto(p, 'vazio-sonhos')
+    ok('Conecte o banco, mande o extrato ou conte o saldo' in txt(p, '#vBankBox') and 'Começar' in txt(p, '#vBankBox') and txt(p, '#vDuo').count('—') == 2, 'o saldo vira o convite pra começar, sem número inventado')
+    ok('Me conta a próxima conta que vence.' in txt(p, '#vDito') and 'Anotar uma conta' in txt(p, '#vDito') and p.evaluate("document.querySelector('#vDito .vface').dataset.expression") == '04-ideia', 'o próximo passo é anotar a primeira conta')
+    alt = p.evaluate("document.scrollingElement.scrollHeight"); ok(alt <= 844, f'a conta nova cabe numa tela só ({alt} de 844)')
+    p.click('.vbank .vb-all'); p.wait_for_timeout(900); t = txt(p, '#sheetBody'); ok('extrato' in t.lower() and 'saldo' in t.lower(), 'Começar abre os três caminhos: ' + tit(p)); fecha(p)
+    api(tok, '/api/state', 'PATCH', {'patch': {'saldoManual': {'v': 900, 'at': int(time.time() * 1000)}}}); p.reload(); ate(p, "GWdev.S.bank.status==='ok'&&GWdev.S.loaded.dreams"); p.wait_for_timeout(2500); t = txt(p, '#vBankBox')
+    ok('Saldo que você contou' in t and 'Você contou agora' in t and 'Sem banco conectado' in t and 'Conectar ou mandar extrato' in t, 'saldo contado: diz de onde veio, sem fingir banco: ' + t); foto(p, 'contado')
+    alt = p.evaluate("document.scrollingElement.scrollHeight"); ok(alt <= 844, f'com o saldo contado também ({alt} de 844)')
+    p.click('.vbank .vb-sel'); p.wait_for_timeout(900); a1 = tit(p); fecha(p); p.click('.vbank .vb-liga button'); p.wait_for_timeout(900); a2 = tit(p); fecha(p); ok(a1 == 'Saldo de hoje' and a2 not in ('', a1), f'Atualizar e Conectar são dois botões: {a1} e {a2}')
+    api(tok, '/api/state', 'PATCH', {'patch': {'saldoManual': None}})
+    aba(p, 'sonhos'); t = txt(p, '#vSonhos'); ok('O que você quer realizar?' in t and 'Pôr meu primeiro sonho' in t and '%' not in t and 'R$' not in t, 'Sonhos vazia explica e convida, sem meta de mentira: ' + t[:90]); foto(p, 'vazio-sonhos')
     p.click('#vSonhos [data-dnew]'); p.wait_for_timeout(900); ok(tit(p) != '', 'o botão abre o formulário do sonho'); fecha(p); c.close()
 
     # ---------- conta cheia ----------
@@ -92,12 +103,13 @@ with sync_playwright() as pw:
     tq = p.evaluate("[...document.querySelectorAll('#v-inicio button,#v-inicio a')].filter(e=>e.offsetParent).length"); ok(tq <= 12, f'no máximo 12 lugares pra tocar: {tq}')
     ok(not p.evaluate("['#vTx','#vNext','#vDreams','#vCq','#trustBtn'].some(s=>{const e=document.querySelector('#v-inicio '+s);return e&&e.innerText.trim()})"), 'movimentações, próximos dias, quadro e conquistas saíram do Início')
     ok(p.evaluate("[...document.querySelectorAll('#v-inicio button,#v-inicio a')].filter(e=>e.offsetParent).every(e=>{const b=e.getBoundingClientRect();return Math.max(b.height,e.classList.contains('vfplaca')?46:0)>=40||e.closest('.vbank')})"), 'todo toque do Início tem altura de dedo')
-    p.click('.vbank'); p.wait_for_timeout(900); ok(tit(p) == 'Minha conta' and 'movimentações' in txt(p, '#sheetBody'), 'tocar no saldo abre Minha conta, com as movimentações'); fecha(p)
-    p.click('#vSonhoI .vsi'); p.wait_for_timeout(900); ok(p.evaluate("document.body.dataset.tab") == 'sonhos', 'o sonho do Início leva pra aba Sonhos'); aba(p, 'inicio')
+    p.click('.vbank .vb-all', position={'x': 60, 'y': 90}); p.wait_for_timeout(900); ok(tit(p) == 'Movimentações', 'tocar no saldo abre as movimentações: ' + tit(p)); fecha(p)
+    p.click('.vbank .vb-sel'); p.wait_for_timeout(900); ok(tit(p) == 'Minha conta', 'tocar no nome do banco abre a conta: ' + tit(p)); fecha(p)
+    p.click('#vSonhoI .vsi'); p.wait_for_timeout(900); ok(tit(p) == 'Meu sonho' and 'Férias na praia' in txt(p, '#sheetBody'), 'o sonho do Início abre a página dele'); fecha(p)
     aba(p, 'agenda'); ok('Próximos dias' in txt(p, '#v-agenda'), 'os próximos dias ficam na Agenda'); aba(p, 'inicio')
 
     print('— um próximo passo só, na ordem certa')
-    r = passo(p); ok(r['txt'].startswith('Conta de luz venceu') and 'Paga essa antes de tudo.' in r['txt'] and r['urg'] and r['cta'] == 'Ver o pagamento', 'conta de casa atrasada vem primeiro: ' + r['txt'])
+    r = passo(p); ok(re.match(r'Conta de luz · R\$\s236,00\. Venceu ', r['txt']) and 'Paga essa antes de tudo.' in r['txt'] and r['urg'] and r['cta'] == 'Ver o pagamento', 'conta de casa atrasada vem primeiro: ' + r['txt'])
     ok(p.evaluate("document.querySelectorAll('#v-inicio .vdito').length") == 1 and 'Próximo passo' in p.evaluate("document.querySelector('#vDito').textContent"), 'um cartão só, com o nome "Próximo passo"')
     p.click('#vDito .vdito-a'); p.wait_for_timeout(900); ok(tit(p) != '' and 'luz' in txt(p, '#sheetBody').lower(), 'o botão abre o pagamento dela: ' + tit(p)); fecha(p)
     # dinheiro que caiu passa na frente, até do Dia Zero: é ele que resolve
@@ -110,8 +122,8 @@ with sync_playwright() as pw:
         tom(p, t); r = passo(p); ok(pal in r['txt'], f'no tom {t}: ' + r['txt'])
     tom(p, 'lata')
     teste = lambda dias, nome='Conta de luz': p.evaluate("([i,d])=>{const x=GWdev.S.debts.find(x=>x.id===i);x.nextDue=d}", ['luz', iso(dias)])
-    teste(0); r = passo(p); ok('vence hoje' in r['txt'] and r['urg'], 'vence hoje: ' + r['txt'])
-    teste(1); r = passo(p); ok('vence amanhã' in r['txt'] and 'Deixa separado hoje.' in r['txt'], 'vence amanhã: ' + r['txt'])
+    teste(0); r = passo(p); ok('Vence hoje' in r['txt'] and r['urg'], 'vence hoje: ' + r['txt'])
+    teste(1); r = passo(p); ok('Vence amanhã' in r['txt'] and 'Deixa separado hoje.' in r['txt'], 'vence amanhã: ' + r['txt'])
     teste(12); r = passo(p, True); ok(any(x in r['txt'] for x in ('Nada vencendo agora.', 'Nada vence amanhã.')) and not r['urg'], 'sem urgência, o próximo pagamento (ou, à noite, o fim do dia): ' + r['txt']); calma = not r['urg']
     ok(r['cta'] != '', 'sempre tem um botão: ' + r['cta'])
 
@@ -122,7 +134,13 @@ with sync_playwright() as pw:
     teste(-9); p.evaluate("GWdev.dito.home()"); p.wait_for_timeout(700)
     vis = p.evaluate(lugar); y = p.evaluate("['vDito','vSonhoI','vAvs'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().top))")
     ok(vis == ['vDito', 'vAvs'] and y == sorted(y), 'com conta atrasada, o passo fica e o pedido desce pra baixo do sonho: ' + str(y)); foto(p, 'pedido-embaixo')
-    p.evaluate("GWdev.avisos.poe(true)"); p.wait_for_timeout(400)
+    ok(p.evaluate("[...document.querySelectorAll('#vAvs .vfaixa,#vAvs .vdito')].map(e=>!!e.offsetParent)") == [False, True] and p.evaluate("document.scrollingElement.scrollHeight") <= 844, 'embaixo do sonho o pedido é uma faixa, e a tela continua inteira')
+    p.click('#vAvs .vfaixa-b'); p.wait_for_timeout(600); t = p.evaluate("(()=>{const d=document.querySelector('dialog.vfolha');return d&&d.open?d.innerText.replace(/\\s+/g,' '):''})()"); foto(p, 'folha')
+    ok('mesmo com o app fechado' in t and 'Ligar os avisos' in t, 'a faixa abre a explicação inteira numa folha: ' + t)
+    p.click('dialog.vfolha [data-vfolhax]'); p.wait_for_timeout(500); ok(not p.evaluate("document.querySelector('dialog.vfolha').open") and p.evaluate("document.activeElement.className") == 'vfaixa-b' and p.is_visible('#vAvs .vfaixa'), 'o X da folha volta pra faixa')
+    p.click('#vAvs .vfaixa-b'); p.wait_for_timeout(400); p.keyboard.press('Escape'); p.wait_for_timeout(400); ok(not p.evaluate("document.querySelector('dialog.vfolha').open"), 'e o Esc (ou o voltar do Android) também')
+    p.click('#vAvs .vfaixa .vdito-x'); p.wait_for_timeout(500); ok(p.evaluate(lugar) == ['vDito'] and not p.evaluate("document.getElementById('v-inicio').classList.contains('vfino')") and p.evaluate("+localStorage.getItem('desatou-avisos-depois')>Date.now()+6*864e5"), 'o X da faixa dispensa por uma semana, e os espaços voltam')
+    p.evaluate("localStorage.removeItem('desatou-avisos-depois');GWdev.avisos.poe(true)"); p.wait_for_timeout(400)
 
     print('— o score, dentro de Dívidas')
     aba(p, 'dividas'); t = txt(p, '#vDsc'); ok('503' in t and 'Seu score' in t and '+72' in t, 'o cartão do score em Dívidas: ' + t); foto(p, 'dividas')
@@ -143,14 +161,29 @@ with sync_playwright() as pw:
         p.click(f'.vsp-o [data-safasta={k}]'); p.wait_for_timeout(1000); t = txt(p, '#sheetBody'); ok(tit(p) == 'Conta pro Dito' and titulo in t, f'{k}: ' + t[:120]); foto(p, 'resposta-' + k); fecha(p)
     p.click('.vsp-o [data-safasta=habito]'); p.wait_for_timeout(1000); t = txt(p, '#sheetBody'); ok('aparelho' in t or 'celular' in t, 'um hábito: abre o cuidado, que fica só no aparelho: ' + tit(p)); foto(p, 'resposta-habito'); fecha(p)
     ok(not pediu, 'responder não guarda nem manda nada: ' + str(pediu))
-    p.click('.vsp-o [data-safasta=prazo]'); p.wait_for_timeout(900); alvo = p.evaluate("(()=>{const b=[...document.querySelectorAll('[data-sprazo]')].pop();b.click();return b.dataset.sprazo})()"); p.wait_for_timeout(500)
-    ok(p.evaluate("[...document.querySelectorAll('[data-sprazo][aria-checked=true]')].length") == 1, 'uma data marcada por vez')
+    p.click('.vsp-o [data-safasta=prazo]'); p.wait_for_timeout(900); alvo = p.evaluate("(()=>{const b=[...document.querySelectorAll('input[name=vafPrazo]')].pop();b.click();return b.value})()"); p.wait_for_timeout(500)
+    ok(p.evaluate("[...document.querySelectorAll('input[name=vafPrazo]:checked')].length") == 1, 'uma data marcada por vez')
     p.click('[data-sprazogo]'); ok(ate(p, f"GWdev.S.dreams.find(d=>d.id==='praia').target==='{alvo}'", 6000), 'a data nova fica guardada: ' + alvo); p.wait_for_timeout(700)
     ok(alvo[:4] in txt(p, '.vsh') and p.evaluate("GWdev.S.dreams.find(d=>d.id==='praia').saved") == 1500, 'e aparece no cartão, sem mexer no que já guardou')
-    p.click('.vsgr [data-dream=curso]'); p.wait_for_timeout(900); p.click('[data-sprimeiro=curso]'); ok(ate(p, "(document.querySelector('.vsh .nm')||{}).textContent==='Curso de inglês'", 6000), 'pôr em primeiro troca o sonho da frente'); p.wait_for_timeout(600)
+    print('— a página de um sonho')
+    p.click('.vso[data-dream=curso]'); p.wait_for_timeout(1200); t = txt(p, '#sheetBody'); foto(p, 'sonho')
+    ok(tit(p) == 'Meu sonho' and 'Curso de inglês' in t and re.search(r'R\$ 2\.400,00 R\$ 240,00 guardados · faltam R\$ 2\.160,00', t) and '/mês' in t and 'até ' + p.evaluate("(()=>{const d=GWdev.S.dreams.find(d=>d.id==='curso').target.split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d[1]-1]+'/'+d[0]})()") in t, 'quanto custa, quanto tem, quanto falta e quanto por mês: ' + t[:230])
+    ok('Ver cálculo' in t and 'inflação' not in t, 'a conta inteira fica recolhida'); p.click('.vsd-c summary'); p.wait_for_timeout(700); t = txt(p, '#sheetBody'); ok('Ocultar cálculo' in t and 'inflação de uns 5% ao ano' in t and 'uns 10% ao ano' in t, 'e abre no lugar'); p.click('.vsd-c summary'); p.wait_for_timeout(500)
+    p.fill('#dsIn', '0'); p.click('#dsForm button'); p.wait_for_timeout(500); ok(p.evaluate("GWdev.S.dreams.find(d=>d.id==='curso').saved") == 240, 'zero não guarda')
+    p.fill('#dsIn', '1.060,50'); p.evaluate("(()=>{const b=document.querySelector('#dsForm button');b.click();b.click();document.getElementById('dsForm').requestSubmit()})()"); ate(p, "GWdev.S.dreams.find(d=>d.id==='curso').saved>240"); p.wait_for_timeout(900)
+    ok(p.evaluate("(()=>{const d=GWdev.S.dreams.find(d=>d.id==='curso');return [d.saved,(d.deposits||[]).length]})()") == [1300.5, 1], 'três toques seguidos guardam uma vez só: ' + str(p.evaluate("GWdev.S.dreams.find(d=>d.id==='curso').saved")))
+    t = txt(p, '#sheetBody'); ok('R$ 1.300,50 guardados' in t and p.evaluate("document.getElementById('dsIn').value") == '' and tit(p) == 'Meu sonho', 'a página se atualiza no lugar, com os centavos: ' + t[:150]); foto(p, 'sonho-guardou')
+    p.set_input_files('#dvPhotoIn', '/tmp/ui/ca-foto.png'); ate(p, "!!document.querySelector('.crop .cr-ok')", 6000); p.wait_for_timeout(700)
+    p.screenshot(path='/tmp/ui/ca-recorte.png'); p.click('.cr-ok'); ok(ate(p, "!!document.querySelector('.vsd-s.vph img.vph')&&/Trocar foto/.test(document.querySelector('.vsd-p').innerText)", 9000), 'a foto da galeria vira o fundo da página, sem sair dela'); p.wait_for_timeout(500); foto(p, 'sonho-foto')
+    p.click('.vnav [data-dedit]'); p.wait_for_timeout(900); ok(tit(p) == 'Editar sonho', 'Editar fica no alto: ' + tit(p)); p.keyboard.press('Escape'); p.wait_for_timeout(800); ok(tit(p) == 'Meu sonho', 'e o voltar traz de volta pra página')
+    p.click('[data-sprimeiro=curso]'); ok(ate(p, "(document.querySelector('.vsh .nm')||{}).textContent==='Curso de inglês'", 6000), 'pôr em primeiro troca o sonho da frente'); p.wait_for_timeout(600)
+    p.click('.vso[data-dream=praia]'); p.wait_for_timeout(1000); p.click('[data-ddone=praia]'); p.wait_for_timeout(1200); ok('Realizado' in txt(p, '#sheetBody') or 'realizado' in txt(p, '#sheetBody').lower(), 'realizar comemora'); fecha(p); aba(p, 'sonhos'); t = txt(p, '.vso.ok')
+    ok(t == 'Férias na praia Realizado' and p.evaluate("document.querySelector('.vso.ok .vso-p')") is None, 'o realizado vira uma linha, sem andamento: ' + t); foto(p, 'realizado')
+    p.click('.vso.ok'); p.wait_for_timeout(1000); t = txt(p, '#sheetBody'); ok('Realizado em' in t and 'Guardar' not in t and '/mês' not in t, 'e abre a página dele, sem pedir pra guardar: ' + t[:120]); fecha(p)
     aba(p, 'inicio'); ok('Curso de inglês' in txt(p, '#vSonhoI'), 'e troca também no Início')
     p.evaluate("document.querySelector('#v-inicio .eye').click()"); p.wait_for_timeout(600); ti = txt(p, '#v-inicio'); aba(p, 'sonhos'); ts = txt(p, '#vSonhos'); aba(p, 'dividas'); td = txt(p, '#vDsc')
-    ok(not re.search(r'\d+,\d\d|\d+%', ti + ts) and '503' not in td and '••' in td, 'com os valores ocultos, nenhum número aparece no Início, em Sonhos nem no score'); aba(p, 'inicio'); p.evaluate("document.querySelector('#v-inicio .eye').click()"); c.close()
+    ok(not re.search(r'\d+,\d\d|\d+%', ti + ts) and '503' not in td and '••' in td, 'com os valores ocultos, nenhum número aparece no Início, em Sonhos nem no score')
+    aba(p, 'sonhos'); p.click('.vsh-b'); p.wait_for_timeout(1000); t = txt(p, '#sheetBody'); ok(not re.search(r'R\$|\d+,\d\d', t.replace('5%', '').replace('10%', '')) and p.evaluate("[...document.querySelectorAll('.vsd-b')].every(e=>!e.children.length)"), 'nem na página do sonho: ' + t[:140]); fecha(p); aba(p, 'inicio'); p.evaluate("document.querySelector('#v-inicio .eye').click()"); c.close()
 
     print('— Android: o voltar do celular')
     c, p = ctx_new(br, tok, AND, 412, 915); abre(p); p.evaluate("(()=>{for(const a of GWdev.S.alerts)a.read=true;GWdev.dito.home()})()"); p.wait_for_timeout(600)
@@ -173,6 +206,9 @@ with sync_playwright() as pw:
             p.evaluate("k=>void GWdev.PG.afasta(k)", k); p.wait_for_timeout(700); r = p.evaluate(CABE)
             if r['lado'] or r['r']: ruim.append([k, r])
             fecha(p)
+        aba(p, 'sonhos'); p.click('.vsh-b'); p.wait_for_timeout(900); p.evaluate("(()=>{const c=document.querySelector('.vsd-c');if(c)c.open=true})()"); p.wait_for_timeout(500); r = p.evaluate(CABE)
+        if r['lado'] or r['r']: ruim.append(['sonho', r])
+        fecha(p)
         ok(not ruim, f'nada passa da tela em {nome}px ' + (json.dumps(ruim, ensure_ascii=False) if ruim else '')); c.close()
     mock('/_set?saldo=1234&vence=-7'); br.close()
 print('\n'.join(errs) or 'sem erros no console'); print('tudo certo' if not fails and not errs else '%d falhas, %d erros' % (len(fails), len(errs)))

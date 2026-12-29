@@ -54,7 +54,7 @@ with sync_playwright() as p:
     nx = page.evaluate("(document.querySelector('#vNext')||{}).innerText||''")
     ok('Fatura Itau Click' in nx and 'Fatura Nubank Ultravioleta' in nx, 'agenda com as duas faturas: ' + nx.replace('\n', ' | ')[:200])
     print('— minha conta')
-    page.click('#vBankBox .vbank'); page.wait_for_timeout(900); shot(page, '04-minha-conta')
+    page.click('#vBankBox [data-vpage="saldo"]'); page.wait_for_timeout(900); shot(page, '04-minha-conta')
     t = txt(page)
     ok(nav(page) == 'Minha conta' and 'Seus bancos' in t and 'somando 2 bancos' in t and 'Nubank' in t and 'Itau' in t, 'minha conta com os dois bancos')
     ok('Cartões de crédito' in t and 'Nubank Ultravioleta' in t and 'Itau Click' in t, 'os dois cartões')

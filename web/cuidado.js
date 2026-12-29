@@ -314,17 +314,17 @@ PG.cdFreio=function(){V_page('cdfreio','Meu cuidado',`<h1 class="vt">Põe um fre
 /* ---------- Início: um cartão por vez, sem nome e sem valor, e o atalho ---------- */
 {const f=document.getElementById('vDito');if(f){const a=document.createElement('div'),b=document.createElement('div');a.id='vCui';b.id='vCuiL';f.before(a);f.after(b);
  const av=document.getElementById('vAvs');if(av)new MutationObserver(()=>desenha()).observe(av,{childList:true})}}
-const nota=(id,t,p,at,cta,x)=>`<div class="vnotice cd-c"><div class="cd-cr">${cara(id,62)}<div><strong>${t}</strong><p>${p}</p></div></div><div class="cd-b2">${B(at,cta,'vbtn p')}${B(`data-cdx="${esc(x)}"`,'Agora não','vbtn s')}</div></div>`;
+const nota=(id,t,p,at,cta,x,sub)=>window.CASA?CASA.pedido({cara:id,ic:'heart',cor:'#ffabbc',t,p,at,cta,x:`data-cdx="${esc(x)}"`,sub:sub||cta}):'';
 function novo(){if(!cdOn()||!L.d||S.bank.status!=='ok')return null;const de=menos(3),l=vezes().filter(x=>x.t&&!x.t.manual&&x.d>=de&&x.d>=L.d.em&&!L.d.foi.includes(x.id));return l[0]||null}
 function combinado(){const d=L.d,p=sett().perfil,r=(p&&p.respostas)||{};return !!(p&&!cdOn()&&['zerar','teto'].includes(r.cuidado)&&(d.obn||0)<2&&Date.now()>(d.ob||0))}
 function cartao(){if(!L.d||!S.settingsFresh||!S.settings)return '';const n=novo();if(n)return nota('13-acolhimento',CD_AV.title,CD_AV.msg,`data-cdnovo="${esc(n.id)}"`,'Abrir','n:'+n.id);
  // um pedido por vez na tela: se já tem aviso pra ligar ou pergunta do dia zero, espera
  const av=document.getElementById('vAvs');if((av&&av.innerHTML.trim())||(typeof zeroPend==='function'&&zeroPend().length))return '';
- if(combinado())return nota('18-companhia','Ficou um combinado nosso','No começo você pediu minha ajuda com um gasto. Leva um minuto pra gente montar.','data-cdob','Montar agora','ob');
+ if(combinado())return nota('18-companhia','Ficou um combinado nosso','Você pediu minha ajuda com um gasto. Leva um minuto pra montar.','data-cdob','Montar agora','ob');
  const q=pergunta();if(!q)return '';const r=L.d.perg[q.k]||{};if(!r.v){L.d.perg[q.k]={...r,v:Date.now()};calado(guarda({ult:Date.now()}))}
- return nota('02-escuta','Posso te perguntar uma coisa?','Tem um Pix que vem se repetindo. Me conta o que é, que eu acerto as suas contas.',`data-cdq="${esc(q.k)}"`,'Pode','q:'+q.k)}
-function desenha(){const a=document.getElementById('vCui'),b=document.getElementById('vCuiL');if(!a||!b)return;let h='';try{h=cartao()}catch(x){console.warn('cuidado',x)}V.setH(a,h);
- V.setH(b,L.d&&S.settingsFresh&&cdOn()&&!h&&L.d.casa!==false?B('data-vpage="cuidado"',`<span class="vinline">${VI('heart',19)}Meu cuidado</span>${VI('next',16)}`,'vnoteline cd-l'):'');
+ return nota('02-escuta','Posso te perguntar uma coisa?','Tem um Pix que vem se repetindo. Me conta o que é?',`data-cdq="${esc(q.k)}"`,'Pode','q:'+q.k,'Responder pro Dito')}
+function desenha(){const a=document.getElementById('vCui'),b=document.getElementById('vCuiL');if(!a||!b)return;let h='';try{h=cartao()}catch(x){console.warn('cuidado',x)}if(!h&&window.CASA)CASA.segue('vCui');V.setH(a,h);
+ V.setH(b,L.d&&S.settingsFresh&&cdOn()&&!h&&L.d.casa!==false?`<div class="vpanel vfaixa cd-l">${B('data-vpage="cuidado"',`<span class="vped-i" style="color:#ffabbc">${VI('heart',20)}</span><span class="vfaixa-t"><strong>Meu cuidado</strong></span>${VI('next',16)}`,'vfaixa-b')}</div>`:'');
  if(L.d&&L.novo&&S.settingsFresh&&cdOn())calado(guarda())}
 {const rb=renderBank;renderBank=function(){const r=rb.apply(this,arguments);try{desenha()}catch(x){}return r}}
 
