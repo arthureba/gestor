@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-24",
+  "atualizado": "2026-12-29",
   "nota": "Catálogo de tipos de dívida. cons é a consequência de não pagar (1 a 4, ver nucleo.json). palavras são pedaços do nome da dívida, sem acento e em minúsculas: valem como palavra inteira (com * no fim, como começo de palavra). A ordem da lista importa: o primeiro tipo que bater vale. familia é a família do app (MFAM). Tipo novo entra aqui pela ronda, com fonte em fatos.json quando afirmar regra ou número.",
   "tipos": [
     {
@@ -241,6 +241,23 @@
       "saidas": [
         "Pedir o parcelamento do atrasado na operadora.",
         "Ver se cabe um plano mais barato enquanto o mês está apertado."
+      ]
+    },
+    {
+      "id": "pix_credito",
+      "nome": "Pix parcelado",
+      "familia": "pessoal",
+      "cons": 3,
+      "palavras": [
+        "pix parcelado",
+        "parcelado no pix",
+        "pix no credito",
+        "pix credito"
+      ],
+      "atraso": "É empréstimo: atraso pesa no nome e no crédito.",
+      "saidas": [
+        "Pix parcelado é crédito: vale conferir o juro e o custo total no app do banco.",
+        "Se o juro for alto, dá pra pedir a portabilidade pra um crédito mais barato."
       ]
     },
     {
