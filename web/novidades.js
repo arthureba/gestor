@@ -31,7 +31,18 @@ const V=window.VIO;if(!V||typeof S==='undefined')return;
 const {VI,B,head,row,panel,PG,V_page,hap,calm,E_OUT}=V;
 
 if(!PG.conquistas)PG.conquistas=()=>conqSheet();
+/* atalhos que não são página do Violeta: as abas e o tour (web/tour.js) */
+for(const [k,t] of [['irInicio','inicio'],['irSonhos','sonhos'],['irDividas','dividas']])if(!PG[k])PG[k]=()=>V.irAba(t);
+if(!PG.irTour)PG.irTour=()=>{if(window.TOUR)TOUR.abre()};
 const LEVAS=[ // da mais nova pra mais antiga
+ {id:'2026-12-casa',mes:'Dezembro de 2026',titulo:'O Início novo, a aba Sonhos e o tour pelo app',pra:'todos',desde:Date.UTC(2026,11,29,13,45),
+  video:'/novidades/2026-12-casa.mp4',
+  capa:'/novidades/2026-12-casa.webp',
+  itens:[
+   {k:'irTour',ic:'help',cor:'var(--v-act)',n:'Tour pelo app',t:'Cinco toques, um minuto. Depois ele fica em Meu perfil.',se:()=>!!(window.TOUR&&TOUR.ligado())},
+   {k:'irInicio',ic:'home',cor:'#ffd27a',n:'Início',t:'Cabe numa tela só: quanto você tem, quanto dá pra gastar hoje e um próximo passo.'},
+   {k:'irSonhos',ic:'sonhos',cor:'#ffc6ea',n:'Sonhos',t:'Seu sonho com a foto, quanto falta e o caminho até ele.'},
+   {k:'irDividas',ic:'gauge',cor:'var(--v-mint)',n:'Score',t:'Saiu do menu e agora fica na aba Dívidas.'}]},
  {id:'2026-12-compartilhar',mes:'Dezembro de 2026',titulo:'Compartilhar conquistas e o Seu perfil novo',pra:'todos',desde:Date.UTC(2026,11,29,3),
   video:'/novidades/2026-12-compartilhar.mp4',
   capa:'/novidades/2026-12-compartilhar.webp',

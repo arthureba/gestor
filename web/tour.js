@@ -287,6 +287,7 @@ function poeLinha(){if(!ligado()||!naFrente()||q('[data-tour]',sb))return;
 {const m0=menuSheet;menuSheet=function(){const r=m0.apply(this,arguments);try{poeLinha()}catch(e){console.warn('tour',e)}return r}}
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-tour]');if(!t)return;e.preventDefault();abre()});
 
+window.TOUR={abre:()=>abre(),ligado}; // o atalho da lista de Novidades (web/novidades.js)
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.tour={abre:o=>abre(o),sai:st=>sai(st||'pulou'),avanca,agenda,retoma,parado,ligado,
  forca:v=>{FORCA=v},passos:PASSOS.map(p=>p.k),guardado:le,zera:()=>{try{localStorage.removeItem(CH)}catch(e){}desmarca()},
  estado:()=>({on:TR.on,n:TR.n,trans:TR.trans,aberto:TR.aberto,foco:TR.aberto&&TR.temFuro,furo:TR.furo,cima:!!(R&&R.c.classList.contains('cima')),lugar:TR.esc?TR.esc.lugar:'',titulo:R?R.t.textContent:'',texto:R?R.p.textContent:''})}},0);
