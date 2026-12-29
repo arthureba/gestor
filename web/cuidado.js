@@ -383,10 +383,16 @@ document.addEventListener('change',e=>{if(!e.target||e.target.id!=='cdCasa')retu
 window.CUIDADO={on:cdOn,sem:()=>{const f=((L.d||{}).fora||[]).map(x=>x.d).filter(d=>d<=TODAY).sort().pop();return f?Math.max(0,dif(TODAY,f)-1):null},patchPoe:t=>patchPoe([cdK(t)]),patchTira:t=>patchTira(cdK(t)),
  /* se tem algo anotado aqui nos últimos 30 dias, a contagem não vai pra conversa: ela contaria o que era pra ficar só no aparelho */
  resumo:()=>{if(!cdOn())return null;const e=estado(),so=((L.d||{}).fora||[]).some(f=>dif(TODAY,f.d)<30);return {meta:{parar:'parar',diminuir:'diminuir, com limite por mês',olhar:'só acompanhar'}[e.m],...(e.m==='diminuir'?{limite_por_mes:e.lim}:{}),...(so?{}:{dias_inteiros_sem:e.sem,dias_sem:`${e.livres} dos últimos ${e.sei}`})}}};
-if(window.claude&&claude.whenAuthed)claude.whenAuthed(()=>abre());
-// A chave de acesso foi trocada (public/shim.js). A gaveta deste aparelho leva o nome tirado da chave, e a abertura apaga
-// as que não são da conta: então o que está aberto aqui é gravado de novo, chave e conteúdo, com o nome novo.
-// Sem isso, trocar a chave apagava o que a pessoa contou.
-addEventListener('gw-chave',()=>{if(!L.id)return;L.id=conta();if(!L.k||L.novo)return;const k=L.k,id=L.id;L.fila=L.fila.then(()=>loja('readwrite',s=>s.put(k,'k:'+id))).catch(()=>{});calado(guarda())});
+let pronto=Promise.resolve();
+if(window.claude&&claude.whenAuthed)claude.whenAuthed(()=>{pronto=abre().catch(()=>{})});
+/* A chave de acesso foi trocada (public/shim.js avisa com "gw-chave", nesta aba ou em outra). A gaveta deste aparelho leva o
+   nome tirado da chave, e a abertura apaga as que não são da conta: sem ir pro nome novo, trocar a chave apagava o que a
+   pessoa contou. O shim já copiou a gaveta antes de avisar. Aqui: 1) daqui pra frente grava no nome novo; 2) se o nome novo
+   estiver vazio (a cópia não deu certo, ou uma abertura em andamento apagou), grava nele o que está aberto nesta aba, a
+   chave e o conteúdo juntos. Nunca passa por cima do que já estiver gravado no nome novo. */
+addEventListener('gw-chave',()=>{if(!L.id)return;const id=L.id=conta();if(!id)return;
+ pronto.then(()=>{if(!L.k||L.novo||!L.d||L.id!==id)return;const k=L.k;
+  L.fila=L.fila.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(L.d)));
+   await loja('readwrite',s=>{const a=s.get('k:'+id),b=s.get('d:'+id);b.onsuccess=()=>{if(a.result===undefined&&b.result===undefined){s.put(k,'k:'+id);s.put({iv,ct},'d:'+id)}}})}).catch(()=>{})})});
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.cuidado={trof:()=>CQD.filter(d=>d.id==='firme'||d.id==='limite').map(d=>{try{return d.m(cqCtx())}catch(e){return String(e)}}),sha:cdSha,chave:cdChave,acha,pergunta,novo,estado,porMes,local:()=>L.d,poeLocal:p=>guarda(p),desenha,abre:()=>PG.cuidado(),pg:PG,VT,F,resumo:()=>CUIDADO.resumo(),ler:()=>TOOLS.find(x=>x.name==='ler_transacoes'),alerta:t=>txAlert(t)}},0);
 })();

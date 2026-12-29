@@ -221,15 +221,23 @@ with sync_playwright() as p:
     a3.add_init_script("addEventListener('storage',e=>e.stopImmediatePropagation(),true)")  # como uma aba parada, que não recebeu o aviso da outra
     a3.goto(B + '/'); a3.wait_for_timeout(3500)
     ok(a3.evaluate(TOK) == k4 and a3.evaluate(GET) == 100, 'a segunda aba abre na mesma conta')
+    # nesta troca a cópia da gaveta do Meu cuidado é impedida de propósito (como um banco do navegador travado):
+    # a cópia do shim abre o banco sem número de versão, o cuidado abre com; só a primeira é barrada
+    a1.evaluate("(()=>{const o=IDBFactory.prototype.open;window.__semCopia=0;IDBFactory.prototype.open=function(n,v){if(n==='desatou-cuidado'&&v===undefined){window.__semCopia++;throw new Error('teste: a cópia não abre o banco')}return o.apply(this,arguments)}})()")
     r = a1.evaluate("Promise.all([claude.web.chave.trocar(),claude.web.chave.trocar()]).then(()=>'ok',e=>e.status+' '+e.message)")
     k5 = a1.evaluate(TOK)
     ok(r == 'ok' and k5 != k4 and a1.evaluate(f"({ME})('{k5}')") == 200, 'a primeira aba troca a chave (dois pedidos ao mesmo tempo viram uma troca só)')
+    ok(a1.evaluate('window.__semCopia') >= 1, 'nesta troca, a cópia da gaveta do Meu cuidado foi impedida de propósito')
+    # e a pessoa muda uma coisa no Meu cuidado depois da troca, na aba em que trocou (a outra aba ficou com o texto antigo na memória)
+    a1.evaluate("GWdev.cuidado.poeLocal({cn:'Beltrana'}).then(()=>1)")
     ok(a3.evaluate(TOK) == k4, 'a segunda aba ainda está com a chave antiga na memória')
     a3.evaluate('claude.web.refresh().catch(()=>0)')
     ok(ate(a3, f"{TOK}==='{k5}'", 12000), 'no primeiro pedido recusado, ela passa a usar a chave nova em vez de sair da conta')
     a3.wait_for_timeout(1800)
     ok(not a3.is_visible('#gwHave') and a1.evaluate("localStorage.getItem('gestor-token')") == k5 and a3.evaluate(GET) == 100, 'ninguém saiu e a chave nova continua guardada no navegador')
     a3.close()
+    a1.reload(); a1.wait_for_timeout(3500)
+    ok(a1.evaluate(TOK) == k5 and ate(a1, f"{CUI}==='quero parar|Beltrana|11912345678'", 8000), 'o Meu cuidado continua lá mesmo sem a cópia (a aba que estava com ele aberto gravou de novo), e a outra aba não passou o texto antigo por cima do novo: ' + a1.evaluate(CUI))
 
     print('— limite do dia')
     abre_chave(a1); troca_pela_tela(a1)
