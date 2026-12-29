@@ -318,6 +318,8 @@ Só o **aparelho principal** da conta troca: o que criou a conta. Quem pegou a c
 
 O que o aparelho guarda pelo fim da chave (a chave do cofre no IndexedDB, a cópia dos dados e a trava) muda junto, então o cofre continua abrindo sozinho.
 
+O Meu cuidado também guarda pelo nome da chave: a gaveta dele no IndexedDB `desatou-cuidado` (`k:<nome>` e `d:<nome>`) leva um nome tirado da chave de acesso, e a abertura apaga as gavetas que não são da conta. Por isso a troca copia a gaveta pro nome novo antes de a chave mudar (`levaCuidado`, no `public/shim.js`) e avisa o app com o evento `gw-chave`, na aba que trocou e nas outras. O `web/cuidado.js` ouve o aviso, passa a gravar no nome novo e, se o nome novo estiver vazio (a cópia falhou), grava nele o que está aberto. Nenhum dos dois passa por cima do que já estiver gravado no nome novo. **Quem guardar outra coisa no aparelho com nome tirado da chave de acesso precisa fazer o mesmo** (levar pro nome novo na troca e ouvir o `gw-chave`), senão a troca apaga o que a pessoa guardou.
+
 Antes de pedir a troca, o app guarda a chave nova como pendente (`gestor-token-novo`, com a hora do pedido). Até a troca fechar, essa é a única cópia da chave nova, então:
 
 - se a resposta do servidor se perder, o app confere qual das duas chaves vale no primeiro pedido recusado ou na abertura seguinte, e assume a que vale;
@@ -325,7 +327,7 @@ Antes de pedir a troca, o app guarda a chave nova como pendente (`gestor-token-n
 - enquanto existe pendente, o app não sai da conta sozinho, e "Sair deste aparelho" avisa em vez de sair;
 - com duas abas abertas no mesmo navegador, a aba que não trocou passa a usar a chave nova em vez de sair da conta.
 
-Quem mexer no `lostAuth`, no `api()` ou na troca (`public/shim.js`) precisa manter essas quatro regras: quebrar qualquer uma deixa a pessoa de fora da própria conta, sem volta. O `test/ui_chave.py` confere cada uma.
+Quem mexer no `lostAuth`, no `api()` ou na troca (`public/shim.js`) precisa manter essas quatro regras: quebrar qualquer uma deixa a pessoa de fora da própria conta, sem volta. O `test/ui_chave.py` confere cada uma, e confere também que o Meu cuidado continua no aparelho depois da troca pela tela, da resposta perdida, do pedido atrasado e da cópia que falha com duas abas abertas.
 
 Limite que fica: se o aparelho principal for perdido ou tiver os dados do navegador apagados, a conta continua funcionando com a chave, mas não troca mais. O caminho pra isso (e pra um lançamento aberto) é entrar com passkey e ter uma sessão por aparelho.
 
@@ -333,7 +335,7 @@ Testes: `node test/api_seguranca.mjs` (o roteiro inteiro contra o servidor local
 
 ### Varredura de XSS
 
-`python3 test/ui_xss.py` (depois de `./test/run.sh`, uns 4 minutos) põe um texto com HTML em tudo o que chega de fora (descrição do movimento, nome de quem mandou e de quem recebeu o Pix, nome da loja, da conta, do cartão, do banco e do empréstimo), em tudo o que a pessoa digita (dívida, chave Pix, sonho, gasto, compromisso, nome do perfil, gasto em cuidado, mensagem na conversa) e no que vem de outra conta (nome de quem está na família, conta da casa, gasto, sonho e monstro em dupla). Depois passa pelas cinco abas, pelas páginas (`PG`), pelo formulário e pela página de cada dívida, pelos sonhos, pelo menu do perfil, pelos convites e pela família nas duas contas. Ficam de fora as páginas que dependem de um acordo já feito (`acordo`, `ofVer`) e a `extratoConta`.
+`python3 test/ui_xss.py` (depois de `./test/run.sh`, uns 4 minutos) põe um texto com HTML em tudo o que chega de fora (descrição do movimento, nome de quem mandou e de quem recebeu o Pix, nome da loja, da conta, do cartão, do banco e do empréstimo), em tudo o que a pessoa digita (dívida, chave Pix, sonho, gasto, compromisso, nome do perfil, gasto em cuidado, o motivo e o contato do Meu cuidado, mensagem na conversa), no título e no texto dos avisos, e no que vem de outra conta (nome de quem está na família, conta da casa, gasto, sonho e monstro em dupla, e a opinião que a conta principal lê: texto, nome, versão e temas). Depois passa pelas cinco abas, pelas páginas (`PG`), pelo formulário e pela página de cada dívida, pelos sonhos, pelo menu do perfil, pela página dos avisos (o sino), pelas páginas do Meu cuidado, pela divisão da entrada, pelos convites, pela família nas duas contas e pela leitura das opiniões. Ficam de fora as páginas que dependem de um acordo já feito (`acordo`, `ofVer`) e a `extratoConta`.
 
 Passa se, em nenhuma tela, o texto rodou, virou `<img>` ou deixou um atributo `on...` em algum elemento, e se ele apareceu escrito onde devia (senão a varredura não estaria olhando pra nada). Antes de começar, o teste põe o mesmo texto como HTML de propósito e confere que o detector pega.
 
@@ -612,7 +614,7 @@ Uma conta só (`entConta`, em `web/entrada.js`) pro aviso de entrada, pra págin
 
 **Onde cada coisa fica**
 
-- Só neste aparelho, trancado (IndexedDB `desatou-cuidado`, AES-GCM com chave que não dá pra exportar): o que é, o motivo, o contato, o que a pessoa anotou, as horas de vontade e a resposta sobre cada Pix. Não vai pro servidor, pra cópia dos dados, pra família, pro painel nem pra IA. Some quando ela sai da conta.
+- Só neste aparelho, trancado (IndexedDB `desatou-cuidado`, AES-GCM com chave que não dá pra exportar): o que é, o motivo, o contato, o que a pessoa anotou, as horas de vontade e a resposta sobre cada Pix. Não vai pro servidor, pra cópia dos dados, pra família, pro painel nem pra IA. Some quando ela sai da conta. A gaveta leva um nome tirado da chave de acesso; trocar a chave não apaga, porque a troca leva a gaveta pro nome novo (seção "Trocar a chave de acesso").
 - Nos dados da conta (`settings.cuidado`): `{v: 2, m: a meta, em: o dia em que começou, s: sal, h: [códigos de quem recebe], x: [saídas que não foram isso]}`, e o limite em `budgets.cuid`. O código é `sha256(sal + ':' + nome só com letras)`. Ele tira o nome de vista, mas não é segredo pra quem tem o extrato: o servidor lê o banco e refaz a conta, e é assim que o aviso sai neutro. O segredo de verdade é o que nunca sai do aparelho.
 - `chavePix` (`src/alerts.js`) e `cdChave` (`web/cuidado.js`) têm que dar o mesmo resultado; o teste confere.
 - A conversa recebe só a meta e a conta de dias, e nem os dias se a pessoa anotou algo no aparelho. O nome de quem recebe sai como "gasto em cuidado".
