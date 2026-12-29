@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='29/12 às 16h01';
+const APP_VER='29/12 às 16h02';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -2436,7 +2436,7 @@ function mPara(id,dd){const m=id?mArts()[id]:null;if(m)return m.k==='c'?'c':m.ke
  const agora=Date.now();while(MPEND.length&&agora-MPEND[0].at>20000)MPEND.shift();
  const usado=new Set(Object.values(mArts()).map(x=>x.key));MPEND.forEach(p=>usado.add(p.key));
  const x=mEscolhe(dd,usado,'novo');MPEND.push({key:x.key,at:agora});return x.k==='c'?'c':x.key}
-const MSALMIN=1621; // salário mínimo de 2026: base de quem não disse a renda
+const MSALMIN=1743; // salário mínimo de 2027: base de quem não disse a renda
 function mNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 function mGuess(d){const n=mNorm(d&&d.name);
  if(/consignado/.test(n))return 'consignado';

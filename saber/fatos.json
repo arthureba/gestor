@@ -15,7 +15,6 @@
       "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm",
       "conferido_em": "2026-12-24",
       "revisar_ate": "2026-12-31",
-      "codigo": "MSALMIN",
       "usa": [
         "motor",
         "chat"
@@ -33,6 +32,7 @@
       "fonte": "https://portaldalegislacao.presidencia.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d13219.htm",
       "conferido_em": "2026-12-29",
       "revisar_ate": "2027-03-31",
+      "codigo": "MSALMIN",
       "usa": [
         "motor",
         "chat"
@@ -451,7 +451,6 @@
   ],
   "pendencias": [
     "Salário mínimo de 2026 (salario_minimo): deixa de valer em 31/12/2026 e fica de histórico da série. Não marcar como encerrado, porque o teste da base confere o valor de 2026 pela data: na primeira ronda de 2027, só empurrar o revisar_ate dele (e, se faltar espaço no manual, deixar só motor em usa). O decreto do salário de 2028 sai no fim de dezembro de 2027.",
-    "Salário mínimo de 2027: o decreto saiu. Falta o fato de 2027 ganhar o codigo MSALMIN e a constante do app ir de 1621 pra 1743 (proposta de núcleo: mexe em código).",
     "Estatísticas de crédito do Banco Central de dezembro de 2026 (saem no fim de janeiro de 2027): rotativo, parcelado, cheque especial, pessoal, consignado e veículos. A série de cada um está no campo fonte do fato.",
     "Juros usados no app sem fato com fonte: carnê ou crediário (6,54% ao mês, que era o do crédito pessoal em outubro de 2026), conta atrasada (1% ao mês) e imposto (1,2% ao mês). Achar a referência oficial de cada um.",
     "Modalidades de crédito ainda fora do catálogo de dívidas: antecipação do saque-aniversário do FGTS (a página do Ministério do Trabalho com as regras de novembro de 2025 não diz como a dívida é paga, e a da Caixa não abriu em 29/12/2026) e compre agora, pague depois.",
