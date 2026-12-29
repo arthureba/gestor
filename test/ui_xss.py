@@ -128,7 +128,7 @@ with sync_playwright() as pw:
     a.screenshot(path=f'{OUT}/1-inicio.png')
 
     print('— abas')
-    for aba in ['inicio', 'dividas', 'agenda', 'gestor', 'nome']:
+    for aba in ['inicio', 'dividas', 'agenda', 'sonhos', 'gestor', 'nome']:
         a.goto(B + '/#' + aba); a.wait_for_timeout(2500); fecha(a); confere(a, 'aba ' + aba)
         a.evaluate("window.scrollTo(0,99999);for(const e of document.querySelectorAll('.vscroll,.page,main,section'))e.scrollTop=99999"); a.wait_for_timeout(500); confere(a, 'aba ' + aba + ' (fim)')
         a.screenshot(path=f'{OUT}/aba-{aba}.png')
@@ -177,14 +177,22 @@ with sync_playwright() as pw:
             a.evaluate("GWdev.divida.fecha()"); a.wait_for_timeout(400)
         except Exception as e: errs.append('formulário da dívida: ' + str(e)[:140])
     fecha(a)
-    for aba in ['inicio', 'dividas', 'agenda']:
+    for aba in ['inicio', 'dividas', 'agenda', 'sonhos']:
         a.goto(B + '/#' + aba); a.wait_for_timeout(2200); fecha(a)
-        for i in range(min(2, a.evaluate("document.querySelectorAll('[data-dream]').length"))):
+        for i in range(min(3 if aba == 'sonhos' else 2, a.evaluate("document.querySelectorAll('[data-dream]').length"))):
             try:
                 a.evaluate(f"document.querySelectorAll('[data-dream]')[{i}].click()"); a.wait_for_timeout(1100); confere(a, f'sonho {i + 1} (aba {aba})')
                 a.evaluate("(()=>{const s=document.getElementById('sheet');if(s)s.scrollTop=99999})()"); a.wait_for_timeout(250); confere(a, f'sonho {i + 1} (aba {aba}, fim)')
             except Exception as e: errs.append('sonho: ' + str(e)[:120])
             fecha(a)
+    # a aba Sonhos: guardar pro sonho da frente e as três respostas de "o que afasta o sonho" (dívidas, sobra e prazo)
+    try:
+        a.goto(B + '/#sonhos'); a.wait_for_timeout(2200); fecha(a)
+        if a.query_selector('[data-sguarda]'):
+            a.evaluate("document.querySelector('[data-sguarda]').click()"); a.wait_for_timeout(1000); confere(a, 'sonhos: guardar pro sonho')
+            fecha(a)
+        for k in ['dividas', 'sobra', 'prazo']: pagina(a, 'afasta', json.dumps(k), 900)
+    except Exception as e: errs.append('aba Sonhos: ' + str(e)[:140])
     a.goto(B + '/#inicio'); a.wait_for_timeout(2000); fecha(a)
     a.click('[data-vprofile] >> visible=true'); a.wait_for_timeout(900); confere(a, 'menu do perfil')
     a.evaluate("document.querySelector('#sheet').scrollTop=9999"); a.wait_for_timeout(300); confere(a, 'menu do perfil (fim)')
