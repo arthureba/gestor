@@ -1,7 +1,8 @@
 # Tour pelo app (web/tour.js): depois do primeiro acesso de verdade ele começa sozinho, com o app parado; passa pelos
 # cinco lugares (cofre, troféus, sonho, roteiro, próximo passo) com o foco no lugar certo e o cartão fora do caminho;
 # segura o convite do cofre e a fila dos troféus enquanto roda; dá pra pular, rever em Meu perfil e retomar; nunca
-# prende a pessoa; e, enquanto PRA_TODOS for false, só a conta principal vê.
+# prende a pessoa; e é pra todo mundo (PRA_TODOS = true): a conta convidada tem a linha em Meu perfil e o começo sozinho
+# no primeiro acesso dela. Só o primeiro acesso chama o tour: quem já tinha perfil e refaz as perguntas não é interrompido.
 # uso: ./test/run.sh && python3 test/ui_tour.py
 import os, json, time
 from playwright.sync_api import sync_playwright
@@ -65,6 +66,37 @@ def confere(page, i, sel, lugar, titulo, nome, folga=False, ultimo=False):
     ok(g['go'][0] >= 44 and g['go'][1] >= 44 and (ultimo or (g['x'][0] >= 44 and g['x'][1] >= 44)), f'{nome}: passo {i + 1} com botões de 44 pra cima ({g["go"]}, {g["x"]})')
     ok(g['ativo'] == 'tourGo' and g['cobre'], f'{nome}: passo {i + 1} com o foco do teclado no botão e o app coberto')
     return g
+def perguntas(pg, nome):  # responde as perguntas do primeiro acesso (ou de quem refaz) até o botão do fim
+    for _ in range(45):
+        t = pg.evaluate("document.getElementById('ob').dataset.ty"); pg.wait_for_timeout(450)
+        if t in ('intro', 'trust'): pg.click('#obCard [data-obgo]')
+        elif t == 'text': pg.fill('#obIn', nome); pg.click('#obCard [data-obgo]')
+        elif t == 'date': pg.fill('#obIn', '1994-05-12'); pg.click('#obCard [data-obgo]')
+        elif t == 'money': pg.fill('#obIn', '4800'); pg.click('#obCard [data-obgo]')
+        elif t == 'multi':
+            if not pg.evaluate("!!document.querySelector('#obCard .opt.on')"): pg.click('#obCard .opt'); pg.wait_for_timeout(250)
+            pg.click('#obCard [data-obgo]')
+        elif t in ('one', 'tone'): pg.click('#obCard .opt'); pg.wait_for_timeout(600)
+        elif t == 'dream':
+            pg.fill('#obDn', 'Viagem pro Japão'); pg.fill('#obDc', '18000'); pg.click('#obCard [data-k=prazo] .opt'); pg.wait_for_timeout(200); pg.click('#obCard [data-obgo]')
+        elif t == 'debts':
+            pg.fill('#dvTxt', 'Devo uns 3 mil no cartão do Nubank, 800 pro meu irmão, 18 parcelas de 450 da moto e a luz tá atrasada, 230.')
+            pg.click('#dvGo'); pg.wait_for_selector('#obCard .dvi', timeout=15000); pg.wait_for_timeout(300); pg.click('#obCard [data-obgo]')
+        elif t == 'bank':
+            pg.wait_for_timeout(500); pg.click('#obCard [data-bkm=pluggy]'); pg.wait_for_timeout(500)
+            pg.fill('#obBkId', 'client-abc-123'); pg.fill('#obBkSec', 'segredo-bom-123'); pg.fill('#obBkItem', 'item-123')
+            pg.click('#bkGo'); pg.wait_for_selector('#obCard .bkok', timeout=15000); pg.click('#obCard [data-obgo]')
+        elif t == 'load': until(pg, "document.getElementById('ob').dataset.ty!=='load'", 60000, 250)
+        elif t == 'result': pg.click('#obCard [data-obdito]'); pg.wait_for_timeout(1200); pg.click('#obCard [data-obfim]'); return True
+    return False
+def entra(pg, convite, espera=4000):  # conta nova, pelo convite
+    pg.goto(B + '/?convite=' + convite); pg.wait_for_timeout(1500)
+    if pg.is_visible('#gwGo'): pg.click('#gwGo'); pg.wait_for_timeout(300)
+    pg.click('#gwNewB'); pg.wait_for_timeout(espera)
+CONVITE = "(t)=>fetch('/api/invite',{method:'POST',headers:{authorization:'Bearer '+t}}).then(r=>r.json()).then(j=>j.code)"
+LINHA = "(()=>{const b=document.querySelector('#sheetBody [data-tour]');return b?b.innerText.replace(/\\n+/g,' | '):''})()"
+VELHA = {'perfil': {'v': 1, 'tipo': 'recomeco', 'tracos': [], 'tom': 'lata', 'nome': 'Bia', 'nasc': '1994-05-10', 'renda': 3200, 'varia': False, 'sobra': 480,
+                    'respostas': {'hoje': 'vermelho', 'pega': ['dividas'], 'motivo': ['dividas'], 'entra': ['salario'], 'renda': 3200, 'sobra': 480}, 'at': 1766000000000}}
 ALVOS = [('#mwVault', 'Meu perfil', 'Seus dados são seus'), ('#mConq', 'Meu perfil', 'Cada passo vira troféu'), ('#vSonhos .vsh', 'Sonhos', 'Aqui mora o seu sonho'),
          ('#vSonhos .vhead:has(+ .vcam)|#vSonhos .vcam', 'Sonhos', 'Esse é o seu roteiro'), ('#vDito .vdito', 'Início', 'Um passo por vez')]
 
@@ -76,29 +108,8 @@ with sync_playwright() as p:
     print('1. primeiro acesso')
     ctx = novo(permissions=['microphone']); ctx.add_init_script(LIGA); ctx.add_init_script(FESTA)  # sem calar o cofre: o convite dele tem que esperar o tour
     page = ctx.new_page(); ouve(page, 'dona')
-    page.goto(B + '/?convite=k7q2mz'); page.wait_for_timeout(1500)
-    if page.is_visible('#gwGo'): page.click('#gwGo'); page.wait_for_timeout(300)
-    page.click('#gwNewB'); page.wait_for_timeout(4000)
-    ty = lambda: page.evaluate("document.getElementById('ob').dataset.ty")
-    for _ in range(40):
-        t = ty(); page.wait_for_timeout(450)
-        if t in ('intro', 'trust'): page.click('#obCard [data-obgo]')
-        elif t == 'text': page.fill('#obIn', 'Ana'); page.click('#obCard [data-obgo]')
-        elif t == 'date': page.fill('#obIn', '1994-05-12'); page.click('#obCard [data-obgo]')
-        elif t == 'money': page.fill('#obIn', '4800'); page.click('#obCard [data-obgo]')
-        elif t == 'multi': page.click('#obCard .opt'); page.wait_for_timeout(250); page.click('#obCard [data-obgo]')
-        elif t in ('one', 'tone'): page.click('#obCard .opt'); page.wait_for_timeout(600)
-        elif t == 'dream':
-            page.fill('#obDn', 'Viagem pro Japão'); page.fill('#obDc', '18000'); page.click('#obCard [data-k=prazo] .opt'); page.wait_for_timeout(200); page.click('#obCard [data-obgo]')
-        elif t == 'debts':
-            page.fill('#dvTxt', 'Devo uns 3 mil no cartão do Nubank, 800 pro meu irmão, 18 parcelas de 450 da moto e a luz tá atrasada, 230.')
-            page.click('#dvGo'); page.wait_for_selector('#obCard .dvi', timeout=15000); page.wait_for_timeout(300); page.click('#obCard [data-obgo]')
-        elif t == 'bank':
-            page.wait_for_timeout(500); page.click('#obCard [data-bkm=pluggy]'); page.wait_for_timeout(500)
-            page.fill('#obBkId', 'client-abc-123'); page.fill('#obBkSec', 'segredo-bom-123'); page.fill('#obBkItem', 'item-123')
-            page.click('#bkGo'); page.wait_for_selector('#obCard .bkok', timeout=15000); page.click('#obCard [data-obgo]')
-        elif t == 'load': until(page, "document.getElementById('ob').dataset.ty!=='load'", 60000, 250)
-        elif t == 'result': page.click('#obCard [data-obdito]'); page.wait_for_timeout(1200); page.click('#obCard [data-obfim]'); break
+    entra(page, 'k7q2mz')
+    ok(perguntas(page, 'Ana'), 'as perguntas do primeiro acesso vão até o fim')
     ok(until(page, "document.getElementById('sheet').classList.contains('on')&&GWdev.P.key==='plano'", 8000), 'o "Seu perfil" abre no fim das perguntas')
     page.wait_for_timeout(1500)
     g0 = page.evaluate("({g:GWdev.tour.guardado(),e:GWdev.tour.estado(),m:(()=>{const t=document.getElementById('tour');return t?t.hidden:null})()})")
@@ -153,8 +164,8 @@ with sync_playwright() as p:
     # ---------- 2. rever em Meu perfil, pular, Esc e teclado ----------
     print('2. rever, pular e teclado')
     page.click('[data-vprofile]'); page.wait_for_timeout(1200)
-    linha = page.evaluate("(()=>{const b=document.querySelector('#sheetBody [data-tour]');return b?b.innerText.replace(/\\n+/g,' | '):''})()")
-    ok('Tour pelo app' in linha and 'só você vê' in linha, f'Meu perfil tem a linha do tour, avisando que está em teste ("{linha}")')
+    linha = page.evaluate(LINHA)
+    ok('Tour pelo app' in linha and 'cinco toques' in linha and 'só você' not in linha, f'Meu perfil tem a linha do tour, já sem o aviso de teste ("{linha}")')
     page.click('#sheetBody [data-vpage="tom"]'); page.wait_for_timeout(900); page.click('#sheetBody [data-vback]'); page.wait_for_timeout(900)
     ok(page.evaluate("document.querySelectorAll('#sheetBody [data-tour]').length") == 1, 'e ela continua lá, uma vez só, na volta de outra página')
     page.evaluate("document.querySelector('#sheetBody [data-tour]').scrollIntoView({block:'center'})"); page.wait_for_timeout(250); page.tap('#sheetBody [data-tour]')
@@ -232,25 +243,23 @@ with sync_playwright() as p:
     else: ok(False, 'este Chrome não tem o vigia do voltar (CloseWatcher)')
     ctxA.close()
 
-    # ---------- 7. conta convidada: não vê (PRA_TODOS = false); forçando, tela pequena, movimento reduzido e os lugares reserva ----------
+    # ---------- 7. conta convidada: tem a linha, a trava de emergência desliga, e tela pequena, movimento reduzido e os lugares reserva ----------
     print('7. conta convidada')
-    code = page.evaluate("(t)=>fetch('/api/invite',{method:'POST',headers:{authorization:'Bearer '+t}}).then(r=>r.json()).then(j=>j.code)", tok)
     ctx2 = novo(UA, 320, 568, reduced_motion='reduce'); ctx2.add_init_script(LIGA); ctx2.add_init_script(SEM_COFRE)
-    p2 = ctx2.new_page(); ouve(p2, 'convidada')
-    p2.goto(B + '/?convite=' + code); p2.wait_for_timeout(1500)
-    if p2.is_visible('#gwGo'): p2.click('#gwGo'); p2.wait_for_timeout(300)
-    p2.click('#gwNewB'); p2.wait_for_timeout(3000)
+    p2 = ctx2.new_page(); ouve(p2, 'convidada'); entra(p2, page.evaluate(CONVITE, tok), 3000)
     tok2 = p2.evaluate("localStorage.getItem('gestor-token')")
-    p2.evaluate(PUT, [tok2, 'state', {'perfil': {'v': 1, 'tipo': 'recomeco', 'tracos': [], 'tom': 'lata', 'nome': 'Bia', 'nasc': '1994-05-10', 'renda': 3200, 'varia': False, 'sobra': 480,
-                                                'respostas': {'hoje': 'vermelho', 'pega': ['dividas'], 'motivo': ['dividas'], 'entra': ['salario'], 'renda': 3200, 'sobra': 480}, 'at': 1766000000000}}])
+    p2.evaluate(PUT, [tok2, 'state', VELHA])
     p2.reload(); p2.wait_for_timeout(6000)
     me = p2.evaluate("t=>fetch('/api/me',{headers:{authorization:'Bearer '+t}}).then(r=>r.json())", tok2)
-    ok(me.get('role') != 'owner' and p2.evaluate("GWdev.tour.ligado()") is False, f'a convidada não é a conta principal ({me.get("role")}) e o tour está desligado pra ela')
-    ok(p2.evaluate("GWdev.tour.abre()") is False and p2.evaluate("GWdev.tour.agenda()") is False and p2.evaluate("!document.getElementById('tour')"), 'não abre nem entra na fila')
+    ok(me.get('role') != 'owner' and p2.evaluate("GWdev.tour.ligado()") is True, f'a convidada não é a conta principal ({me.get("role")}) e o tour vale pra ela também')
+    ok(p2.evaluate("!document.getElementById('tour')") and p2.evaluate("GWdev.tour.guardado()") is None, 'ela já tinha perfil: abrir o app não põe o tour na fila')
     p2.click('[data-vprofile]'); p2.wait_for_timeout(1200)
-    ok(p2.evaluate("!document.querySelector('#sheetBody [data-tour]')"), 'e Meu perfil dela não tem a linha do tour')
+    linha2 = p2.evaluate(LINHA)
+    ok('Tour pelo app' in linha2 and 'cinco toques' in linha2, f'Meu perfil dela tem a linha do tour ("{linha2}")')
     p2.evaluate("VIO.back()"); p2.wait_for_timeout(700)
-    p2.evaluate("GWdev.tour.forca(true)"); ok(p2.evaluate("GWdev.tour.abre()") is True, 'ligando à força (como vai ficar com PRA_TODOS = true), abre')
+    p2.evaluate("GWdev.tour.forca(false)")
+    ok(p2.evaluate("GWdev.tour.abre()") is False and p2.evaluate("GWdev.tour.agenda()") is False and p2.evaluate("!document.getElementById('tour')"), 'desligado à força (como fica com PRA_TODOS = false), não abre nem entra na fila')
+    p2.evaluate("GWdev.tour.forca(null)"); ok(p2.evaluate("GWdev.tour.abre()") is True, 'sem forçar nada, abre')
     RES = [('#mwVault', 'Meu perfil', 'Seus dados são seus'), ('#mConq', 'Meu perfil', 'Cada passo vira troféu'), ('#vSonhos .vsv', 'Sonhos', 'Aqui mora o seu sonho'),
            ('#sheetBody [data-vpage="plano"].vrow', 'Meu perfil', 'Seu plano mora aqui'), ('#vDito .vdito', 'Início', 'Um passo por vez')]
     for i, (sel, lugar, titulo) in enumerate(RES):
@@ -259,5 +268,45 @@ with sync_playwright() as p:
         p2.tap('#tourGo')
     p2.wait_for_timeout(700)
     ok(not p2.evaluate(EST)['on'] and p2.evaluate("document.body.dataset.tab") == 'inicio', 'sem sonho e sem roteiro ele usa os lugares reserva e termina no Início')
-    ctx2.close(); br.close()
+    ctx2.close()
+
+    # ---------- 8. conta convidada, primeiro acesso de verdade: o tour começa sozinho pra ela também ----------
+    print('8. convidada, primeiro acesso')
+    ctx3 = novo(permissions=['microphone']); ctx3.add_init_script(LIGA)  # sem calar o cofre: o convite dele espera o tour
+    p3 = ctx3.new_page(); ouve(p3, 'convidada nova'); entra(p3, page.evaluate(CONVITE, tok))
+    ok(perguntas(p3, 'Bia'), 'a convidada responde as perguntas até o fim')
+    ok(until(p3, "document.getElementById('sheet').classList.contains('on')&&GWdev.P.key==='plano'", 8000), 'o "Seu perfil" dela abre no fim das perguntas')
+    p3.wait_for_timeout(1500)
+    ok(p3.evaluate("(GWdev.tour.guardado()||{}).st") == 'pendente' and not p3.evaluate(EST)['on'], 'com o perfil aberto o tour dela fica na fila')
+    p3.click('#sheetBody [data-vback]')
+    ok(until(p3, EST + '.on', 15000), 'fechou o perfil e o tour começou sozinho, sem ela ser a conta principal')
+    for i, (sel, lugar, titulo) in enumerate(ALVOS):
+        confere(p3, i, sel, lugar, titulo, 'convidada', ultimo=i == 4); p3.screenshot(path=f'{OUT}/8-passo{i + 1}.png')
+        ok(p3.evaluate("!document.querySelector('.gw-ov')") and not p3.evaluate(NA_TELA), f'convidada: passo {i + 1} sem convite do cofre nem troféu por cima')
+        if i < 4: p3.tap('#tourGo' if i % 2 else '#tourFoco')
+    p3.tap('#tourGo'); t_fim = time.time(); p3.wait_for_timeout(700)
+    ok(not p3.evaluate(EST)['on'] and p3.evaluate("document.body.dataset.tab") == 'inicio', 'ela termina no Início')
+    ok(until(p3, "!!(GWdev.S.settings&&GWdev.S.settings.tour&&GWdev.S.settings.tour.st==='feito')", 5000), 'e o visto vai pra conta dela')
+    veio = until(p3, "(()=>{const o=document.querySelector('.gw-ov');return !!o&&/Tranque seus dados/.test(o.textContent)})()", 10000, 50); dt = time.time() - t_fim
+    ok(veio and dt >= 2.8, f'o convite do cofre dela também chega depois do tour ({dt:.1f}s)')
+    ctx3.close()
+
+    # ---------- 9. quem já tinha perfil e refaz as perguntas: o tour não interrompe, fica em Meu perfil ----------
+    print('9. refazer as perguntas')
+    ctx4 = novo(permissions=['microphone']); ctx4.add_init_script(LIGA); ctx4.add_init_script(SEM_COFRE)
+    p4 = ctx4.new_page(); ouve(p4, 'antiga'); entra(p4, page.evaluate(CONVITE, tok), 3000)
+    p4.evaluate(PUT, [p4.evaluate("localStorage.getItem('gestor-token')"), 'state', VELHA])
+    p4.reload(); p4.wait_for_timeout(6000)
+    at0 = p4.evaluate("GWdev.S.settings.perfil.at")
+    p4.click('[data-vprofile]'); p4.wait_for_timeout(1200)
+    p4.evaluate("document.getElementById('mDados').scrollIntoView({block:'center'})"); p4.wait_for_timeout(300); p4.click('#mDados'); p4.wait_for_timeout(1500)
+    ok(perguntas(p4, 'Bia'), 'quem já usava o app refaz as perguntas até o fim')
+    ok(until(p4, "document.getElementById('sheet').classList.contains('on')&&GWdev.P.key==='plano'", 8000) and p4.evaluate("GWdev.S.settings.perfil.at") != at0, 'o perfil novo foi gravado e o "Seu perfil" abriu, como no primeiro acesso')
+    p4.wait_for_timeout(1500)
+    ok(p4.evaluate("GWdev.tour.guardado()") is None and p4.evaluate("!document.getElementById('tour')"), 'mas o tour não entrou na fila')
+    p4.click('#sheetBody [data-vback]'); p4.wait_for_timeout(7000)
+    ok(not p4.evaluate(EST)['on'] and p4.evaluate("!document.getElementById('tour')"), 'fechou o perfil e o tour não apareceu')
+    p4.click('[data-vprofile]'); p4.wait_for_timeout(1200)
+    ok('Tour pelo app' in p4.evaluate(LINHA), 'ele continua em Meu perfil, pra quando ela quiser')
+    ctx4.close(); br.close()
 print('\n'.join(errs) or 'sem erros no console'); print('tudo certo' if not fails and not errs else f'{len(fails)} falhas, {len(errs)} erros')

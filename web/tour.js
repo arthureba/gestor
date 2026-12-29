@@ -16,14 +16,16 @@
    - Movimento: só transform e opacity (o furo é uma máscara que abre e fecha; o lugar dele muda com ele fechado).
      Com "Reduzir Movimento" o foco não pulsa, nada desliza e as trocas viram um fade curto.
 
-   PRA_TODOS = false: só a conta principal vê (a linha em Meu perfil e o começo sozinho). Pra liberar, true.
+   PRA_TODOS = true (desde 29/12/2026, com o ok de quem cuida do app): toda conta tem a linha em Meu perfil e o
+   começo sozinho depois do primeiro acesso (só do primeiro: refazer as perguntas não chama o tour). Com false, só a
+   conta principal vê.
    Nos testes (127.0.0.1) ele só começa sozinho com localStorage 'desatou-tour-teste' = '1'. */
 (function(){
 const V=window.VIO;if(!V||typeof menuSheet!=='function'||typeof obFinish!=='function')return;
 const {VI,row,sh,sb,P,calm,hap}=V;
 if(!sh||!sb||!P)return;
 
-const PRA_TODOS=false;
+const PRA_TODOS=true;
 let FORCA=null; // só nos testes, pelo GWdev
 const TESTE=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 const papel=()=>{try{return typeof GW!=='undefined'&&GW&&GW.role?GW.role()||'':''}catch(e){return ''}};
@@ -265,7 +267,9 @@ function vigia(antes){clearInterval(VG);const t0=Date.now();let ok=0,n=0;
   clearInterval(VG);const o=le();if(!abre({auto:true,n:o&&o.st==='andando'?o.n:0}))desmarca()},400)}
 function agenda(){if(TR.on||!liga()||jaViu()||naFila())return false;if(sabe()&&!ligado())return false;
  poe({v:1,st:'pendente',n:0,at:Date.now(),vezes:0});marca();vigia(2600);return true} // 2,6 s: o "Seu perfil" do fim das perguntas abre aos 1,5 s
-{const f0=obFinish;obFinish=async function(){const r=await f0.apply(this,arguments);try{if(!OB.on)agenda()}catch(e){console.warn('tour',e)}return r}}
+/* só o primeiro acesso de verdade chama o tour. Quem já tinha perfil e refez as perguntas não é interrompido: acha em Meu perfil */
+{const f0=obFinish;obFinish=async function(){let tinha=true;try{tinha=!!sett().perfil}catch(e){}
+ const r=await f0.apply(this,arguments);try{if(!OB.on&&!tinha)agenda()}catch(e){console.warn('tour',e)}return r}}
 /* o app fechou com o tour na fila ou no meio: retoma na próxima abertura. Três aberturas ou sete dias, e ele desiste */
 function retoma(){const o=le();if(!o||!naFila()||!liga())return;
  if((o.vezes||0)>=3||Date.now()-(o.at||0)>7*DIA){poe({v:1,st:'pulou',at:Date.now()});return}
