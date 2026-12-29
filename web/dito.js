@@ -156,20 +156,21 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* ---------- "Dito e feito!": quando uma dívida é quitada ---------- */
 function ditoFeito(d){const t=ditoTom(),nome=String(d&&d.name||'essa dívida').trim();
  const txt={lata:`Quitou ${nome}. Um nó a menos.`,firme:`Você quitou ${nome}. Esse nó desatou!`,calmo:`Você quitou ${nome}. Pode respirar: esse nó desatou.`,pistola:`Você quitou ${nome}, porra! Tô feliz pra caralho por você.`}[t]||`Você quitou ${nome}. Esse nó desatou!`;
- DITO.busy=true;setTimeout(()=>ditoShowFeito(txt),1700)}
-function ditoShowFeito(txt){const prev=document.activeElement,calmo=!window.VIO||window.VIO.calm(),el=document.createElement('div');
+ /* o Dito entra quando o nó acaba de sumir. Se a pessoa saiu da página da dívida (ou do pagamento) antes disso, ele não aparece mais */
+ const V=window.VIO,P=V&&V.P,de=P&&/^(debt|pagar):/.test(P.key||'')?P.key:'';DITO.busy=true;
+ setTimeout(()=>{if(de&&P.key!==de){DITO.busy=false;ditoFila();return}ditoShowFeito(txt,de?d.id:'')},!V||V.calm()?2600:1900)}
+function ditoFila(){DITO.after.splice(0).reduce((p,f)=>p.then(()=>f()),Promise.resolve())}
+/* id: a dívida que "Valeu, Dito" abre, já quitada */
+function ditoShowFeito(txt,id){const prev=document.activeElement,calmo=!window.VIO||window.VIO.calm(),el=document.createElement('div');
  el.id='vDitoF';el.className='vdf';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','vDitoFt');el.setAttribute('aria-describedby','vDitoFp');el.tabIndex=-1;
- el.innerHTML=`<div class="vdf-bg"></div><div class="vdf-in"><div class="vdf-face"><span class="vdf-glow"></span><span class="vdf-ring"></span><span class="vdf-ring r2"></span>${ditoImg('feito',{cls:'vdf-img',big:true})}</div><p class="vdf-k">Dívida quitada</p><h2 id="vDitoFt">Dito e feito!</h2><p id="vDitoFp">${esc(txt)}</p><button type="button" class="vbtn p" data-dito-ok>Valeu, Dito</button></div>`;
+ el.innerHTML=`<div class="vdf-bg"></div><div class="vdf-in">${ditoImg('feito',{cls:'vdf-img',big:true})}<p class="vdf-k">Dívida quitada</p><h2 id="vDitoFt">Dito e feito!</h2><p id="vDitoFp">${esc(txt)}</p><button type="button" class="vbtn p" data-dito-ok>Valeu, Dito</button></div>`;
  document.body.appendChild(el);el.focus({preventScroll:true});window.GWhap&&GWhap('ok');
- if(!calmo){const P=window.VIO.POP,E=window.VIO.E_OUT;
-  el.querySelector('.vdf-bg').animate([{opacity:0},{opacity:1}],{duration:260,easing:E});
-  el.querySelector('.vdf-img').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:900,easing:P,delay:140,fill:'backwards'});
-  el.querySelector('.vdf-glow').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.06)',offset:.35},{opacity:0,transform:'scale(1.2)'}],{duration:1300,easing:E,delay:140,fill:'both'});
-  el.querySelectorAll('.vdf-ring').forEach((r,i)=>r.animate([{opacity:.75,transform:'scale(.55)'},{opacity:0,transform:'scale(1.35)'}],{duration:1000,easing:E,delay:300+i*180,fill:'both'}));
-  [...el.querySelectorAll('.vdf-k,h2,#vDitoFp,.vbtn')].forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:460,easing:E,delay:560+i*70,fill:'backwards'}))}
+ if(!calmo){el.querySelector('.vdf-bg').animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
+  el.querySelector('.vdf-in').animate([{opacity:.12,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:420,easing:window.VIO.E_VEM})}
  else el.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});
  let done=false;const fecha=()=>{if(done)return;done=true;document.removeEventListener('keydown',kd,true);
-  const end=()=>{el.remove();try{prev&&prev.focus&&prev.focus({preventScroll:true})}catch(x){}DITO.busy=false;const q=DITO.after.splice(0);q.reduce((p,f)=>p.then(()=>f()),Promise.resolve())};
+  const end=()=>{el.remove();try{prev&&prev.isConnected&&prev.focus({preventScroll:true})}catch(x){}DITO.busy=false;ditoFila()};
+  if(id&&window.DA)DA.quitada(id);
   if(calmo)end();else el.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(end,end)};
  const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha()}else if(e.key==='Tab'){e.preventDefault();el.querySelector('[data-dito-ok]').focus()}};
  document.addEventListener('keydown',kd,true);

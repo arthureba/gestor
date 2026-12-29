@@ -104,7 +104,7 @@ function ngPropostas(modo){let b=null,ag=null;try{b=PLANO.base()}catch(e){}if(mo
  out.sort((a,c)=>nivelDe(a.d)-nivelDe(c.d)||(c.agora>0)-(a.agora>0)||(c.v>0)-(a.v>0)||remOf(c.d)-remOf(a.d));
  return {lista:out,G,comb,pote,dia,t0}}
 // o que a pessoa oferece, em degraus, e o fecho (quando quita, ou o mês de rever)
-function ngOferta(p){const M=ngMeses(+p.ini.slice(0,4)),V=dvBRL,ps=p.passos,mostra=ps.length>3?[ps[0],ps[1],ps[ps.length-1]]:ps,D=dvDiaMes(p.ini);
+function ngOferta(p){const M=ngMeses(+p.ini.slice(0,4)),V=dvCC,ps=p.passos,mostra=ps.length>3?[ps[0],ps[1],ps[ps.length-1]]:ps,D=dvDiaMes(p.ini);
  const partes=mostra.map((g,i)=>i===0?`${V(g.v)} por mês${p.adia?'':' a partir de '+D}`:`${i===2&&ps.length>3?(g.v>=Math.max(...ps.map(x=>x.v))?'vou aumentando até ':'depois '):''}${V(g.v)} por mês a partir de ${M(g.de)}`);
  const of=p.adia?`hoje ainda não consigo pagar, mas a partir de ${D} consigo ${ngJunta(partes)}`:`${p.longo?'por enquanto, ':''}consigo pagar ${ngJunta(partes)}`;
  const fe=p.longo?` Em ${M(p.rever)} eu volto a falar com você pra ${p.maior?'combinar o resto, já com um valor maior':'rever o valor e combinar o resto'}.`
@@ -121,103 +121,94 @@ function ngTexto(p,k){
  return `Oi, tudo bem? Quero acertar a minha dívida. Fiz as contas e${p.longo&&!p.adia?',':''} ${of}.${fe} Pode ser?`}
 function ngContatos(d){return Array.isArray(d&&d.contatos)?d.contatos:[]}
 (function(){const V=window.VIO;if(!V)return;
- const {B,VI,row,head,panel,cash,V_page,PG,hap,back}=V;
- const NG={modo:'todos',k:{},txt:{},fechou:''};
- const chip=(attr,on,lab)=>B(`${attr} aria-pressed="${!!on}"`,lab,'vchip'+(on?' on':''));
- // os degraus em poucas palavras: "sobe pra R$ 1.000 em jul/27"
- const sobe=p=>{const ps=p.passos.slice(1);if(!ps.length)return '';if(ps.length===1)return `, sobe pra ${cash(ps[0].v,true)} em ${ngCurto(ps[0].de)}`;
-  if(ps.length===2)return `, sobe pra ${cash(ps[0].v,true)} em ${ngCurto(ps[0].de)} e ${cash(ps[1].v,true)} em ${ngCurto(ps[1].de)}`;
-  const u=ps[ps.length-1];return u.v>=Math.max(...ps.map(x=>x.v))?`, vai subindo até ${cash(u.v,true)} em ${ngCurto(u.de)}`:`, muda ${ps.length} vezes`};
- const sub=p=>{if(p.tipo==='avisar')return 'Por enquanto: avisar e dizer quando volta a falar';
-  const pre=p.tipo==='prazo'?'Pra quitar no prazo: ':p.tipo==='mes'?'Já escolhido: ':p.longo?'Acordo de 12 meses: ':p.adia?`A partir de ${ngCurto(p.passos[0].de)}: `:'Proponha ',um=p.passos.length===1;
-  const fim=p.longo?` · rever em ${ngCurto(p.rever)}`:um?(p.n>1?` · ${plural(p.n,'mês','meses')}`:' · quita de uma vez'):` · quita em ${ngCurto(p.fim)}`;
-  return `${pre}${cash(p.v,true)} por mês${sobe(p)}${fim}${um&&!p.longo&&!p.adia&&p.ini?` · a partir de ${V.diaMes(p.ini)}`:''}`};
+ const {VI,V_page,PG,P,sh,hap,back}=V;
+ const NG={modo:'todos',k:{},txt:{},fechou:''},din=v=>DA.grana(v);
+ // os degraus em poucas palavras: "sobe pra R$ 1.000,00 em jul/27"
+ const sobe=p=>{const ps=p.passos.slice(1);if(!ps.length)return '';if(ps.length===1)return `sobe pra ${din(ps[0].v)} em ${ngCurto(ps[0].de)}`;
+  if(ps.length===2)return `sobe pra ${din(ps[0].v)} em ${ngCurto(ps[0].de)} e ${din(ps[1].v)} em ${ngCurto(ps[1].de)}`;
+  const u=ps[ps.length-1];return u.v>=Math.max(...ps.map(x=>x.v))?`vai subindo até ${din(u.v)} em ${ngCurto(u.de)}`:`muda ${ps.length} vezes`};
+ /* o apoio de cada proposta. O valor do mês fica ao lado do nome */
+ const sub=p=>{if(p.tipo==='avisar')return 'Por enquanto: avisar e dizer quando volta a falar';const um=p.passos.length===1;
+  return [p.tipo==='prazo'?'Pra quitar no prazo':p.tipo==='mes'?'Já escolhido':p.longo?'Acordo de 12 meses':p.adia?`A partir de ${ngCurto(p.passos[0].de)}`:'',sobe(p),
+   p.longo?`rever em ${ngCurto(p.rever)}`:um?(p.n>1?plural(p.n,'mês','meses'):'quita de uma vez'):`quita em ${ngCurto(p.fim)}`,um&&!p.longo&&!p.adia&&p.ini?`a partir de ${V.diaMes(p.ini)}`:''].filter(Boolean).join(' · ')};
  // os degraus por extenso, pro resumo e pro "Fechou assim"
- const degraus=p=>p.passos.map((g,i)=>{const ult=i===p.passos.length-1;return ult&&!p.longo&&p.passos.length>1?`${cash(g.v,true)} a partir de ${ngCurto(g.de)}`:g.de===g.ate?`${cash(g.v,true)} em ${ngCurto(g.de)}`:`${cash(g.v,true)} de ${ngCurto(g.de)} a ${ngCurto(g.ate)}`}).join(' · ');
+ const degraus=p=>p.passos.map((g,i)=>{const ult=i===p.passos.length-1;return ult&&!p.longo&&p.passos.length>1?`${din(g.v)} a partir de ${ngCurto(g.de)}`:g.de===g.ate?`${din(g.v)} em ${ngCurto(g.de)}`:`${din(g.v)} de ${ngCurto(g.de)} a ${ngCurto(g.ate)}`}).join(' · ');
  // prazo com noção: o porquê do acordo de 12 meses
- const nocao=(h,t)=>`<div class="vcard ngnocao">${VI('flag',18)}<p><strong>${h}</strong> ${t}</p></div>`;
+ const nocao=t=>DA.cx(`<div class="da-ld">${DA.ico('flag')}<div><h3>Prazo com noção</h3><p class="da-s">${t}</p></div></div>`,'p mt nocao','sobe');
  const ultimo=d=>{const c=ngContatos(d);return c.length?c[c.length-1]:null},quando=u=>V.diaMes(ymd(new Date(u.at)));
  // ---------- a página ----------
+ const oferta=p=>{const u=ultimo(p.d),v=p.v,at=`data-ngver="${esc(p.d.id)}"`;
+  return `<button type="button" class="da-l of" ${at}><span class="da-g"><span class="da-r"><span class="da-t">${esc(p.d.name)}</span>${v>0&&p.tipo!=='avisar'?`<b class="lav">${din(v)}<small aria-hidden="true">/mês</small><span class="vh"> por mês</span></b>`:VI('clock',24)}</span><span class="da-s">${sub(p)}${u?` · falou em ${quando(u)}`:''}</span></span>${VI('next',17)}</button>`};
  PG.negociar=function(){const R=ngPropostas(NG.modo),L=R.lista;
   const tem=L.filter(p=>p.agora>0),total=tem.reduce((a,p)=>a+p.agora,0),longas=L.filter(p=>p.longo).length;
   const conta=NG.modo==='plano'?'Do jeito do roteiro: uma de cada vez, na ordem do plano. Quem fica pra depois recebe o aviso agora e o mês em que começa.'
    :R.G<1?'Hoje não sobra dinheiro pro plano: a proposta é avisar quem você deve e dizer quando volta a falar.'
-   :`Sobram ${cash(R.G,true)} por mês pro plano${R.comb>=1?` (${cash(R.comb,true)} já vão pro que tem valor combinado)`:''}. Uso até ${Math.round(NGF*100)}% disso, pra sobrar folga: todo mundo recebe uma parte, e quem vem primeiro no plano recebe mais. Quando uma parcela ou dívida acaba, o valor dela sobe pras outras.`;
-  const linhas=L.length?L.map(p=>{const u=ultimo(p.d);return row(`data-ngver="${esc(p.d.id)}"`,p.tipo!=='avisar'?'chat':'clock',esc(p.d.name),`${sub(p)}${u?` · falou em ${quando(u)}`:''}`,'',p.tipo!=='avisar'?'var(--v-act)':'var(--v-dim)')}).join(''):'';
-  const h=`<h1 class="ftitle">Negociar</h1>
-<p class="vlead" style="margin-top:6px">Sumir é o que mais pesa na dívida. Aparecer com um valor que cabe no seu mês, mesmo pequeno, já muda a conversa.</p>
-${L.length?`<div class="vseg ngseg" role="group" aria-label="Como dividir">${chip('data-ngmodo="todos"',NG.modo==='todos','Pra todo mundo')}${chip('data-ngmodo="plano"',NG.modo==='plano','Do jeito do roteiro')}</div>
-<p class="vfine ngconta">${esc(conta)}</p>
-${longas?nocao('Prazo com noção.',`Com o que sobra hoje, ${longas===1?'uma dívida passaria':longas+' dívidas passariam'} de 2 anos. Ninguém aceita isso de cara: pra ${longas===1?'ela':'elas'}, a proposta é um acordo de 12 meses, com o mês de rever. Até lá, o caminho é pedir desconto pra quitar e aumentar o que sobra.`):''}
-${head('Pra cada um')}${panel(linhas)}
-${tem.length?`<p class="vfine ngtot">Agora: ${plural(tem.length,'proposta','propostas')} somando ${cash(total,true)} por mês.</p>`:''}`
- :`<div class="vcard ng0">${VI('checkBadge',24)}<p>Nenhuma dívida esperando conversa. As parceladas e os acordos já têm combinado.</p></div>`}
-${cabeca()}`;
-  V_page('negociar','Negociar',h,{reopen:PG.negociar})};
- const cabeca=()=>`${head('Cuidar da cabeça')}<div class="vcard ngcab"><ul>
-<li>${VI('heart',17)}<span>Dívida não diz quem você é. Hoje, um passo só: uma mensagem.</span></li>
-<li>${VI('shield',17)}<span>Na cobrança, ninguém pode te expor, ameaçar ou constranger, nem atrapalhar o seu trabalho ou descanso (Código de Defesa do Consumidor, art. 42). Se acontecer, anote e reclame no Procon ou no consumidor.gov.br.</span></li>
-<li>${VI('help',17)}<span>Se as dívidas de consumo não deixam pagar nem o básico, a lei do superendividamento (Lei 14.181/2021) permite pedir um plano com todos os credores, de até 5 anos, guardando o mínimo pra viver. Procure o Procon ou a Defensoria Pública.</span></li>
-<li>${VI('chat',17)}<span>Se a cabeça pesar demais, o CVV atende no 188, de graça, a qualquer hora.</span></li></ul>
-<p class="vfine">Isso é informação, não orientação jurídica.</p></div>`;
+   :`Sobram ${din(R.G)} por mês pro plano${R.comb>=1?` (${din(R.comb)} já vão pro que tem valor combinado)`:''}. Uso até ${Math.round(NGF*100)}% disso, pra sobrar folga: todo mundo recebe uma parte, e quem vem primeiro no plano recebe mais. Quando uma parcela ou dívida acaba, o valor dela sobe pras outras.`;
+  const h=`<h1 class="ftitle" tabindex="-1">Negociar</h1><p class="da-p">Sumir é o que mais pesa na dívida. Aparecer com um valor que cabe no seu mês, mesmo pequeno, já muda a conversa.</p>
+${L.length?DA.abas('Como dividir',[['data-ngmodo="todos"','Pra todo mundo'],['data-ngmodo="plano"','Do jeito do roteiro']],NG.modo==='plano'?1:0,'gap')
+ +DA.cx(`<div class="da-r"><span class="dim">${tem.length?`Agora: ${plural(tem.length,'proposta','propostas')}`:'Agora: nenhuma proposta'}</span>${tem.length?`<b>${din(total)} por mês</b>`:''}</div>${DA.dobra('Como cheguei nesse valor',`<p class="da-p">${conta}</p>`,'fina','conta')}`,'f p mt conta','sobe')
+ +(longas?nocao(`Com o que sobra hoje, ${longas===1?'uma dívida passaria':longas+' dívidas passariam'} de 2 anos. Ninguém aceita isso de cara: pra ${longas===1?'ela':'elas'}, a proposta é um acordo de 12 meses, com o mês de rever. Até lá, o caminho é pedir desconto pra quitar e aumentar o que sobra.`):'')
+ +DA.titulo('Pra cada um')+DA.cx(L.map(oferta).join(''),'','sobe')
+ :DA.cx(DA.linha('','checkBadge','Nenhuma dívida esperando conversa','As parceladas e os acordos já têm combinado.',{c:'g'}),'gap','sobe')}
+${DA.dobra('Cuidar da cabeça',cabeca(),'da-cx gap','cabeca','sobe')}`;
+  DA.pagina('negociar','Negociar',h,()=>PG.negociar())};
+ const cabeca=()=>`<p class="da-p">Dívida não diz quem você é. Hoje, um passo só: uma mensagem.</p>${[['shield','Na cobrança, ninguém pode te expor, ameaçar ou constranger, nem atrapalhar o seu trabalho ou descanso (Código de Defesa do Consumidor, art. 42). Se acontecer, anote e reclame no Procon ou no consumidor.gov.br.'],['help','Se as dívidas de consumo não deixam pagar nem o básico, a lei do superendividamento (Lei 14.181/2021) permite pedir um plano com todos os credores, de até 5 anos, guardando o mínimo pra viver. Procure o Procon ou a Defensoria Pública.'],['chat','Se a cabeça pesar demais, o CVV atende no 188, de graça, a qualquer hora.']].map(([i,t])=>DA.ajuda(i,t)).join('')}<p class="da-s mt">Isso é informação, não orientação jurídica.</p>`;
  // ---------- a mensagem de uma dívida ----------
  const acha=id=>ngPropostas(NG.modo).lista.find(p=>p.d.id===id)||ngPropostas(NG.modo==='todos'?'plano':'todos').lista.find(p=>p.d.id===id);
+ const KS=[['acordo','Propor acordo'],['voltar','Voltar a falar'],['folego','Pedir fôlego']];
  PG.ngMsg=function(id){const p=acha(id);if(!p){back();return}const d=p.d,k=NG.k[id]||'acordo',t=NG.txt[id+'|'+k]!=null?NG.txt[id+'|'+k]:ngTexto(p,k),u=ultimo(d);
-  const um=p.passos.length===1,resumo=p.tipo==='avisar'?`<strong>Avisar e combinar de voltar</strong><small>Agora não sobra pra essa dívida. Falar já evita a cobrança pesada · falta ${cash(remOf(d),true)}</small>`
-   :p.longo?`<strong>Acordo de 12 meses</strong><small>${degraus(p)} · rever em ${dvMesNome(ngYM(p.rever))} · falta ${cash(remOf(d),true)}</small>`
-   :um?`<strong>${cash(p.v,true)} por mês</strong><small>${p.n>1?`${plural(p.n,'mês','meses')}, de ${dvDiaMes(p.ini)} até ${dvMesNome(ngYM(p.fim))}`:`de uma vez, em ${dvDiaMes(p.ini)}`} · falta ${cash(remOf(d),true)}</small>`
-   :`<strong>Em degraus, até quitar</strong><small>${degraus(p)} · quita em ${dvMesNome(ngYM(p.fim))} · falta ${cash(remOf(d),true)}</small>`;
-  const porque=p.longo?nocao('Prazo com noção.',`Com o que sobra hoje, essa dívida levaria ${ngTempo(p.n)}. Ninguém aceita um prazo desses de cara, e é tempo demais pra você também. Por isso a proposta é de 12 meses, com o mês de rever. Até lá: peça desconto pra quitar (muita empresa aceita menos pra receber logo), corte o que der e veja como aumentar o que entra.`):'';
-  const fech=NG.fechou===id?`<div class="vcard ngfech"><strong>Fechou! Como ficou?</strong>
-${p.tipo!=='avisar'?`<p class="vfine">Do jeito que você propôs: ${esc(degraus(p))}${p.longo?`, com o mês de rever em ${esc(ngCurto(p.rever))}`:''}.</p>${B(`data-ngassim="${esc(id)}"`,'Fechou assim','vbtn p')}<p class="vfine ngou">Ou combinou outro valor?</p>`:''}
-<div class="dvcols"><label class="vfield">Por mês<input class="vin" id="ngV" inputmode="decimal" placeholder="R$ 0" value="${esc(p.v>0?String(p.v).replace('.',','):'')}"></label><label class="vfield">Primeiro pagamento<input class="vin" id="ngD" type="date" value="${esc(p.ini||dvProxPlano())}"></label></div>
-<p class="verr" id="ngErr" role="alert"></p>${B('data-ngsalva="'+esc(id)+'"','Pôr no plano',p.tipo!=='avisar'?'vbtn s':'vbtn p')}</div>`:'';
-  const h=`<h1 class="ftitle">${esc(d.name)}</h1>
-<div class="vcard ngres">${VI(p.tipo!=='avisar'?'chat':'clock',22)}<div>${resumo}</div></div>${porque}
-<div class="vseg ngseg" role="group" aria-label="Que mensagem">${chip(`data-ngk="acordo" data-id="${esc(id)}"`,k==='acordo','Propor acordo')}${chip(`data-ngk="voltar" data-id="${esc(id)}"`,k==='voltar','Voltar a falar')}${chip(`data-ngk="folego" data-id="${esc(id)}"`,k==='folego','Pedir fôlego')}</div>
-<label class="vfield ngmsgl">Mensagem<textarea class="vin ngmsg" id="ngTxt" rows="7" data-id="${esc(id)}" data-k="${k}">${esc(t)}</textarea></label>
-<div class="ngacts">${B(`data-ngenvia="${esc(id)}"`,VI('send',18)+'Mandar','vbtn p')}${B(`data-ngcopia="${esc(id)}"`,VI('doc',18)+'Copiar','vbtn s')}</div>
-<p class="vfine ngdica">${VI('lock',14)}Banco ou loja: mande pelo app, site ou central oficial e peça a proposta por escrito, com o total e os juros. Pessoa: combine por escrito no WhatsApp. Nunca pague por link que chegou por mensagem.</p>
-${head('Depois de mandar')}${panel(row(`data-ngmandei="${esc(id)}"`,'check','Já mandei',u?`Você falou em ${quando(u)}${ngContatos(d).length>1?` (${ngContatos(d).length} vezes)`:''}. Isso é coragem.`:'Eu guardo o dia: falar já é metade do caminho.','','var(--v-mint)',false)+row(`data-ngfechou="${esc(id)}"`,'checkBadge','Fechou acordo?','Ponho o combinado no plano e na agenda','','var(--v-act)'))}
+  const um=p.passos.length===1,falta=` · falta ${din(remOf(d))}`,[rt,rs]=p.tipo==='avisar'?['Avisar e combinar de voltar','Agora não sobra pra essa dívida. Falar já evita a cobrança pesada'+falta]
+   :p.longo?['Acordo de 12 meses',`${degraus(p)} · rever em ${dvMesNome(ngYM(p.rever))}`+falta]
+   :um?[`${din(p.v)} por mês`,(p.n>1?`${plural(p.n,'mês','meses')}, de ${dvDiaMes(p.ini)} até ${dvMesNome(ngYM(p.fim))}`:`de uma vez, em ${dvDiaMes(p.ini)}`)+falta]
+   :['Em degraus, até quitar',`${degraus(p)} · quita em ${dvMesNome(ngYM(p.fim))}`+falta];
+  const porque=p.longo?nocao(`Com o que sobra hoje, essa dívida levaria ${ngTempo(p.n)}. Ninguém aceita um prazo desses de cara, e é tempo demais pra você também. Por isso a proposta é de 12 meses, com o mês de rever. Até lá: peça desconto pra quitar (muita empresa aceita menos pra receber logo), corte o que der e veja como aumentar o que entra.`):'';
+  const fech=NG.fechou===id?DA.cx(`<h2>Fechou! Como ficou?</h2>${p.tipo!=='avisar'?`<p class="da-p">Do jeito que você propôs: ${degraus(p)}${p.longo?`, com o mês de rever em ${ngCurto(p.rever)}`:''}.</p>${DA.bot(`data-ngassim="${esc(id)}"`,'Fechou assim','mt')}<p class="da-p gap">Ou combinou outro valor?</p>`:''}<div class="da-2">${DA.valor('Por mês','ngV',p.v>0?p.v:'')}${DA.data('Primeiro pagamento','ngD',p.ini||dvProxPlano())}</div><p class="da-e" id="ngErr" role="alert" hidden></p>${DA.bot('data-ngsalva="'+esc(id)+'"','Pôr no plano',(p.tipo!=='avisar'?'s ':'')+'gap')}`,'f p gap ng-fech','sobe'):'';
+  const h=`<h1 class="ftitle" tabindex="-1">${esc(d.name)}</h1>${DA.cx(DA.linha('',p.tipo!=='avisar'?'chat':'clock',rt,rs),'f gap ng-res','sobe')}${porque}
+${DA.abas('Que mensagem',KS.map(([c,l])=>[`data-ngk="${c}" data-id="${esc(id)}"`,l]),KS.findIndex(x=>x[0]===k),'gap')}
+<div class="da-c"><label for="ngTxt">Mensagem</label><textarea class="da-in msg" id="ngTxt" rows="5" data-id="${esc(id)}" data-k="${k}" data-cash>${esc(t)}</textarea></div>
+<div class="da-dois">${DA.bot(`data-ngenvia="${esc(id)}"`,VI('send',20)+'Mandar')}${DA.bot(`data-ngcopia="${esc(id)}"`,VI('doc',20)+'Copiar','s')}</div>
+${DA.ajuda('lock','Banco ou loja: mande pelo app, site ou central oficial e peça a proposta por escrito, com o total e os juros. Pessoa: combine por escrito no WhatsApp. Nunca pague por link que chegou por mensagem.')}
+${DA.titulo('Depois de mandar')}${DA.cx(DA.linha(`data-ngmandei="${esc(id)}"`,'check','Já mandei',u?`Você falou em ${quando(u)}${ngContatos(d).length>1?` (${ngContatos(d).length} vezes)`:''}. Isso é coragem.`:'Eu guardo o dia: falar já é metade do caminho.',{c:'g'})+DA.linha(`data-ngfechou="${esc(id)}" aria-expanded="${NG.fechou===id}"`,'checkBadge','Fechou acordo?','Ponho o combinado no plano e na agenda'),'','sobe')}
 ${fech}`;
-  V_page('ngmsg','Negociar',h,{reopen:()=>PG.ngMsg(id)})};
+  DA.pagina('ngmsg:'+id,'Negociar',h,()=>PG.ngMsg(id));cresce()};
+ /* a mensagem cresce com o texto: não tem barra de rolagem dentro da caixa */
+ const cresce=()=>{const m=document.getElementById('ngTxt');if(m){m.style.height='auto';m.style.height=m.scrollHeight+3+'px'}};
  const salva=async(d,patch)=>put('debts',d.id,{...d,id:undefined,...patch,updatedAt:Date.now()});
  const deb=id=>(S.debts||[]).find(x=>x.id===id);
- document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='ngTxt')NG.txt[t.dataset.id+'|'+t.dataset.k]=t.value},true);
+ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='ngTxt'){NG.txt[t.dataset.id+'|'+t.dataset.k]=t.value;cresce()}},true);
+ addEventListener('resize',cresce);
  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-ngmodo],[data-ngver],[data-ngk],[data-ngenvia],[data-ngcopia],[data-ngmandei],[data-ngfechou],[data-ngsalva],[data-ngassim],[data-ngdebt]');if(!t)return;
   e.preventDefault();e.stopImmediatePropagation();const ds=t.dataset;
-  if(ds.ngmodo){NG.modo=ds.ngmodo;try{hap('sel')}catch(x){}PG.negociar();return}
+  if(ds.ngmodo){NG.modo=ds.ngmodo;hap('sel');PG.negociar();return}
   if(ds.ngver||ds.ngdebt){NG.fechou='';PG.ngMsg(ds.ngver||ds.ngdebt);return}
-  if(ds.ngk){NG.k[ds.id]=ds.ngk;try{hap('sel')}catch(x){}PG.ngMsg(ds.id);return}
+  if(ds.ngk){NG.k[ds.id]=ds.ngk;hap('sel');PG.ngMsg(ds.id);DA.surge(document.getElementById('ngTxt'),255);return}
   const txt=(document.getElementById('ngTxt')||{}).value||'';
   if(ds.ngcopia){try{await navigator.clipboard.writeText(txt);hap('ok');toast('Mensagem copiada')}catch(x){const m=document.getElementById('ngTxt');if(m){m.focus();m.select()}toast('Selecionei a mensagem: copie e mande')}return}
   if(ds.ngenvia){try{if(navigator.share){await navigator.share({text:txt});return}}catch(x){if(x&&x.name==='AbortError')return}
    try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}catch(x){}return}
   if(ds.ngmandei){const d=deb(ds.ngmandei);if(!d)return;t.disabled=true;const k=NG.k[d.id]||'acordo';
    const ok=await salva(d,{contatos:[...ngContatos(d),{at:Date.now(),tipo:k}].slice(-20)});t.disabled=false;
-   if(ok){try{hap('ok')}catch(x){}toast(ngContatos(d).length?'Mais uma vez: isso é não desistir':'Isso é coragem. Agora é esperar a resposta');setTimeout(()=>{try{PG.ngMsg(d.id)}catch(x){}},600)}return}
-  if(ds.ngfechou){NG.fechou=NG.fechou===ds.ngfechou?'':ds.ngfechou;PG.ngMsg(ds.ngfechou);setTimeout(()=>{const f=document.getElementById('ngV');if(f)try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},120);return}
+   if(ok){try{hap('ok')}catch(x){}toast(ngContatos(d).length?'Mais uma vez: isso é não desistir':'Isso é coragem. Agora é esperar a resposta');setTimeout(()=>{if(DA.aqui('ngmsg:'+d.id))PG.ngMsg(d.id)},600)}return}
+  if(ds.ngfechou){NG.fechou=NG.fechou===ds.ngfechou?'':ds.ngfechou;PG.ngMsg(ds.ngfechou);const f=NG.fechou&&document.getElementById('ngV');if(f){const c=f.closest('.da-cx');DA.surge(c,340,10);c.scrollIntoView({block:'nearest',behavior:V.calm()?'auto':'smooth'})}return}
   if(ds.ngassim){const p=acha(ds.ngassim),d=p&&deb(p.d.id);if(!d||p.tipo==='avisar'||!p.passos.length)return;
    const deg=p.passos.map(g=>({de:ngYM(g.de),v:Math.round(g.v*100)/100})),v=deg[0].v;t.disabled=true;
    const ok=await salva(d,{forma:'mensal',mesFixo:'v',mesV:v,degraus:deg.length>1?deg:null,ate:null,parcN:null,parcV:null,nextDue:p.ini,diaAuto:false,
     negociado:{em:TODAY,v,...(deg.length>1?{degraus:deg.length}:{}),...(p.longo?{rever:ngYM(p.rever)}:{})}});t.disabled=false;
-   if(ok){NG.fechou='';try{hap('ok')}catch(x){}toast(deg.length>1?'Combinado no plano, em degraus':'Combinado no plano: '+dvBRL(v)+' por mês');setTimeout(()=>{try{back()}catch(x){}},300)}return}
-  if(ds.ngsalva){const d=deb(ds.ngsalva),err=document.getElementById('ngErr');if(!d)return;
+   if(ok){NG.fechou='';try{hap('ok')}catch(x){}toast(deg.length>1?'Combinado no plano, em degraus':'Combinado no plano: '+dvOC(v)+' por mês');setTimeout(()=>{if(DA.aqui('ngmsg:'+d.id))back()},300)}else DA.falta('','Não deu pra guardar agora. Tenta de novo.','ngErr');return}
+  if(ds.ngsalva){const d=deb(ds.ngsalva);if(!d)return;
    const v=num((document.getElementById('ngV')||{}).value||'')||0,dt=String((document.getElementById('ngD')||{}).value||'');
-   if(!(v>0)){if(err)err.textContent='Diga quanto ficou por mês.';return}if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)){if(err)err.textContent='Diga o dia do primeiro pagamento.';return}
+   if(!(v>0)){DA.falta('ngV','Diga quanto ficou por mês.','ngErr');return}if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)){DA.falta('ngD','Diga o dia do primeiro pagamento.','ngErr');return}
    t.disabled=true;const ok=await salva(d,{forma:'mensal',mesFixo:'v',mesV:Math.round(v*100)/100,degraus:null,ate:null,parcN:null,parcV:null,nextDue:dt,diaAuto:false,negociado:{em:TODAY,v:Math.round(v*100)/100}});t.disabled=false;
-   if(ok){NG.fechou='';try{hap('ok')}catch(x){}toast('Combinado no plano: '+dvBRL(v)+' por mês');setTimeout(()=>{try{back()}catch(x){}},300)}}},true);
+   if(ok){NG.fechou='';try{hap('ok')}catch(x){}toast('Combinado no plano: '+dvOC(v)+' por mês');setTimeout(()=>{if(DA.aqui('ngmsg:'+d.id))back()},300)}else DA.falta('','Não deu pra guardar agora. Tenta de novo.','ngErr')}},true);
  // na aba Dívidas: o atalho pra negociar
  const _rd=renderDebts;renderDebts=function(){const r=_rd.apply(this,arguments);try{
    const box=document.getElementById('vDebts');if(!box)return r;let el=document.getElementById('vNeg');const L=ngLista();
    if(!L.length){if(el)el.remove();return r}
    if(!el){el=document.createElement('div');el.id='vNeg';(document.getElementById('vPc')||box).after(el)}
-   const fal=L.filter(d=>!ngContatos(d).length).length,k=[L.length,fal].join('|');
-   if(el._k!==k){el._k=k;el.innerHTML=head('Negociar','data-vpage="negociar"','Ver')+panel(row('data-vpage="negociar"','chat','Falar com quem você deve',fal?`Quanto oferecer pra ${fal===1?'1 dívida':fal+' dívidas'} e a mensagem pronta`:'Você já falou com todo mundo. Quer mandar de novo?','','var(--v-act)'))}
+   const fal=L.filter(d=>!ngContatos(d).length).length;
+   V.setH(el,DA.titulo('Negociar','data-vpage="negociar"')+DA.cx(DA.linha('data-vpage="negociar"','chat','Falar com quem você deve',fal?`Quanto oferecer pra ${fal===1?'1 dívida':fal+' dívidas'} e a mensagem pronta`:'Você já falou com todo mundo. Quer mandar de novo?'),'','negociar'))
   }catch(x){console.warn('negociar',x)}return r};
- // na página da dívida: o botão de negociar, logo depois do cartão de como ela está sendo paga
- const _dv=debtView;debtView=function(id){const r=_dv(id);try{const d=deb(id),sb=document.getElementById('sheetBody');
-   if(d&&sb&&ngElegivel(d)&&!sb.querySelector('.ngdv')){const ref=sb.querySelector('.dvcomo')||sb.querySelector('.vdamt');
-    if(ref){const u=ultimo(d);ref.insertAdjacentHTML('afterend',`<div class="ngdv">${B(`data-ngdebt="${esc(id)}"`,VI('chat',17)+(u?'Negociar de novo':'Negociar com quem cobra'),'vpill')}${u?`<small>Você falou em ${quando(u)}</small>`:''}</div>`)}}}catch(x){console.warn('negociar dívida',x)}return r};
+ /* na página da dívida: o convite pra negociar, logo depois do cartão de como ela está sendo paga */
+ window.NEGOCIAR={convite:d=>{if(!ngElegivel(d))return '';const u=ultimo(d);return `<div class="da-ng"><button type="button" class="da-lk cheio" data-ngdebt="${esc(d.id)}">${VI('chat',17)}${u?'Negociar de novo':'Negociar com quem cobra'}</button>${u?`<small>Você falou em ${quando(u)}</small>`:''}</div>`}};
  if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.negociar={propostas:m=>ngPropostas(m||'todos').lista.map(p=>({id:p.d.id,nome:p.d.name,tipo:p.tipo,v:p.v,agora:p.agora,n:p.n,ini:p.ini,passos:p.passos.map(g=>({de:ngYM(g.de),ate:ngYM(g.ate),v:g.v})),fim:p.fim!=null?ngYM(p.fim):null,longo:p.longo,rever:p.rever!=null?ngYM(p.rever):null,maior:p.maior,adia:p.adia,volta:p.volta||null})),info:m=>{const R=ngPropostas(m||'todos');return {G:R.G,comb:R.comb,pote:R.pote,t0:R.t0}},texto:(id,k)=>{const p=acha(id);return p?ngTexto(p,k||'acordo'):''},abre:()=>PG.negociar(),msg:id=>PG.ngMsg(id),modo:m=>{NG.modo=m}}},0);
 })();

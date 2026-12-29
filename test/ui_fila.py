@@ -9,8 +9,8 @@ errs = []
 # anota quando cada coisa aparece, contando do toque em Registrar
 SONDA = """(()=>{const L={},t0=performance.now(),m=k=>{if(!(k in L))L[k]=Math.round(performance.now()-t0)};window.__L=L;
  document.addEventListener('click',e=>{if(e.target.closest('[data-pay]'))m('registrar')},true);
- const iv=setInterval(()=>{const p=document.getElementById('cqPop');if(p&&p.classList.contains('on'))m('aviso');if(document.querySelector('.dmg'))m('numero');
-  if(document.querySelector('.dv-win'))m('derrotado');if(document.getElementById('vDitoF'))m('dito');else if('dito' in L)m('dito_fechou')},16);
+ const iv=setInterval(()=>{const p=document.getElementById('cqPop');if(p&&p.classList.contains('on'))m('aviso');const g=document.querySelector('.da-golpe .da-som');if(g)m('numero');
+  if(g&&/Derrotado/.test(g.textContent))m('derrotado');if(document.getElementById('vDitoF'))m('dito');else if('dito' in L)m('dito_fechou')},16);
  setTimeout(()=>clearInterval(iv),20000)})()"""
 # as comemorações grandes (troféu de ouro de quem acabou de chegar) fecham sozinhas. Cada uma é fechada na vez
 # dela: a marca de "já mandei fechar" sai quando a comemoração some, então a seguinte nunca fica esquecida aberta.
@@ -33,7 +33,7 @@ def calmo(page, quieto=2000, limite=25000):
 def nova(page, nome, total):
     page.click('#vPlus'); page.wait_for_timeout(600); page.click('#sheetBody [data-act=debt]'); page.wait_for_timeout(500)
     page.fill('#dfName', nome); page.fill('#dfTotal', total); page.fill('#dfPaid', '0')
-    page.click('#debtForm .cap.yel'); page.wait_for_timeout(1200)
+    page.click('#debtForm [type=submit]'); page.wait_for_timeout(1200)
 def abre(page, nome):
     for _ in range(6):
         if nome in (page.get_attribute('#vStage .vmon', 'aria-label') or ''): break
@@ -42,7 +42,7 @@ def abre(page, nome):
     page.click('#vStage .vmon'); page.wait_for_timeout(1200)
 def paga(page, cdp, nome, valor, quita=False):
     page.goto(B + '/#dividas'); page.reload(); page.wait_for_timeout(4500)
-    abre(page, nome); calmo(page); page.evaluate(SONDA); page.fill('#payIn', valor)
+    abre(page, nome); calmo(page); page.evaluate(SONDA); page.evaluate("(()=>{const d=document.querySelector('.da-d[data-d=pagar]');if(d)d.open=true})()"); page.fill('#payIn', valor)
     cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 150, 'downloadThroughput': -1, 'uploadThroughput': -1})
     page.click('#sheetBody [data-pay]')
     if quita:
@@ -73,7 +73,8 @@ with sync_playwright() as p:
     # 2) quitou: nó cai, "Derrotado!", "Dito e feito!" e só depois de fechar vem o troféu da primeira quitação
     L = paga(page, cdp, 'Conta de luz', '230', quita=True)
     for k in ('numero', 'derrotado', 'dito', 'dito_fechou', 'aviso'): assert k in L, 'faltou: ' + k
-    assert L['numero'] < L['derrotado'] < L['dito'] < L['dito_fechou'] < L['aviso'], f'fora de ordem: {L}'
+    # a sonda olha a cada 16 ms: o Dito fechar e o troféu descer podem cair na mesma olhada
+    assert L['numero'] <= L['derrotado'] < L['dito'] < L['dito_fechou'] <= L['aviso'], f'fora de ordem: {L}'
     assert L['aviso'] - L['dito_fechou'] < 1500, f"o troféu demorou demais depois do Dito ({L['aviso'] - L['dito_fechou']} ms)"
     br.close()
 assert not errs, errs

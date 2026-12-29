@@ -1,35 +1,5 @@
-/* ---------- Dívida: prioridade, como vai pagar e a página de um pagamento ---------- */
+/* ---------- a prioridade nas etiquetas e o roteiro (as telas da dívida e do pagamento: web/dividas_agenda.css) ---------- */
 .vchip.pa{color:#ffc46b;background:#ffc46b17}
-.vdpri{display:flex;margin-top:12px}
-.vdcard .vdpri .vchip{min-height:26px;padding:4px 10px;font-size:12.5px}
-#debtForm .pdica{color:var(--v-dim);font-size:14px;line-height:1.42;margin:8px 2px 0;text-wrap:pretty}
-#debtForm .pdica.err{color:var(--v-coral)}
-#debtForm .cell[hidden],#debtForm .grp[hidden],#debtForm [data-f][hidden]{display:none!important}
-#debtForm .dvg{margin-top:10px}
-.dvseg button{font-size:14px;padding:0 6px;min-width:0;white-space:nowrap}
-.dvcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dvcols>.cell{min-width:0}
-.dvac{display:flex;align-items:center;gap:8px;margin:9px 0 0;color:var(--v-dim);font-size:15px;font-weight:450;line-height:1.4}
-.dvac svg{flex:none;color:var(--v-mint)}
-/* na página da dívida: como ela está sendo paga e o próximo pagamento */
-.dvcomo{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:16px}
-.dvcomo .vico{flex:none}
-.dvcomo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.dvcomo-t strong{font-size:16px;font-weight:590;line-height:1.3}
-.dvcomo-t small{color:var(--v-dim);font-size:14px;line-height:1.38}
-.dvcomo .vpill{align-self:flex-start;margin-top:10px;font-size:14px;padding:9px 14px;min-height:40px}
-/* a página do pagamento */
-.dvp-amt{margin-top:18px}
-.dvp-pix{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:16px}
-.dvp-pix .vico{flex:none;margin-top:1px}
-.dvp-pix>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.dvp-pix strong{font-size:16px;font-weight:590;line-height:1.3}
-.dvp-pix small{color:var(--v-dim);font-size:14px;line-height:1.38;overflow-wrap:anywhere}
-.dvp-bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.dvp-bt .vpill{min-height:40px;font-size:14px}
-.dvp-v{margin-bottom:12px}
-.dvp-fim{display:flex;gap:7px;align-items:flex-start;margin:14px 2px 0}
-.dvp-fim svg{flex:none;margin-top:2px}
 /* roteiro: o que pagar, cada dívida e o atalho de 2 anos */
 .vpl-fim{display:inline-block;font-size:13px;font-weight:590;color:var(--v-tx);background:#ffffff10;border-radius:99px;padding:5px 9px;white-space:nowrap}
 .vpl-rap{margin:4px 0 18px;padding:18px}
@@ -43,59 +13,8 @@
 .vpl-ap>strong{color:#ffc4ad}
 .vpl-ap .vbtn{margin-top:14px;min-height:50px;font-size:16px}
 .vpl-lk{display:inline;padding:0;margin:0;background:none;border:0;font:inherit;color:var(--v-act);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-/* o cartão da dívida: de onde vem a conta */
-.dvcomo-t .dvcomo-w{color:#ffc4ad}
-.dvcomo-d{margin:4px 0 2px;font-size:14px;line-height:1.42;color:var(--v-dim)}
-.dvcomo-d summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--v-act);font-weight:560;cursor:pointer;list-style:none}
-.dvcomo-d summary::-webkit-details-marker{display:none}
-.dvcomo-d summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform var(--t-ui,.2s) var(--e-out,ease-out)}
-.dvcomo-d[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
-.dvcomo-d ul{margin:4px 0 6px;padding:0 0 0 18px;display:grid;gap:6px}
-.dvcomo-d li{text-wrap:pretty}
-/* parcelas no cartão */
-.pc-c{margin-top:12px;padding:16px 16px 12px}
-.pc-t{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.pc-t strong{font-size:17px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}
-.pc-c>small{display:block;margin-top:5px;color:var(--v-dim);font-size:14px;line-height:1.4}
-.pc-st{display:flex;gap:8px;align-items:flex-start;margin:11px 0 0;font-size:14px;line-height:1.4;color:var(--v-tx)}
-.pc-st svg{flex:none;margin-top:1px;color:var(--v-mint)}
-.pc-q{margin-top:12px;padding-top:12px;border-top:1px solid var(--v-line)}
-.pc-q p{margin:0;font-size:15px;line-height:1.4}
-.pc-ign{display:inline-flex;margin-top:10px;font-size:14px;min-height:36px;align-items:center;color:var(--v-dim)}
-.pc-fim{display:flex;gap:7px;align-items:flex-start;margin:18px 2px 0}
-.pc-fim svg{flex:none;margin-top:2px}
-/* negociar: quanto oferecer pra cada um, a mensagem pronta e o cuidado com a cabeça */
-.ngseg{margin-top:16px}
-.ngconta{margin:12px 2px 0;text-wrap:pretty}
-.ngtot{margin:10px 2px 0}
-.ng0{display:flex;gap:12px;align-items:center;margin-top:16px;padding:16px}
-.ng0 svg{flex:none;color:var(--v-mint)}
-.ng0 p{margin:0;font-size:15px;line-height:1.42}
-.ngcab{padding:16px 16px 12px}
-.ngcab ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.ngcab li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.45;color:var(--v-tx);text-wrap:pretty}
-.ngcab li svg{flex:none;margin-top:2px;color:var(--v-act)}
-.ngcab .vfine{margin:12px 0 0}
+/* o resumo de um convite da família */
 .ngres{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:16px}
 .ngres svg{flex:none;margin-top:2px;color:var(--v-act)}
 .ngres strong{display:block;font-size:18px;font-weight:620;font-variant-numeric:tabular-nums}
 .ngres small{display:block;margin-top:4px;color:var(--v-dim);font-size:14px;line-height:1.4;text-wrap:pretty}
-.ngmsgl{margin-top:16px}
-.ngmsg{display:block;width:100%;margin-top:8px;min-height:176px;resize:vertical;font:400 16px/1.45 var(--sf);padding:14px 16px}
-.ngacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.ngacts .vbtn{min-height:50px;gap:8px;font-size:16px}
-.ngdica{display:flex;gap:7px;align-items:flex-start;margin:12px 2px 0;text-wrap:pretty}
-.ngdica svg{flex:none;margin-top:2px}
-.ngfech{margin-top:12px;padding:16px}
-.ngfech>strong{display:block;font-size:16px}
-.ngfech .vfield{margin-top:12px}
-.ngfech .vbtn{margin-top:12px;width:100%;min-height:50px}
-.ngdv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 18px}
-.ngdv small{color:var(--v-dim);font-size:13px}
-.ngdv .vpill{gap:7px}
-.ngnocao{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:14px 16px}
-.ngnocao svg{flex:none;margin-top:2px;color:var(--v-act)}
-.ngnocao p{margin:0;font-size:14.5px;line-height:1.45;color:var(--v-tx);text-wrap:pretty}
-.ngnocao strong{font-weight:620}
-.ngfech>.vfine{margin:8px 0 0;text-wrap:pretty}
-.ngfech .ngou{margin:16px 0 0}

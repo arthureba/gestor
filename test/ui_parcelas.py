@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     page.evaluate("document.getElementById('vPc').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'aba-dividas')
     page.click('#vPc [data-vpage="parcelas"] >> nth=0'); page.wait_for_timeout(1000)
     t = page.inner_text('#sheetBody').replace('\u00a0', ' ')
-    ok('Parcelas no cartão' in t and 'R$ 750,00 por mês já estão comprometidos' in t and 'Já está no seu roteiro' in t and '7 de 12' in t, 'a página explica cada compra e quando acaba')
+    ok('Parcelas no cartão' in t and 'por mês já estão comprometidos' in t and page.get_attribute('#sheetBody .vmoney', 'aria-label').replace('\u00a0', ' ') == 'R$ 750,00' and 'Já está no seu roteiro' in t and '7 de 12' in t, 'a página explica cada compra e quando acaba')
     shot(page, 'pagina')
 
     print('— dívida parecida: não conta duas vezes')

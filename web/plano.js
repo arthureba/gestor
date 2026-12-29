@@ -9,7 +9,7 @@
 (function(){
 const V=window.VIO;if(!V||typeof PERFIS==='undefined')return;
 const {VI,B,V_page,PG,MESL}=V;
-let CENT=false; // em "Seu perfil" a estimativa também sai com centavos (R$ 4.800,00); nas outras telas, sem
+let CENT=false; // em "Seu perfil" e na página da dívida a estimativa também sai com centavos (R$ 4.800,00); nas outras telas, sem
 const cash=n=>V.cash(Math.round(Number(n)||0),!CENT);
 const certo=n=>CENT?V.cash(Number(n)||0):cash(n); // valor combinado (parcela, prazo): os centavos são os de verdade
 const r10=x=>Math.round(x/10)*10,r100=x=>Math.round(x/100)*100;
@@ -194,9 +194,9 @@ function antes(s,b,id,c){if(!c)return [];const ids=new Set();for(let t=0;t<c.ini
 // de onde vem a conta, em uma frase pra cada passo
 function porque(s,b,id){const c=cron(s,id),r=rendaDia(),av=antes(s,b,id,c),out=[],mx=b.mensais.find(x=>x.id===id);
  if(mx){const m=t=>mesC(ymOff(t));
-  out.push(mx.prazo?`Você quer quitar até ${dvDiaMes(mx.ate)}: ${cash(mx.rem)} em ${mx.n>1?mx.n+' pagamentos de '+cash(mx.v)+', de '+m(mx.ini)+' a '+m(mx.ini+mx.n-1):'1 pagamento'}.`:`Você escolheu ${cash(mx.v)} por mês: ${mx.n>1?mx.n+' pagamentos, até '+m(mx.ini+mx.n-1):'1 pagamento'}.`);
+  out.push(mx.prazo?`Você quer quitar até ${dvDiaMes(mx.ate)}: ${certo(mx.rem)} em ${mx.n>1?mx.n+' pagamentos de '+certo(mx.v)+', de '+m(mx.ini)+' a '+m(mx.ini+mx.n-1):'1 pagamento'}.`:`Você escolheu ${certo(mx.v)} por mês: ${mx.n>1?mx.n+' pagamentos, até '+m(mx.ini+mx.n-1):'1 pagamento'}.`);
   out.push(`Eu ponho cada um na agenda no dia ${diaPlano()}, ${r.dia?'logo depois do dia '+r.dia+', que é quando o seu dinheiro cai':'até descobrir o dia que o seu dinheiro cai'}.`);
-  if(s.aperto[id]){const a=prazos(b,s).find(z=>z.x.id===id);if(a){out.push(apTxt(a,b)[1]);if(a.fit)out.push(`O prazo mais perto que cabe é ${dvDiaMes(a.fit.ate)}, com ${cash(a.fit.v)} por mês.`)}}
+  if(s.aperto[id]){const a=prazos(b,s).find(z=>z.x.id===id);if(a){out.push(apTxt(a,b)[1]);if(a.fit)out.push(`O prazo mais perto que cabe é ${dvDiaMes(a.fit.ate)}, com ${certo(a.fit.v)} por mês.`)}}
   else out.push(`Cabe no que sobra: ${cash(b.G)} por mês pro plano.`);
   return out}
  out.push(`Sobram ${cash(b.G)} por mês pro plano (${b.me?'o que entrou menos o que saiu no banco':'o que você me contou'}). Eu pago no dia ${diaPlano()}, ${r.dia?'logo depois do dia '+r.dia+', que é quando o seu dinheiro cai':'até descobrir o dia que o seu dinheiro cai'}.`);
@@ -283,7 +283,7 @@ function agora(){const st=sett()||{},k=[TODAY,JSON.stringify((S.debts||[]).map(d
  if(AG.k===k)return AG.v;const b=base(),s=simula(b),fim={};for(const x of b.todas){const m=s.pagas[x.id];fim[x.id]=m!=null?ymOff(m-1):''}
  let ap=[];try{ap=prazos(b,s)}catch(x){console.warn('prazos',x)}
  AG={k,v:{b,s,al:s.al,fim,dia:diaPlano(),m0:b.m0,renda:rendaDia(),ap,cron:id=>cron(s,id),txt:(id,curto)=>cronTxt(cron(s,id),curto),porque:id=>porque(s,b,id),apTxt:a=>apTxt(a,b)}};return AG.v}
-window.PLANO={base,simula:o=>simula(base(),o),agora,dia:diaPlano,renda:rendaDia,cap:()=>base().G,mede};
+window.PLANO={cent:f=>{const c=CENT;CENT=true;try{return f()}finally{CENT=c}},base,simula:o=>simula(base(),o),agora,dia:diaPlano,renda:rendaDia,cap:()=>base().G,mede};
 
 const ICF={cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'};
 const CORAL='var(--v-coral)',MINT='var(--v-mint)';

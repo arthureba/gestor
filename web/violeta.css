@@ -189,72 +189,10 @@ body.vio .vwv{font-weight:635}
 .vskl+.vskl{border-top:1px solid var(--v-line)}
 .vplan{margin-top:12px}
 
-/* ---------- Agenda ---------- */
-.vmonth{display:flex;align-items:center;justify-content:space-between}
-.vmonth h2{font-size:24px;font-weight:570;letter-spacing:-.034em;margin:0}
-.vmonth .vr{width:40px;height:40px}
-.vstats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:17px 0 18px}
-.vstats>div{display:flex;flex-direction:column;gap:7px;background:linear-gradient(120deg,#221e2e,#191720);padding:14px 16px;border-radius:22px;overflow:hidden}
-.vstats>div+div{background:linear-gradient(120deg,#182829,#151c21)}
-.vstats span{font-weight:500;font-size:14px;color:var(--v-act);display:flex;align-items:center;gap:6px}
-.vstats span svg{width:18px;height:18px}
-.vstats span.vmint{color:var(--v-mint)}
-.vstats b{font-size:22px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.vcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-content:start}
-.vcal small{text-align:center;font-size:12px;margin:3px 0 7px;color:var(--v-dim)}
-.vcal button{position:relative;min-height:49px;border-radius:15px;background:#16151c;font-size:16px;font-weight:500;text-align:center;padding-bottom:4px;color:var(--v-tx);font-variant-numeric:tabular-nums;transition:background-color var(--t-ui) var(--e-out),color var(--t-ui) var(--e-out),box-shadow var(--t-ui) var(--e-out),transform var(--t-tap) var(--e-out)}
-.vcal button.past{color:#a7a1b4}
-.vcal .now{box-shadow:inset 0 0 0 1.5px #bca6ec;color:#d8c6ff}
-.vcal .chosen{background:var(--v-act);color:#1a0b2c;font-weight:640}
-.vcal .now.chosen{box-shadow:inset 0 0 0 2px #ffffffb0}
-.vcal span{position:absolute;bottom:7px;left:0;display:flex;gap:4px;justify-content:center;width:100%}
-.vcal span i{border-radius:50%;width:5px;height:5px;background:#d9baff}
-.vcal span i.pos{background:var(--v-mint)}.vcal span i.late{background:var(--v-coral)}
-.vcal .chosen span i{background:#1b0c32}
-.vcal .chosen span i.pos{background:#0f5c45}
-.vcal>i{display:block}
-.vweek{display:flex;align-items:center;justify-content:center;color:var(--v-dim);font-size:13px;gap:4px;margin:9px auto -15px;min-height:34px;padding:0 12px}
-.vweek svg{width:18px;height:18px;transition:transform .4s var(--spring)}
-.vweek.flip svg{transform:rotate(180deg)}
-
-/* ---------- Dívidas ---------- */
-.vdtotal{margin:6px 0 6px}
-.vstage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:center;margin-top:17px;touch-action:pan-y;position:relative}
-.vmon{display:block;position:relative;width:100%;padding:0;background:none}
-.vmon .fr{position:relative;display:block;height:222px}
-.vmon .fr{will-change:transform}
-/* o nó respira (estica pra cima, com os pés no chão) e flutua de leve; quanto mais bravo, mais rápido.
-   São duas animações em propriedades separadas (scale e translate/rotate), pra uma não apagar a outra. */
-.vmon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 15px 27px #0b021a77);transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite;will-change:transform}
-.vmon[data-fu="0"] img{animation-duration:6.4s,10s}
-.vmon[data-fu="2"] img{animation-duration:3.8s,6.2s}
-.vmon[data-fu="3"] img{animation-duration:3s,5s}
-.vmon[data-fu="4"] img{animation-duration:2.4s,4s}
-.vmon:after{content:'';display:block;height:14px;width:64%;margin:-4px auto 0;background:radial-gradient(ellipse closest-side,#0000004d,transparent)}
+/* o nó respira (estica pra cima, com os pés no chão) e flutua de leve (web/dividas_agenda.css). São duas animações em propriedades
+   separadas (scale e translate/rotate), pra uma não apagar a outra */
 @keyframes vresp{50%{scale:.984 1.03}}
 @keyframes vflut{50%{translate:0 -4px;rotate:.9deg}}
-.vdots{display:flex;justify-content:center;align-items:center;margin-bottom:9px;flex-wrap:wrap}
-.vdots button{height:31px;min-width:18px;flex-shrink:1;padding:0 4px;display:grid;place-items:center}
-.vdots i{display:block;width:6px;height:6px;background:#ffffff3b;border-radius:14px;transition:width .45s var(--spring),background-color .3s var(--e-out)}
-.vdots .on i{width:18px;background:var(--v-act)}
-.vdcard{display:block;width:100%;text-align:left;color:var(--v-tx);background:linear-gradient(131deg,#2b233d,#1c1925 75%);box-shadow:inset 0 1px 0 #ffffff20}
-.vdcard h2{font-size:22px;font-weight:570;letter-spacing:-.034em;margin:0}
-.vdcard h2 .vdlv{display:inline-block;margin-left:9px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--v-dim);vertical-align:2px;white-space:nowrap}
-.vdcard>.vbar svg{width:21px;height:21px}
-.vdcard .nm{overflow-wrap:anywhere}
-.vdcard .vbar b{white-space:nowrap;font-variant-numeric:tabular-nums}
-.vdcard .vtrack{margin-top:15px;height:7px}
-.vdcard .paid{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:13px;color:var(--v-dim)}
-.vdcard .late{color:var(--v-coral)}.vdcard .today{color:var(--v-act)}
-.vdcard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.vdcard .tags .vchip{background:#ffffff12}
-.vdcard .tags .vchip.c{color:var(--v-coral);background:#ff928f1c}
-.vsleep{margin:12px 2px 0;color:var(--v-dim);font-size:14px;text-align:center}
-.vpaid{margin-top:4px}
-.vdemo{text-align:center}
-.vdemo h2{font-size:22px;font-weight:570;margin:6px 0 0}
-.vdemo p{color:var(--v-dim);font-size:15px;line-height:1.4;margin:8px auto 18px;max-width:300px}
-
 /* ---------- páginas (as folhas viram telas inteiras) ---------- */
 body.vio .scrim{display:block;position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none;transition:opacity var(--t-page) var(--e-nav)}
 body.vio .scrim.on{opacity:.5;pointer-events:auto}
@@ -285,11 +223,7 @@ body.vio .app,body.vio .tabs .vdock{transition:transform var(--t-page) var(--e-n
 .vrow.vcat .info .vtrack{margin-top:9px}
 .vtrack.over i{background:var(--v-coral)!important}
 .vdamt .vmoney{margin:2px 0 4px}
-.vdmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--v-dim);font-size:14px}
 .vchip.ok{color:var(--v-mint)}
-body.vio #sheetBody .dv-mon{color:var(--v-dim);font-size:13px;text-align:center;margin-top:2px}
-body.vio #sheetBody .dv-mon b{color:#fff;font-weight:600}
-body.vio #sheetBody .dv-tipo{color:var(--v-act);text-decoration:none}
 body.vio .plan p.warn{color:var(--v-coral)}
 body.vio .lockc .lk{background:linear-gradient(150deg,#e2ccff,#8a55e8);color:#1b0c32}
 .vbottom .vbtn+.vbtn{margin-top:0}
@@ -405,9 +339,9 @@ body.vio .lockc .lk{background:linear-gradient(150deg,#e2ccff,#8a55e8);color:#1b
 
 /* ---------- campos e formulários (os antigos também) ---------- */
 .vfield{display:block;margin-top:19px;color:#dcd9e6;font-size:14px;font-weight:520}
-.vin,body.vio #sheetBody .grp input:not([type=checkbox]):not([type=file]),body.vio #sheetBody .grp select,body.vio #sheetBody .grp textarea,body.vio #sheetBody .paybox input,body.vio #sheetBody>input,body.vio #sheetBody .fld{
+.vin,body.vio #sheetBody .grp input:not([type=checkbox]):not([type=file]),body.vio #sheetBody .grp select,body.vio #sheetBody .grp textarea,body.vio #sheetBody>input,body.vio #sheetBody .fld{
  border-radius:17px;background:var(--v-panel);min-height:55px;padding:15px 16px;display:block;width:100%;border:1px solid #ffffff10;margin-top:7px;font:420 16px/1.3 var(--sf);color:#fff;outline:none;text-align:left;letter-spacing:-.018em;-webkit-appearance:none;appearance:none;color-scheme:dark;transition:border-color var(--t-ui) var(--e-out),background-color var(--t-ui) var(--e-out)}
-.vin:focus,body.vio #sheetBody .grp input:focus,body.vio #sheetBody .grp select:focus,body.vio #sheetBody .grp textarea:focus,body.vio #sheetBody .paybox input:focus{border-color:#ceb7ff88;background:#1d1b25}
+.vin:focus,body.vio #sheetBody .grp input:focus,body.vio #sheetBody .grp select:focus,body.vio #sheetBody .grp textarea:focus{border-color:#ceb7ff88;background:#1d1b25}
 body.vio #sheetBody input::placeholder,body.vio #sheetBody textarea::placeholder{color:#7f798c}
 body.vio #sheetBody .grp select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b2adbd' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m5.16 9.05 5.61 5.95q1.23 1.3 2.46 0l5.61-5.95'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:42px}
 .vduo2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -445,9 +379,6 @@ body.vio #sheetBody .dl dt{color:var(--v-dim)}body.vio #sheetBody .dl dd{font-we
 body.vio #sheetBody .hist{margin-top:12px;border-radius:var(--v-r);padding:16px 18px;background:var(--v-panel)}
 body.vio #sheetBody .hist b{font-size:15px;font-weight:590}
 body.vio #sheetBody .hist p{color:var(--v-dim);font-size:15px}
-body.vio #sheetBody .paybox{display:flex;gap:10px;margin-top:14px;align-items:stretch}
-body.vio #sheetBody .paybox input{margin-top:0;flex:1}
-body.vio #sheetBody .paybox .cap{height:auto;min-height:55px;border-radius:50px;padding:0 22px}
 body.vio #sheetBody .bigbtn,body.vio .bigbtn{width:100%;min-height:54px;height:auto;border-radius:50px;font-size:17px;font-weight:600;margin-top:12px;padding:11px 18px;background:#ffffff0d;border:1px solid #ffffff12;color:var(--v-tx);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.vio .yel,body.vio #sheetBody .bigbtn.yel,body.vio .cap.yel{color:var(--v-ink)!important;background:linear-gradient(113deg,#ddcaff 0,#c8acff 82%)!important;border:0!important;box-shadow:inset 0 1px 0 #fff7!important}
 body.vio .cap{border-radius:99px;font-weight:600}
@@ -694,7 +625,6 @@ body.vio #ob .nl li i svg{width:22px;height:22px}
  body.vio .sheet.on{opacity:1;pointer-events:auto}
  body.vio.vpaged .app,body.vio.vpaged .tabs .vdock{transform:none!important}
  body.vio .vdock .vsel{transition:transform .16s linear}
- body.vio .vmon img{animation:none}
 }
 @media (prefers-reduced-transparency:reduce){
  body.vio .vdock nav,body.vio .vdream .lab,body.vio .toast,body.vio .vnav:after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -708,18 +638,11 @@ body.vio #ob .nl li i svg{width:22px;height:22px}
  .vmoney{font-size:41px}.vbig{font-size:35px}
  .vbank{padding:15px}
  .vseg .vpill{font-size:13px;padding:9px 12px}
- .vstats b{font-size:18px}.vcal{gap:4px}.vcal button{min-height:44px}
- .vmon .fr{height:185px}.vdtotal .vmoney{font-size:39px}
- .vstage{grid-template-columns:40px minmax(0,1fr) 40px}
  .vdream .nm{font-size:22px}
- .vmonth h2{font-size:21px}
 }
 @media (max-height:720px) and (max-width:739px){
- .vmon .fr{height:clamp(120px,22svh,164px)}
- .vdtotal .vmoney{font-size:35px}
  .vbank{padding-block:13px}.vbank .vmoney{margin:6px 0 13px}
  .vdream{min-height:123px;padding-block:13px}.vdream .nm{margin-top:12px}
- .vcal button{min-height:43px}
 }
 
 /* ---------- estados por texto e forma (não só cor) ---------- */
@@ -753,8 +676,6 @@ body.vio #sheetBody .grp>.cell>b{color:#fff;font-weight:590;text-align:right}
 /* alvo de toque de pelo menos 44 pt sem mexer no desenho */
 .vlink{position:relative}
 .vlink:after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;transform:translateY(-50%)}
-.vdots button{position:relative}
-.vdots button:after{content:"";position:absolute;left:50%;top:50%;width:30px;height:44px;transform:translate(-50%,-50%)}
 .vpill{position:relative}
 .vpill:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 /* vários bancos: dinheiro que só mudou de conta fica em cor neutra */
@@ -813,27 +734,9 @@ body.vio .view.vsai.fx{position:fixed;right:auto}
 @media (max-width:500px){body.vio .app{overflow-x:clip}}
 
 /* olhinho: os valores entram desfocados e focam; o ícone troca com um pulinho */
-body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vstats b,body.vio.vveu .vdcard .vbar b,body.vio.vveu .vrow .val{animation:vveu .18s linear both}
+body.vio.vveu .vmoney,body.vio.vveu .vwv,body.vio.vveu .vrow .val{animation:vveu .18s linear both}
 body.vio.vveu .eye svg{animation:vtick .45s var(--pop) both}
 @keyframes vveu{from{opacity:.3}}
-
-/* agenda: a cópia dos dias que saem (semana ↔ mês) não recebe toque nem foco */
-.vcalg button{transition:none}
-
-/* golpe: o pagamento acerta o nó (o movimento está no violeta.js; aqui, as peças) */
-body.vio .dv-arena{overflow-x:clip}
-body.vio .dv-arena .mon img{transform-origin:50% 90%;animation:vresp 4.6s ease-in-out infinite,vflut 7.4s ease-in-out infinite}
-.vfx{position:absolute;z-index:2;border-radius:9px;pointer-events:none;will-change:transform,opacity}
-.vfx.po{border-radius:50%;background:radial-gradient(closest-side,#d8cfe866,#d8cfe800)}
-/* o número do golpe e o "Derrotado!" na paleta Violeta (saem o brilho vermelho e o amarelo antigos) */
-body.vio .dmg{top:13%;font:800 34px/1 var(--sf);letter-spacing:-.04em;color:#fff;text-shadow:0 2px 22px #9a63f5,0 0 2px #1b0c32;font-variant-numeric:tabular-nums;animation:vdmg 1.5s both}
-body.vio .dmg.forte{font-size:42px}
-body.vio .dmg.fim{animation-duration:1.15s}
-@keyframes vdmg{0%{opacity:0;transform:translate(-50%,18px) scale(.5);animation-timing-function:var(--pop)}24%{opacity:1;transform:translate(-50%,0) scale(1);animation-timing-function:linear}60%{opacity:1;transform:translate(-50%,-8px) scale(1);animation-timing-function:var(--e-in)}100%{opacity:0;transform:translate(-50%,-62px) scale(.94)}}
-body.vio .dv-win{top:37%;font:800 40px/1 var(--sf);letter-spacing:-.045em;color:#fff;text-shadow:0 0 30px #a56afbd9,0 2px 0 #1b0c3266;animation:vwin .9s var(--pop) both}
-@keyframes vwin{from{opacity:0;transform:scale(.5)}}
-@media (prefers-reduced-motion:no-preference){body.vio .mon.caiu{animation:none}}
-@media (prefers-reduced-motion:reduce){body.vio .dmg,body.vio .dv-win{animation:none}}
 
 /* conversa: o título fica preso abaixo da barra de status, com fundo (antes subia pra baixo do relógio e o Voltar
    ficava fora de alcance); a última mensagem para acima da caixa de escrever; sugestões em uma fileira só */

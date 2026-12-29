@@ -69,34 +69,36 @@ async function pcLiga(d,c){const tot=+d.total||0,rem=dvR2(c.falta*c.v),paid=tot>
  return put('debts',d.id,{...d,id:undefined,forma:'parcelas',parcN:c.falta,parcV:c.v,nextDue:c.next,total,paid:tot>=rem?paid:(+d.paid||0),due:`${c.falta}x de ${dvBRL(c.v)}`,naFatura:{k:c.k,acc:c.acc},updatedAt:Date.now()})}
 
 /* ---------- a página ---------- */
-(function(){const V=window.VIO;if(!V)return;const {VI,B,head,panel,row,V_page,PG,hap,cash}=V;
+(function(){const V=window.VIO;if(!V)return;const {VI,PG,sb,hap}=V,din=v=>DA.grana(v);
  const card=c=>{const lig=pcLigada(c),par=lig?null:pcParece(c);
-  return `<div class="vcard pc-c"><div class="pc-t"><strong>${esc(c.nome)}</strong><span class="vpl-fim">${esc(dvMesNome(c.fim,true))}</span></div>
-<small>${c.atual?`${c.atual} de ${c.de}`:`${c.de} parcelas`} · ${cash(c.v)} por mês · ${c.falta>1?`faltam ${c.falta}, a última em ${dvMesNome(c.fim)}`:`falta a última, em ${dvMesNome(c.fim)}`}</small>
-${lig?`<p class="pc-st">${VI('checkBadge',16)}É a dívida ${esc(lig.name)}: ela anda sozinha pela fatura.</p>`
- :par?`<div class="pc-q"><p>Parece a dívida <b>${esc(par.name)}</b>. É ela?</p><div class="dvp-bt">${B(`data-pcliga="${esc(par.id)}" data-k="${esc(c.k)}"`,VI('check',16)+'É ela','vpill on')}${B(`data-pcnao="${esc(par.id)}" data-k="${esc(c.k)}"`,'Não é','vpill')}</div></div>`
- :`<p class="pc-st">${VI('sparkle',16)}Já está no seu roteiro: quando acabar, os ${cash(c.v)} vão pro plano.</p>`}
-${B(`data-pcign="${esc(c.k)}"`,'Não é parcela','vlink pc-ign')}</div>`};
- PG.parcelas=function(){const ig=pcIgn(),cs=pcCompras(),vis=cs.filter(c=>!ig.includes(c.k)),esc_=cs.filter(c=>ig.includes(c.k)),r=pcResumo();
-  const h=`<h1 class="ftitle">Parcelas no cartão</h1>
-<p class="vlead" style="margin-top:6px">${vis.length?`${cash(r.mes)} por mês já estão comprometidos na fatura${r.fim?`, até ${dvMesNome(r.fim)}`:''}. Quando cada compra acaba, o valor dela vai pro seu plano.`:'Não achei compra parcelada no cartão nas movimentações que o banco mostrou.'}</p>
+  return DA.cx(`<div class="da-r"><h3>${esc(c.nome)}</h3><span class="vchip">${esc(dvMesNome(c.fim,true))}</span></div>
+<div class="da-r mt"><span>${c.atual?`${c.atual} de ${c.de}`:`${c.de} parcelas`}</span><b>${din(c.v)} por mês</b></div>${DA.barra(c.atual/c.de*100,c.atual?`${c.atual} de ${c.de} parcelas pagas`:'Nenhuma parcela paga')}
+<span class="da-s">${c.falta>1?`Faltam ${c.falta}, a última em ${dvMesNome(c.fim)}`:`Falta a última, em ${dvMesNome(c.fim)}`}</span>
+${lig?DA.ajuda('checkBadge',`É a dívida ${esc(lig.name)}: ela anda sozinha pela fatura.`)
+ :par?`<div class="pc-q"><p class="da-p">Parece a dívida <b>${esc(par.name)}</b>. É ela?</p><div class="da-dois">${DA.bot(`data-pcliga="${esc(par.id)}" data-k="${esc(c.k)}"`,VI('check',20)+'É ela')}${DA.bot(`data-pcnao="${esc(par.id)}" data-k="${esc(c.k)}"`,'Não é','s')}</div></div>`
+ :DA.ajuda('sparkle',`Já está no seu roteiro: quando acabar, os ${din(c.v)} vão pro plano.`)}
+<button type="button" class="da-lk dim" data-pcign="${esc(c.k)}" aria-label="${esc('Não é parcela: '+c.nome)}">Não é parcela</button>`,'p gap pc','sobe')};
+ PG.parcelas=function(foco){const ig=pcIgn(),cs=pcCompras(),vis=cs.filter(c=>!ig.includes(c.k)),esc_=cs.filter(c=>ig.includes(c.k)),r=pcResumo();
+  const h=`<h1 class="ftitle" tabindex="-1">Parcelas no cartão</h1>
+${vis.length?V.money(r.mes)+`<p class="da-p">por mês já estão comprometidos na fatura${r.fim?`, até ${dvMesNome(r.fim)}`:''}. Quando cada compra acaba, o valor dela vai pro seu plano.</p>`:`<p class="da-p">${cs.length?'Nenhuma compra parcelada contando agora.':'Não achei compra parcelada no cartão nas movimentações que o banco mostrou.'}</p>`}
 ${vis.map(card).join('')}
-${esc_.length?head('Escondidas')+panel(esc_.map(c=>row(`data-pcmostra="${esc(c.k)}"`,'eyeOff',esc(c.nome),`${cash(c.v)} por mês · toque pra mostrar de novo`,'','var(--v-dim)',false)).join('')):''}
-<p class="vfine pc-fim">${VI('lock',14)}Achei pelas compras do cartão que o banco mostra. O app só lê o banco: a fatura você paga como sempre.</p>`;
-  V_page('parcelas','Parcelas no cartão',h,{reopen:PG.parcelas})};
- const salva=async patch=>{try{await saveSettings(patch)}catch(x){}};
+${esc_.length?DA.titulo('Escondidas')+DA.cx(esc_.map(c=>DA.linha(`data-pcmostra="${esc(c.k)}"`,'eyeOff',esc(c.nome),`${din(c.v)} por mês · toque pra mostrar de novo`)).join(''),'','sobe'):''}
+${DA.ajuda('lock','Achei pelas compras do cartão que o banco mostra. O app só lê o banco: a fatura você paga como sempre.')}`;
+  DA.pagina('parcelas','Parcelas no cartão',h,()=>PG.parcelas());
+  if(typeof foco==='string'){const e=[...sb.querySelectorAll('[data-pcign],[data-pcmostra]')].find(x=>(x.dataset.pcign||x.dataset.pcmostra)===foco);DA.foca(e)}};
+ const salva=async patch=>{try{await saveSettings(patch)}catch(x){}},refaz=(ms,foco)=>setTimeout(()=>{if(DA.aqui('parcelas'))PG.parcelas(foco)},ms);
  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-pcliga],[data-pcnao],[data-pcign],[data-pcmostra]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
   const ds=t.dataset,c=pcCompras().find(x=>x.k===(ds.k||ds.pcign||ds.pcmostra));
-  if(ds.pcliga!=null){const d=(S.debts||[]).find(x=>x.id===ds.pcliga);if(!d||!c)return;t.disabled=true;await pcLiga(d,c);hap('ok');toast('Pronto: '+d.name+' anda sozinha pela fatura');setTimeout(()=>PG.parcelas(),400);return}
-  if(ds.pcnao!=null){await salva({parcNao:[...pcNao(),ds.pcnao+'|'+ds.k].slice(-60)});hap('leve');setTimeout(()=>PG.parcelas(),300);return}
-  if(ds.pcign!=null){await salva({parcIgn:[...pcIgn(),ds.pcign].slice(-60)});hap('leve');toast('Escondida');setTimeout(()=>PG.parcelas(),300);return}
-  if(ds.pcmostra!=null){await salva({parcIgn:pcIgn().filter(x=>x!==ds.pcmostra)});hap('leve');setTimeout(()=>PG.parcelas(),300)}},true);
+  if(ds.pcliga!=null){const d=(S.debts||[]).find(x=>x.id===ds.pcliga);if(!d||!c)return;t.disabled=true;await pcLiga(d,c);hap('ok');toast('Pronto: '+d.name+' anda sozinha pela fatura');refaz(400);return}
+  if(ds.pcnao!=null){await salva({parcNao:[...pcNao(),ds.pcnao+'|'+ds.k].slice(-60)});hap('leve');refaz(300);return}
+  if(ds.pcign!=null){t.disabled=true;await salva({parcIgn:[...pcIgn(),ds.pcign].slice(-60)});hap('leve');refaz(60,ds.pcign);return}
+  if(ds.pcmostra!=null){t.disabled=true;await salva({parcIgn:pcIgn().filter(x=>x!==ds.pcmostra)});hap('leve');refaz(60,ds.pcmostra)}},true);
  // na aba Dívidas: um cartão com o total das parcelas no cartão
  const _rd=renderDebts;renderDebts=function(){const r=_rd.apply(this,arguments);try{
    const box=document.getElementById('vDebts');if(!box)return r;let el=document.getElementById('vPc');
    const z=pcResumo();if(!z.l.length){if(el)el.remove();return r}
    if(!el){el=document.createElement('div');el.id='vPc';box.after(el)}
-   const k=[V.hide&&V.hide(),z.l.length,z.mes,z.fim].join('|');if(el._k!==k){el._k=k;el.innerHTML=head('Parcelas no cartão','data-vpage="parcelas"','Ver')+panel(row('data-vpage="parcelas"','card',z.l.length===1?esc(z.l[0].nome):plural(z.l.length,'compra','compras')+' parceladas',`${cash(z.mes)} por mês na fatura${z.fim?' · até '+dvMesNome(z.fim,true):''}`,'','var(--v-act)'))}
+   V.setH(el,DA.titulo('Parcelas no cartão','data-vpage="parcelas"')+DA.cx(DA.linha('data-vpage="parcelas"','card',z.l.length===1?esc(z.l[0].nome):plural(z.l.length,'compra','compras')+' parceladas',`${din(z.mes)} por mês na fatura${z.fim?' · até '+dvMesNome(z.fim,true):''}`),'','parcelas'))
   }catch(x){console.warn('parcelas no cartão',x)}
   try{setTimeout(pcAnda,0)}catch(x){}return r};
 })();

@@ -144,7 +144,7 @@ with sync_playwright() as pw:
 
     print('— o score, dentro de Dívidas')
     aba(p, 'dividas'); t = txt(p, '#vDsc'); ok('503' in t and 'Seu score' in t and '+72' in t, 'o cartão do score em Dívidas: ' + t); foto(p, 'dividas')
-    p.click('#vDsc .vdsc'); p.wait_for_timeout(1000)
+    p.click('#vDsc .da-l'); p.wait_for_timeout(1000)
     ok(p.evaluate("document.body.dataset.tab") == 'nome' and txt(p, '#vTopN strong') == 'Score' and p.evaluate("document.querySelector('.vdock nav a.on').dataset.t") == 'dividas', 'abre a tela do score, com o menu em Dívidas')
     p.click('#vTopN a.vr'); p.wait_for_timeout(800); ok(p.evaluate("document.body.dataset.tab") == 'dividas', 'o voltar leva pra Dívidas')
     aba(p, 'inicio'); p.click('[data-vprofile]'); p.wait_for_timeout(900); ok('Seu score' in txt(p, '#sheetBody'), 'e o score também está em Meu perfil'); fecha(p)

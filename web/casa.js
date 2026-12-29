@@ -146,12 +146,14 @@ function faixa(){const box=$('vSonhoI');if(!box)return;if(!S.loaded.dreams){setH
 {const rd=renderDreams;renderDreams=function(){const r=rd.apply(this,arguments);try{faixa()}catch(x){console.warn('sonho no Início',x)}return r}}
 
 /* ---------- o score, dentro de Dívidas e em Meu perfil ---------- */
-const arco=(v,c)=>{const N=17,k=HIDE?-1:Math.round((N-1)*Math.max(0,Math.min(1,v/1000)));let m='';for(let i=0;i<N;i++){const a=(-108+i*216/(N-1))*Math.PI/180,s=Math.sin(a),o=Math.cos(a);m+=`<line x1="${(36+s*33).toFixed(1)}" y1="${(35-o*33).toFixed(1)}" x2="${(36+s*26).toFixed(1)}" y2="${(35-o*26).toFixed(1)}" stroke="${i<=k?c:'#3a3547'}"/>`}
- return `<svg viewBox="0 0 72 52" aria-hidden="true"><g stroke-width="3.6" stroke-linecap="round">${m}</g></svg>`};
-function cardScore(){const box=$('vDsc');if(!box||!window.NOME||!NOME.resumo)return;const s=NOME.resumo(),h=V.head('Seu score','data-ir="nome"','Ver');
- if(!s){setH(box,h+panel(row('data-ir="nome"','gauge','Anote o seu score','O número que a Serasa mostra de graça')));return}
- const dl=s.dif&&!HIDE?`<span class="${s.dif>0?'vmint':'vcoral'}">${s.dif>0?'+':'−'}${Math.abs(s.dif)}</span> desde ${esc(diaMes(s.desde))}`:'Serasa Score';
- setH(box,h+`<button type="button" class="vdsc" data-ir="nome" aria-label="${esc(HIDE?'Seu score. Abrir':`Seu score: ${s.v}, faixa ${s.faixa}. Abrir`)}"><span class="vdsc-a">${arco(s.v,s.cor)}<b>${HIDE?'•••':s.v}</b></span><span class="info"><strong>${esc(HIDE?'Valor escondido':s.faixa)}</strong><small>${dl}</small></span>${VI('next',18)}</button>`)}
+const arco=(v,c)=>{const N=17,k=HIDE?0:Math.min(N,Math.ceil(N*Math.max(0,v)/1000));let m='';for(let i=0;i<N;i++)m+=`<path transform="rotate(${-100+i*12.5} 36 36)" d="M36 4v7" stroke="${i<k?c:'#4d495b'}"/>`;
+ return `<span class="da-arco"><svg viewBox="0 0 72 48" fill="none" stroke-width="4.5" stroke-linecap="round" aria-hidden="true">${m}</svg>${HIDE?'•••':v}</span>`};
+function cardScore(){const box=$('vDsc');if(!box||!window.NOME||!NOME.resumo||!window.DA)return;const s=NOME.resumo(),sem=S.loaded.debts&&!S.debts.length; // conta sem dívida e sem score: só o convite pra cadastrar a primeira
+ if(!s&&sem){setH(box,'');return}
+ const h=DA.titulo('Seu score','data-ir="nome"');
+ if(!s){setH(box,h+DA.cx(DA.linha('data-ir="nome"','gauge','Anote o seu score','O número que a Serasa mostra de graça'),'','score'));return}
+ const dl=s.dif&&!HIDE?`<b class="${s.dif>0?'m':'c'}">${s.dif>0?'+':'−'}${Math.abs(s.dif)}</b> desde ${esc(diaMes(s.desde))}`:'Serasa Score';
+ setH(box,h+DA.cx(DA.linha(`data-ir="nome" aria-label="${esc(HIDE?'Seu score. Abrir':`Seu score: ${s.v}, faixa ${s.faixa}. Abrir`)}"`,arco(s.v,s.cor),esc(HIDE?'Valor escondido':s.faixa),dl),'','score'))}
 {const dv=$('vDebts');if(dv){const e=document.createElement('div');e.id='vDsc';dv.after(e)}}
 {const rd=renderDebts;renderDebts=function(){const r=rd.apply(this,arguments);try{cardScore()}catch(x){console.warn('score em Dívidas',x)}return r}}
 /* em Meu perfil: score e, em cima, os sonhos levam pra aba */

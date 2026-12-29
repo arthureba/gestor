@@ -267,8 +267,10 @@ function shell(id){const v=document.getElementById(id);if(!v)return null;let w=v
 const VIN=shell('v-inicio'),VAG=shell('v-agenda'),VDV=shell('v-dividas');
 /* o Início: o saldo, o que dá pra gastar hoje, o próximo passo e um sonho. O resto saiu daqui e ficou a um toque (web/casa.js) */
 VIN.innerHTML=`<div class="vtop" id="vTopI"></div><div class="vgreet" id="vGreet"></div><div id="vBankBox"></div><div class="vduo" id="vDuo"></div><div id="vDito"></div><div id="vFund"></div><div id="vSonhoI"></div><div id="vPlanBox" class="vplan"></div>`;
-VAG.innerHTML=`<div class="vtop" id="vTopA"></div><div class="vmonth" id="vMonth"></div><div class="vstats" id="vStats"></div><div class="vcal" id="vCal"></div><button type="button" class="vweek" id="vWeek"></button><div class="vhead" id="vDayHead"></div><div id="vDay"></div>
-<div class="vhead"><h2>Próximos dias</h2></div><div class="vpanel" id="vNext"></div>`;
+/* Agenda e Dívidas (web/dividas_agenda.js): o mês e os dois totais, o dia escolhido e os próximos; o total, o nó da vez e as desatadas */
+VAG.classList.add('da');VDV.classList.add('da');
+VAG.innerHTML=`<div class="vtop" id="vTopA"></div><section aria-label="Calendário" data-en="datas"><div class="da-r da-mes" id="vMonth"></div><div class="da-cx f da-tt" id="vStats"></div><div class="da-cal" id="vCal"></div><button type="button" class="da-lk da-ex" id="vWeek"></button></section>
+<section id="vDia" data-en="dia"><div class="da-r da-dh" id="vDayHead"></div><div class="da-cx" id="vDay"></div></section><section id="vProx"><div class="da-h"><h2>Próximos dias</h2></div><div class="da-cx" id="vNext" data-en="prox"></div></section>`;
 VDV.innerHTML=`<div class="vtop" id="vTopD"></div><div id="vDebts"></div>`;
 {const pb=document.getElementById('planBanner');if(pb)document.getElementById('vPlanBox').appendChild(pb)}
 {const old=document.querySelector('#v-inicio .vlegacy #trustBtn');if(old)old.id='trustBtnOld'}
@@ -338,101 +340,15 @@ renderDsum=function(){};
 const _rc=renderConq;renderConq=function(){_rc();try{const E=CQ.st||cqEval(),box=document.getElementById('vCq');if(!box)return;const tot=E.cnt.b+E.cnt.p+E.cnt.o+E.cnt.l,metal={l:'platina',o:'ouro',p:'prata',b:'bronze'}[['l','o','p','b'].find(t=>E.cnt[t])||'b'];
  const fr={p:'prata',o:'ouro',l:'platina'}[cqFrame(E.lvl.n)]||'';if(document.body.dataset.moldura!==fr){if(fr)document.body.dataset.moldura=fr;else delete document.body.dataset.moldura}
  setH(box,`<button type="button" class="vach" data-conq><img src="/marca/trofeus/d-${metal}-p.webp" alt="" draggable="false"><span><b>Conquistas</b><small>${tot?plural(tot,'troféu','troféus')+' · Nível '+E.lvl.n:'Nível '+E.lvl.n+' · seu primeiro troféu tá perto'}</small></span>${VI('next',20)}</button>`)}catch(x){console.warn('conquistas',x)}};
-function itemRow(x){const pay=x.kind!=='receber',deb=x.debt?S.debts.find(d=>d.id===x.debt):S.debts.find(d=>d.status!=='quitada'&&String(d.name).toLowerCase()===String(x.title).toLowerCase());
- const ic=x.bill?'card':!pay?'downLeft':deb?({cartao:'card',financiamento:'car',pessoal:'bank',consignado:'bank',cheque:'bank',carne:'bag',impostos:'bank',contas:'bolt',pessoa:'user'}[mFam(deb)[0]]||'knot'):/luz|energia|agua|internet|celular|telefone|gas/i.test(x.title)?'bolt':/aluguel|condom/i.test(x.title)?'home':'calendar';
- const late=x.on<TODAY&&!x.done&&!x.plano,when=late?'Atrasada · '+dayLong(x.on):x.plano&&!x.done?'Até '+dayLong(x.on):(relDay(x.on)==='Hoje'&&pay?'Vence hoje':relDay(x.on)||dayLong(x.on));
- // pagamento de dívida (parcela, valor do mês ou plano do Dito): abre a página do pagamento
- const attrs=x.pg==='cartao'?'data-vpage="parcelas"':x.pg?`data-vpg="${esc(x.debt)}" data-on="${esc(x.on)}"`:x.id&&x.id!=='_bill'?`data-ag="${esc(x.id)}" data-on="${esc(x.on)}"`:`data-vpage="saldo"`;
- return row(attrs,ic,esc(x.title),`<span class="${late?'vcoral':''}">${esc(when)}${x.sub?' · '+esc(x.sub):''}${x.pix&&!x.done?' · <b class="vmint">vi o Pix</b>':''}${x.done?' · feito':''}</span>`,`<span class="${pay?'':'vmint'}">${pay?cash(+x.amount||0):'+'+cash(+x.amount||0)}</span>`,!pay?'var(--v-mint)':late?'var(--v-coral)':'var(--v-act)')}
-renderUpcoming=function(){const box=document.getElementById('vNext');if(!box)return;const to=new Date(NOW);to.setDate(to.getDate()+14);
- const it=itemsBetween(pd(TODAY),to).filter(x=>!x.done).slice(0,4);
- setH(box,!S.loaded.agenda?'<span class="vskl"></span><span class="vskl"></span>':it.length?it.map(itemRow).join(''):row('data-act="ag"','calendar','Nada marcado','Adicionar à agenda','','var(--v-act)'))};
+renderUpcoming=function(){}; // os próximos dias saem junto com o calendário
 renderRecent=function(){const box=document.getElementById('vTx');if(!box)return;const t=txSorted().slice(0,3);
  setH(box,t.length?t.map(txRow).join(''):S.bank.status==='loading'||S.bank.status==='idle'?'<span class="vskl"></span><span class="vskl"></span><span class="vskl"></span>':`<p class="vempty">${S.bank.status==='noconn'?'Conecte seu banco pra ver as movimentações.':'Sem movimentações por aqui.'}</p>`)};
 renderAlerts=function(){renderTops();if(P.key==='avisos'&&document.getElementById('vAvisos'))setH(document.getElementById('vAvisos'),avisosList())};
 
-/* ---------- Agenda ---------- */
-let WEEK=false;
-renderCal=function(){const {y,m}=S.cal,first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate(),lead=(first.getDay()+6)%7,its=itemsBetween(first,new Date(y,m,dim));
- let out=0,inn=0;its.forEach(x=>x.kind==='receber'?inn+=+x.amount||0:out+=+x.amount||0);
- setH(document.getElementById('vMonth'),`<div class="vinline"><h2>${MESL[m]}</h2><span class="vsmall">${y}</span></div><div class="vinline">${R('data-vmo="-1"','back','Mês anterior')}${R('data-vmo="1"','next','Próximo mês')}</div>`);
- setH(document.getElementById('vStats'),`<div><span>${VI('upRight',18)} A pagar</span><b>${cash(out,true)}</b></div><div><span class="vmint">${VI('downLeft',18)} Entradas</span><b>${cash(inn,true)}</b></div>`);
- const selD=pd(S.cal.sel),selIn=selD.getFullYear()===y&&selD.getMonth()===m,selN=selIn?selD.getDate():1,cells=Math.ceil((dim+lead)/7)*7;
- let h=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d=>`<small>${d}</small>`).join('');
- for(let i=0;i<cells;i++){const n=i-lead+1;if(WEEK&&Math.floor(i/7)!==Math.floor((selN+lead-1)/7))continue;if(n<1||n>dim){h+='<i></i>';continue}
-  const ds=y+'-'+pad(m+1)+'-'+pad(n),di=its.filter(x=>x.on===ds),pay=di.some(x=>x.kind!=='receber'),rec=di.some(x=>x.kind==='receber'),late=di.some(x=>x.kind!=='receber'&&!x.done&&ds<TODAY);
-  h+=`<button type="button" class="${ds===TODAY?'now ':''}${ds===S.cal.sel?'chosen ':''}${ds<TODAY?'past':''}" data-day="${ds}" aria-pressed="${ds===S.cal.sel}" aria-label="${n} de ${MES[m]}${ds===TODAY?', hoje':''}${pay?(late?', conta atrasada':', conta a pagar'):''}${rec?', entrada':''}">${n}<span>${pay?`<i class="${late?'late':''}"></i>`:''}${rec?'<i class="pos"></i>':''}</span></button>`}
- setH(document.getElementById('vCal'),h);
- const wk=document.getElementById('vWeek');wk.classList.toggle('flip',!WEEK);wk.innerHTML=VI('down',18)+(WEEK?'Ver o mês':'Ver a semana');
- const sel=its.filter(x=>x.on===S.cal.sel);
- setH(document.getElementById('vDayHead'),`<h2>${esc(dayLong(S.cal.sel))}</h2>${S.cal.sel===TODAY?'<small>Hoje</small>':`<button type="button" class="vlink" data-vtoday>Hoje</button>`}`);
- setH(document.getElementById('vDay'),panel(sel.length?sel.map(itemRow).join(''):row(`data-vagnew="${esc(S.cal.sel)}"`,'calendar','Dia livre','Adicionar à agenda','','var(--v-act)')))};
-
-/* semana ↔ mês: os dias que continuam na tela deslizam de onde estavam até o lugar novo; os que chegam
-   aparecem depois, e os que saem somem por baixo. A altura acompanha, sem esticar as linhas. */
-function calFoto(c){const tops={};c.querySelectorAll('button[data-day]').forEach(b=>{tops[b.dataset.day]=b.offsetTop});return {h:c.offsetHeight,tops,html:c.innerHTML,l:c.offsetLeft,t:c.offsetTop,w:c.offsetWidth}}
-function calDobra(c,a){if(calm()||!a)return;const h1=c.offsetHeight;if(a.h===h1)return;const D=440,o={duration:D,easing:E_IO};
- const novos=new Set();c.querySelectorAll('button[data-day]').forEach(b=>{const y0=a.tops[b.dataset.day];
-  if(y0==null){b.animate([{opacity:0},{opacity:1}],{duration:240,delay:150,easing:'ease-out',fill:'backwards'})}
-  else{novos.add(b.dataset.day);if(y0!==b.offsetTop)b.animate([{transform:`translate3d(0,${y0-b.offsetTop}px,0)`},{transform:'none'}],o)}});
- c.style.overflow='hidden';c.animate([{height:a.h+'px'},{height:h1+'px'}],o).finished.catch(()=>{}).then(()=>{c.style.overflow=''});
- if(h1<a.h){/* encolhendo: os dias que saem ficam um instante numa cópia, por baixo, e somem */
-  const g=document.createElement('div');g.className='vcal vcalg';g.setAttribute('aria-hidden','true');g.innerHTML=a.html;
-  g.querySelectorAll('button[data-day]').forEach(b=>{if(novos.has(b.dataset.day))b.style.visibility='hidden'});g.querySelectorAll('small').forEach(x=>{x.style.visibility='hidden'});
-  g.style.cssText=`position:absolute;left:${a.l}px;top:${a.t}px;width:${a.w}px;height:${a.h}px;overflow:hidden;pointer-events:none;z-index:0`;
-  c.parentNode.insertBefore(g,c);const fim=()=>g.remove();
-  g.animate([{height:a.h+'px'},{height:h1+'px'}],o);g.animate([{opacity:1},{opacity:0}],{duration:190,easing:'ease-out',fill:'forwards'}).finished.then(fim,fim)}}
-
-/* ---------- Dívidas: um personagem por vez ---------- */
-const VD={ord:0,id:null,dir:0};
-try{VD.ord=+localStorage.getItem('vio-dord')||0}catch{}
-const remDv=d=>remOf(d);
-function dvList(){const open=(S.debts||[]).filter(d=>d.status!=='quitada'&&remDv(d)>0);
- const sc=d=>(mFuria(d)+1)*(mForma(d)+1),pp=d=>{const t=+d.total||0;return t?Math.min(1,(+d.paid||0)/t):0};
- return VD.ord?[...open].sort((a,b)=>pp(b)-pp(a)||remDv(a)-remDv(b)):[...open].sort((a,b)=>sc(b)-sc(a)||remDv(b)-remDv(a))}
+/* ---------- Agenda e Dívidas: quem desenha é o web/dividas_agenda.js ---------- */
+renderCal=function(){if(window.DA)DA.agenda()};
 renderTmap=function(){};renderDSort=function(){};
-renderDebts=function(){const box=document.getElementById('vDebts');if(!box)return;
- const ds=S.debts||[],open=ds.filter(d=>d.status!=='quitada'),done=ds.filter(d=>d.status==='quitada');
- const rest=open.reduce((a,d)=>a+remDv(d),0),all=ds.reduce((a,d)=>a+(+d.total||0),0),paid=ds.reduce((a,d)=>a+Math.min(+d.paid||0,+d.total||0),0);
- if(!S.loaded.debts){setH(box,'<div class="vskl" style="height:300px;border-radius:26px"></div>');return}
- if(!ds.length){setH(box,`<div class="vbar vsmall" style="margin-top:4px"><span>Total em aberto</span><span>Nenhuma dívida</span></div><div class="vdtotal">${money(0)}</div>
-  <div class="vstage" style="grid-template-columns:1fr"><button type="button" class="vmon" data-act="debt" aria-label="Cadastrar uma dívida"><span class="fr"><img src="/monstros/original/no.webp" alt="Nó, um monstro de exemplo"></span></button></div>
-  <div class="vdemo"><h2>Cada dívida vira um nó</h2><p>Quanto maior a dívida, mais embolado o nó. Cadastre a primeira e veja ele aparecer aqui.</p>${B('data-act="debt"','Cadastrar dívida','vbtn p')}</div>`);return}
- const list=dvList();let i=list.findIndex(d=>d.id===VD.id);if(i<0){i=0;VD.id=list[0]&&list[0].id}
- const d=list[i];
- const top=`<div class="vbar vsmall" style="margin-top:4px"><span>Total em aberto</span><span>${open.length===1?'1 dívida':open.length+' dívidas'}</span></div><div class="vdtotal">${money(rest,{k:'dtotal',short:true})}</div><div class="vsmall">${cash(paid,true)} pagos de ${cash(all,true)}</div>
-  <div class="vseg" role="group" aria-label="Ordem">${['Mais perigoso','Mais perto de cair'].map((l,j)=>B(`data-vdord="${j}" aria-pressed="${VD.ord===j}"`,l,'vpill'+(VD.ord===j?' on':''))).join('')}</div>`;
- let mid='';
- if(d){const f=mFam(d),fo=mForma(d),r=remDv(d),t=+d.total||0,j=mJuros(d),due=dueOf(d),late=mLate(d),hp=t?r/t*100:100,pg=Math.min(+d.paid||0,t);
-  mid=`<div class="vstage" id="vStage">${list.length>1?R('data-vdnav="-1"','back','Dívida anterior'):'<span></span>'}<button type="button" class="vmon" data-fu="${mFuria(d)}" data-debt="${esc(d.id)}" aria-label="${esc(mArt(d).nome+', '+d.name+', faltam '+brl(r))}"><span class="fr"><img src="${mArt(d).src}" alt="" draggable="false"></span></button>${list.length>1?R('data-vdnav="1"','next','Próxima dívida'):'<span></span>'}</div>
-  ${list.length>1?`<div class="vdots" role="tablist">${list.map((x,k)=>B(`data-vdix="${esc(x.id)}" role="tab" aria-selected="${k===i}"`,'<i></i>',k===i?'on':'','Dívida '+(k+1)+' de '+list.length)).join('')}</div>`:'<div style="height:12px"></div>'}
-  <button type="button" class="vdcard vcard" data-debt="${esc(d.id)}"><span class="vbar"><h2>${esc(mArt(d).nome)}<span class="vdlv">${esc(MFORMA[fo])}</span></h2>${VI('upRight',21)}</span>
-  <span class="vbar" style="margin-top:12px"><span class="nm">${esc(d.name)}</span><b>${cash(r)}</b></span>${track(hp)}
-  <span class="vbar vfine" style="margin-top:9px"><span>${j!=null&&j>0&&!HIDE?mPct(j)+' a.m.':'Faltam '+cash(r,true)}</span><span class="${late?'late':due&&due.on===TODAY?'today':''}">${due?esc(dueLabel(due.on)):''}</span></span>
-  ${pg>0?`<span class="paid"><span>Já pago</span><span>${cash(pg)} de ${cash(t)}</span></span>`:''}</button>`}
- else mid=`<p class="vsleep">${open.length?'Tudo em dia por aqui. Os nós que dormem não aparecem na arena.':'Nenhuma dívida em aberto. Bom demais.'}</p>`;
- const sleeping=open.filter(x=>!list.includes(x));
- const foot=(sleeping.length?head('Em dia')+panel(sleeping.map(x=>row(`data-debt="${esc(x.id)}"`,'knot',esc(x.name),'Em dia · '+esc(mArt(x).nome),cash(remDv(x),true),'var(--v-act)')).join('')):'')
-  +(done.length?head('Desatadas')+panel(done.map(x=>row(`data-debt="${esc(x.id)}"`,'checkBadge',esc(x.name),'Quitada',cash(+x.total||0,true),'var(--v-mint)')).join(''),'vpaid'):'');
- const k=[HIDE,VD.ord,d&&d.id,d&&mArt(d).key,d&&remDv(d),list.map(x=>x.id+remDv(x)).join(),rest,paid,all,done.length,sleeping.length].join('|');
- if(box._k===k)return;const prev=box._k;box._k=k;
- /* o nó que sai parte de onde estava (inclusive no meio do arrasto) e o que entra chega pelo outro lado.
-    O movimento da troca fica na moldura (.fr); o respirar fica na imagem, então um não atropela o outro. */
- const oldFr=VD.dir&&!calm()?box.querySelector('.vmon .fr'):null,oldIm=oldFr&&oldFr.querySelector('img');let sai=null;
- if(oldIm){const st0=box.querySelector('#vStage'),tr=oldFr.style.transform;oldFr.style.transform='none';const r=oldFr.getBoundingClientRect(),sr=st0.getBoundingClientRect();oldFr.style.transform=tr;
-  if(r.width)sai={l:r.left-sr.left,t:r.top-sr.top,w:r.width,h:r.height,src:oldIm.src,tr:tr&&tr!=='none'?tr:'translate3d(0,0,0)'}}
- const oldOn=VD.dir&&!calm()?[...box.querySelectorAll('.vdots button')].findIndex(b=>b.classList.contains('on')):-1;
- box.innerHTML=top+mid+foot;box._vh=null;
- if(sai){const st=box.querySelector('#vStage');if(st){const g=document.createElement('img');g.src=sai.src;g.alt='';g.className='vmghost';g.style.cssText=`position:absolute;left:${sai.l}px;top:${sai.t}px;width:${sai.w}px;height:${sai.h}px;object-fit:contain;pointer-events:none;z-index:0`;st.appendChild(g);
-  const a=an(g,[{transform:sai.tr,opacity:1},{transform:`translate3d(${-VD.dir*58}%,0,0) scale(.8)`,opacity:0}],{duration:300,easing:E_OUT,fill:'forwards'}),fim=()=>g.remove();if(a)a.finished.then(fim,fim);else fim()}}
- if(prev&&VD.dir&&!calm()){const fr=box.querySelector('.vmon .fr');an(fr,[{transform:`translate3d(${VD.dir*52}%,0,0) scale(.84)`},{transform:'none'}],{duration:560,easing:SPRING});an(fr,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
-  an(box.querySelector('.vdcard'),[{opacity:.25,transform:`translate3d(${VD.dir*18}px,0,0)`},{opacity:1,transform:'none'}],{duration:340,easing:E_OUT});
-  /* a bolinha da vez estica; a de antes encolhe */
-  const ds=[...box.querySelectorAll('.vdots button')],on=ds.findIndex(b=>b.classList.contains('on'));
-  if(on>=0&&on!==oldOn){an(ds[on].firstElementChild,[{width:'6px',backgroundColor:'#ffffff3b'},{width:'18px',backgroundColor:'#ceb7ff'}],{duration:450,easing:SPRING});an(ds[oldOn]&&ds[oldOn].firstElementChild,[{width:'18px',backgroundColor:'#ceb7ff'},{width:'6px',backgroundColor:'#ffffff3b'}],{duration:320,easing:E_OUT})}}
- VD.dir=0;V.roll(box);V.fill(box)};
-renderArena=function(){};
-function dvGo(step){const list=dvList();if(list.length<2)return;let i=list.findIndex(d=>d.id===VD.id);i=(i+step+list.length)%list.length;VD.id=list[i].id;VD.dir=step>0?1:-1;hap('sel');renderDebts()}
+renderDebts=function(){if(window.DA)DA.dividas()};
 
 /* ---------- páginas: pilha, título, voltar e gesto da borda ---------- */
 const sh=document.getElementById('sheet'),sb=document.getElementById('sheetBody'),scrim=document.getElementById('scrim');
@@ -532,14 +448,6 @@ function release(){if(!G)return;const g=G;G=null;if(!g.on)return;sh.classList.re
 sh.addEventListener('touchend',release);sh.addEventListener('touchcancel',release);
 
 /* títulos das páginas antigas (e a chave de cada uma na pilha) */
-debtView=nav(debtView,'Detalhes da dívida',id=>'debt:'+id,id=>{const d=S.debts.find(x=>x.id===id);if(!d)return;const done=d.status==='quitada',r=Math.max(0,(+d.total||0)-(+d.paid||0));
- const amt=sb.querySelector('.damt');if(amt){const w=document.createElement('div');w.className='vdamt';w.innerHTML=money(done?+d.total||0:r,{k:'debt'+id});amt.replaceWith(w)}
- const nm=sb.querySelector('.dname'),due=dueOf(d),late=!done&&mLate(d);
- if(nm&&!sb.querySelector('.vdmeta'))nm.insertAdjacentHTML('beforebegin',`<div class="vdmeta"><span>${done?'Quitada':late?'Atrasada':'Em aberto'}</span>${done?`<span class="vchip ok">${VI('checkBadge',15)}Desatada</span>`:due?`<span class="vchip${late?' c':due.on===TODAY?' k':''}">${esc(dueLabel(due.on))}</span>`:''}</div>`);
- sb.querySelectorAll('.dsub').forEach(p=>{if(/^Próximo pagamento/.test(p.textContent))p.remove()});
- V.roll(sb)});
-debtEdit=nav(debtEdit,id=>id?'Editar dívida':'Nova dívida',id=>'debtedit:'+(id||'new'),id=>{const ft=sb.querySelector('.ftitle'),d=id&&S.debts.find(x=>x.id===id);if(ft){ft.textContent=d?d.name:'O que você deve?';ft.insertAdjacentHTML('afterend',`<p class="vlead" style="margin-top:6px">${d?'Confira os dados antes de salvar.':'Conta, cartão, empréstimo ou alguém. Cada uma vira um nó.'}</p>`)}const n=sb.querySelector(':scope>.vnav');if(n){n.style.setProperty('--nt','1');n._ft=null}});
-agSheet=nav(agSheet,id=>id?'Compromisso':'Novo compromisso',(id,on)=>'ag:'+(id||'new'),id=>{const ft=sb.querySelector('.ftitle');if(ft&&!id){ft.textContent='O que vem por aí?';const n=sb.querySelector(':scope>.vnav');if(n){n.style.setProperty('--nt','1');n._ft=null}}});
 splitSheet=nav(splitSheet,'Dividir entrada',()=>'split');
 boardSheet=()=>irAba('sonhos'); // o quadro dos sonhos virou a aba Sonhos
 dreamView=nav(dreamView,'Meu sonho',id=>'dream:'+id,id=>{const d=S.dreams.find(x=>x.id===id);if(!d)return;const amt=sb.querySelector('.damt');if(amt){const w=document.createElement('div');w.className='vdamt';w.innerHTML=money(+d.cost||0,{short:true});amt.replaceWith(w)}});
@@ -839,20 +747,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
  if(t.matches('[data-vtomsave]')){e.stopImmediatePropagation();const p=sett().perfil;if(!p){toast('Responda as perguntas de entrada primeiro');return}const np={...p,tom:TOMV.pick||p.tom};
   (async()=>{if(!root){S.settings={...(S.settings||DEF),perfil:np}}else await saveSettings({perfil:np});hap('ok');toast('Tom salvo · '+(OPC.tom.find(o=>o[0]===np.tom)||[,''])[1]);back()})();return}
  if(t.matches('[data-vhide]')){e.stopImmediatePropagation();HIDE=!HIDE;try{localStorage.setItem('fin-hide',HIDE?'1':'0')}catch{}applyHide();toast(HIDE?'Valores escondidos':'Valores à mostra');menuSheet();return}
- /* escolher o dia: o dia marcado dá um pulinho e a lista dele chega do lado certo (dia depois vem da direita) */
- if(t.matches('#vCal [data-day]')){e.stopImmediatePropagation();const d=t.dataset.day,de=S.cal.sel;if(d===de)return;S.cal.sel=d;hap('sel');renderCal();
-  if(!calm()){an(document.querySelector('#vCal .chosen'),[{transform:'scale(.8)'},{transform:'none'}],{duration:520,easing:POP});
-   const dir=d>de?1:-1;V.swap(document.getElementById('vDayHead'),dir);V.swap(document.getElementById('vDay'),dir)}return}
- if(t.matches('[data-vmo]')){e.stopImmediatePropagation();let {y,m}=S.cal;m+= +t.dataset.vmo;if(m<0){m=11;y--}if(m>11){m=0;y++}const keepD=Math.min(pd(S.cal.sel).getDate(),new Date(y,m+1,0).getDate());Object.assign(S.cal,{y,m,sel:y+'-'+pad(m+1)+'-'+pad(keepD)});hap('sel');renderCal();V.swap(document.getElementById('vCal'),+t.dataset.vmo);return}
- if(t.id==='vWeek'){e.stopImmediatePropagation();const c=document.getElementById('vCal'),antes=calFoto(c);WEEK=!WEEK;hap('sel');renderCal();calDobra(c,antes);return}
- if(t.matches('[data-vtoday]')){e.stopImmediatePropagation();const m0=S.cal.m;Object.assign(S.cal,{y:NOW.getFullYear(),m:NOW.getMonth(),sel:TODAY});renderCal();if(m0!==NOW.getMonth())V.swap(document.getElementById('vCal'),NOW.getMonth()>m0?1:-1);return}
- if(t.matches('[data-vagnew]')){e.stopImmediatePropagation();agSheet(null,t.dataset.vagnew);return}
  if(t.matches('[data-vagrec]')){e.stopImmediatePropagation();agSheet(null,TODAY);const r=document.querySelector('#afKind [data-k="receber"]');if(r)r.click();return}
  if(t.matches('[data-vzcalc]')){e.stopImmediatePropagation();hap('sel');tetoVai(true);return}
- if(t.matches('[data-vgoag]')){e.stopImmediatePropagation();const d=t.dataset.day;closeSheet();const dd=pd(d);Object.assign(S.cal,{y:dd.getFullYear(),m:dd.getMonth(),sel:d});WEEK=true;location.hash='#agenda';renderCal();return}
- if(t.matches('[data-vdord]')){e.stopImmediatePropagation();VD.ord=+t.dataset.vdord;try{localStorage.setItem('vio-dord',VD.ord)}catch{}VD.id=null;VD.dir=1;hap('sel');renderDebts();return}
- if(t.matches('[data-vdnav]')){e.stopImmediatePropagation();dvGo(+t.dataset.vdnav);return}
- if(t.matches('[data-vdix]')){e.stopImmediatePropagation();const list=dvList(),i0=list.findIndex(d=>d.id===VD.id),i1=list.findIndex(d=>d.id===t.dataset.vdix);VD.id=t.dataset.vdix;VD.dir=i1>i0?1:-1;hap('sel');renderDebts();return}
  if(t.matches('[data-vact]')){e.stopImmediatePropagation();const a=t.dataset.vact;
   if(a==='retry'){S.bank={status:'idle'};loadBank()}
   else if(a==='atualizar'){hap('leve');S.bankForce=true;if(S.bank.status!=='loading')loadBank();toast('Pedindo dado novo pro banco…')}
@@ -963,7 +859,6 @@ V.roll=function(root){if(!root)return;root.querySelectorAll('.vmoney[data-k][dat
  const step=now=>{const k2=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k2,4),v=from+(to-from)*e,[p,q]=f2(Math.abs(v)).split(',');n.textContent=p;if(c)c.textContent=','+q;if(k2<1)requestAnimationFrame(step);else el.classList.remove('rola')};requestAnimationFrame(step)})};
 V.fill=function(root){if(!root||calm())return;root.querySelectorAll('.vtrack i').forEach(i=>{if(i._f)return;i._f=1;const w=i.style.getPropertyValue('--w');i.style.setProperty('--w','0%');requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.setProperty('--w',w)))});
  root.querySelectorAll('circle.fg').forEach(c=>{if(c._f)return;c._f=1;const d=c.getAttribute('stroke-dasharray');c.setAttribute('stroke-dasharray','0 265');requestAnimationFrame(()=>requestAnimationFrame(()=>c.setAttribute('stroke-dasharray',d)))})};
-V.swap=function(el,dir){if(!el||calm())return;el.animate([{opacity:0,transform:`translateX(${dir*22}px)`},{opacity:1,transform:'none'}],{duration:320,easing:E_OUT})};
 V.height=function(el,h0){if(!el||calm())return;const h1=el.offsetHeight;if(h0===h1)return;el.style.overflow='hidden';el.animate([{height:h0+'px'},{height:h1+'px'}],{duration:420,easing:E_IO}).finished.then(()=>{el.style.overflow=''}).catch(()=>{})};
 window.GWsair=(el)=>anim(el,[{opacity:1},{opacity:0,transform:'translateX(40px)'}],{duration:260,easing:E_OUT,fill:'forwards'});
 
@@ -971,32 +866,15 @@ window.GWsair=(el)=>anim(el,[{opacity:1},{opacity:0,transform:'translateX(40px)'
 {const st=document.createElement('style');st.textContent=`
 body.vio button,body.vio .vr,body.vio a.vlink,body.vio .vdock nav a,body.vio label.vrow{transition:transform .36s ${E_VEM},filter .2s ${E_OUT},background-color ${T.ui}ms ${E_OUT},color ${T.ui}ms ${E_OUT},opacity ${T.ui}ms ${E_OUT},border-color ${T.ui}ms ${E_OUT},box-shadow ${T.ui}ms ${E_OUT}}
 body.vio button:active,body.vio a.vr:active,body.vio label.vrow:active{transform:scale(.971);filter:brightness(.9);transition:transform ${T.tap}ms ${E_OUT},filter ${T.tap}ms ${E_OUT}}
-body.vio .vdream:active,body.vio .vdcard:active{transform:scale(.982)}
+body.vio .vdream:active{transform:scale(.982)}
 body.vio .vrow:active,body.vio .vline:active{transform:none;background:#ffffff08}
-body.vio .vcal button:active,body.vio .vseven button:active{transform:scale(.92)}
-body.vio .vmon:active{transform:scale(.96)}
+body.vio .vseven button:active{transform:scale(.92)}
 body.vio button[disabled]:active{transform:none;filter:none}
 @media (hover:hover) and (pointer:fine){body.vio button:hover{filter:brightness(1.08)}}
-@media (prefers-reduced-motion:reduce){body.vio button:active,body.vio .vdream:active,body.vio .vdcard:active{transform:none}}`;document.head.appendChild(st)}
+@media (prefers-reduced-motion:reduce){body.vio button:active,body.vio .vdream:active{transform:none}}`;document.head.appendChild(st)}
 addEventListener('touchstart',()=>{},{passive:true});
 
 /* puxar pra atualizar o Início: agora é o "d" (web/movimento.js) */
-
-/* gesto lateral na arena: o nó acompanha o dedo. Soltou depois do limite (ou num peteleco), troca de dívida;
-   antes disso, volta na mola. Com uma dívida só, ele estica um pouco e volta (não tem pra onde ir). */
-{let W=null;const moldura=()=>VDV.querySelector('#vStage .vmon .fr');
- const volta=()=>{const f=moldura();if(!f)return;const de=f.style.transform;f.style.transform='';if(de&&!calm())an(f,[{transform:de},{transform:'none'}],{duration:520,easing:SPRING})};
- VDV.addEventListener('pointerdown',e=>{if(!e.target.closest('#vStage .vmon')||(e.pointerType==='mouse'&&e.button))return;
-  W={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,lt:performance.now(),v:0,on:false,n:dvList().length}});
- VDV.addEventListener('pointermove',e=>{if(!W||e.pointerId!==W.id)return;const dx=e.clientX-W.x,dy=e.clientY-W.y;
-  if(!W.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){W=null;return}if(Math.abs(dx)<8)return;W.on=true}
-  const now=performance.now();if(now>W.lt){W.v=.6*W.v+.4*(e.clientX-W.lx)/(now-W.lt);W.lx=e.clientX;W.lt=now}
-  const f=moldura();if(!f||calm())return;const x=W.n>1?dx:dx*.3;
-  f.style.transform=`translate3d(${x.toFixed(1)}px,0,0) scale(${(1-Math.min(.1,Math.abs(x)/1800)).toFixed(3)})`});
- const solta=e=>{if(!W||e.pointerId!==W.id)return;const w=W;W=null;if(!w.on)return;const dx=e.clientX-w.x;VDV._sw=performance.now();
-  if(e.type==='pointerup'&&w.n>1&&(Math.abs(dx)>70||(Math.abs(w.v)>.45&&Math.abs(dx)>20&&Math.sign(w.v)===Math.sign(dx))))dvGo(dx<0?1:-1);else volta()};
- VDV.addEventListener('pointerup',solta);VDV.addEventListener('pointercancel',solta);
- VDV.addEventListener('click',e=>{if(VDV._sw&&performance.now()-VDV._sw<350&&e.target.closest('.vmon')){e.preventDefault();e.stopImmediatePropagation()}},true)}
 
 /* ---------- o que era do visual antigo e só gasta bateria ---------- */
 glInit=function(){};edgeKick=function(){};heroFade=function(){};deckFx=function(){};notch=function(){};
@@ -1071,47 +949,11 @@ try{for(const k in PERFIS)PERFIS[k].c=['#e2ccff','#8a55e8']}catch{}
 try{LVC.splice(0,4,'#75e0bd','#ceb7ff','#ffb38f','#ff928f')}catch{}
 try{MFURIA[2][1]='#ffb38f'}catch{}
 
-/* ---------- golpe: o pagamento acerta o nó ----------
-   Impacto com clarão e faíscas, uma parada curtinha no pico, recuo que volta na mola e o número do golpe.
-   Golpe que leva 20% ou mais do que falta treme o palco. Quitou: ele treme, desaba, some em poeira e só
-   então vem o "Derrotado!" (tudo antes de 1,5 s, que é quando o Dito entra). Com Reduzir movimento, fica
-   o jeito antigo: número e texto, sem pulo. */
-function golpeFx(st,n,cy,po,k=1){const r=st.getBoundingClientRect(),cx=r.width/2,y=r.height*cy;
- for(let i=0;i<n;i++){const s=document.createElement('i'),a=po?Math.PI*(1+Math.random()):Math.random()*Math.PI*2,d=po?30+Math.random()*80:(56+Math.random()*96)*k,w=po?20+Math.random()*22:(3+Math.random()*3)*k;
-  s.className='vfx'+(po?' po':'');s.setAttribute('aria-hidden','true');
-  s.style.cssText=po?`left:${cx-w/2}px;top:${y-w/2}px;width:${w}px;height:${w}px`:`left:${cx-w/2}px;top:${y-w*1.3}px;width:${w}px;height:${w*2.6}px;rotate:${(a+Math.PI/2).toFixed(2)}rad;background:${['#fff','#e9dcff','#ceb7ff'][i%3]}`;
-  st.appendChild(s);const fim=()=>s.remove();
-  const x=an(s,po?[{translate:'0 0',scale:'.4',opacity:.55},{translate:`${(Math.cos(a)*d).toFixed(0)}px ${(Math.sin(a)*d*.45).toFixed(0)}px`,scale:'1.5',opacity:0}]
-   :[{translate:'0 0',scale:'1',opacity:1},{translate:`${(Math.cos(a)*d).toFixed(0)}px ${(Math.sin(a)*d+24).toFixed(0)}px`,scale:'.3',opacity:0}],
-   {duration:(po?620:440)+Math.random()*320,easing:'cubic-bezier(.15,.8,.3,1)',fill:'forwards'});if(x)x.finished.then(fim,fim);else fim()}}
-let GOLPE=0; // até quando a cena do golpe é dona da tela (o aviso de troféu espera, mais abaixo)
-if(typeof mEvento==='function'){const ev0=mEvento;
- mEvento=function(mon,nome,v,fim){if(mon)GOLPE=Date.now()+(nome==='derrotado'?1750:1050);
-  if(!mon||calm()||!mon.animate)return ev0(mon,nome,v,fim);
-  const st=mon.parentNode,im=mon.querySelector('img'),forte=nome!=='apanhando',caiu=nome==='derrotado',dir=Math.random()<.5?-1:1;
-  /* o "Derrotado!" e a marca de caído não dependem de nenhuma animação dar certo */
-  if(caiu){mon.classList.add('caiu');if(fim)setTimeout(fim,900)}
-  try{if(typeof mDano==='function')mDano(st,v);if(forte){const n=st.querySelector('.dmg:last-of-type');if(n){n.classList.add('forte');if(caiu)n.classList.add('fim')}}
-   golpeFx(st,forte?18:10,.56,false,forte?1.35:1)}catch(x){console.warn('golpe',x)}
-  hap(forte?'forte':'leve');
-  an(im,[{filter:'brightness(1) saturate(1)'},{filter:'brightness(2.3) saturate(1.5)',offset:.1},{filter:'brightness(1.2) saturate(1.1)',offset:.42},{filter:'brightness(1) saturate(1)'}],{duration:540,easing:'ease-out'});
-  /* recuo: bate rápido, segura uns 70 ms no pico (dá peso) e volta na mola */
-  const pico={translate:`${dir*(forte?17:10)}px 3px`,rotate:`${dir*(forte?5:3)}deg`,scale:'.92 1.06'},zero={translate:'0 0',rotate:'0deg',scale:'1 1'};
-  an(mon,[{...zero,easing:'cubic-bezier(.2,.9,.3,1)'},{...pico,offset:.12},{...pico,offset:.22,easing:POP},zero],{duration:forte?780:640})
-   ||an(mon,[zero,{...pico,offset:.14},zero],{duration:520,easing:'ease-out'});
-  if(forte)an(st,[{translate:'0 0'},{translate:'-5px 2px'},{translate:'4px -2px'},{translate:'-3px 1px'},{translate:'2px 0'},{translate:'0 0'}],{duration:230,easing:'linear'});
-  if(!caiu)return;
-  setTimeout(()=>{if(mon.isConnected)an(mon,[{translate:'0 0'},{translate:'-4px 0'},{translate:'4px 0'},{translate:'-4px 0'},{translate:'3px 0'},{translate:'-2px 0'},{translate:'0 0'}],{duration:300,easing:'linear'})},280);
-  setTimeout(()=>{if(!mon.isConnected)return;hap('forte');
-   /* desaba no chão e some; se a animação não rodar, some do mesmo jeito */
-   an(mon,[{scale:'1 1',translate:'0 0',opacity:1,filter:'grayscale(0) brightness(1)'},{scale:'1.2 .1',translate:'0 4%',opacity:0,filter:'grayscale(1) brightness(.5)'}],{duration:340,easing:'cubic-bezier(.55,0,1,.45)',fill:'forwards'})||(mon.style.opacity='0');
-   const luz=st.querySelector('.arn-glow');if(luz)an(luz,[{opacity:getComputedStyle(luz).opacity},{opacity:0}],{duration:340,easing:'ease-in',fill:'forwards'});
-   setTimeout(()=>{if(st.isConnected)try{golpeFx(st,11,.86,true);golpeFx(st,12,.8,false)}catch(x){}},250)},590)}}
-
-/* O troféu espera a vez dele: primeiro o nó apanha, depois vem o prêmio. A tela se atualiza antes de o
-   servidor responder, então a fila de troféus andava na hora do toque: o aviso descia por cima do número do
-   golpe e, na quitação, o troféu grande abria antes do nó cair e do "Dito e feito!". Agora a fila espera o
-   golpe acabar e, quando a dívida é quitada, o Dito fechar. Nada se perde: é a mesma fila, só anda depois. */
+let GOLPE=0; // até quando a cena do pagamento é dona da tela (o aviso de troféu espera)
+/* O troféu espera a vez dele: primeiro o pagamento, depois o prêmio. A tela se atualiza antes de o
+   servidor responder, então a fila de troféus andava na hora do toque: o aviso descia por cima do valor pago
+   e, na quitação, o troféu grande abria antes do nó sumir e do "Dito e feito!". Agora a fila espera a
+   cena acabar (segura, no VIO) e, quando a dívida é quitada, o Dito fechar. Nada se perde: é a mesma fila, só anda depois. */
 if(typeof payDebt==='function'&&typeof cqPump==='function'&&typeof CQ==='object'){const pd0=payDebt,pump0=cqPump;
  payDebt=async function(id,v){GOLPE=Date.now()+8000;let ok=false;
   try{ok=await pd0(id,v)}finally{GOLPE=ok?Date.now()+700:0;try{cqPump()}catch(x){}}
@@ -1143,9 +985,10 @@ const VAL={q:'input[inputmode="decimal"]:not(#dfJur):not([data-cru])',
  neg:el=>/saldo|^vxS\d|^obExtS\d/i.test(el.id||''), // saldo de conta pode estar negativo
  pre:el=>el.closest('label.money')?'':'R$ ',
  mil:i=>i.replace(/\B(?=(\d{3})+(?!\d))/g,'.'),
- // número -> texto do campo: inteiro sem centavos, quebrado com duas casas
- deN(n,el){const a=Math.round(Math.abs(n)*100),i=Math.floor(a/100),c=a%100;
-  return (n<0&&a&&VAL.neg(el)?'-':'')+VAL.pre(el)+VAL.mil(String(i))+(c?','+String(c).padStart(2,'0'):'')},
+ // número -> texto do campo: inteiro sem centavos, quebrado com duas casas. Em Dívidas e Agenda (data-cash), sempre com os
+ // centavos, menos enquanto a pessoa está no campo
+ deN(n,el){const a=Math.round(Math.abs(n)*100),i=Math.floor(a/100),c=a%100,z=el.hasAttribute('data-cash')&&el!==document.activeElement;
+  return (n<0&&a&&VAL.neg(el)?'-':'')+VAL.pre(el)+VAL.mil(String(i))+(c||z?','+String(c).padStart(2,'0'):'')},
  // o que está sendo digitado -> texto do campo: só dígitos e a primeira vírgula contam
  deT(t,el){const neg=VAL.neg(el)&&String(t).includes('-');let s=String(t).replace(/[^\d,]/g,'');const k=s.indexOf(',');
   const i=(k<0?s:s.slice(0,k)).replace(/^0+(?=\d)/,'').slice(0,9),d=k<0?null:s.slice(k+1).replace(/,/g,'').slice(0,2);
@@ -1203,5 +1046,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={bancoMsg,E_VEM,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai,droid,topTab,irAba,dreamIcon,tops:()=>renderTops()};
+window.VIO={segura:ms=>{GOLPE=Date.now()+ms},dueLabel,bancoMsg,E_VEM,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai,droid,topTab,irAba,dreamIcon,tops:()=>renderTops()};
 })();

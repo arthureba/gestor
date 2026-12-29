@@ -20,20 +20,19 @@ try: import zoneinfo
 except ImportError: zoneinfo = None
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 IDX = 'public/index.html'; FORA = {'motion.js', 'critico.css'}
-NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css', 'casa.js', 'casa.css', 'sonhos.js', 'sonhos.css', 'aparelho.js', 'conecta_video.js', 'conecta_video.css', 'tour.js', 'tour.css']  # arquivo novo: entra no fim, nesta ordem
+NOVOS = ['saber.js', 'raiox.js', 'raiox_tela.js', 'raiox.css', 'entrada.js', 'avisos.js', 'avisos.css', 'cuidado.js', 'cuidado.css', 'perfil.js', 'perfil.css', 'story.js', 'story.css', 'opiniao.js', 'opiniao.css', 'itemid.js', 'itemid.css', 'casa.js', 'casa.css', 'sonhos.js', 'sonhos.css', 'aparelho.js', 'conecta_video.js', 'conecta_video.css', 'tour.js', 'tour.css', 'dividas_agenda.js', 'dividas_agenda.css']  # arquivo novo: entra no fim, nesta ordem
 FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que vem logo depois do último arquivo
 # texto que mora na base do index.html, fora de web/. Cada par troca uma vez só; depois que entra no commit, o antigo some e
 # o par não faz mais nada (dá pra apagar daqui)
 TEXTOS = [
-    ("s:'Vai direto pro seu quadro dos sonhos, já com a meta de cada mês.'", "s:'Vai direto pra aba Sonhos, já com a meta de cada mês.'"),
-    ("Você já tem ${has} no quadro. Se quiser, põe mais um.", "Você já tem ${has} na aba Sonhos. Se quiser, põe mais um."),
-    ("'Separo uma meta só pra ela no quadro dos sonhos'", "'Separo uma meta só pra ela na aba Sonhos'"),
-    ("toast(id?'Salvo':'Sonho no quadro')", "toast(id?'Salvo':'Sonho guardado na aba Sonhos')"),
-    ("n:'Sonho no quadro',d:'Colocou o primeiro sonho no quadro.'", "n:'Primeiro sonho',d:'Colocou o primeiro sonho no papel.'"),
-    ("{id:'sonho',f:'sonhos',n:'Quadro dos sonhos',", "{id:'sonho',f:'sonhos',n:'Primeiro sonho',"),
-    ("empty:'Aparece quando tiver um sonho no quadro'", "empty:'Aparece quando você tiver um sonho'"),
-    ("Coloca um sonho no Quadro dos sonhos dele (", "Coloca um sonho na aba Sonhos dele ("),
-    ("const CR_AR=.7,CR_W=840,CR_H=1200;", "const CR_AR=1.42,CR_W=1278,CR_H=900;"),  # a foto do sonho é deitada na aba, no Início e na página dele
+    # salvou de verdade? só então fecha e avisa. Se o servidor não respondeu, a página fica como está, com o que a pessoa escreveu
+    ("  await put('debts',id,{...old,id:undefined,name:$('#dfName').value.trim()", "  if(!await put('debts',id,{...old,id:undefined,name:$('#dfName').value.trim()"),
+    ("status:total&&paid>=total?'quitada':'aberta',updatedAt:Date.now()});closeSheet();toast('Salvo')}", "status:total&&paid>=total?'quitada':'aberta',updatedAt:Date.now()})){DA.naoSalvou(f);return}closeSheet();toast('Salvo')}"),
+    ("  await put('agenda',id,{...old,id:undefined,on:undefined,title:$('#afTitle').value.trim()", "  if(!await put('agenda',id,{...old,id:undefined,on:undefined,title:$('#afTitle').value.trim()"),
+    ("recurring:rec?'monthly':'none',doneDates,done,updatedAt:Date.now()});closeSheet();toast('Salvo')}", "recurring:rec?'monthly':'none',doneDates,done,updatedAt:Date.now()})){DA.naoSalvou(f);return}closeSheet();toast('Salvo')}"),
+    # pagamento: só conta (e só comemora) o que o servidor guardou
+    # (o aviso some quando a própria tela já mostra o valor pago, e respeita o olhinho)
+    (" await put('debts',id,{...d,id:undefined,paid,payments:log,status:paid>=(+d.total||0)&&+d.total?'quitada':'aberta',updatedAt:Date.now()});toast('Pagamento de '+brl0(v)+' registrado');return true}", " if(!await put('debts',id,{...d,id:undefined,paid,payments:log,status:paid>=(+d.total||0)&&+d.total?'quitada':'aberta',updatedAt:Date.now()}))return false;if(!WEBX.naTela)toast('Pagamento de '+(HIDE?'••••':brl(v))+' registrado');return true}"),
 ]
 def git(path):
     r = subprocess.run(['git', 'show', 'HEAD:' + path], capture_output=True)

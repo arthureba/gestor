@@ -43,8 +43,8 @@ with sync_playwright() as p:
     page.evaluate("localStorage.setItem('fin-ob-later', String(Date.now()))")
     page.goto(B + '/#dividas'); page.reload(); page.wait_for_timeout(8000)
     page.click('#vPlus'); page.wait_for_timeout(600); page.click('#sheetBody [data-act=debt]'); page.wait_for_timeout(700)
-    check(page.input_value('#dfTotal') == '' and page.get_attribute('#dfTotal', 'placeholder') == 'R$ 0', 'vazio mostra o exemplo "R$ 0"')
-    check(page.input_value('#dfPaid') == 'R$ 0', 'o que o app já traz preenchido entra formatado: ' + page.input_value('#dfPaid'))
+    check(page.input_value('#dfTotal') == '' and page.get_attribute('#dfTotal', 'placeholder') == 'R$ 0,00', 'vazio mostra o exemplo "R$ 0,00"')
+    check(page.input_value('#dfPaid') == 'R$ 0,00', 'o que o app já traz preenchido entra formatado: ' + page.input_value('#dfPaid'))
     page.click('#dfTotal'); r = digita('dfTotal', '80000')
     check(r == ['R$ 8', 'R$ 80', 'R$ 800', 'R$ 8.000', 'R$ 80.000'], f'8.000 e 80.000 não se confundem: {r}')
     check(campo('dfTotal')[1] == len('R$ 80.000'), 'o cursor fica no fim')
@@ -86,7 +86,7 @@ with sync_playwright() as p:
 
     print('— salva e confere o número guardado')
     page.fill('#dfName', 'Financiamento do teste'); page.fill('#dfTotal', ''); page.click('#dfTotal'); digita('dfTotal', '80000,5')
-    page.click('#debtForm .cap.yel'); page.wait_for_timeout(1500)
+    page.click('#debtForm [type=submit]'); page.wait_for_timeout(1500)
     d = page.evaluate("GWdev.S.debts.find(d=>d.name==='Financiamento do teste')")
     check(bool(d) and d['total'] == 80000.5, f'a dívida guardou 80000.5: {d and d["total"]}')
 
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     print('— pagamento na página da dívida')
     page.goto(B + '/#dividas'); page.reload(); page.wait_for_timeout(4500)
     page.click('#vStage .vmon'); page.wait_for_timeout(1200)
-    page.click('#payIn'); r = digita('payIn', '1500'); check(r[-1] == 'R$ 1.500', f'Quanto pagou: {r}')
+    page.evaluate("(()=>{const d=document.querySelector('.da-d[data-d=pagar]');if(d)d.open=true})()"); page.click('#payIn'); r = digita('payIn', '1500'); check(r[-1] == 'R$ 1.500', f'Quanto pagou: {r}')
     page.click('#sheetBody [data-pay]'); page.wait_for_timeout(2500)
     d = page.evaluate("GWdev.S.debts.find(d=>d.name==='Financiamento do teste')")
     check(bool(d) and d.get('paid') == 1500, f'o pagamento guardou 1500: {d and d.get("paid")}')

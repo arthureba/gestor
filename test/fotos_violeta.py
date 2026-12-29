@@ -73,7 +73,7 @@ with sync_playwright() as p:
             print('falhou', n, str(e)[:200])
         fecha()
     page.click('.vdock a[data-t=dividas]'); page.wait_for_timeout(600)
-    go('40-divida', lambda: page.click('.vdcard'))
+    go('40-divida', lambda: page.click('.da-no'))
     page.click('.vdock a[data-t=inicio]'); page.wait_for_timeout(700)
     go('41-minha-conta', lambda: page.click('#vBankBox [data-vpage="saldo"]'))
     go('42-teto', lambda: page.click('[data-vpage=teto]'))

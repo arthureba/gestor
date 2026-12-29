@@ -76,7 +76,7 @@ with sync_playwright() as pw:
        'do jeito do roteiro: o cartão primeiro; o advogado começa quando o cartão acaba; o amigo fica pra depois (avisar): ' + json.dumps([[p['id'], p['tipo'], p['passos']] for p in pl]))
     ok(all(all(b['v'] > a['v'] for a, b in zip(p['passos'], p['passos'][1:])) for p in pl), 'no roteiro, os degraus também só sobem (o resto do último mês não vira degrau)')
     t = nbsp(page.evaluate("GWdev.negociar.texto('a2','acordo')"))
-    ok('consigo pagar R$ 470 por mês a partir de' in t and 'e R$ 850 por mês a partir de ' + MESL[sobe.month - 1] in t and 'Assim eu quito os R$ 9.000 em 16 meses' in t and 'Pode ser?' in t if t1 else 'Assim eu quito os R$ 9.000' in t, 'a mensagem tem os degraus e quando quita: ' + t)
+    ok('consigo pagar R$ 470,00 por mês a partir de' in t and 'e R$ 850,00 por mês a partir de ' + MESL[sobe.month - 1] in t and 'Assim eu quito os R$ 9.000,00 em 16 meses' in t and 'Pode ser?' in t if t1 else 'Assim eu quito os R$ 9.000,00' in t, 'a mensagem tem os degraus e quando quita: ' + t)
     t = nbsp(page.evaluate("GWdev.negociar.texto('a1','acordo')"))
     ok('Fiz as contas e, por enquanto, consigo pagar' in t and 'eu volto a falar com você pra combinar o resto, já com um valor maior' in t and 'quito' not in t, 'a de mais de 2 anos: acordo por enquanto e a data de voltar a falar, sem prazo sem noção: ' + t)
     page.evaluate("GWdev.negociar.modo('plano')")
@@ -94,16 +94,19 @@ with sync_playwright() as pw:
     page.evaluate("location.hash='#dividas'"); page.wait_for_timeout(1500)
     card = page.inner_text('#vNeg') if page.query_selector('#vNeg') else ''
     ok('Falar com quem você deve' in card and '3 dívidas' in card, 'a aba Dívidas tem o atalho: ' + card.replace('\n', ' | '))
-    page.click('#vNeg .vrow'); page.wait_for_timeout(1200)
+    page.click('#vNeg .da-l'); page.wait_for_timeout(1200)
+    fechada = 'Uso até 80% disso' not in nbsp(page.inner_text('#sheetBody'))
+    ok(fechada and page.evaluate("document.querySelectorAll('#sheetBody .da-d').length") == 2, 'a conta e o cuidado com a cabeça ficam fechados, a um toque')
+    page.evaluate("document.querySelectorAll('#sheetBody .da-d').forEach(d=>{d.open=true})"); page.wait_for_timeout(400)
     tx = nbsp(page.inner_text('#sheetBody'))
-    ks = ['Sumir é o que mais pesa', 'Sobram R$ 1.000 por mês pro plano. Uso até 80% disso', 'Prazo com noção.', 'uma dívida passaria de 2 anos',
-          'sobe pra R$ 850 em ' + curto(sobe), 'Acordo de 12 meses: R$ 280 por mês, sobe pra R$ 540 em ' + curto(sobe) + ' · rever em ' + curto(soma_mes(ini, 11)),
-          'Proponha R$ 50 por mês · 12 meses', 'Agora: 3 propostas somando R$ 800 por mês', 'Cuidar da cabeça', 'art. 42', 'Lei 14.181/2021', '188']
-    for k in ks if t1 else ks[:4] + ks[8:]:
+    ks = ['Sumir é o que mais pesa', 'Sobram R$ 1.000,00 por mês pro plano. Uso até 80% disso', 'Prazo com noção', 'uma dívida passaria de 2 anos',
+          'sobe pra R$ 850,00 em ' + curto(sobe), 'R$ 280,00/mês', 'Acordo de 12 meses · sobe pra R$ 540,00 em ' + curto(sobe) + ' · rever em ' + curto(soma_mes(ini, 11)),
+          'R$ 50,00/mês', '12 meses', 'Agora: 3 propostas', 'R$ 800,00 por mês', 'Cuidar da cabeça', 'art. 42', 'Lei 14.181/2021', '188']
+    for k in ks if t1 else ks[:4] + ks[11:]:
         ok(k in tx, 'a página mostra: ' + k)
     ok('Financiamento' not in tx, 'sem o parcelado')
     shot(page, 'negociar')
-    page.evaluate("document.querySelector('.ngcab').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'cuidar-da-cabeca')
+    page.evaluate("document.querySelector('.da-d[data-d=cabeca]').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'cuidar-da-cabeca')
     page.click('[data-ngmodo="plano"]'); page.wait_for_timeout(700)
     ok('Do jeito do roteiro' in page.inner_text('#sheetBody') and page.get_attribute('[data-ngmodo="plano"]', 'aria-pressed') == 'true', 'troca pro jeito do roteiro')
     page.click('[data-ngmodo="todos"]'); page.wait_for_timeout(700)
@@ -111,11 +114,11 @@ with sync_playwright() as pw:
     print('— a mensagem')
     page.click('[data-ngver="a1"]'); page.wait_for_timeout(900)
     msg = nbsp(page.input_value('#ngTxt'))
-    ok('R$ 280 por mês' in msg and 'Quero acertar a minha dívida' in msg, 'abre com a proposta de acordo: ' + msg[:90])
-    res = nbsp(page.inner_text('.ngres'))
+    ok('R$ 280,00 por mês' in msg and 'Quero acertar a minha dívida' in msg, 'abre com a proposta de acordo: ' + msg[:90])
+    res = nbsp(page.inner_text('.ng-res'))
     ok('Acordo de 12 meses' in res and 'R$ 280' in res and 'rever em' in res, 'e o resumo em cima, em degraus, com o mês de rever: ' + res.replace('\n', ' | '))
-    noc = nbsp(page.inner_text('.ngnocao')) if page.query_selector('.ngnocao') else ''
-    ok('Prazo com noção.' in noc and 'levaria ' in noc and 'desconto pra quitar' in noc and ('2 anos e 5 meses' in noc if t1 else True), 'e o porquê do acordo de 12 meses: ' + noc[:120])
+    noc = nbsp(page.inner_text('.nocao')) if page.query_selector('.nocao') else ''
+    ok('Prazo com noção' in noc and 'levaria ' in noc and 'desconto pra quitar' in noc and ('2 anos e 5 meses' in noc if t1 else True), 'e o porquê do acordo de 12 meses: ' + noc[:120])
     shot(page, 'mensagem')
     page.click('[data-ngk="voltar"]'); page.wait_for_timeout(500)
     ok('Sei que fiquei um tempo sem dar notícia' in page.input_value('#ngTxt'), 'troca pra "voltar a falar"')
@@ -134,10 +137,10 @@ with sync_playwright() as pw:
     ok(len(d.get('contatos') or []) == 1 and d['contatos'][0]['tipo'] == 'voltar', 'guarda o contato na dívida: ' + json.dumps(d.get('contatos')))
     ok('Você falou em' in page.inner_text('#sheetBody') and 'Isso é coragem' in page.inner_text('#sheetBody'), 'e diz que você falou')
     page.click('[data-ngfechou="a1"]'); page.wait_for_timeout(700)
-    fe = nbsp(page.inner_text('.ngfech'))
+    fe = nbsp(page.inner_text('.ng-fech'))
     ok('Do jeito que você propôs:' in fe and 'Fechou assim' in fe and 'rever' in fe and 'Ou combinou outro valor?' in fe, 'o "Fechou?" mostra o combinado em degraus: ' + fe.replace('\n', ' | ')[:200])
-    ok(nbsp(page.input_value('#ngV')).replace('R$', '').strip() == str(a1['v']) and page.input_value('#ngD') != '', 'e o outro valor já vem com o primeiro degrau: ' + page.input_value('#ngV'))
-    page.evaluate("document.querySelector('.ngfech').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'fechou')
+    ok(nbsp(page.input_value('#ngV')).replace('R$', '').strip() == str(a1['v']) + ',00' and page.input_value('#ngD') != '', 'e o outro valor já vem com o primeiro degrau: ' + page.input_value('#ngV'))
+    page.evaluate("document.querySelector('.ng-fech').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'fechou')
     page.click('[data-ngassim="a1"]'); page.wait_for_timeout(2500)
     d = page.evaluate("(GWdev.S.debts||[]).find(d=>d.id==='a1')")
     deg = [{'de': g['de'], 'v': g['v']} for g in a1['passos']]
@@ -152,11 +155,11 @@ with sync_playwright() as pw:
     ok(by['a1']['tipo'] == 'mes' and by['a1']['longo'] and by['a1']['passos'] == a1['passos'], 'a combinada entra como está, ainda com o mês de rever: ' + json.dumps(by['a1']))
     ok(info['pote'] == round((1000 - a1['v']) * .8, 2) and sum(p['agora'] for p in pr if p['tipo'] != 'mes') <= info['pote'] + .01, 'as outras se ajustam ao que ficou combinado: ' + json.dumps(info))
     tx = nbsp(page.inner_text('#sheetBody'))
-    ok('Já escolhido: R$ 280 por mês, sobe pra R$ 540' in tx and 'falou em' in tx if t1 else 'Já escolhido:' in tx, 'a lista mostra o combinado e o dia do contato')
+    ok('Já escolhido · sobe pra R$ 540,00' in tx and 'falou em' in tx if t1 else 'Já escolhido' in tx, 'a lista mostra o combinado e o dia do contato')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(500)
     page.evaluate("GWdev.divida.view('a1')"); page.wait_for_timeout(1200)
     co = nbsp(page.inner_text('.dvcomo')) if page.query_selector('.dvcomo') else ''
-    ok(f"R$ {a1['v']} por mês agora" in co and f"Sobe pra R$ {a1['passos'][1]['v']} em {longo_(de2)}" in co and 'rever o acordo em ' + longo_(datetime.date.fromisoformat(a1['rever'] + '-01')) in co, 'a dívida diz quanto agora, quando sobe e o mês de rever: ' + co.replace('\n', ' | ')[:200])
+    ok(f"R$ {a1['v']},00 por mês agora" in co and f"Sobe pra R$ {a1['passos'][1]['v']},00 em {longo_(de2)}" in co and 'rever o acordo em ' + longo_(datetime.date.fromisoformat(a1['rever'] + '-01')) in co, 'a dívida diz quanto agora, quando sobe e o mês de rever: ' + co.replace('\n', ' | ')[:200])
     ok(', em degraus' in nbsp(page.inner_text('#sheetBody')), 'e o prazo diz que é em degraus')
 
     print('— Fechou com outro valor')
@@ -172,13 +175,13 @@ with sync_playwright() as pw:
     print('— na página da dívida')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(500)
     page.evaluate("GWdev.divida.view('a2')"); page.wait_for_timeout(1200)
-    ok(page.is_visible('.ngdv [data-ngdebt="a2"]') and 'Negociar com quem cobra' in page.inner_text('.ngdv'), 'a dívida tem o botão de negociar')
-    page.evaluate("document.querySelector('.ngdv').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'divida-botao')
-    page.click('.ngdv [data-ngdebt="a2"]'); page.wait_for_timeout(900)
-    ok('R$ 450 por mês' in nbsp(page.input_value('#ngTxt')), 'e abre a mensagem dela')
+    ok(page.is_visible('.da-ng [data-ngdebt="a2"]') and 'Negociar com quem cobra' in page.inner_text('.da-ng'), 'a dívida tem o botão de negociar')
+    page.evaluate("document.querySelector('.da-ng').scrollIntoView({block:'center'})"); page.wait_for_timeout(300); shot(page, 'divida-botao')
+    page.click('.da-ng [data-ngdebt="a2"]'); page.wait_for_timeout(900)
+    ok('R$ 450,00 por mês' in nbsp(page.input_value('#ngTxt')), 'e abre a mensagem dela')
     page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(500)
     page.evaluate("GWdev.divida.view('a3')"); page.wait_for_timeout(1200)
-    ok(not page.query_selector('.ngdv'), 'o parcelado não tem o botão (já tem combinado)')
+    ok(not page.query_selector('.da-ng'), 'o parcelado não tem o botão (já tem combinado)')
     page.set_viewport_size({'width': 320, 'height': 700}); page.evaluate("GWdev.divida.fecha()"); page.wait_for_timeout(400)
     for i in ['a1', 'a4']:
         page.evaluate(f"GWdev.negociar.msg('{i}')"); page.wait_for_timeout(900)

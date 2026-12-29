@@ -177,6 +177,27 @@ with sync_playwright() as pw:
             a.evaluate("GWdev.divida.fecha()"); a.wait_for_timeout(400)
         except Exception as e: errs.append('formulário da dívida: ' + str(e)[:140])
     fecha(a)
+    print('— Dívidas e Agenda: cada nó da lista, o dia, o compromisso, o Pix reconhecido, o recibo e as mensagens de negociar')
+    try:
+        a.goto(B + '/#dividas'); a.wait_for_timeout(2200); fecha(a)
+        for v in ['1', '0']:
+            a.evaluate("v=>{const b=document.querySelector('[data-vdord=\"'+v+'\"]');if(b)b.click()}", v); a.wait_for_timeout(600); confere(a, 'aba Dívidas, ordem ' + v)
+            for i in range(3): a.evaluate("(document.querySelectorAll('[data-vdnav]')[1]||{click(){}}).click()"); a.wait_for_timeout(600); confere(a, f'aba Dívidas, nó {i + 2}')
+        # uma dívida com o mesmo valor do Pix de ontem: a página pergunta se foi esse pagamento, com o nome que veio do banco
+        a.evaluate("async([n,h])=>{const db=await claude.use('db');await db.collection('debts').doc('xssdivida03').set({name:n,total:660,paid:0,status:'aberta',forma:'mensal',mesFixo:'v',mesV:66,nextDue:h,note:n,pix:n})}", [P('XMDT'), hoje]); a.wait_for_timeout(1500)
+        pagina(a, 'pagar', f"'xssdivida03','{hoje}'", 900)
+        ok(a.evaluate("!!document.querySelector('.da-pix')") and 'XMRC' in a.inner_text('.da-pix').upper(), 'o Pix parecido aparece com o nome de quem recebeu, como texto')
+        a.evaluate("document.querySelector('[data-dvfoi]').click()"); a.wait_for_timeout(1800); confere(a, 'recibo do pagamento'); ok('XMDT' in a.inner_text('.da-rec').upper(), 'e o recibo mostra o nome da dívida, como texto')
+        fecha(a); a.evaluate("GWdev.divida.view('xssdivida03')"); a.wait_for_timeout(1000); a.evaluate("document.querySelectorAll('.da-d').forEach(d=>d.open=true)"); a.wait_for_timeout(300); confere(a, 'dívida com nota, Pix e histórico, tudo aberto')
+        fecha(a); a.goto(B + '/#agenda'); a.wait_for_timeout(2000); fecha(a); a.evaluate("h=>{const b=document.querySelector('#vCal [data-day=\"'+h+'\"]');if(b)b.click()}", hoje); a.wait_for_timeout(500); confere(a, 'agenda, o dia de hoje')
+        a.evaluate("GWdev.da.ag('xssagenda01')"); a.wait_for_timeout(1000); confere(a, 'formulário do compromisso'); ok(a.evaluate("(document.getElementById('afTitle')||{}).value||''") == P('XMAG'), 'no compromisso, o título volta inteiro pro campo, como texto')
+        a.evaluate("document.querySelector('[data-dt=afDate]').click()"); a.wait_for_timeout(500); confere(a, 'painel da data'); a.keyboard.press('Escape'); a.wait_for_timeout(400); fecha(a)
+        for modo in ['plano', 'todos']:
+            pagina(a, 'negociar', '', 900); a.evaluate("m=>document.querySelector('[data-ngmodo=\"'+m+'\"]').click()", modo); a.wait_for_timeout(600); a.evaluate("document.querySelectorAll('.da-d').forEach(d=>d.open=true)"); confere(a, 'negociar, ' + modo)
+        pagina(a, 'ngMsg', "'xssdivida01'", 900)
+        for k in ['voltar', 'folego', 'acordo']: a.evaluate("k=>{const b=document.querySelector('[data-ngk=\"'+k+'\"]');if(b)b.click()}", k); a.wait_for_timeout(500); confere(a, 'mensagem: ' + k)
+        a.evaluate("(document.querySelector('[data-ngfechou]')||{click(){}}).click()"); a.wait_for_timeout(700); confere(a, 'fechou o acordo'); fecha(a)
+    except Exception as e: errs.append('Dívidas e Agenda: ' + str(e)[:200])
     for aba in ['inicio', 'dividas', 'agenda', 'sonhos']:
         a.goto(B + '/#' + aba); a.wait_for_timeout(2200); fecha(a)
         for i in range(min(3 if aba == 'sonhos' else 2, a.evaluate("document.querySelectorAll('[data-dream]').length"))):
