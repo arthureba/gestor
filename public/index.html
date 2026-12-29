@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='29/12 às 16h00';
+const APP_VER='29/12 às 16h01';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -2372,12 +2372,12 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
 if(GW)claude.whenAuthed(()=>{if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
 const MFAM=[
- ['cartao','Cartão de crédito','fogo',15.19],
- ['cheque','Cheque especial','fogo',7.42],
- ['pessoal','Empréstimo pessoal','lama',6.54],
+ ['cartao','Cartão de crédito','fogo',15.31],
+ ['cheque','Cheque especial','fogo',7.52],
+ ['pessoal','Empréstimo pessoal','lama',6.79],
  ['carne','Carnê ou crediário','ogro',6.54],
- ['consignado','Consignado','lama',2.1],
- ['financiamento','Financiamento de casa ou carro','lama',1.96],
+ ['consignado','Consignado','lama',2.13],
+ ['financiamento','Financiamento de casa ou carro','lama',2.03],
  ['contas','Conta atrasada','sujeira',1],
  ['impostos','Imposto','ogro',1.2],
  ['pessoa','Dívida com alguém','ogro',0],

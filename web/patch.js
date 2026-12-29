@@ -125,12 +125,12 @@ document.addEventListener('change',async e=>{if(!GW||e.target.id!=='wdImp')retur
 if(GW)claude.whenAuthed(()=>{if(GW.justJoined())setTimeout(()=>toast('Pronto! Sua chave de acesso fica em Menu › Chave de acesso.'),2600)});
 /* ---------- arena: cada dívida vira um monstro ---------- */
 const MFAM=[
- ['cartao','Cartão de crédito','fogo',15.19],
- ['cheque','Cheque especial','fogo',7.42],
- ['pessoal','Empréstimo pessoal','lama',6.54],
+ ['cartao','Cartão de crédito','fogo',15.31],
+ ['cheque','Cheque especial','fogo',7.52],
+ ['pessoal','Empréstimo pessoal','lama',6.79],
  ['carne','Carnê ou crediário','ogro',6.54],
- ['consignado','Consignado','lama',2.1],
- ['financiamento','Financiamento de casa ou carro','lama',1.96],
+ ['consignado','Consignado','lama',2.13],
+ ['financiamento','Financiamento de casa ou carro','lama',2.03],
  ['contas','Conta atrasada','sujeira',1],
  ['impostos','Imposto','ogro',1.2],
  ['pessoa','Dívida com alguém','ogro',0],
