@@ -1,0 +1,10 @@
+/* a faixa do recap do ano, em cima de tudo no Início (web/recap_banner.js). O nó pende da borda de cima */
+#vRcb[hidden]{display:none}
+.rcb{position:relative;display:flex;align-items:center;width:100%;min-height:84px;margin:0 0 12px;padding:14px 132px 14px 18px;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#2a2536,#1b1824);box-shadow:inset 0 0 0 1px #ffffff17;text-align:left;color:#faf9ff;transition:transform .16s ease-out}
+.rcb:active{transform:scale(.975)}
+.rcb img{position:absolute;right:2px;top:0;width:auto;height:84px;pointer-events:none}
+.rcb-t{display:block;min-width:0}
+.rcb-t b{display:block;font-size:calc(1.22*var(--cr,16px));font-weight:660;letter-spacing:-.035em;line-height:1.15}
+.rcb-t>span{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:calc(.95*var(--cr,16px));font-weight:600;letter-spacing:-.02em;line-height:1.2;color:#cfb6ff}
+.rcb-t svg{flex:none}
+@media (max-width:350px){.rcb{padding-right:112px}.rcb img{right:-14px}}
