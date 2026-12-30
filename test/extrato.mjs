@@ -77,9 +77,24 @@ t('Mandar o mesmo extrato de novo não repete nada', () => {
   const c1 = um('NU_conta_2026-12.csv'), c2 = um('NU_conta_2026-12.csv');
   assert.equal(E.junta(c1, c2, HOJE).t.length, 4, 'CSV sem id também não repete');
 });
-t('Guarda só o último ano', () => {
-  const linhas = ['Data;Descrição;Valor', '01/01/2024;VELHA;-1,00', '19/12/2026;NOVA;-2,00'];
+t('Guarda os últimos 2 anos', () => {
+  const linhas = ['Data;Descrição;Valor', '01/01/2024;VELHA;-1,00', '02/01/2025;DE DOIS ANOS;-3,00', '19/12/2026;NOVA;-2,00'];
   const c = J(E.ler(linhas.join('\n'), 'x.csv', HOJE)).contas[0];
-  assert.deepEqual(c.t.map((x) => x[3]), ['NOVA']);
+  assert.deepEqual(c.t.map((x) => x[3]), ['NOVA', 'DE DOIS ANOS']);
+});
+t('Dois anos de extrato cheio cabem no documento', () => {
+  const l = ['Data;Descrição;Valor']; for (let i = 0; i < 5200; i++) { const d = new Date(Date.UTC(2026, 11, 19 - (i % 700))); l.push([String(d.getUTCDate()).padStart(2, '0'), String(d.getUTCMonth() + 1).padStart(2, '0'), d.getUTCFullYear()].join('/') + `;COMPRA NO ESTABELECIMENTO DE NOME COMPRIDO ${i};-${(10 + i / 100).toFixed(2).replace('.', ',')}`); }
+  const c = J(E.ler(l.join('\n'), 'x.csv', HOJE)).contas[0];
+  assert.ok(c.t.length > 2000 && c.t.length <= 4000, 'guarda bastante: ' + c.t.length); assert.ok(JSON.stringify(c.t).length <= 330100, 'e cabe: ' + JSON.stringify(c.t).length);
+  assert.ok(c.t[0][1] >= c.t[c.t.length - 1][1] && c.t[0][1] === '2026-12-19', 'quando não cabe, saem as mais velhas');
+});
+t('Vários arquivos da mesma conta viram uma só', () => {
+  const p1 = E.ler('Data;Descrição;Valor\n10/02/2026;A;-1,00\n11/02/2026;B;-2,00', 'jan.csv', HOJE), p2 = E.ler('Data;Descrição;Valor\n11/02/2026;B;-2,00\n12/03/2026;C;-3,00', 'fev.csv', HOJE), ou = E.ler(new Uint8Array(fs.readFileSync(new URL('itau.ofx', dir))), 'itau.ofx', HOJE);
+  const u = J(E.une([p1, p2, ou], HOJE));
+  assert.equal(u.contas.length, 2, 'cada conta na sua'); assert.deepEqual(u.contas[0].t.map((x) => x[3]), ['C', 'B', 'A'], 'sem repetir o dia que aparece nos dois');
+  assert.equal(u.contas[0].de, '2026-02-10'); assert.equal(u.contas[0].ate, '2026-03-12');
+});
+t('Só histórico é outro documento, pra não virar conta', () => {
+  const c = um('itau.ofx'); assert.notEqual(E.chave(c), E.chave({ ...c, hist: true })); assert.equal(E.chave({ ...c, hist: false }), E.chave(c));
 });
 console.log(`\n${ok} testes do extrato passaram`);

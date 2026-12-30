@@ -1,0 +1,57 @@
+/* ================= Movimentações: Extrato e Assinaturas =================
+   As peças são as de Dívidas e Agenda (.da, em web/dividas_agenda.css); aqui fica só o que é destas páginas */
+body.vio .as-e{font-weight:560;color:var(--v-act)}
+.as-ab{margin-bottom:19px}
+.as-corpo.ext .vbar{margin-top:3px}
+/* o botão da direita encosta na borda, como o texto "Editar" das outras páginas */
+.vnav:has(+.da)>.vr:last-child{justify-self:end}
+.as-ano{margin-top:4px;font-size:calc(.98*var(--cr));color:var(--v-dim)}.da .as-ano{margin-top:4px}.as-ano b{color:var(--v-act)}
+.as-lendo{display:flex;align-items:center;gap:8px;margin-top:11px}
+.as-i.g2{width:61px;height:61px;border-radius:21px}.as-i.g2>svg{width:32px;height:32px}
+.as-v small{display:block;margin-top:4px;font-size:calc(.76*var(--cr));font-weight:470;letter-spacing:-.01em;color:var(--v-dim)}
+.as-dv{flex:none;align-self:center;font-size:calc(.95*var(--cr))}
+.as-zero img{width:132px;height:132px;object-fit:contain}
+
+/* a escada: cada degrau começa onde o outro parou */
+.as-esc{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin:17px 0 13px}
+.as-d{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;color:var(--c)}
+.as-dg{display:flex;flex-direction:column-reverse;width:100%;height:122px;border-radius:7px;overflow:hidden;background:linear-gradient(#ffffff05,#ffffff0b)}
+.as-dg>i{display:block;background:#ffffff12}
+.as-dg>b{display:block;border-radius:5px;background:currentColor;transform-origin:50% 100%}
+.da .as-d>svg{max-width:100%;opacity:.92}
+
+/* ---------- o diagnóstico ---------- */
+.as-topo{display:flex;align-items:center;gap:15px;margin-bottom:19px}.as-topo>div{flex:1;min-width:0}
+body.vio #sheetBody .da .as-topo .ftitle.nome{margin:0;font-size:calc(1.78*var(--cr))}
+.as-anoc .vmoney{margin-top:5px}
+.as-doze{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:15px}
+.as-doze span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:calc(.68*var(--cr));font-weight:520;color:var(--v-dim)}
+.as-doze i{display:block;width:100%;height:27px;border-radius:7px;background:linear-gradient(#dac3ff,#9669ff);transform-origin:50% 100%}
+body.hide .as-doze i{background:#ffffff18}
+.as-anoc.volta .vmoney{color:var(--v-mint)}.as-anoc.volta .as-doze i{background:linear-gradient(#b5f2de,#4fc7a1)}body.hide .as-anoc.volta .as-doze i{background:#ffffff18}
+.da-b.s.ok{color:var(--v-mint)}
+.da .as-q{margin:25px 0 12px;font-size:calc(1.18*var(--cr));letter-spacing:-.03em;text-wrap:balance}
+.as-a{display:flex;align-items:center;gap:13px;margin-top:12px;padding:14px 16px 15px 12px}
+.as-a>img{flex:none;width:79px;height:79px;object-fit:contain}.as-a>div{flex:1;min-width:0}
+.as-a.fica{box-shadow:inset 0 0 0 1px #75e0bd3d}.as-a.fica h2{color:var(--v-mint)}
+.as-a.pensa{box-shadow:inset 0 0 0 1px #ffcc8340}.as-a.pensa h2{color:#ffcc83}
+.as-a.corta{box-shadow:inset 0 0 0 1px #ff928f4d}.as-a.corta h2{color:var(--v-coral)}
+.da .as-a .da-p{margin-top:5px}
+.as-dec{margin-top:13px}
+.as-fv{flex:1;min-width:52%;text-align:right}.as-fv small{display:block;margin-top:3px;font-size:calc(.84*var(--cr))}
+.da .da-fx .as-fv b.late{color:var(--v-coral)}.da .da-fx .as-fv b.m{color:var(--v-mint)}
+.as-ps{margin:12px 0 0;padding:0;list-style:none;counter-reset:p}
+.as-ps li{position:relative;min-height:26px;padding:3px 0 0 37px;font-size:calc(.95*var(--cr));line-height:1.4;counter-increment:p}.as-ps li+li{margin-top:11px}
+.as-ps li:before{content:counter(p);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;text-align:center;font-size:calc(.82*var(--cr));font-weight:620;line-height:26px;color:var(--v-act);background:#ceb7ff18}
+.as-w,.as-w>svg{color:#ffcc83}
+.da a.da-b{text-decoration:none}
+.as-err .da-lk{justify-content:flex-start;width:100%;text-align:left}
+.as-mov{margin-top:20px}.as-mov+*{margin-top:12px}
+
+/* ---------- a revisão ---------- */
+.as-pr{display:flex;gap:4px;margin:-5px 0 21px}
+.as-pr>i{flex:1;height:4px;border-radius:4px;background:#ffffff17}.as-pr>i.on{background:#9772dd}.as-pr>i.vez{background:var(--v-act)}
+.as-fim{padding-top:9px;text-align:center}
+.as-fim img{width:148px;height:148px;margin:0 auto 9px;object-fit:contain}
+.as-fim .vmoney{justify-content:center;margin-top:9px;color:var(--v-mint)}
+.vgr .as-topo{flex-wrap:wrap}.vgr .as-a{flex-direction:column;align-items:flex-start}

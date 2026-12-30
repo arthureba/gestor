@@ -24,6 +24,10 @@ const FR={ // id: [verbo por nível, título por nível, título com os valores 
  semdeliv:[['Segurou']],
  menosdeliv:corte('de delivery','Menos delivery que no mês passado'),
  menoscorr:corte('de Uber e 99','Menos Uber e 99 que no mês passado'),
+ mesleve:[['Baixou'],['Um mês R$\u00a0100 mais leve','Um mês R$\u00a0300 mais leve','Três meses seguidos descendo'],'Um mês mais leve que o outro'],
+ sobrou:[['Sobrou'],['Um mês inteiro no azul','Três meses no azul','Meio ano no azul']],
+ frentes:[['Baixou'],['Menos gasto em duas frentes','Menos gasto em três frentes','Menos gasto em cinco frentes']],
+ tesoura:[['Cortou'],['Uma assinatura a menos','Três assinaturas a menos','R$\u00a01.000 por ano de volta'],'Assinaturas a menos'],
  tetocomida:[['Controlou'],['Um mês dentro do teto de comida']],
  tetotransp:[['Controlou'],['Um mês dentro do teto de transporte']],
  fatura:[['Pagou'],['Fatura paga inteira']],
@@ -369,6 +373,6 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  else if(k==='play')toca()},true);
 /* a linha da Edição Desatou em Conquistas › Extras › Desbloqueios */
 const linha=()=>{const n=quantas(),ok=n>=EDN;return `<div class="vrow vq-lib${ok?'':' lk'}">${MINI('desatou')}<span class="info"><strong>Edição Desatou</strong><small>${ok?'Escolha na hora de compartilhar':`Compartilhe ${conqs(EDN)}${n?` · ${n} de ${EDN}`:''}`}</small></span>${ok?`<span class="vq-okic" role="img" aria-label="Liberada">${VI('check',18)}</span>`:`<span class="vq-lkic">${VI('lock',20)}</span>`}</div>`};
-window.STORY={abrir,dados,temVideo,vale,linha};
+window.STORY={abrir,dados,temVideo,vale,linha,video:{cfgs,cfgDe,gravou,luz,img,SAIU}};
 if(window.GWdev)window.GWdev.story={dados,abrir,mostra,filme,S:S0,FR,letreiro,prepara,fazFoto,fazVideo,JEITO,luz,nivel:()=>cqEval(),perto:()=>cqNext(cqEval()),esp,quantas,conta,festa,edicao};
 })();

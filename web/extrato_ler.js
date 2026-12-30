@@ -5,7 +5,7 @@
 (function(G){
 const BANCOS={'001':'Banco do Brasil','033':'Santander','104':'Caixa','237':'Bradesco','341':'Itaú','260':'Nubank','077':'Inter','336':'C6 Bank','208':'BTG Pactual','756':'Sicoob','748':'Sicredi','323':'Mercado Pago','380':'PicPay','290':'PagBank','212':'Banco Original','403':'Cora','197':'Stone','102':'XP','422':'Safra','041':'Banrisul','070':'BRB','623':'Banco Pan','318':'BMG','121':'Agibank','536':'Neon'};
 const NOMES=[[/NU ?PAGAMENTOS|NUBANK|\bNU\b|^NU_/,'Nubank'],[/\bINTER\b|BANCO INTER/,'Inter'],[/ITAU/,'Itaú'],[/BRADESCO/,'Bradesco'],[/SANTANDER/,'Santander'],[/CAIXA ECON|\bCAIXA\b|\bCEF\b/,'Caixa'],[/BANCO DO BRASIL|\bBB\b/,'Banco do Brasil'],[/\bC6\b/,'C6 Bank'],[/\bBTG\b/,'BTG Pactual'],[/SICOOB|BANCOOB/,'Sicoob'],[/SICREDI/,'Sicredi'],[/MERCADO ?PAGO|MERCADOPAGO/,'Mercado Pago'],[/PICPAY/,'PicPay'],[/PAGSEGURO|PAGBANK/,'PagBank'],[/\bCORA\b/,'Cora'],[/\bSTONE\b/,'Stone'],[/\bNEON\b/,'Neon'],[/ORIGINAL/,'Banco Original'],[/BANRISUL/,'Banrisul'],[/\bSAFRA\b/,'Safra'],[/\bXP\b/,'XP'],[/\bPAN\b/,'Banco Pan'],[/AGIBANK/,'Agibank'],[/\bWILL\b/,'Will Bank'],[/\bINFINITE ?PAY\b/,'InfinitePay']];
-const MAXTX=2000,DIAS=400;
+const MAXTX=4000,DIAS=762,LETRAS=330000;
 const up=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const low=s=>up(s).toLowerCase().replace(/\s+/g,' ').trim();
 const erro=m=>Object.assign(new Error(m),{amigavel:true});
@@ -52,9 +52,10 @@ function nomeBanco(org,bankid,arq){const tenta=s=>{const u=up(s);for(const [re,n
 /* identificador estável quando o banco não manda um: o mesmo arquivo dá os mesmos números */
 function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
 function ids(t){const n={};return t.map(x=>{if(x[0])return x;const k=x[1]+'|'+x[2]+'|'+up(x[3]);n[k]=(n[k]||0)+1;return ['h'+hash(k+'|'+n[k]),x[1],x[2],x[3]]})}
-/* guarda o último ano e no máximo 2000 movimentações, as mais novas */
+/* guarda os últimos 2 anos e no máximo 4000 movimentações, as mais novas. O documento de uma conta vai até 500 mil letras no servidor,
+   e o cofre aumenta o texto em um terço: se passar de LETRAS, saem as mais velhas */
 function corta(t,hoje){const lim=new Date(Date.parse((hoje||new Date().toISOString().slice(0,10))+'T12:00:00Z')-DIAS*864e5).toISOString().slice(0,10);
- const r=t.filter(x=>x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0);return r.slice(0,MAXTX)}
+ const r=t.filter(x=>x[1]>=lim).sort((a,b)=>a[1]<b[1]?1:a[1]>b[1]?-1:0).slice(0,MAXTX);let n=2,i=0;for(;i<r.length;i++){n+=JSON.stringify(r[i]).length+1;if(n>LETRAS)break}return i<r.length?r.slice(0,i):r}
 
 /* ---------- OFX (SGML 1.x ou XML 2.x) ---------- */
 /* no OFX o valor não tem separador de milhar; a vírgula, quando vem, é a casa decimal */
@@ -158,8 +159,10 @@ function ler(conteudo,arq,hoje){const s=typeof conteudo==='string'?conteudo.repl
 function junta(velho,novo,hoje){const m=new Map();for(const x of velho.t||[])m.set(x[0],x);for(const x of novo.t||[])m.set(x[0],x);
  const t=corta([...m.values()],hoje),ds=t.map(z=>z[1]).sort(),novoSaldo=novo.saldo!=null&&(!velho.saldoEm||!novo.saldoEm||novo.saldoEm>=velho.saldoEm);
  return {...velho,...novo,saldo:novoSaldo?novo.saldo:velho.saldo,saldoEm:novoSaldo?novo.saldoEm:velho.saldoEm,de:ds[0],ate:ds[ds.length-1],t}}
-const chave=c=>up(c.inst)+'|'+c.tipo+'|'+(c.final||'');
+const chave=c=>up(c.inst)+'|'+c.tipo+'|'+(c.final||'')+(c.hist?'|H':'');
+/* vários arquivos de uma vez: a mesma conta vira uma só, sem repetir movimentação */
+function une(rs,hoje){const m=new Map();for(const r of rs)for(const c of r.contas){const k=chave(c);m.set(k,m.has(k)?junta(m.get(k),c,hoje):c)}return {formato:rs.map(r=>r.formato).filter((x,i,a)=>a.indexOf(x)===i).join('+'),contas:[...m.values()]}}
 
-const API={ler,junta,chave,num,data,texto};
+const API={ler,junta,une,chave,num,data,texto};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else G.EXTLER=API;
 })(typeof window!=='undefined'?window:globalThis);

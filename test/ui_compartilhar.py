@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     ok(all(x['tem'] for x in L if not x['id'].startswith('teste')), 'todo troféu tem a sua palavra: ' + ', '.join(sorted({x['id'] for x in L if not x['tem']}) or ['nenhum faltando']))
     ok(all(x['w'] <= 765 and x['wv'] <= 930 and x['n'] <= 2 and x['px'] >= 60 for x in L), 'nenhum título passa da coluna nem encolhe demais: ' + str([(x['tit'], round(x['w']), x['px']) for x in L if x['w'] > 765 or x['px'] < 60]))
     ok(all(x['y'] <= 1660 for x in L), 'tudo acima da faixa que o Instagram cobre')
-    ok(all('R$' not in x['tit'] or x['id'] in ('menosdeliv', 'menoscorr') for x in L), 'valor só em "a menos de"; nada de quanto a pessoa tem ou deve')
+    ok(all('R$' not in x['tit'] or x['id'] in ('menosdeliv', 'menoscorr', 'mesleve', 'tesoura') for x in L), 'valor só o da meta, no que ficou a menos; nada de quanto a pessoa tem ou deve')
     ok(all(x['sub'].endswith('5 de dezembro de 2025') or x['sub'].endswith('5 de dezembro') for x in L), 'o dia vem por extenso: ' + L[0]['sub'])
     olho = lambda: (page.evaluate("document.querySelector('#sheetBody .vnav .eye').click()"), page.wait_for_timeout(500)); abre(page, 'menosdeliv', 1); olho()
     esc = page.evaluate("()=>{const r=cqEval().rows.find(r=>r.d.id==='menosdeliv');return r.lv.map(l=>STORY.dados(r,l).tit)}"); olho(); vis = page.evaluate("()=>{const r=cqEval().rows.find(r=>r.d.id==='menosdeliv');return STORY.dados(r,r.lv[1]).tit}")

@@ -696,7 +696,9 @@
     for (const [k, v] of Object.entries(st.budgets || {})) if (/^[a-z]{2,16}$/.test(k) && Number.isFinite(+v)) budgets[k] = +v;
     const z = st.zero && st.zero.on ? { on: true, desde: st.zero.desde, at: +st.zero.at || 0 } : null;
     const c = st.cuidado || {}, cuidK = Array.isArray(c.h) ? c.h.filter((h) => /^[0-9a-f]{64}$/.test(h)).slice(0, 60) : [];
-    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH, ...(cuidK.length && c.s ? { cuidK, cuidS: c.s } : {}), zero: z };
+    // a próxima revisão das assinaturas: só a data (a mesma conta do proxRev, no src/alerts.js)
+    const u = String(st.assinRev || '').split('-').map(Number), rev = u.length === 3 && u.every(Boolean) && Object.values(st.assin || {}).some((x) => x && x.r === 'usa') ? new Date(Date.UTC(u[0], u[1] + 2, Math.min(u[2], new Date(Date.UTC(u[0], u[1] + 3, 0)).getUTCDate()))).toISOString().slice(0, 10) : null;
+    const cfg = { tom: st.perfil && st.perfil.tom, budgets, cuidH, ...(cuidK.length && c.s ? { cuidK, cuidS: c.s } : {}), zero: z, ...(rev ? { rev } : {}) };
     const s = JSON.stringify(cfg);
     if (s === V.push) return;
     V.push = s;

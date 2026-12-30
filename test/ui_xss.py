@@ -146,6 +146,33 @@ with sync_playwright() as pw:
             fecha(a); a.evaluate("k=>GWdev.cuidado.pg.cdPix(k)", k); a.wait_for_timeout(900); confere(a, 'cuidado: a pergunta sobre quem recebe')
         for nome in ['cuidado', 'cdConta', 'cdMeta', 'cdOnde', 'cdHora', 'cdTodas', 'cdMais', 'cdVontade', 'cdAjuda', 'cdFreio']: pagina(a, nome, '', 800)
     except Exception as e: errs.append('cuidado: ' + str(e)[:160])
+    print('— assinaturas, recaps, histórico e extrato antigo: nome da loja, do sonho, da dívida, do arquivo e o que vem escrito nele')
+    try:
+        a.wait_for_function("GWdev.S.histOk===true", timeout=20000)
+        fecha(a); a.evaluate("GWdev.PG.historico({aba:1})"); a.wait_for_timeout(1200); confere(a, 'aba Assinaturas')
+        for k in a.evaluate("GWdev.assin.todas().map(x=>x.id)")[:6]:
+            fecha(a); a.evaluate("k=>GWdev.assin.abre(k)", k); a.wait_for_timeout(900); confere(a, 'diagnóstico da assinatura')
+        fecha(a); a.evaluate("GWdev.assin.revisa()"); a.wait_for_timeout(1000); confere(a, 'revisão das assinaturas')
+        ok(a.evaluate("GWdev.assin.todas().some(x=>x.nome.includes('XMAS')||x.loja.includes('XMAS'))"), 'a assinatura com o texto de ataque estava na lista')
+        for m in a.evaluate("GWdev.recap.meses()")[-4:]:
+            fecha(a); a.evaluate("m=>GWdev.recap.abre(m)", m); a.wait_for_timeout(1000); confere(a, 'recap do mês ' + m)
+            for g in a.evaluate("m=>GWdev.recap.conta(m).gr.map(x=>x.k)", m): fecha(a); a.evaluate("([g,m])=>GWdev.PG.recapGrupo(g,m)", [g, m]); a.wait_for_timeout(500); confere(a, f'recap: {g} em {m}')
+        for nome in ['recaps', 'historia']: pagina(a, nome, '', 1500)
+        fecha(a); a.evaluate("GWdev.PG.extrato({hist:1})"); a.wait_for_timeout(800)
+        ofx = ('OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nENCODING:UTF-8\n\n<OFX>\n<SIGNONMSGSRSV1><SONRS><FI><ORG>' + P('XMOG').replace('<', '&lt;').replace('>', '&gt;') + '\n<FID>999\n</FI></SONRS></SIGNONMSGSRSV1>\n<BANKMSGSRSV1><STMTTRNRS><STMTRS>\n<BANKACCTFROM>\n<BANKID>999\n<ACCTID>' + P('XMOA').replace('<', '&lt;').replace('>', '&gt;') + '\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>\n'
+               + ''.join(f"<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>{dia(200 + i, 12)[:10].replace('-', '')}\n<TRNAMT>-{12 + i}.00\n<FITID>x{i}\n<MEMO>{P('XMOM').replace('<', '&lt;').replace('>', '&gt;')}\n</STMTTRN>\n" for i in range(9)) + '</BANKTRANLIST>\n<LEDGERBAL>\n<BALAMT>10.00\n<DTASOF>20260601\n</LEDGERBAL>\n</STMTRS></STMTTRNRS></BANKMSGSRSV1>\n</OFX>\n').encode()
+        a.set_input_files('#vxArq', [{'name': 'antigo.ofx', 'mimeType': 'application/octet-stream', 'buffer': ofx}, {'name': P('XMAR').replace('/', '') + '.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}]); a.wait_for_timeout(1500); confere(a, 'extrato antigo lido')
+        ok('movimentaç' in a.evaluate("document.getElementById('sheetBody').innerText") and 'XMAR' in a.evaluate("document.getElementById('sheetBody').innerText"), 'o arquivo de ataque foi lido, e o que não deu certo aparece pelo nome')
+        a.evaluate("document.getElementById('vxUsa').click()"); a.wait_for_timeout(2500); confere(a, 'histórico depois do extrato antigo')
+        a.evaluate("(()=>{const e=document.querySelector('[data-rcext]');if(e)e.click()})()"); a.wait_for_timeout(900); confere(a, 'a página do extrato antigo')
+        for y in a.evaluate("[...new Set(GWdev.recap.meses().map(m=>m.slice(0,4)))]"):
+            fecha(a); a.evaluate("y=>GWdev.rano.abre(y)", y); a.wait_for_timeout(1500); a.evaluate("GWdev.rano.para()")
+            for i, c in enumerate(a.evaluate("GWdev.rano.ids()")): a.evaluate("i=>GWdev.rano.vai(i)", i); a.wait_for_timeout(350); confere(a, f'o ano {y}: {c}')
+            # as telas do vídeo que a pessoa manda são montadas fora da vista, com o mesmo texto que vem de fora
+            for v in ('false', 'true'): a.evaluate("v=>{const g=RVID.pagina(),D=GWdev.rano.Q.D,e=document.createElement('div');e.id='xvid';e.innerHTML=RVID.cenas(D,g,v).map(c=>c.html).join('');document.querySelector('#rano').appendChild(e)}", v == 'true'); a.wait_for_timeout(300); confere(a, f'o vídeo do ano {y}'); a.evaluate("document.querySelector('#xvid').remove()")
+            a.evaluate("GWdev.rano.envio()"); a.wait_for_timeout(900); confere(a, f'compartilhar o ano {y}'); a.evaluate("GWdev.rano.fecha()"); a.wait_for_timeout(500)
+        fecha(a); a.evaluate("GWdev.PG.gerar()"); a.wait_for_timeout(900); a.set_input_files('#rcArq', [{'name': P('XMGE').replace('/', '') + '.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}]); a.wait_for_timeout(1500); confere(a, 'gere o seu recap, com um arquivo que não deu certo')
+    except Exception as e: errs.append('assinaturas e recaps: ' + str(e)[:300])
     try:
         fecha(a); a.evaluate("GWdev.entrada.abre(77,'t-xss-paga')"); a.wait_for_timeout(1000); confere(a, 'dividir a entrada')
         fecha(a); a.evaluate("GWdev.avisos.pagina()"); a.wait_for_timeout(1000); confere(a, 'página de notificações')
