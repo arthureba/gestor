@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='30/12 às 00h50';
+const APP_VER='30/12 às 01h14';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -11687,7 +11687,7 @@ function abre(y,o={}){y=String(y||R.anos()[0]||TODAY.slice(0,4));if(Q.on)return;
  const vem=()=>{if(!Q.on||Q.y!==y)return;es.hidden=true;try{Q.D=dados(y)}catch(e){console.warn('recap do ano',e);Q.D=null}if(!Q.D||!(Q.D.c.n>0)){es.hidden=false;es.firstChild.textContent='Ainda não tenho o suficiente desse ano pra contar. Mande o extrato que eu conto.';return}
   const im=new Image();im.src=`/dito/m/${cara(Q.D.tipo.k)}.webp`;monta();if(o.envia){envio(true);return}vai(o.i||0,1);if(!Q.fixo)Q.raf=requestAnimationFrame(quadro);R.vi('ano:'+y)};
  if(R.falta()){es.hidden=false;es.firstChild.textContent=`Juntando o seu ${y}…`;F0.forma=F.no(g,g.W/2,g.y(378),32*g.k,26*g.k);F0.fi=0;F0.de.set(F0.P);F0.fd=1;const gira=ag=>{if(!Q.on||Q.cen.length)return;requestAnimationFrame(gira);const dt=Q.ant?Math.min(.05,(ag-Q.ant)/1000):0;Q.ant=ag;Q.t=Math.min(Q.t+dt,1e9);Q.rl+=dt;const t=Q.t;Q.t=Math.min(t,1.7)+Math.max(0,t-1.7)*0+0;passo();Q.t=t};requestAnimationFrame(gira);R.ano(vem)}else vem()}
-function fecha(depois){if(!Q.on)return;Q.on=false;acesa(false);if(SOM)SOM.fecha();cancelAnimationFrame(Q.raf);clearTimeout(rz);const r=Q.el,fim=()=>{r.hidden=true;document.documentElement.classList.remove('nvvon');$q('.ra-cs').innerHTML='';soltaEnvio();Q.carta=null;Q.cen=[];const p=Q.prev;Q.prev=null;if(depois)try{depois()}catch(x){console.warn(x)}else if(p&&p.isConnected&&p.focus)p.focus({preventScroll:true})};
+function fecha(depois){if(!Q.on)return;Q.on=false;acesa(false);if(SOM)SOM.fecha();cancelAnimationFrame(Q.raf);clearTimeout(rz);const r=Q.el,fim=()=>{r.hidden=true;document.documentElement.classList.remove('nvvon');$q('.ra-cs').innerHTML='';soltaEnvio();Q.carta=null;Q.enviando=false;{const e=$q('.ra-env');if(e){e.hidden=true;e.innerHTML=''}}Q.cen=[];const p=Q.prev;Q.prev=null;if(depois)try{depois()}catch(x){console.warn(x)}else if(p&&p.isConnected&&p.focus)p.focus({preventScroll:true})};
  if(calm())fim();else r.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(18px)'}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(a=>{fim();a.cancel()},fim)}
 
 /* ---------- compartilhar: o vídeo (web/recap_video.js) ou o cartão ----------
@@ -11730,7 +11730,7 @@ function qual(){const d=TODAY.slice(5);return d>='12-28'?TODAY.slice(0,4):d<='01
 const tem=y=>!!y&&S.bank.status==='ok'&&S.bank.fonte!=='manual'&&R.anos().includes(y);
 PG.recapAno=y=>abre(y||qual());
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-rcano]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();hap('leve');abre(t.dataset.rcano)},true);
-{const c0=ditoRecado;ditoRecado=function(sem){const r=c0.apply(this,arguments);if(sem||!R.espera(r)&&!(r.go==='recap'))return r;const y=qual();if(y&&!R.anos().includes(y)&&S.bank.status==='ok'&&S.bank.fonte!=='pluggy'&&!R.visto('gerar:'+y))return ditoNota({lata:[`O seu ${y}`,'dá um filme.','Manda os 12 extratos, que eu monto.'],firme:[`Dá pra ver o seu ${y} inteiro.`,'','Manda os 12 extratos, que eu monto.'],calmo:[`Quer ver o seu ${y} com calma?`,'','Manda os extratos do ano, que eu conto a história.'],pistola:[`O seu ${y} dá um filme, porra.`,'','Manda os 12 extratos, que eu monto.']},{k:'ideia',go:'gerar',cta:'Gerar o meu recap'});
+{const c0=ditoRecado;ditoRecado=function(sem){const r=c0.apply(this,arguments);if(sem||window.RCB&&RCB.on()||!R.espera(r)&&!(r.go==='recap'))return r;const y=qual();if(y&&!R.anos().includes(y)&&S.bank.status==='ok'&&S.bank.fonte!=='pluggy'&&!R.visto('gerar:'+y))return ditoNota({lata:[`O seu ${y}`,'dá um filme.','Manda os 12 extratos, que eu monto.'],firme:[`Dá pra ver o seu ${y} inteiro.`,'','Manda os 12 extratos, que eu monto.'],calmo:[`Quer ver o seu ${y} com calma?`,'','Manda os extratos do ano, que eu conto a história.'],pistola:[`O seu ${y} dá um filme, porra.`,'','Manda os 12 extratos, que eu monto.']},{k:'ideia',go:'gerar',cta:'Gerar o meu recap'});
  if(!tem(y)||R.visto('ano:'+y)||!S.histOk)return r;return ditoNota({lata:[`O seu ${y}`,'deu um filme.','Vem ver no que deu.'],firme:[`Seu ${y} tá pronto.`,'','Bora ver o ano inteiro?'],calmo:[`O recap do seu ${y} chegou.`,'','Vem ver com calma o que você construiu.'],pistola:[`Seu ${y} inteiro,`,'sem filtro.','Vem ver, porra.']},{k:'entrada',go:'recapAno',cta:`Ver o meu ${y}`})}}
 if(window.CHEGA)CHEGA('#recap-ano',()=>abre(qual()||undefined));
 
@@ -11878,6 +11878,26 @@ async function faz(D,o){const cs=await ST.video.cfgs();if(!cs.length)throw new E
 window.RVID={faz,cenas,pagina,mp4,tela,poeTela,DIZ,tem:()=>ST.temVideo(),segundos:D=>cenas(D,pagina(),false).length*4.8};
 })();
 /*@/recap_video.js@*/
+/*@recap_banner.js@*/
+/* ================= DESATOU · a faixa do recap, em cima de tudo no Início =================
+   Do dia 28 de dezembro ao fim de janeiro (a mesma janela do recap do ano, RANO.qual), é a primeira coisa do app. Depois some sozinha.
+   Fica até o último dia, mesmo pra quem já viu: aí ela chama pra postar. Enquanto está no ar, o Dito não repete o convite do ano no cartão dele.
+   Nos testes (127.0.0.1), só aparece com localStorage 'desatou-banner-teste' = '1'. */
+(function(){const V=window.VIO,R=window.RECAP,A=window.RANO;if(!V||!R||!A)return;
+const {VI,hap,PG}=V,TESTE=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const liga=()=>{if(!TESTE)return true;try{return localStorage.getItem('desatou-banner-teste')==='1'}catch(e){return false}},on=()=>liga()&&!!A.qual();
+const casa=document.querySelector('#vTopI');if(!casa)return;const el=document.createElement('div');el.id='vRcb';el.hidden=true;casa.parentNode.insertBefore(el,casa);
+/* pronto: o app já tem o ano. visto: a pessoa já assistiu. gera: falta mandar os extratos. '': ainda lendo o banco, então não promete nada */
+function estado(){const y=A.qual(),b=S.bank.status;if(R.anos().includes(y))return A.tem(y)&&!S.histOk?'':R.visto('ano:'+y)?'visto':'pronto';return b==='loading'||!b||b==='ok'&&S.bank.fonte==='pluggy'&&!S.histOk?'':'gera'}
+const DIZ={pronto:'Ver o meu recap',visto:'Postar o meu recap',gera:'Gerar o meu recap','':'Bora ver o seu?'};
+function pinta(){const v=on();if(el.hidden===v)el.hidden=!v;if(!v)return;const y=A.qual(),e=estado(),k=y+e;if(el._k===k)return;el._k=k;
+ el.innerHTML=`<button type="button" class="rcb" data-rcb><img src="/marca/recap-no.webp" alt="" draggable="false"><span class="rcb-t"><b>O filme do seu ${y}</b><span>${DIZ[e]}${VI('arrowRight',17)}</span></span></button>`}
+document.addEventListener('click',ev=>{if(!(ev.target.closest&&ev.target.closest('[data-rcb]')))return;ev.preventDefault();ev.stopImmediatePropagation();hap('leve');const y=A.qual(),e=estado();if(e==='gera')PG.gerar({y});else if(e==='visto')A.abre(y,{envia:true});else if(e==='pronto')A.abre(y);else PG.recaps()},true);
+for(const [n,f] of [['b',()=>{const o=renderBank;renderBank=function(){const r=o.apply(this,arguments);tenta();return r}}],['a',()=>{const o=renderAlerts;renderAlerts=function(){const r=o.apply(this,arguments);tenta();return r}}]])try{f()}catch(x){console.warn('faixa do recap',n,x)}
+function tenta(){try{pinta()}catch(x){console.warn('faixa do recap',x)}}
+tenta();window.RCB={on,pinta:tenta,estado};if(window.GWdev)window.GWdev.rcb=window.RCB;
+})();
+/*@/recap_banner.js@*/
 setInterval(renderWx,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderWx()});
 document.body.classList.toggle('free',DEMOFREE);applyHide();route();applySky();renderAll();notch();glInit();claude.whenAuthed(()=>setTimeout(launchDone,3200));
 if(window.GWdev)Object.assign(window,{GW,cqEval,snapshot,openSheet,closeSheet,conqSheet,dvProxPlano});// só no servidor de teste: o que os testes chamam de fora
@@ -15079,6 +15099,18 @@ label.da-b{cursor:pointer}
 .ra-env button:focus-visible{outline:2px solid #ceb7ff;outline-offset:2px}
 @media(max-height:600px){.ra-env{row-gap:8px}.rv-top{min-height:44px}}
 /*@/recap_ano.css@*/
+/*@recap_banner.css@*/
+/* a faixa do recap do ano, em cima de tudo no Início (web/recap_banner.js). O nó pende da borda de cima */
+#vRcb[hidden]{display:none}
+.rcb{position:relative;display:flex;align-items:center;width:100%;min-height:84px;margin:0 0 12px;padding:14px 132px 14px 18px;overflow:hidden;border-radius:24px;background:linear-gradient(120deg,#2a2536,#1b1824);box-shadow:inset 0 0 0 1px #ffffff17;text-align:left;color:#faf9ff;transition:transform .16s ease-out}
+.rcb:active{transform:scale(.975)}
+.rcb img{position:absolute;right:2px;top:0;width:auto;height:84px;pointer-events:none}
+.rcb-t{display:block;min-width:0}
+.rcb-t b{display:block;font-size:calc(1.22*var(--cr,16px));font-weight:660;letter-spacing:-.035em;line-height:1.15}
+.rcb-t>span{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:calc(.95*var(--cr,16px));font-weight:600;letter-spacing:-.02em;line-height:1.2;color:#cfb6ff}
+.rcb-t svg{flex:none}
+@media (max-width:350px){.rcb{padding-right:112px}.rcb img{right:-14px}}
+/*@/recap_banner.css@*/
 </style>
 </body>
 </html>
