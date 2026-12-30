@@ -84,8 +84,8 @@ with sync_playwright() as pw:
     perfil(a, ta, 'Ana'); perfil(b, tb, 'Beto')
     a.reload(); b.reload()
 
-    print('— a leva mais nova (a casa nova e o tour), com o vídeo de verdade, pra todo mundo')
-    LV, ARQ = '2026-12-casa', '/novidades/2026-12-casa'
+    print('— a leva mais nova (assinaturas e recaps), com o vídeo de verdade, pra todo mundo')
+    LV, ARQ = '2026-12-recap', '/novidades/2026-12-recap'
     for p, nome in ((a, 'Ana'), (b, 'Beto')):
         ok(espera(p, ABERTO, 20) and p.evaluate(FASE) == 'filme', nome + ': o aviso abre sozinho, pelo vídeo')
         ok(espera(p, "(()=>{const v=document.querySelector('#nvv video');return v&&v.currentTime>1&&!v.paused&&v.muted&&!v.controls})()", 10), nome + ': o vídeo toca sozinho, sem som e sem tocador')
@@ -98,10 +98,10 @@ with sync_playwright() as pw:
     b.click('[data-nvv="som"]'); b.wait_for_timeout(300)
     ok(not b.evaluate("document.querySelector('#nvv video').muted"), 'Beto: o botão liga o som')
     ok(espera(b, "document.getElementById('nvv').dataset.fase==='lista'", 40), 'Beto: o vídeo vai até o fim e vem a lista')
-    t = nb(b.evaluate(TX)); ok('Só você vê' not in t and 'Tour pelo app' in t and 'Cabe numa tela só' in t and 'Sonhos' in t and 'Agora fica na aba' not in t and 'Saiu do menu' in t, 'Beto: a lista da leva, sem o recado da conta principal')
+    t = nb(b.evaluate(TX)); ok('Só você vê' not in t and 'Gere o seu recap' in t and 'Recaps' in t and 'Assinaturas' in t and 'Extrato antigo' in t, 'Beto: a lista da leva, sem o recado da conta principal')
     b.wait_for_timeout(700); shot(b, 'de-verdade-lista')
     print('— a leva anterior, que ele ainda não viu, entra no fim da lista')
-    ok('Você ainda não viu' in t and 'Família, negociação com noção, Raio-X e parcelas.' in t and 'Meu cuidado, pra quem quer mudar um hábito.' in t and 'Compartilhar conquistas e o Seu perfil novo.' in t and 'Ver de novo' in t, 'Beto: as de antes aparecem em "Você ainda não viu", e o que ele acabou de ver vira "Ver de novo"')
+    ok('Você ainda não viu' in t and 'Família, negociação com noção, Raio-X e parcelas.' in t and 'Meu cuidado, pra quem quer mudar um hábito.' in t and 'Compartilhar conquistas e o Seu perfil novo.' in t and 'O Início novo, a aba Sonhos e o tour pelo app.' in t and 'Ver de novo' in t, 'Beto: as de antes aparecem em "Você ainda não viu", e o que ele acabou de ver vira "Ver de novo"')
     b.evaluate("document.querySelector('[data-nvv-outra]').scrollIntoView({block:'center'})"); b.wait_for_timeout(200); shot(b, 'lista-com-a-anterior')
     b.click('[data-nvv-outra="2026-12"]')
     ok(espera(b, "(()=>{const v=document.querySelector('#nvv video');return document.getElementById('nvv').dataset.fase==='filme'&&v.src.endsWith('/novidades/2026-12-tela.mp4')&&v.currentTime>.4&&!v.paused})()", 10), 'o botão toca o vídeo dela')
@@ -111,19 +111,21 @@ with sync_playwright() as pw:
     b.reload(); b.wait_for_timeout(9000)
     ok(not b.evaluate(ABERTO), 'Beto: depois de visto, não volta (nem a leva nova nem a de antes)')
     print('— quem já viu as de antes vê só a nova')
-    JA = ['2026-12:v', '2026-12-cuidado:v', '2026-12-compartilhar:v']
+    JA = ['2026-12:v', '2026-12-cuidado:v', '2026-12-compartilhar:v', '2026-12-casa:v']
     for _ in range(6):
         perfil(b, tb, 'Beto', extra={'novidades': {'visto': JA}}); b.wait_for_timeout(500)
         if (estado(b, tb).get('novidades') or {}).get('visto') == JA: break
     b.reload(); ok(espera(b, ABERTO, 20) and b.evaluate("ARQ=>document.querySelector('#nvv video').src.endsWith(ARQ+'.mp4')", ARQ), 'abre na nova')
     b.click('[data-nvv="pula"]'); b.wait_for_timeout(500); ok('Você ainda não viu' not in nb(b.evaluate(TX)), 'sem as de antes na lista')
+    b.click('[data-nvv-abre="gerar"]'); b.wait_for_timeout(1500); ok(not b.evaluate(ABERTO) and 'Gere o recap do seu' in nb(b.inner_text('#sheet')), 'o atalho abre o Gere o seu recap'); fecha_folha(b)
+    b.evaluate("GWdev.novidades.abre('2026-12-casa')"); b.wait_for_timeout(500); b.evaluate("document.querySelector('[data-nvv=\"pula\"]').click()"); b.wait_for_timeout(500)
     b.click('[data-nvv-abre="irTour"]')
     ok(espera(b, "!document.getElementById('nvv')||document.getElementById('nvv').hidden", 5) and espera(b, "(()=>{const e=GWdev.tour.estado();return e.on&&e.aberto&&e.foco&&e.n===0})()", 9), 'o atalho abre o tour, no primeiro passo'); shot(b, 'atalho-tour')
     b.evaluate("GWdev.tour.sai()"); b.wait_for_timeout(1200); fecha_folha(b)
     for k, tb_ in (('irSonhos', 'sonhos'), ('irDividas', 'dividas'), ('irInicio', 'inicio')):
-        b.evaluate(f"GWdev.novidades.abre('{LV}')"); b.wait_for_timeout(500); b.evaluate("document.querySelector('[data-nvv=\"pula\"]').click()"); b.wait_for_timeout(500)
+        b.evaluate("GWdev.novidades.abre('2026-12-casa')"); b.wait_for_timeout(500); b.evaluate("document.querySelector('[data-nvv=\"pula\"]').click()"); b.wait_for_timeout(500)
         b.click(f'[data-nvv-abre="{k}"]'); b.wait_for_timeout(1200); ok(not b.evaluate(ABERTO) and b.evaluate("document.body.dataset.tab") == tb_, f'o atalho {k} leva pra aba')
-    for lv, k, q in (('2026-12-compartilhar', 'conquistas', 'Conquistas'), ('2026-12-compartilhar', 'plano', 'Roteiro'), ('2026-12-cuidado', 'cuidado', 'O que você quer mudar?'), ('2026-12-cuidado', 'cdAjuda', '188'), ('2026-12-cuidado', 'cdFreio', 'Põe um freio no Pix')):
+    for lv, k, q in ((LV, 'recaps', 'Recaps'), (LV, 'assinaturas', 'ssinatura'), (LV, 'extrato', 'xtrato'), ('2026-12-compartilhar', 'conquistas', 'Conquistas'), ('2026-12-compartilhar', 'plano', 'Roteiro'), ('2026-12-cuidado', 'cuidado', 'O que você quer mudar?'), ('2026-12-cuidado', 'cdAjuda', '188'), ('2026-12-cuidado', 'cdFreio', 'Põe um freio no Pix')):
         b.evaluate(f"GWdev.novidades.abre('{lv}')"); b.wait_for_timeout(500); b.evaluate("document.querySelector('[data-nvv=\"pula\"]').click()"); b.wait_for_timeout(500)
         b.click(f'[data-nvv-abre="{k}"]'); b.wait_for_timeout(1500); ok(q in nb(b.inner_text('#sheetBody')), f'o atalho {k} abre a página certa'); fecha_folha(b)
 
@@ -204,7 +206,7 @@ with sync_playwright() as pw:
         z = e.evaluate("(()=>{const x=document.querySelector('.nvv-quadro').getBoundingClientRect();return [Math.round(x.width),Math.round(x.height)]})()")
         ok(z == ([w, h] if w < 1000 else [450, 800]), f'{w}x{h}: de alto a baixo ' + str(z)); e.close()
     # a conta principal já viu: vê a troca mais uma vez; os outros, não
-    for p, tk, nm in ((a, ta, 'Ana'), (b, tb, 'Beto')): perfil(p, tk, nm, extra={'novidades': {'visto': ['2026-12:v', '2026-12-cuidado:v', '2026-12-compartilhar:v', '2026-12-casa:v']}}); p.reload()
+    for p, tk, nm in ((a, ta, 'Ana'), (b, tb, 'Beto')): perfil(p, tk, nm, extra={'novidades': {'visto': ['2026-12:v', '2026-12-cuidado:v', '2026-12-compartilhar:v', '2026-12-casa:v', '2026-12-recap:v']}}); p.reload()
     ok(espera(a, ABERTO, 12), 'a principal, que já tinha visto, vê a troca uma vez pra conferir')
     ok(espera(a, "GWdev.novidades.vistos().includes('2026-12:v:tela')", 6), 'e fica marcado')
     b.wait_for_timeout(5000); ok(not b.evaluate(ABERTO), 'quem já tinha visto não vê de novo')
@@ -214,7 +216,7 @@ with sync_playwright() as pw:
     TROCA = {}
     def pagina(route):
         r_ = route.fetch(); h = r_.text()
-        for lv in ('casa', 'compartilhar', 'cuidado'):
+        for lv in ('recap', 'casa', 'compartilhar', 'cuidado'):
             h, tirou = re.subn(r"\{id:'2026-12-" + lv + r"'.*?\]\},\n", '', h, flags=re.S); assert tirou == 1, tirou
         for x, y in TROCA.items():
             assert x in h, x

@@ -35,6 +35,14 @@ if(!PG.conquistas)PG.conquistas=()=>conqSheet();
 for(const [k,t] of [['irInicio','inicio'],['irSonhos','sonhos'],['irDividas','dividas']])if(!PG[k])PG[k]=()=>V.irAba(t);
 if(!PG.irTour)PG.irTour=()=>{if(window.TOUR)TOUR.abre()};
 const LEVAS=[ // da mais nova pra mais antiga
+ {id:'2026-12-recap',mes:'Dezembro de 2026',titulo:'Assinaturas, o recap do mês e o filme do seu ano',pra:'todos',desde:Date.UTC(2026,11,30,4,30),
+  video:'/novidades/2026-12-recap.mp4',
+  capa:'/novidades/2026-12-recap.webp',
+  itens:[
+   {k:'gerar',ic:'sparkle',cor:'var(--v-act)',n:'Gere o seu recap',t:'Manda os 12 extratos do ano e o app monta o seu filme, com som.'},
+   {k:'recaps',ic:'chart',cor:'#ffd27a',n:'Recaps',t:'Todo mês, pra onde foi o dinheiro e o que dá pra melhorar.'},
+   {k:'assinaturas',ic:'repeat',cor:'#ffc6ea',n:'Assinaturas',t:'Quanto cada uma custa em um ano. Toca numa e vê se vale a pena.'},
+   {k:'extrato',ic:'doc',cor:'var(--v-mint)',n:'Extrato antigo',t:'Até 2 anos em arquivo, vários de uma vez.'}]},
  {id:'2026-12-casa',mes:'Dezembro de 2026',titulo:'O Início novo, a aba Sonhos e o tour pelo app',pra:'todos',desde:Date.UTC(2026,11,29,13,45),
   video:'/novidades/2026-12-casa.mp4',
   capa:'/novidades/2026-12-casa.webp',
