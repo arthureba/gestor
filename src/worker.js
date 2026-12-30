@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { bankCall, validate, maybeRefresh, spDate, setApi, itemsOf, MAXB, temNome, estadoDe } from './pluggy.js';
-import { buildPushes, norm, entrada, avisoBanco, chavePix } from './alerts.js';
+import { buildPushes, norm, entrada, avisoBanco, chavePix, lembretes, proxRev } from './alerts.js';
 import { transcribe, parseOnboard, chat, checkChat, chatGratis, cfPode, cfVaiChamar } from './ai.js';
 import { temChave, fechado, fecha, abre, ROT_SEG, ROT_PK } from './guarda.js';
 
@@ -629,6 +629,8 @@ export class UserDO extends DurableObject {
     // dia de gasto zero: só se está ligado, desde quando e a hora (a resposta "era essencial" vale só pra aquela saída e fica no app)
     const z = c.zero;
     if (z && z.on === true && /^\d{4}-\d{2}-\d{2}$/.test(String(z.desde)) && Number.isFinite(+z.at)) out.zero = { on: true, desde: String(z.desde), at: +z.at };
+    // o dia da próxima revisão das assinaturas: só a data, sem dizer de quais
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(c.rev))) out.rev = String(c.rev);
     this.setMeta('pushcfg', JSON.stringify(out));
     return { ok: true };
   }
@@ -897,6 +899,7 @@ export class UserDO extends DurableObject {
     if (!this.subs().length) return { skip: 'sem notificação' };
     await this.entregaFila();
     const today = spDate(new Date().toISOString()), ym = today.slice(0, 7);
+    await this.lembra(today);
     const d3 = spDate(new Date(Date.now() - 3 * 864e5).toISOString());
     const from = d3 < ym + '-01' ? d3 : ym + '-01';
     // o acesso ao banco, aberto uma vez só pra volta inteira (com o BANK_KEY ele fica guardado cifrado)
@@ -969,6 +972,16 @@ export class UserDO extends DurableObject {
     if (!msgs.length) return { news: news.length, sent: 0 };
     const { falta: _f, ...env } = await this.sendPush(msgs);
     return { news: news.length, ...env };
+  }
+  // a revisão das assinaturas e os recaps (as regras estão no alerts.js). Com o cofre ligado, só a data da revisão vem do app
+  async lembra(hoje) {
+    const st = this.readDoc('', 'state') || {}, rev = isEnv(st) ? (JSON.parse(this.meta('pushcfg') || 'null') || {}).rev : proxRev(st);
+    const dev = this.env.DEV_PUSH === '1';
+    if (dev && !st.lembraTeste) return; // nos testes, só quando o teste pede: senão, em janeiro, sairia um aviso a mais
+    const h = dev ? 12 : new Date(Date.now() - 3 * 3600e3).getUTCHours(), r = lembretes({ hoje, h, rev, ja: JSON.parse(this.meta('lembrou') || '{}') });
+    if (!r.msgs.length) return;
+    this.setMeta('lembrou', JSON.stringify(r.ja));
+    await this.sendPush(r.msgs);
   }
   /* a leitura parou? A pessoa tem que saber, senão acha que está tudo certo e o silêncio é que é o problema.
      Um aviso por problema e por banco, repetido só depois de 3 dias se continuar igual. */

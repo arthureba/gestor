@@ -1,0 +1,61 @@
+/* ================= Recap do mês, os grupos, a lista e o histórico =================
+   As peças são as de Dívidas e Agenda (.da) e as de Assinaturas (.as) */
+.rc-top{align-items:flex-start;flex-wrap:nowrap}.rc-top .da-mv{display:flex;gap:7px;flex:none}
+.rc-top .da-mv .vr{background:var(--v-panel);box-shadow:none}.rc-top .da-mv .vr[disabled]{opacity:.32}
+.rc-hero>.da-r{min-height:27px}
+.rc-lin{position:relative;margin:13px 0 0}.rc-lin svg{display:block;width:100%;height:auto;overflow:visible}
+.rc-c{transform-box:fill-box;transform-origin:50% 50%}
+.rc-x{position:relative;height:15px;margin-top:4px}.rc-x span{position:absolute;white-space:nowrap;transform:translateX(-50%);font-size:calc(.7*var(--cr));color:var(--v-dim)}
+.rc-x span:first-child{transform:none}.rc-x span:last-child{transform:translateX(-100%)}
+.da .rc-leg{display:flex;gap:15px;margin-top:9px;font-size:calc(.81*var(--cr));color:var(--v-dim)}.rc-leg span{display:flex;align-items:center;gap:6px}
+.rc-leg i{width:17px;height:4px;border-radius:4px;background:linear-gradient(90deg,#8f63ff,#ffb6e6)}.rc-leg .b i{height:0;border-top:2.4px dotted #ffffff5c;border-radius:0;background:none}
+.rc-dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px;padding-top:14px;border-top:1px solid #ffffff12}
+.rc-dois span{display:block;font-size:calc(.86*var(--cr));color:var(--v-dim)}.rc-dois b{display:block;margin-top:3px;font-size:calc(1.13*var(--cr));letter-spacing:-.025em}
+.da .rc-dois b.late{color:var(--v-coral)}.da .rc-dois b.m{color:var(--v-mint)}
+
+.rc-gt{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 9px}.rc-gt>b{font-size:calc(.975*var(--cr))}
+.da-m.rc-m{height:5px;margin:8px 0 6px}.da-m.rc-m>i{transform-origin:0 50%}
+.rc-g .da-s{margin-top:0}
+.rc-sec{margin-top:15px}.da-h+.rc-sec{margin-top:0}
+.da .rc-sec h3{margin:0 0 8px 2px;font-size:calc(.93*var(--cr));font-weight:600;letter-spacing:-.015em}
+.rc-p{align-items:flex-start;padding-block:15px}.rc-p>svg{align-self:center}
+.rc-v{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:20px;font-size:calc(.82*var(--cr));font-weight:560;color:var(--v-mint);background:#75e0bd17}
+.rc-tot .vmoney{color:var(--v-mint)}
+.da .rc-ef{display:flex;gap:9px;margin-top:14px;padding-top:13px;border-top:1px solid #ffffff12;color:var(--v-tx)}.rc-ef>svg{margin-top:2px;color:var(--v-act)}
+.rc-so{overflow:hidden;margin-top:14px;padding:17px}.rc-so.ft{min-height:171px;display:flex;align-items:flex-end}
+.rc-so img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rc-so.ft:after{content:"";position:absolute;inset:0;background:linear-gradient(#09090d1f,#09090d3d 35%,#09090de6)}
+.rc-sot{position:relative;z-index:1;display:block}.rc-so.ft .da-s{color:#ffffffd1}.rc-sot .h3{display:block;margin-top:5px;font-size:calc(1.17*var(--cr));font-weight:620;letter-spacing:-.028em;line-height:1.21;text-wrap:balance}
+.rc-tr{flex:none;width:41px;height:41px;object-fit:contain}
+.rc-ban{margin:15px 0 17px}
+
+.rc-seis{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:9px;align-items:end;height:118px;margin-top:15px}
+.rc-seis span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;height:100%;font-size:calc(.76*var(--cr));color:var(--v-dim)}
+.rc-seis i{display:block;width:100%;flex:none;max-height:calc(100% - 22px);border-radius:8px;background:#ffffff17;transform-origin:50% 100%}.rc-seis .on{color:var(--v-tx)}.rc-seis .on i{background:var(--c)}
+.da .rc-ano{margin-top:5px;font-size:calc(1.62*var(--cr));font-weight:630;letter-spacing:-.04em}.rc-ano small{font-size:.56em;font-weight:480;letter-spacing:-.012em;color:var(--v-dim)}
+.rc-n{flex:none;width:23px;text-align:center;font-size:calc(1.05*var(--cr));font-weight:640;color:var(--v-act)}
+
+.rc-anoc{display:flex;align-items:center;gap:9px;margin-top:23px;padding:6px 9px 6px 19px;background:linear-gradient(118deg,#4a2fa0,#8c5cf0 62%,#c99cff)!important}
+.rc-anot{flex:1;min-width:0}.rc-anoc .da-s{color:#ffffffc7}.rc-anon{display:block;margin-top:2px;font-size:calc(1.95*var(--cr));font-weight:650;letter-spacing:-.05em}.rc-anoc .da-lk{justify-content:flex-start;color:#fff}
+.rc-anoc img{flex:none;width:118px;height:118px;object-fit:contain}
+.rc-mm{display:flex;align-items:center;justify-content:center;flex:none;width:41px;height:41px;border-radius:15px;font-size:calc(.82*var(--cr));font-weight:590;color:var(--v-act);background:#ceb7ff18}
+
+.da .rc-gn{margin-top:5px;font-size:calc(1.25*var(--cr));letter-spacing:-.03em}.rc-gn b{font-size:1.75em;letter-spacing:-.05em}
+.rc-anos{display:flex;flex-direction:column;gap:9px;margin-top:15px}.rc-anos>div{display:flex;align-items:center;gap:10px}.rc-anos>div>span{flex:none;width:35px;font-size:calc(.81*var(--cr));color:var(--v-dim)}
+.rc-anos>div>div{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;flex:1}
+.rc-anos i{display:flex;align-items:center;justify-content:center;height:27px;border-radius:7px;font-style:normal;font-size:calc(.66*var(--cr));font-weight:560;color:#8d879a;box-shadow:inset 0 0 0 1px #ffffff1c}
+.rc-anos i.on{color:#2b1a55;background:linear-gradient(#dac3ff,#a57cff);box-shadow:none}.rc-anos i.x{box-shadow:none}
+
+/* mandar o extrato */
+.ex-lendo{display:flex;align-items:center;gap:14px}.ex-lendo .vspin{width:22px;height:22px}
+.ex-q{padding:0 15px 15px}.ex-q .da-p{margin:0 0 9px}.da .ex-q .da-p{margin:0 0 9px}.ex-q .da-c{margin-top:0}
+.ex-ruim h2{color:var(--v-coral)}
+label.da-b{cursor:pointer}
+.vgr .rc-top{flex-wrap:wrap}.vgr .rc-dois{grid-template-columns:1fr}
+/* gere o seu recap: os doze meses, cada um com a cor do fio naquele ponto do ano */
+.rc-doze{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:14px}
+.rc-doze i{display:grid;place-items:center;height:46px;border-radius:14px;font-style:normal;font-size:calc(.84*var(--cr));font-weight:560;letter-spacing:-.02em;color:#8d879a;box-shadow:inset 0 0 0 1px #ffffff24}
+.rc-doze i.on{color:#fff;font-weight:640;background:var(--c);box-shadow:inset 0 1px 0 #ffffff59}.rc-doze i.x{color:#5d586a;box-shadow:inset 0 0 0 1px #ffffff12}
+.rc-ger .da-s{margin-top:13px}
+.rc-gera{display:grid;gap:10px;margin-top:22px}.rc-gera:empty{display:none}.rc-gera .da-b{margin:0}
+.da-b.t{color:var(--v-dim);background:none;box-shadow:none}

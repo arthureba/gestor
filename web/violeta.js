@@ -86,7 +86,15 @@ function VI(name,size=24){
    camera:body('M5.91 6.68c1.23 0 1.93-.5 2.38-1.61q.71-1.74 2.35-1.74h2.72q1.64 0 2.35 1.74c.45 1.11 1.15 1.61 2.38 1.61q3.62.08 3.62 3.89v6.14q0 3.96-4.01 3.96H6.3q-4.01 0-4.01-3.96v-6.14q0-3.81 3.62-3.89Z')+ring(12,13.31,3.72)+dot(18.13,9.84,.92),
    arrowRight:line('M3.2 12h17.6M14.12 5.17l6.6 6.28q.55.55 0 1.1l-6.6 6.28'),
    download:line('M12 3.6v12M7.4 11.4l4.6 4.6 4.6-4.6M4.4 20.4h15.2'),
-   info:dot(12,12,9.57,.21)+ring(12,12,9.57)+line('M12 10.9v5.6')+dot(12,7.6,1.1)
+   info:dot(12,12,9.57,.21)+ring(12,12,9.57)+line('M12 10.9v5.6')+dot(12,7.6,1.1),
+   // os tipos de assinatura (web/assinaturas.js)
+   play:body('M6.3 4.5h11.4q3.9 0 3.9 3.9v7.2q0 3.9-3.9 3.9H6.3q-3.9 0-3.9-3.9V8.4q0-3.9 3.9-3.9Z',.22)+tone('M10.05 9.02v5.96q0 1.08.94.55l5.03-2.98q.92-.55 0-1.1l-5.03-2.98q-.94-.53-.94.55Z',1),
+   music:body('M8.9 17.75a3.05 2.72 0 1 1-6.1 0 3.05 2.72 0 0 1 6.1 0Z',.3)+body('M20.85 15.35a3.05 2.72 0 1 1-6.1 0 3.05 2.72 0 0 1 6.1 0Z',.3)+line('M8.9 17.75V6.42q0-1.12 1.1-1.34l9.55-1.98q1.3-.27 1.3 1.06v11.19M8.9 9.55l11.95-2.5'),
+   cloud:body('M7.15 19.3a5 5 0 0 1-.72-9.95 6.2 6.2 0 0 1 11.93.98 4.52 4.52 0 0 1-.71 8.97Z',.24),
+   gym:line('M8 12h8M2.05 10.1v3.8M21.95 10.1v3.8')+body('M5.4 6.35h1q1.7 0 1.7 1.7v7.9q0 1.7-1.7 1.7h-1q-1.7 0-1.7-1.7v-7.9q0-1.7 1.7-1.7Z',.3)+body('M17.6 6.35h1q1.7 0 1.7 1.7v7.9q0 1.7-1.7 1.7h-1q-1.7 0-1.7-1.7v-7.9q0-1.7 1.7-1.7Z',.3),
+   game:body('M8 6.9h8c3.6 0 5 2.15 5.62 6.2.5 3.27-.13 5.2-1.97 5.2-1.5 0-2.28-1.05-3.15-2.5-.5-.83-1.05-1.15-2.05-1.15h-4.9c-1 0-1.55.32-2.05 1.15-.87 1.45-1.65 2.5-3.15 2.5-1.84 0-2.47-1.93-1.97-5.2C3 9.05 4.4 6.9 8 6.9Z',.24)+line('M8.55 9.2v3.5M6.8 10.95h3.5')+dot(15.15,9.9,1.05)+dot(17.2,11.95,1.05),
+   apps:body('M4.95 3.2h3.4q1.75 0 1.75 1.75v3.4q0 1.75-1.75 1.75h-3.4Q3.2 10.1 3.2 8.35v-3.4Q3.2 3.2 4.95 3.2Z',.34)+line('M15.65 3.2h3.4q1.75 0 1.75 1.75v3.4q0 1.75-1.75 1.75h-3.4q-1.75 0-1.75-1.75v-3.4q0-1.75 1.75-1.75ZM4.95 13.9h3.4q1.75 0 1.75 1.75v3.4q0 1.75-1.75 1.75h-3.4q-1.75 0-1.75-1.75v-3.4q0-1.75 1.75-1.75Z')+body('M15.65 13.9h3.4q1.75 0 1.75 1.75v3.4q0 1.75-1.75 1.75h-3.4q-1.75 0-1.75-1.75v-3.4q0-1.75 1.75-1.75Z',.2),
+   book:body('M12 6.35C10.15 4.75 7.6 4.1 4.35 4.15q-1.25.03-1.25 1.3v11.5q0 1.17 1.25 1.2c3.15.07 5.65.67 7.65 2.3 2-1.63 4.5-2.23 7.65-2.3q1.25-.03 1.25-1.2V5.45q0-1.27-1.25-1.3C16.4 4.1 13.85 4.75 12 6.35Z',.22)+line('M12 6.35v14.1')
   }}
  const c=Object.prototype.hasOwnProperty.call(VI.s,name)?VI.s[name]:VI.s.help;
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true" focusable="false">'+c+'</svg>'}
@@ -187,9 +195,9 @@ const txKey=t=>String(t.id||t.transaction_id||((t.date||'')+'|'+(t.description||
 const txSorted=()=>[...S.tx].sort((a,b)=>String(b.transacted_at||b.date).localeCompare(String(a.transacted_at||a.date)));
 const txIn=t=>t.type==='INFLOW'||(t.type==='TRANSFER'&&t.dir==='in');
 const multiBank=()=>(S.bank.bancos||[]).length>1;
-function txRow(t){const c=txCat(t),inn=txIn(t),tr=t.type==='TRANSFER',v=val(t),r=txRota(t);
- const sub=r?txWhen(t)+' · '+(r.de&&r.pra&&r.de!==r.pra?r.de+' → '+r.pra:'Transferência'):txWhen(t)+' · '+c.lab+(multiBank()&&t.institution?' · '+t.institution:'');
- return row(`data-vtx="${esc(txKey(t))}"`,c.ic,esc(txName(t)),esc(sub),`<span class="${tr?'vneutral':inn?'vmint':''}">${signed(inn?v:-v)}</span>`,c.col,false)}
+function txRow(t){const a=window.ASSIN&&t.type==='OUTFLOW'?ASSIN.daTx(t):null,c=txCat(t),inn=txIn(t),tr=t.type==='TRANSFER',v=val(t),r=txRota(t),bc=multiBank()&&t.institution?' · '+t.institution:'';
+ const sub=r?txWhen(t)+' · '+(r.de&&r.pra&&r.de!==r.pra?r.de+' → '+r.pra:'Transferência'):txWhen(t)+' · '+c.lab+bc;
+ return row(`data-vtx="${esc(txKey(t))}"`,a?a.t.ic:c.ic,esc(a?a.nome:txName(t)),a?`${esc(txWhen(t))} · <b class="as-e">Assinatura</b>${esc(bc)}`:esc(sub),`<span class="${tr?'vneutral':inn?'vmint':''}">${signed(inn?v:-v)}</span>`,a?a.t.c:c.col,false)}
 
 /* ---------- teto do dia: o que dá pra gastar livre hoje, pelo dinheiro que existe de verdade ----------
    Gasto livre é tudo que não é essencial. Essencial: mercado pra cozinhar, remédio, contas da casa (luz, água,
@@ -573,10 +581,11 @@ function seven(){const t=teto(),ok=S.bank.status==='ok',out=[];for(let i=6;i>=0;
   out.push(B(`data-day="${iso}" data-vgoag${i===0?' aria-current="date"':''}`,`<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><i class="${!ok?'off':st}"></i>`,i===0?'on':'',`${d.getDate()} de ${MES[d.getMonth()]}${i===0?', hoje':''}${txt}`))}
  return `<div class="vseven">${out.join('')}</div>`}
 const HF={f:0};
-PG.historico=function(){const all=txSorted(),list=all.filter(t=>HF.f===0||(HF.f===1?t.type==='INFLOW':t.type==='OUTFLOW'));
- V_page('historico','Movimentações',`<div class="vbar"><h1 class="vt">${MESL[NOW.getMonth()]}</h1><span class="vsmall">${NOW.getFullYear()}</span></div>
+/* a lista do mês: a aba Extrato. A página Movimentações, com as abas Extrato e Assinaturas, está no web/assinaturas.js */
+const extrato=()=>{const all=txSorted(),list=all.filter(t=>HF.f===0||(HF.f===1?t.type==='INFLOW':t.type==='OUTFLOW'));
+ return `<div class="vbar"><h1 class="vt">${MESL[NOW.getMonth()]}</h1><span class="vsmall">${NOW.getFullYear()}</span></div>
  <div class="vseg">${['Todas','Entradas','Saídas'].map((l,i)=>B(`data-vhf="${i}" aria-pressed="${HF.f===i}"`,l,'vpill'+(HF.f===i?' on':''))).join('')}</div>
- ${panel(list.slice(0,80).map(txRow).join('')||`<p class="vempty">${S.bank.status==='ok'?'Nada por aqui.':'Conecte o banco pra ver as movimentações.'}</p>`,'')+''}`.replace('<div class="vpanel ">','<div class="vpanel" style="margin-top:20px">'),{reopen:PG.historico,right:R('data-vpage="resumo"','chart','Gastos por categoria')})};
+ <div class="vpanel" style="margin-top:20px">${list.slice(0,80).map(txRow).join('')||`<p class="vempty">${S.bank.status==='ok'?'Nada por aqui.':'Conecte o banco pra ver as movimentações.'}</p>`}</div>`};
 PG.movimento=function(id){const t=S.tx.find(x=>txKey(x)===String(id));if(!t)return;const c=txCat(t),tr=t.type==='TRANSFER',inn=txIn(t),v=val(t),iso=String(t.date||'').slice(0,10);
  const tipo=t.internal==='fatura'?(tr?'Pagamento recebido no cartão':'Saída'):inn?'Entrada':'Saída',ondeB=t.institution||(multiBank()?'':S.bank.inst)||'Banco',r=txRota(t);
  const nota=t.internal==='contas'?'Não conta como gasto nem como entrada: o dinheiro só mudou de uma conta sua pra outra.':t.internal==='fatura'?(tr?'Não conta como entrada: é o pagamento da fatura chegando no cartão.':'Não entra na soma dos gastos: as compras do cartão já foram contadas uma por uma.'):t.internal==='passou'?'Você disse que esse dinheiro não é seu. Não conta como entrada nem como gasto.':'';
@@ -744,7 +753,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,label')
   const id=t.dataset.vbtirar,y=(S.bank.bancos||[]).find(x=>x.id===id),n=(S.bank.bancos||[]).filter(x=>!x.arquivo).length;t.disabled=true;
   (async()=>{try{await GW.api(n>1?'bank/config/item/'+encodeURIComponent(id):'bank/config',{method:'DELETE'});closeSheet();toast(n>1?(y?y.inst:'O banco')+' saiu do app':'Banco desconectado');S.bank={status:'idle'};S.tx=[];S.bills=[];loadBank()}
    catch{t.disabled=false;toast('Não deu agora, tenta de novo')}})();return}
- if(t.matches('[data-vhf]')){e.stopImmediatePropagation();HF.f=+t.dataset.vhf;hap('sel');PG.historico();return}
+ if(t.matches('[data-vhf]')){e.stopImmediatePropagation();HF.f=+t.dataset.vhf;hap('sel');PG.historico({aba:0});return}
  if(t.matches('[data-vadj]')){e.stopImmediatePropagation();const k='vio-teto-'+TODAY;let a=0;try{a=+localStorage.getItem(k)||0}catch{}a+= +t.dataset.vadj;const tt=teto();if(tt.dia+ +t.dataset.vadj<0)return;if(+t.dataset.vadj>0&&tt.g&&tt.dia>=tt.g.cap){toast(tt.zero?'Hoje é dia de gasto zero.':'O teto já tá no limite do que sobra no saldo.');return}try{localStorage.setItem(k,String(a))}catch{}hap('sel');PG.teto();renderCaps();return}
  if(t.matches('[data-vtom]')){e.stopImmediatePropagation();TOMV.pick=t.dataset.vtom;hap('sel');setH(document.getElementById('vTomBox'),vozes(TOMV.pick));return}
  if(t.matches('[data-vtomsave]')){e.stopImmediatePropagation();const p=sett().perfil;if(!p){toast('Responda as perguntas de entrada primeiro');return}const np={...p,tom:TOMV.pick||p.tom};
@@ -1049,5 +1058,5 @@ renderTops();dockPill(false);
 addEventListener('resize',()=>dockPill(false));
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.GWdev={get S(){return S},renderAlerts:()=>renderAlerts(),renderAll:()=>renderAll(),V,P,PG};
 /* peças pras telas que vêm depois (conquistas) */
-window.VIO={segura:ms=>{GOLPE=Date.now()+ms},dueLabel,bancoMsg,E_VEM,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai,droid,topTab,irAba,dreamIcon,tops:()=>renderTops()};
+window.VIO={extrato,txKey,segura:ms=>{GOLPE=Date.now()+ms},dueLabel,bancoMsg,E_VEM,VI,B,R,perfilBtn,panel,head,icon,row,track,setH,hap,calm,anim,relendo,E_OUT,E_IO,E_NAV,SPRING,POP,T,V,P,PG,V_page,back,sh,sb,firstName,eyeBtn,dayLong,MESL,cash,reais,hide:()=>HIDE,quando,diaMes,frescor,txSorted,txRow,txIn,money,cardBox,multiBank,bankSub,isFree:()=>isFree(),paywall:k=>paywall(k),teto,gastoTipo,txCat,zId,zeroTexto,zeroFala,diaCurto,txName,tetoVai,droid,topTab,irAba,dreamIcon,tops:()=>renderTops()};
 })();

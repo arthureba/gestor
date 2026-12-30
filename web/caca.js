@@ -2,9 +2,9 @@
    Telas no visual Violeta (VIO):
    - "Como eu vejo seu dinheiro": conectar o banco, mandar o extrato ou só contar o saldo;
    - a conta no modo extrato e no modo saldo contado;
-   - a caça-assinatura: o que cobra todo mês com o mesmo valor e a cobrança em dobro, com a pergunta
-     "ainda usa?" e quanto isso vira por ano. Gasto em cuidado, essencial, Pix pra pessoa, conta da casa e
-     parcela ficam de fora. A resposta fica nas configurações (entra no cofre quando ele está ligado).
+   - a caça-assinatura: o que cobra todo mês com o mesmo valor e a cobrança em dobro. Gasto em cuidado, essencial,
+     Pix pra pessoa, conta da casa e parcela ficam de fora. A resposta fica nas configurações (entra no cofre quando
+     ele está ligado). As telas são do web/assinaturas.js.
    Roda depois do Violeta e do Dito. */
 (function(){
 const V=window.VIO;if(!V)return;
@@ -20,36 +20,50 @@ PG.conectar=function(){const pl=plug(),sem=S.bank.status!=='ok'||S.bank.fonte===
  V_page('conectar',pl?'Adicionar':'Seu dinheiro',`<p class="vsmall" style="margin:2px 2px 0">${pl?'Mais um banco pela Pluggy, ou o extrato de uma conta que não conecta, como a de empresa.':'Com o banco conectado, eu acompanho sozinho. Sem ele, o extrato ou o saldo que você me conta já fazem o teto funcionar.'}</p>
  ${topo(panel(row('data-vcx="pluggy"','bank',pl?'Conectar outro banco':'Conectar o banco','Pelo Pluggy Passport, só leitura')
   +row('data-vcx="extrato"','doc','Mandar o extrato','OFX ou CSV do app do banco. Serve conta de empresa')
+  +(pl?row('data-vcx="antigo"','calendar','Extrato antigo','Até 2 anos, pra eu te conhecer melhor'):'')
   +(sem&&!pl?row('data-vcx="contar"','coins',S.bank.fonte==='manual'?'Atualizar o saldo':'Só contar o saldo','Você diz quanto tem e eu faço as contas'):''),''))}
  <div class="vnotice"><p style="margin:0">Só leitura, sempre: não faço Pix, pagamento nem transferência.</p></div>`,{reopen:PG.conectar})};
 
-/* ---------- mandar o extrato ---------- */
-const XP={res:null,err:'',busy:false};
-PG.extrato=function(){XP.res=null;XP.err='';XP.busy=false;extPage()};
+/* ---------- mandar o extrato ----------
+   Um ou vários arquivos de uma vez, até 2 anos. Conta que o banco conectado não mostra entra como conta (com saldo); a de um banco que já
+   está conectado entra só como histórico, pra não somar o saldo duas vezes. Quem escolhe é a pessoa; o app sugere pelo nome do banco */
+const XP={res:null,err:'',busy:'',ruins:[],hist:false};
+PG.extrato=function(o){Object.assign(XP,{res:null,err:'',busy:'',ruins:[],hist:!!(o&&o.hist)});extPage()};
 const nomeConta=c=>(c.tipo==='cartao'?'Cartão':c.inst||'Conta')+(c.final?' final '+c.final:'')+(c.tipo==='cartao'&&c.inst?' · '+c.inst:'');
-function extPage(){const x=XP,inp=`<input type="file" id="vxArq" class="vh" accept="${ARQ_ACCEPT}" tabindex="-1">`;let h;
- if(x.busy)h=`<div class="vcard vxbusy"><span class="vspin" aria-hidden="true"></span><span>Lendo o arquivo…</span></div>`;
- else if(x.res){const cs=x.res.contas,falta=cs.some(c=>c.tipo==='conta'&&c.saldo==null);
-  h=`<p class="vsmall" style="margin:2px 2px 0">${falta?'Falta só o saldo de hoje pra eu fazer as contas.':'Confere se é esse mesmo.'}</p>
-  ${topo(panel(cs.map((c,i)=>`<div class="vrow vinfo">${icon('doc')}<span class="info"><strong>${esc(nomeConta(c))}</strong><small>${esc(diaMes(c.de)+' a '+diaMes(c.ate)+' · '+c.t.length+(c.t.length===1?' movimentação':' movimentações'))}</small></span>${c.saldo!=null?`<span class="val">${vbrl(c.saldo)}</span>`:''}</div>`).join(''),''))}
-  ${cs.map((c,i)=>c.tipo==='conta'&&c.saldo==null?`<label class="vfield">${cs.length>1?'Quanto tem hoje em '+esc(nomeConta(c))+'?':'Quanto tem nessa conta hoje?'}<input class="vin" id="vxS${i}" inputmode="decimal" enterkeyhint="done" placeholder="R$ 0"></label>`:'').join('')}
-  <p class="verr" id="vxErr" role="alert">${esc(x.err||'')}</p>
-  <p class="vfine" style="margin:12px 2px 0">Eu leio o arquivo aqui no celular e guardo só as movimentações, junto com o resto dos seus dados${GW&&GW.vault&&GW.vault.status().on?', no cofre':''}.</p>
-  <div class="vbottom">${B('id="vxUsa"'+(falta?' disabled':''),'Usar esse extrato','vbtn p')}<label class="vbtn s" for="vxArq" role="button">Escolher outro arquivo</label></div>`}
- else h=`<p class="vsmall" style="margin:2px 2px 0">No app do seu banco, abra o extrato e procure Exportar ou Compartilhar. Escolha OFX (ou CSV). Serve conta de empresa também.</p>
-  <ol class="wsteps vxsteps"><li>Exporte os últimos 3 meses, se der.</li><li>Salve em Arquivos ou mande pra você mesmo.</li><li>Toque em escolher e pegue o arquivo.</li></ol>
-  <p class="verr" id="vxErr" role="alert">${esc(x.err||'')}</p>
-  <p class="vfine" style="margin:12px 2px 0">PDF e planilha do Excel ainda não dá. Se o app só tiver PDF, o internet banking no computador costuma ter OFX.</p>
-  <div class="vbottom"><label class="vbtn p" for="vxArq" role="button">${VI('doc',20)}Escolher o arquivo</label></div>`;
- V_page('extrato',x.res?'Extrato lido':'Mandar extrato',h+inp,{reopen:extPage})}
-async function extEscolhe(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;XP.busy=true;XP.err='';extPage();
- try{XP.res=await EXT.ler(f)}catch(x){XP.res=null;XP.err=x&&x.amigavel?x.message:'Não consegui ler esse arquivo. Tente o OFX do app do banco.'}
- XP.busy=false;extPage()}
-async function extUsa(btn){const x=XP;if(!x.res)return;const extra=x.res.contas.map((c,i)=>{const el=document.getElementById('vxS'+i);if(!el)return {};const v=num(el.value);return Number.isFinite(v)?{saldo:v,saldoEm:TODAY}:{}});
- if(x.res.contas.some((c,i)=>c.tipo==='conta'&&c.saldo==null&&extra[i].saldo==null)){const e=document.getElementById('vxErr');if(e)e.textContent='Coloca o saldo de hoje.';return}
- btn.disabled=true;btn.textContent='Guardando…';
- try{const n=x.res.contas.reduce((a,c)=>a+c.t.length,0);await EXT.salvar(x.res,extra);hap('ok');XP.res=null;closeSheet();toast('Extrato guardado: '+n+(n===1?' movimentação':' movimentações'))}
- catch(e){btn.disabled=false;btn.textContent='Usar esse extrato';const el=document.getElementById('vxErr');if(el)el.textContent=e&&e.message||'Não deu pra guardar agora. Tenta de novo.'}}
+const ligados=()=>(S.bank.bancos||[]).filter(x=>!x.arquivo),mesmoBanco=c=>!!c.inst&&ligados().some(x=>up(x.inst)===up(c.inst));
+const quer=c=>c.tipo==='conta'&&c.saldo==null&&!c.hist; // conta de verdade, e o arquivo não trouxe o saldo
+const mesAno2=iso=>MES[pd(iso).getMonth()].slice(0,3).toLowerCase()+'/'+iso.slice(0,4);
+const periodo=c=>c.de.slice(0,7)===c.ate.slice(0,7)?mesAno2(c.de):mesAno2(c.de)+' a '+mesAno2(c.ate);
+function extPage(){const x=XP,D=window.DA,inp=`<input type="file" id="vxArq" class="vh" accept="${ARQ_ACCEPT}" multiple tabindex="-1">`,botao=(t,c='')=>`<label class="da-b${c?' '+c:''}" for="vxArq" role="button">${t}</label>`;let h;
+ if(x.busy)h=`<section class="da-cx f p ex-lendo" role="status"><span class="vspin" aria-hidden="true"></span><div><h2 class="h3">${esc(x.busy)}</h2><p class="da-p">Leio aqui no celular. O arquivo não sai dele.</p></div></section>`;
+ else if(x.res){const cs=x.res.contas,falta=cs.some(quer),lig=ligados().length>0,n=cs.reduce((a,c)=>a+c.t.length,0);
+  h=`<h1 class="ftitle" tabindex="-1">${n.toLocaleString('pt-BR')} ${n===1?'movimentação':'movimentações'}</h1><p class="da-p">${falta?'Falta só o saldo de hoje pra eu fazer as contas.':'Confere se é isso mesmo.'}</p>
+  ${cs.map((c,i)=>D.cx(D.linha('','doc',esc(nomeConta(c)),esc(periodo(c)+' · '+c.t.length+(c.t.length===1?' movimentação':' movimentações')),{v:c.saldo!=null&&!c.hist?vbrl(c.saldo):''})
+   +(lig?`<div class="ex-q"><p class="da-p">${c.hist?'Entra só como histórico: não soma o saldo de novo.':'Entra como mais uma conta sua, com o saldo dela.'}</p>${D.abas('Que conta é essa',[[`data-vxh="${i}|1"`,'Já está conectada'],[`data-vxh="${i}|0"`,'É outra conta']],c.hist?0:1)}</div>`:'')
+   +(quer(c)?`<div class="ex-q">${D.campo(cs.length>1?'Quanto tem hoje em '+esc(nomeConta(c))+'?':'Quanto tem nessa conta hoje?','vxS'+i,c._s||'','R$ 0','inputmode="decimal" enterkeyhint="done"')}</div>`:''),'mt')).join('')}
+  ${x.ruins.length?D.cx(`<h2 class="h3">${x.ruins.length===1?'1 arquivo não deu certo':x.ruins.length+' arquivos não deram certo'}</h2>${x.ruins.slice(0,6).map(r=>`<p class="da-p"><b>${esc(r.n)}</b>: ${esc(r.m)}</p>`).join('')}`,'p mt ex-ruim'):''}
+  <p class="da-e" id="vxErr" role="alert"${x.err?'':' hidden'}>${esc(x.err||'')}</p>
+  ${D.ajuda('lock',`Eu leio aqui no celular e guardo só as movimentações, junto com o resto dos seus dados${GW&&GW.vault&&GW.vault.status().on?', no cofre':''}.`)}
+  <div class="da-fim">${D.bot('id="vxUsa"'+(cs.some((c,i)=>quer(c)&&!Number.isFinite(num(c._s)))?' disabled':''),cs.length>1?'Guardar tudo':'Usar esse extrato')}${botao('Escolher outros arquivos','s')}</div>`}
+ else h=`<h1 class="ftitle" tabindex="-1">${x.hist?'Me mostra até 2 anos':'Mandar extrato'}</h1><p class="da-p">${x.hist?'O banco conectado me mostra mais ou menos 1 ano. Com os arquivos antigos, eu vejo o que mudou, o que se repete e quanto já foi embora.':'Com o extrato, o teto e os gastos funcionam sem conectar o banco. Serve conta de empresa também.'}</p>
+  ${x.hist&&window.RECAP?RECAP.grade():''}
+  ${D.cx(`<ol class="as-ps">${['No app do banco, abra o extrato e procure Exportar ou Compartilhar.','Escolha OFX (ou CSV) e o maior período que ele deixar.','Baixou por partes? Pode mandar todos os arquivos de uma vez.'].map(t=>`<li>${t}</li>`).join('')}</ol>`,'f p gap')}
+  <p class="da-e" id="vxErr" role="alert"${x.err?'':' hidden'}>${esc(x.err||'')}</p>
+  ${D.ajuda('info','PDF e planilha do Excel ainda não dá. Se o app só tiver PDF, o internet banking no computador costuma ter OFX.')}
+  <div class="da-fim">${botao(VI('doc',20)+'Escolher os arquivos')}</div>`;
+ D.pagina('extrato',x.res?'Extrato lido':x.hist?'Extrato antigo':'Mandar extrato',inp+h,extPage,{topo:!x.res,novo:true})}
+async function extEscolhe(inp){const fs=[...(inp.files||[])].slice(0,48);inp.value='';if(!fs.length)return;const rs=[];Object.assign(XP,{err:'',ruins:[],res:null});
+ for(const [i,f] of fs.entries()){XP.busy=fs.length>1?`Lendo ${i+1} de ${fs.length}…`:'Lendo o arquivo…';if(P.key==='extrato')extPage();
+  try{rs.push(await EXT.ler(f))}catch(x){XP.ruins.push({n:f.name||'Arquivo',m:x&&x.amigavel?x.message:'Não consegui ler esse arquivo. Tente o OFX do app do banco.'})}}
+ XP.busy='';if(rs.length){XP.res=EXTLER.une(rs,TODAY);for(const c of XP.res.contas)c.hist=ligados().length>0&&(XP.hist||mesmoBanco(c))}
+ else{XP.err=XP.ruins.length>1?`Nenhum dos ${XP.ruins.length} arquivos deu certo. ${XP.ruins[0].m}`:XP.ruins[0].m;XP.ruins=[];XP.res=null}
+ if(P.key==='extrato')extPage()}
+async function extUsa(btn){const x=XP;if(!x.res)return;const cs=x.res.contas,extra=cs.map((c,i)=>{const el=document.getElementById('vxS'+i);if(!el)return {};const v=num(el.value);return Number.isFinite(v)?{saldo:v,saldoEm:TODAY}:{}}),err=t=>{const e=document.getElementById('vxErr');if(e){e.textContent=t;e.hidden=!t}};
+ if(cs.some((c,i)=>quer(c)&&extra[i].saldo==null)){err('Coloca o saldo de hoje.');return}
+ btn.disabled=true;btn.textContent='Guardando…';for(const c of cs)delete c._s;
+ try{const n=cs.reduce((a,c)=>a+c.t.length,0),velho=x.hist||cs.some(c=>c.hist);await EXT.salvar(x.res,extra);hap('ok');XP.res=null;if(velho&&PG.historia){await new Promise(r=>setTimeout(r,60));PG.historia({novo:n});return}
+  closeSheet();toast('Extrato guardado: '+n.toLocaleString('pt-BR')+(n===1?' movimentação':' movimentações'))}
+ catch(e){btn.disabled=false;btn.textContent=cs.length>1?'Guardar tudo':'Usar esse extrato';err(e&&e.message||'Não deu pra guardar agora. Tenta de novo.')}}
 
 /* ---------- uma conta que veio do extrato ---------- */
 PG.extratoConta=function(y){const all=[...(S.tx||[]),...(S.txPrev||[]),...(S.txHist||[])].filter(t=>t.connection_id===y.id).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3);
@@ -80,90 +94,86 @@ PG.manual=function(){const b=S.bank,f=V.frescor(),mv=V.txSorted().slice(0,3).map
  <p class="vfine" style="margin:12px 2px 0">Sem o banco, eu não vejo os gastos do dia. O teto usa o saldo que você contou e as contas da agenda.</p>`,{reopen:PG.manual,right:V.eyeBtn()})};
 
 /* ---------- caça-assinatura ----------
-   Assinatura: a mesma loja, o mesmo valor (até 12% de diferença, por causa do dólar), mais ou menos todo
-   mês (24 a 38 dias entre uma e outra), e cobrou nos últimos 45 dias. Serviço conhecido (streaming, música,
-   nuvem, academia…) entra com uma cobrança só. Cobrança em dobro: mesma loja, mesmo valor, mesmo dia, a partir
-   de R$ 15, nos últimos 35 dias (comida e transporte ficam fora: dois Uber iguais no mesmo dia acontecem). */
-const CONHECE=/NETFLIX|SPOTIFY|DISNEY|\bHBO\b|\bMAX\b|PRIME VIDEO|AMAZON PRIME|APPLE\.COM|APPLE COM|ICLOUD|GOOGLE ONE|GOOGLE STORAGE|YOUTUBE|DEEZER|GLOBOPLAY|PARAMOUNT|CRUNCHYROLL|TELECINE|CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|ADOBE|CANVA|MICROSOFT|XBOX|PLAYSTATION|\bPSN\b|NINTENDO|KINDLE|AUDIBLE|DUOLINGO|TINDER|BUMBLE|LINKEDIN|DROPBOX|SMART ?FIT|BLUEFIT|TOTALPASS|WELLHUB|GYMPASS|UBER ONE|IFOOD CLUB|RAPPI PRIME|NOTION|FIGMA|CAPCUT|STRAVA/;
+   Assinatura: a mesma loja, o mesmo valor (até 12% de diferença, por causa do dólar), mais ou menos todo mês (24 a 38 dias entre uma e
+   outra), e cobrou nos últimos 45 dias. Quando o preço muda, a cobrança nova continua a série da antiga, e fica guardado de quanto pra
+   quanto. Serviço conhecido (streaming, música, nuvem, academia…) entra com uma cobrança só. Loja de compra avulsa (comida, corrida,
+   mercado, roupa, remédio) só entra com três cobranças iguais. A pessoa também pode dizer "É assinatura" numa saída (settings.assin,
+   chave 'm|LOJA') e "Cobra uma vez por ano" (an), que fica na lista o ano inteiro.
+   Cobrança em dobro: mesma loja, mesmo valor, mesmo dia, a partir de R$ 15, nos últimos 35 dias (comida e transporte ficam fora: dois
+   Uber iguais no mesmo dia acontecem). As telas estão no web/assinaturas.js. */
+/* os serviços conhecidos: o texto do extrato, o nome e o tipo. av: também vende avulso, então uma cobrança só não basta */
+const SERV=[[/NETFLIX/,'Netflix','video'],[/DISNEY/,'Disney+','video'],[/\bHBO|^MAX(\.COM\b|$)|HELP\.MAX/,'HBO Max','video'],[/GLOBO ?PLAY/,'Globoplay','video'],[/PARAMOUNT/,'Paramount+','video'],[/CRUNCHYROLL/,'Crunchyroll','video'],[/TELECINE/,'Telecine','video'],[/\bMUBI\b/,'MUBI','video'],
+ [/APPLE ?TV/,'Apple TV','video'],[/PRIME ?VIDEO/,'Prime Video','video'],[/YOU ?TUBE/,'YouTube','video'],[/AMAZON ?MUSIC/,'Amazon Music','musica'],[/APPLE ?MUSIC/,'Apple Music','musica'],[/SPOTIFY/,'Spotify','musica'],[/DEEZER/,'Deezer','musica'],[/\bTIDAL\b/,'Tidal','musica'],
+ [/ICLOUD/,'iCloud','nuvem'],[/GOOGLE ?(ONE|STORAGE)/,'Google One','nuvem'],[/DROPBOX/,'Dropbox','nuvem'],
+ [/SMART ?FIT/,'Smart Fit','academia'],[/BLUE ?FIT/,'Bluefit','academia'],[/BIO ?RITMO/,'Bio Ritmo','academia'],[/TOTAL ?PASS/,'TotalPass','academia'],[/WELLHUB|GYMPASS/,'Wellhub','academia'],[/STRAVA/,'Strava','academia'],
+ [/GAME ?PASS/,'Xbox Game Pass','jogo'],[/XBOX/,'Xbox','jogo','av'],[/PLAYSTATION ?PLUS|PS ?PLUS/,'PlayStation Plus','jogo'],[/PLAYSTATION|\bPSN\b/,'PlayStation','jogo','av'],[/NINTENDO/,'Nintendo','jogo','av'],[/\bEA ?PLAY\b/,'EA Play','jogo'],[/\bTWITCH\b/,'Twitch','jogo'],[/\bDISCORD\b/,'Discord','jogo'],
+ [/CHATGPT|OPENAI/,'ChatGPT','app'],[/ANTHROPIC|CLAUDE\.AI/,'Claude','app'],[/ADOBE/,'Adobe','app'],[/\bCANVA\b/,'Canva','app'],[/MICROSOFT/,'Microsoft','app','av'],[/\bNOTION\b/,'Notion','app'],[/\bFIGMA\b/,'Figma','app'],[/CAPCUT/,'CapCut','app'],[/LINKEDIN/,'LinkedIn','app'],
+ [/AUDIBLE/,'Audible','estudo'],[/KINDLE/,'Kindle','estudo','av'],[/DUOLINGO/,'Duolingo','estudo'],[/\bALURA\b/,'Alura','estudo'],
+ [/IFOOD ?CLUB|CLUBE ?IFOOD/,'Clube iFood','clube'],[/RAPPI ?(PRIME|PRO)\b/,'Rappi Prime','clube'],[/UBER ?ONE/,'Uber One','clube'],[/AMAZON ?PRIME|\bPRIME ?BR\b/,'Amazon Prime','clube'],[/\bMELI ?(MAIS|PLUS|\+)/,'Meli+','clube'],
+ [/TINDER/,'Tinder','relac'],[/\bBUMBLE\b/,'Bumble','relac'],[/APPLE(\.| )?COM|APPLE ?BILL/,'Apple','loja','av'],[/GOOGLE ?PLAY|GOOGLE \*/,'Google Play','loja','av']];
+const serv=t=>{const d=up(t.description),n=up(txName(t));const s=SERV.find(([re])=>re.test(d)||re.test(n));return s?{nome:s[1],tipo:s[2],av:!!s[3]}:null};
+/* o tipo de quem não é conhecido, pelo nome da loja */
+const tipoPelo=n=>/ACADEMIA|CROSSFIT|PILATES|FITNESS|\bGYM\b/.test(n)?'academia':/SEGUR(O|ADORA)|\bSEG\b/.test(n)?'seguro':/ESCOLA|CURSO|IDIOMA|INGLES|FACULDADE|JORNAL|REVISTA/.test(n)?'estudo':/\bCLUBE?\b/.test(n)?'clube':'outro';
 const PARC=/\bPARC|PARCELA|\bPRESTACAO|\b\d{1,2}\s?\/\s?\d{1,2}\b|\b\d{1,2} DE \d{1,2}\b/;
 const PREF=/^(COMPRA (NO |NA |COM )?(DEBITO|CREDITO|CARTAO)( INTERNACIONAL)?|PAGAMENTO|PAGTO|PAG\*|PG \*|EC \*|MP \*|DL\*|PIC\*|EBN\*|EBANX\*|HTM\*|PAYPAL \*|PP\*)\s*[-*·]?\s*/;
 const VAZIO=/\b(COM|BR|LTDA|S\.?A|ME|EIRELI|BILL|BILLING|ASSINATURA|MENSAL|MENSALIDADE|PAGAMENTO|BRASIL|SERVICOS?|DO|DA|DE|THE|INC|LLC)\b/g;
-function loja(t){const n=up(txName(t)).replace(PREF,'').replace(VAZIO,' ').replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim(),w=n.split(' ').filter(x=>x.length>1);return w.slice(0,2).join(' ')||n}
+function lojaDe(t){const n=up(txName(t)).replace(PREF,'').replace(VAZIO,' ').replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim(),w=n.split(' ').filter(x=>x.length>1);return w.slice(0,2).join(' ')||n}
+/* a chave da loja: o serviço conhecido junta os textos diferentes do extrato numa só */
+const loja=t=>{const s=serv(t);return s?up(s.nome):lojaDe(t)};
 function entra(t){if(!t||t.type!=='OUTFLOW'||t.internal)return false;const g=gastoTipo(t);if(g==='fora'||g==='cuid'||g==='ess')return false;
- const d=up(t.description),c=t.category||'',conhecida=CONHECE.test(d);
+ const d=up(t.description),c=t.category||'',conhecida=!!serv(t);
  if(/Transfers|Fees|Investments|Credit card payment|Income/.test(c)&&!conhecida)return false;
  if(/\bPIX\b|\bTED\b|\bDOC\b|TRANSF|BOLETO|SAQUE|TARIFA|\bIOF\b/.test(d)&&!conhecida)return false;
  if(t.payment_type==='INSTALLMENT'||PARC.test(d))return false;
  return val(t)>=3}
-const dia=t=>String(t.date||t.transacted_at||'').slice(0,10);
-/* nome da assinatura pra mostrar: sem ".com", sem barra, em caixa normal (NETFLIX.COM → Netflix) */
-const nomeAss=t=>{let n=txName(t).replace(/\.(com|net|app)(\.br)?\b.*$/i,'').replace(/\s*\/.*$/,'').replace(/[*#]\s*\d+$/,'').trim()||txName(t);
+const dia=t=>String(t.date||t.transacted_at||'').slice(0,10),txId=t=>String(t.transaction_id||t.id||'');
+/* nome da assinatura pra mostrar: o do serviço ou, se não é conhecido, sem ".com", sem barra, em caixa normal */
+const nomeAss=t=>{const s=serv(t);if(s)return s.nome;let n=txName(t).replace(/\.(com|net|app)(\.br)?\b.*$/i,'').replace(/\s*\/.*$/,'').replace(/[*#]\s*\d+$/,'').trim()||txName(t);
  if(n===n.toUpperCase()&&/[A-Z]{2}/.test(n))n=n.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());return n.charAt(0).toUpperCase()+n.slice(1)};
-const mesQue=iso=>{const d=pd(iso),n=new Date(d.getFullYear(),d.getMonth()+1,Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+2,0).getDate()));return ymd(n)};
+/* a mesma data, n meses depois (31 de janeiro + 1 = 28 de fevereiro) */
+const maisMes=(iso,k)=>{const d=pd(iso),a=d.getFullYear(),m=d.getMonth()+k;return ymd(new Date(a,m,Math.min(d.getDate(),new Date(a,m+1,0).getDate())))};
+const umMes=x=>x>=24&&x<=38,AVULSA=/^(comida|delivery|mercado|transporte|compras|saude)$/;
 let CACHE={k:'',r:null};
-function cacar(){const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],k=all.length+'|'+(all[0]&&all[0].transaction_id)+'|'+(S.txHist||[]).length+'|'+TODAY+'|'+((S.settings||{}).cuidado?1:0);
- if(CACHE.k===k&&CACHE.r)return CACHE.r;const vistos=new Set(),hoje=pd(TODAY),g={};
- for(const t of all){const id=t.transaction_id||t.id;if(id){if(vistos.has(id))continue;vistos.add(id)}if(!entra(t))continue;const l=loja(t);if(!l)continue;(g[l]=g[l]||[]).push(t)}
- const subs=[],dups=[];
+function cacar(){const all=[...(S.txHist||[]),...(S.txPrev||[]),...(S.tx||[])],a=RESP(),k=[all.length,all[0]&&all[0].transaction_id,(S.txHist||[]).length,TODAY,(S.settings||{}).cuidado?1:0,Object.keys((S.settings||{}).catLoja||{}).length,Object.keys((S.settings||{}).catTx||{}).length,Object.keys(a).filter(x=>x[0]==='m'||a[x].an).map(x=>x+a[x].at).join()].join('|');
+ if(CACHE.k===k&&CACHE.r)return CACHE.r;const vistos=new Set(),hoje=pd(TODAY),g={},dias=(x,y)=>Math.round((y-x)/864e5);
+ for(const t of all){const id=txId(t);if(id){if(vistos.has(id))continue;vistos.add(id)}if(!t||t.type!=='OUTFLOW'||t.internal)continue;const l=loja(t);if(!l||!entra(t)&&!(a['m|'+l]&&gastoTipo(t)!=='cuid'))continue;(g[l]=g[l]||[]).push(t)}
+ const subs=[],dups=[],de=new Map(); // de: a movimentação → a assinatura dela
  for(const [l,ts0] of Object.entries(g)){const ts=ts0.sort((a,b)=>dia(a).localeCompare(dia(b)));
   const pd0={};for(const t of ts){const kk=dia(t)+'|'+val(t).toFixed(2);(pd0[kk]=pd0[kk]||[]).push(t)}
   for(const [kk,xs] of Object.entries(pd0)){if(xs.length<2)continue;const [d,v]=kk.split('|');if(+v<15||(hoje-pd(d))/864e5>35)continue;const kd=kind(xs[0]);if(kd==='comida'||kd==='transporte')continue;
    dups.push({id:'d|'+l+'|'+kk,loja:l,nome:nomeAss(xs[0]),v:+v,dia:d,n:xs.length,cartao:xs[0].account_type==='CREDIT'})}
   const cl=[];for(const t of ts){const v=val(t);let c=cl.find(c=>Math.abs(v-c.v)/c.v<=.12);if(!c){c={v,ts:[]};cl.push(c)}c.ts.push(t);c.v=c.ts.reduce((a,x)=>a+val(x),0)/c.ts.length}
-  for(const c of cl){const um={};for(const t of c.ts)um[dia(t)]=um[dia(t)]||t;const xs=Object.values(um).sort((a,b)=>dia(a).localeCompare(dia(b))),ds=xs.map(t=>pd(dia(t)));
-   const fim=ds[ds.length-1],parado=(hoje-fim)/864e5;if(parado>45)continue;
-   const gaps=[];for(let i=1;i<ds.length;i++)gaps.push(Math.round((ds[i]-ds[i-1])/864e5));
-   const mensal=gaps.length>0&&gaps.every(x=>x>=24&&x<=38),ult=xs[xs.length-1],conhecida=CONHECE.test(up(ult.description));
-   if(!mensal&&!(conhecida&&xs.length===1&&parado<=35))continue;
-   subs.push({id:'s|'+l+'|'+Math.round(c.v),loja:l,nome:nomeAss(ult),v:Math.round(val(ult)*100)/100,n:xs.length,ultima:dia(ult),prox:mesQue(dia(ult)),provavel:!mensal,cartao:ult.account_type==='CREDIT',inst:ult.institution||'',datas:xs.map(dia)})}}
+  // uma cobrança por dia; e o preço que mudou emenda na série de antes, um mês depois
+  for(const c of cl){const um={};for(const t of c.ts)um[dia(t)]=um[dia(t)]||t;c.xs=Object.values(um).sort((a,b)=>dia(a).localeCompare(dia(b)));c.ini=pd(dia(c.xs[0]));c.fim=pd(dia(c.xs[c.xs.length-1]))}
+  const mk=a['m|'+l],app=(serv(ts[0])||{}).tipo==='loja'; // loja de apps: outro valor é outro app, não o preço que mudou
+  if(!app)for(const c of [...cl].sort((a,b)=>a.fim-b.fim)){const p=cl.filter(q=>q!==c&&!q.virou&&umMes(dias(q.fim,c.ini))&&Math.max(c.v,q.v)/Math.min(c.v,q.v)<=2).sort((a,b)=>b.fim-a.fim)[0];if(p){p.virou=1;c.xs=[...p.xs,...c.xs]}}
+  for(const c of cl){if(c.virou)continue;const xs=c.xs,ds=xs.map(t=>pd(dia(t))),ult=xs[xs.length-1],parado=dias(c.fim,hoje),marca=!!mk&&xs.some(t=>Math.abs(val(t)-mk.v)<=.12*mk.v);if(parado>45)continue;
+   const gaps=ds.slice(1).map((d,i)=>dias(ds[i],d)),mensal=gaps.length>0&&gaps.every(umMes),s=serv(ult),um=xs.length===1&&parado<=35&&!!s&&!s.av;
+   if(!mensal&&!um&&!marca)continue;
+   if(!s&&!marca&&AVULSA.test(CATX.key(ult))&&(xs.length<3||xs.some(t=>Math.abs(val(t)-val(ult))>.02*val(ult))))continue;
+   const serie=xs.map(t=>({d:dia(t),v:Math.round(val(t)*100)/100,id:txId(t)})),v=serie[serie.length-1].v,id='s|'+l+'|'+Math.round(c.v);
+   // subiu ou desceu: o valor era sempre um e passou a ser sempre outro. O que muda todo mês (dólar) não conta
+   let mudou=null;for(let i=serie.length-1;i>0;i--){const x=serie[i-1].v;if(Math.abs(serie[i].v-x)/x<=.02)continue;if((i<2||Math.abs(serie[i-2].v-x)<.01)&&serie.slice(i).every(y=>Math.abs(y.v-v)<.01))mudou={de:x,em:serie[i].d};break}
+   subs.push({id,loja:l,velha:lojaDe(ult),nome:nomeAss(ult),tipo:s?s.tipo:tipoPelo(l),v,va:Math.round(v*1200)/100,cobra:v,n:serie.length,serie,mudou,pago:Math.round(serie.reduce((a,x)=>a+x.v,0)*100)/100,ultima:dia(ult),prox:maisMes(dia(ult),1),provavel:!mensal,cartao:ult.account_type==='CREDIT',inst:ult.institution||'',datas:serie.map(x=>x.d)});
+   for(const t of xs)de.set(txId(t),id)}}
+ // cobra uma vez por ano: a pessoa disse. Fica na lista até um mês depois de vencer, com o valor dividido por 12
+ for(const [k,x] of Object.entries(a)){if(!x.an||!(x.v>0)||!x.ult||maisMes(x.ult,13)<TODAY)continue;const i=subs.findIndex(s=>s.id===k||s.loja===k.split('|')[1]&&Math.abs(s.cobra-x.v)/x.v<=.12),s=i<0?null:subs[i],ult=s?s.ultima:x.ult;if(s)subs.splice(i,1);
+  subs.push({...(s||{loja:k.split('|')[1],nome:String(x.n||'Assinatura'),tipo:x.t||'outro',n:1,serie:[{d:ult,v:x.v,id:''}],mudou:null,pago:x.v,cartao:!!x.c,inst:'',datas:[ult]}),id:k,cobra:x.v,v:Math.round(x.v*100/12)/100,va:x.v,ultima:ult,prox:maisMes(ult,12),provavel:false,anual:true})}
  subs.sort((a,b)=>b.v-a.v);dups.sort((a,b)=>b.dia.localeCompare(a.dia));
- CACHE={k,r:{subs,dups}};return CACHE.r}
+ CACHE={k,r:{subs,dups,de}};return CACHE.r}
+/* as respostas: {id: {r, at, u}}. r: usa · corta · cortei · nao (não é assinatura) · dobro · ok; u: quando usou por último */
 const RESP=()=>((S.settings||{}).assin)||{};
-async function responde(id,r){if(!root||!S.settingsFresh)throw new Error('Ainda carregando, tenta em instantes.');const a={...RESP(),[id]:{r,at:Date.now()}},ks=Object.keys(a);
+/* a resposta de uma assinatura: a do id ou, se o valor andou um pouco, a mais nova da mesma loja com valor parecido */
+function respDe(x){const a=RESP();if(a[x.id])return a[x.id];let m=null;for(const k in a){const p=k.split('|');if(p[0]!=='s'||p[1]!==x.loja&&p[1]!==x.velha||Math.abs(+p[2]-x.cobra)/x.cobra>.12)continue;if(!m||a[k].at>m.at)m=a[k]}return m}
+async function grava(id,o,mais,tira){if(!root||!S.settingsFresh)throw new Error('Ainda carregando, tenta em instantes.');const a={...RESP(),[id]:{...(RESP()[id]||{}),...o,at:Date.now()}};for(const k of tira||[])delete a[k];const ks=Object.keys(a);
  if(ks.length>120)ks.sort((x,y)=>a[x].at-a[y].at).slice(0,ks.length-120).forEach(k=>delete a[k]);
- await root.update({assin:a})}
+ CACHE.k='';await root.update({assin:a,...(mais||{})})}
 /* o histórico dos últimos 4 meses, só quando a caça precisa (o resto do app vive com o mês atual e o passado) */
 function cacaHist(depois){if(S.histOk||S.histBusy||S.bank.status!=='ok'||S.bank.fonte!=='pluggy'||!S.txOk||typeof pages!=='function')return;S.histBusy=true;
  const ini=pd(TODAY);ini.setDate(ini.getDate()-125);const fim=pd(PM.start);fim.setDate(fim.getDate()-1);
  (async()=>{try{S.txHist=extPoe(await pages('open_finance_list_transactions',{start_date:ymd(ini),end_date:ymd(fim),page_size:50},30),'hist');S.histOk=true;CACHE.k='';renderAll();depois&&depois()}catch(e){}finally{S.histBusy=false}})()}
 {const lp=loadPrev;loadPrev=async function(){await lp();setTimeout(()=>cacaHist(),2500)}}
 V.hist=cacaHist; // "Seu perfil" pede os meses logo, pra não mostrar conta pela metade
-const anual=v=>v*12;
-const sumV=l=>l.reduce((a,x)=>a+x.v,0);
-/* a página: o que decidir, o que vai cortar, o que você usa e o que cobrou em dobro */
-PG.assinaturas=function(){const b=S.bank;
- if(b.status!=='ok'||b.fonte==='manual'){V_page('assinaturas','Gastos que se repetem',`<p class="vsmall" style="margin:2px 2px 0">Eu acho o que cobra todo mês e pergunto se você ainda usa. Pra isso, preciso ver as movimentações.</p><div class="vbottom">${B('data-vpage="conectar"','Conectar ou mandar extrato','vbtn p')}</div>`,{reopen:PG.assinaturas});return}
- const carregando=b.fonte==='pluggy'&&!S.histOk;if(carregando)cacaHist(()=>{if(P.key==='assinaturas')PG.assinaturas()});
- const {subs,dups}=cacar(),r=RESP(),dec=subs.filter(x=>!r[x.id]),corta=subs.filter(x=>r[x.id]&&(r[x.id].r==='corta'||r[x.id].r==='cortei')),usa=subs.filter(x=>r[x.id]&&r[x.id].r==='usa'),dd=dups.filter(x=>!r[x.id]||r[x.id].r==='dobro');
- const ativos=subs.filter(x=>!r[x.id]||r[x.id].r!=='nao'),tot=sumV(ativos),cortando=sumV(corta);
- const item=x=>{const de=r[x.id],nova=de&&(de.r==='corta'||de.r==='cortei')&&x.datas.some(d=>Date.parse(d+'T23:59:00-03:00')>de.at);
-  const sub=(x.provavel?'Parece assinatura · dia ':'Todo dia ')+pd(x.ultima).getDate()+(x.cartao?' · cartão':'');
-  const acts=!de?`<div class="vxas">${B(`data-vxr="usa" data-vxid="${esc(x.id)}"`,'Ainda uso','vbtn s')}${B(`data-vxr="corta" data-vxid="${esc(x.id)}"`,'Vou cortar','vbtn p')}</div>${B(`data-vxr="nao" data-vxid="${esc(x.id)}"`,'Não é assinatura','vlink vxno')}`
-   :de.r==='corta'?`<p class="vxtip">${nova?`<b class="vcoral">Cobrou de novo em ${esc(diaMes(x.ultima))}.</b> `:''}Cancele no app ou no site do serviço. Depois me conta.</p><div class="vxas">${B(`data-vxr="cortei" data-vxid="${esc(x.id)}"`,'Já cancelei','vbtn p')}${B(`data-vxr="usa" data-vxid="${esc(x.id)}"`,'Vou manter','vbtn s')}</div>`
-   :de.r==='cortei'?`<p class="vxtip">${nova?`<b class="vcoral">Cobrou de novo em ${esc(diaMes(x.ultima))}, depois que você cancelou.</b> Confira no serviço e, se precisar, conteste no app do banco.`:'Cancelada. Se cobrar de novo, eu te aviso.'}</p>`:'';
-  return `<div class="vcard vxa"><div class="vbar"><span class="vinline" style="min-width:0">${icon('repeat',de&&de.r!=='usa'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(x.nome)}</strong><small>${esc(sub)}</small></span></span><span class="vxv"><b>${vbrl(x.v)}</b><small>${vbrl(anual(x.v))} por ano</small></span></div>${acts}</div>`};
- const dup=x=>{const de=r[x.id];return `<div class="vcard vxa"><div class="vbar"><span class="vinline" style="min-width:0">${icon('card','var(--v-coral)')}<span class="info"><strong>${esc(x.nome)}</strong><small>${x.n} cobranças iguais em ${esc(diaMes(x.dia))}${x.cartao?' · cartão':''}</small></span></span><span class="vxv"><b>${x.n} × ${vbrl(x.v)}</b></span></div>
-  ${de&&de.r==='dobro'?`<p class="vxtip">Peça o estorno pra loja ou conteste a cobrança no app do banco. Guarde o comprovante.</p>`:`<div class="vxas">${B(`data-vxr="dobro" data-vxid="${esc(x.id)}"`,'Foi em dobro','vbtn p')}${B(`data-vxr="ok" data-vxid="${esc(x.id)}"`,'Tá certo','vbtn s')}</div>`}</div>`};
- const h=carregando&&!subs.length?`<div class="vcard vxbusy"><span class="vspin" aria-hidden="true"></span><span>Olhando os últimos 4 meses…</span></div>`
-  :!subs.length&&!dd.length?`<div class="vnotice"><p style="margin:0">Nada que cobra todo mês com o mesmo valor por aqui. Eu olho de novo quando chegar movimentação nova.</p></div>`
-  :`${subs.length?`<div class="vcard vxsum"><small>${ativos.length===1?'1 gasto que se repete':ativos.length+' gastos que se repetem'}</small><b class="vbig">${vbrl(tot)}<small> por mês</small></b><span>${vbrl(anual(tot))} por ano</span>${cortando>0?`<p>Cortando ${corta.length===1?'essa':'essas '+corta.length}, sobram <b>${vbrl(cortando)}</b> por mês: <b>${vbrl(anual(cortando))}</b> por ano pra pagar dívida.</p>`:''}</div>`:''}
-   ${dd.length?head('Cobrado duas vezes?')+dd.map(dup).join(''):''}
-   ${dec.length?head('Ainda usa?')+dec.map(item).join(''):''}
-   ${corta.length?head('Pra cortar')+corta.map(item).join(''):''}
-   ${usa.length?head('Você usa')+panel(usa.map(x=>row(`data-vxr="" data-vxid="${esc(x.id)}"`,'repeat',esc(x.nome),'Todo dia '+pd(x.ultima).getDate(),vbrl(x.v),'var(--v-act)',false)).join('')):''}`;
- V_page('assinaturas','Gastos que se repetem',`<div data-cacapg>${h}</div>
- <p class="vfine" style="margin:16px 2px 0">Eu olho os últimos meses: a mesma loja cobrando o mesmo valor todo mês. Pix pra pessoas, contas da casa, parcelas e o que é do seu cuidado ficam de fora.${usa.length?' Toque num item de "Você usa" pra perguntar de novo.':''}</p>`,{reopen:PG.assinaturas,right:V.eyeBtn()})};
-/* o resumo dos gastos que se repetem, pra "Minha conta" e pra "Falta dinheiro" (web/sonhos.js). São duas contas diferentes:
-   achados é o que se repete e a pessoa não disse que não é assinatura; resp é o que ainda espera resposta dela, contando também
-   a cobrança que pode ter vindo em dobro. Por isso o selo pode ser maior do que os achados. null: sem banco lido */
-PG.assinInfo=function(){const b=S.bank;if(b.status!=='ok'||b.fonte==='manual')return null;const {subs,dups}=cacar(),r=RESP(),at=subs.filter(x=>!r[x.id]||r[x.id].r!=='nao'),rs=subs.filter(x=>!r[x.id]).length,rd=dups.filter(x=>!r[x.id]).length,resp=rs+rd;
- return {achados:at.length,resp,sub:!S.histOk&&b.fonte==='pluggy'&&!at.length?'Olhando os últimos meses':at.length?(at.length===1?'1 achado':at.length+' achados')+' · '+vbrl(sumV(at))+' por mês':'Nada se repete por enquanto',
-  diz:resp?`${resp} esperando a sua resposta: ${[rs?(rs===1?'1 gasto que se repete':rs+' gastos que se repetem'):'',rd?(rd===1?'1 cobrança que pode ser em dobro':rd+' cobranças que podem ser em dobro'):''].filter(Boolean).join(' e ')}`:''}};
-/* o selo: na tela, o número; pra quem ouve, o que ele conta */
-PG.assinSelo=(i,cls='vxbadge')=>i&&i.resp?`<span class="${cls}"><span aria-hidden="true">${i.resp}</span><span class="vh">${esc(i.diz)}</span></span>`:'';
-/* a linha na página da conta */
-PG.assinRow=function(){const i=PG.assinInfo();if(!i)return '';
- return panel(row('data-vpage="assinaturas"','repeat','Gastos que se repetem',esc(i.sub),PG.assinSelo(i),'var(--v-act)'),'')};
 
 /* ---------- o Dito avisa: cobrança em dobro, assinatura nova, saldo contado ou extrato velho ---------- */
 function cacaRecado(){const b=S.bank;if(b.status!=='ok'||typeof ditoNota!=='function')return null;const dv=n=>HIDE?'••••':brl(n),r=RESP();
@@ -171,30 +181,30 @@ function cacaRecado(){const b=S.bank;if(b.status!=='ok'||typeof ditoNota!=='func
   return ditoNota({lata:[q,'','Me conta que eu refaço o teto.'],firme:['Me diz o saldo de hoje','pra eu acertar o teto.'],calmo:[q,'','Quando puder, me conta. Eu refaço as contas.'],pistola:[q,'','Sem isso eu tô chutando, porra.']},{k:'contar',go:'contar',cta:'Contar o saldo'})}
  if(b.fonte==='arquivo'&&b.arquivoAte){const d=Math.round((pd(TODAY)-pd(b.arquivoAte))/864e5);if(d>=3){const ate=diaMes(b.arquivoAte);
   return ditoNota({lata:[`Seu extrato vai até ${ate}.`,'','Manda o novo pra eu acertar o teto.'],firme:[`O extrato parou em ${ate}.`,'','Manda o de hoje que eu acerto o teto.'],calmo:[`O extrato que eu tenho vai até ${ate}.`,'','Quando der, manda o novo.'],pistola:[`Seu extrato é de ${ate}, porra.`,'','Manda o novo que eu acerto o teto.']},{k:'extrato',go:'extrato',cta:'Mandar extrato'})}}
- const {subs,dups}=cacar(),d=dups.find(x=>!r[x.id]);
+ const {dups}=cacar(),d=dups.find(x=>!r[x.id]);
  if(d){const f=`${d.nome} cobrou ${dv(d.v)}`,m='duas vezes no mesmo dia.';
   return ditoNota({lata:[f,m,'Vale conferir.'],firme:[f,m,'Confere se foi em dobro.'],calmo:['Vi duas cobranças iguais',`de ${d.nome}, de ${dv(d.v)}, no mesmo dia.`,'Quer conferir comigo?'],pistola:[f,m,'Confere isso, que dinheiro em dobro não volta sozinho.']},{k:'dobro',go:'assinaturas',cta:'Conferir'})}
- const nv=subs.filter(x=>!r[x.id]);if(!nv.length)return null;const tot=dv(sumV(nv)),um=nv.length===1,q=um?'um gasto que se repete':nv.length+' gastos que se repetem',s1=um?'Um gasto se repete':nv.length+' gastos se repetem';
- return ditoNota({lata:['Achei '+q,`todo mês: ${tot}.`,'Ainda usa?'],firme:[s1,`todo mês: ${tot}.`,'Vamos ver o que dá pra cortar?'],calmo:['Achei '+q,`todo mês, ${tot} no total.`,'Quer ver comigo se ainda faz sentido?'],pistola:[`${um?'Um gasto tá':nv.length+' gastos tão'} comendo ${tot}`,'todo mês.','Bora ver o que dá pra cortar.']},{k:'assina',go:'assinaturas',cta:um?'Ver qual':'Ver quais'})}
+ // assinatura sem resposta, ou a revisão de 3 em 3 meses que chegou
+ const A=window.ASSIN&&ASSIN.rever();if(!A||!A.l.length)return null;const n=A.l.length,um=n===1,tot=dv(A.l.reduce((t,x)=>t+x.v,0)),q=um?'uma assinatura':n+' assinaturas';
+ if(A.venceu){const f='Faz 3 meses que a gente não olha suas assinaturas.',m=um?`É uma: ${tot} por mês.`:`São ${n}: ${tot} por mês.`;
+  return ditoNota({lata:[f,m,um?'Ainda usa?':'Ainda usa todas?'],firme:[f,m,'Bora ver o que ainda vale a pena?'],calmo:[f,m,'Quer olhar comigo o que ainda faz sentido?'],pistola:['3 meses sem olhar as assinaturas.',m,'Bora ver o que tá comendo seu dinheiro.']},{k:'assina',go:'assinaturas',cta:'Olhar agora'})}
+ return ditoNota({lata:['Achei '+q+':',`${tot} por mês.`,um?'Ainda usa?':'Ainda usa todas?'],firme:['Achei '+q+':',`${tot} por mês.`,'Vamos ver o que vale a pena?'],calmo:['Achei '+q+',',`${tot} por mês.`,'Quer ver comigo se ainda faz sentido?'],pistola:[(um?'Uma assinatura tá comendo ':n+' assinaturas tão comendo ')+tot,'todo mês.','Bora ver o que dá pra cortar.']},{k:'assina',go:'assinaturas',cta:um?'Ver qual':'Ver quais'})}
 if(typeof ditoRecado==='function'){const d0=ditoRecado;ditoRecado=function(){const r=d0();if(r&&r.k!=='noite')return r;return cacaRecado()||r}}
 
 /* ---------- toques ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-vcx],#vxUsa,#vcGo,[data-vxr],[data-vxapaga]');if(!t||t.disabled)return;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-vcx],[data-vxh],#vxUsa,#vcGo,[data-vxapaga]');if(!t||t.disabled)return;
  e.preventDefault();e.stopImmediatePropagation();
- if(t.dataset.vcx){hap('leve');const k=t.dataset.vcx;if(k==='pluggy'){plug()?PG.bancoNovo():typeof webBankForm==='function'&&webBankForm()}else if(k==='extrato')PG.extrato();else PG.contar();return}
+ if(t.dataset.vcx){hap('leve');const k=t.dataset.vcx;if(k==='pluggy'){plug()?PG.bancoNovo():typeof webBankForm==='function'&&webBankForm()}else if(k==='extrato')PG.extrato();else if(k==='antigo')PG.extrato({hist:1});else PG.contar();return}
+ if(t.dataset.vxh){const [i,h]=t.dataset.vxh.split('|');document.querySelectorAll('[id^=vxS]').forEach(e=>{const c=XP.res&&XP.res.contas[+e.id.slice(3)];if(c)c._s=e.value});if(XP.res&&XP.res.contas[i]){XP.res.contas[i].hist=h==='1';hap('sel');extPage()}return}
  if(t.id==='vxUsa'){extUsa(t);return}
  if(t.id==='vcGo'){contarGo(t);return}
  if(t.dataset.vxapaga){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Toque de novo pra apagar';return}t.disabled=true;
   EXT.apagar(t.dataset.vxapaga).then(()=>{closeSheet();toast('Extrato apagado')}).catch(()=>{t.disabled=false;toast('Não deu agora, tenta de novo')});return}
- if(t.dataset.vxid!=null){const id=t.dataset.vxid,r=t.dataset.vxr;
-  if(!r){const a={...RESP()};delete a[id];root&&root.update({assin:a}).then(()=>{CACHE.k='';PG.assinaturas()});hap('leve');return}
-  t.disabled=true;hap(r==='corta'||r==='dobro'?'ok':'leve');
-  responde(id,r).then(()=>{CACHE.k='';if(r==='nao')toast('Tirei da lista');if(r==='cortei')toast('Boa. Isso volta pra dívida todo mês.');PG.assinaturas()}).catch(x=>{t.disabled=false;toast(x&&x.message||'Não salvou agora. Tenta de novo.')})}
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='vxArq')extEscolhe(e.target)});
 document.addEventListener('input',e=>{const id=e.target&&e.target.id||'';
- if(/^vxS\d+$/.test(id)){const b=document.getElementById('vxUsa'),x=XP;if(b&&x.res)b.disabled=x.res.contas.some((c,i)=>c.tipo==='conta'&&c.saldo==null&&!Number.isFinite(num((document.getElementById('vxS'+i)||{}).value)))}});
+ if(/^vxS\d+$/.test(id)){const b=document.getElementById('vxUsa'),x=XP;if(b&&x.res)b.disabled=x.res.contas.some((c,i)=>quer(c)&&!Number.isFinite(num((document.getElementById('vxS'+i)||{}).value)))}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;if(id==='vcSaldo'){e.preventDefault();const b=document.getElementById('vcGo');b&&contarGo(b)}});
-window.CACA={cacar,cacaRecado};
+window.CACA={cacar,cacaRecado,RESP,respDe,grava,maisMes,hist:cacaHist,loja,serv,zera:()=>{CACHE.k=''}};
 setTimeout(()=>{if(window.GWdev)window.GWdev.banco={ler:()=>{if(S.bank.status!=='loading')loadBank()},forca:()=>{S.bankForce=true;if(S.bank.status!=='loading')loadBank()}}},0);
 })();

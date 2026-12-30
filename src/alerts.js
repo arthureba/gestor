@@ -75,6 +75,30 @@ function monthSpent(monthTx, st, ym) {
 // de quanto pra cima vira notificação: o que a pessoa pagou e o que recebeu, sem encher por causa de troco
 const MIN = 20;
 
+/* Lembretes que não dependem de movimentação nova: no máximo um por dia, das 10h às 20h, sem valor e sem nome de nada.
+     rev   a revisão das assinaturas, 3 meses depois da última (rev é o dia da próxima)
+     ano   o recap do ano que fechou, nos primeiros dias de janeiro
+     mes   o recap do mês que fechou, nos primeiros dias do mês seguinte
+   ja: o que já foi lembrado, pra não repetir. Devolve os avisos e o novo ja. */
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export function mais3(iso) {
+  const [a, m, d] = String(iso).split('-').map(Number), f = new Date(Date.UTC(a, m + 3, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m + 2, Math.min(d, f))).toISOString().slice(0, 10);
+}
+// só quem ficou com alguma assinatura tem o que revisar
+export const proxRev = (st) => (st && ISO.test(st.assinRev) && Object.values(st.assin || {}).some((x) => x && x.r === 'usa') ? mais3(st.assinRev) : null);
+export function lembretes({ hoje, h, rev = null, ja = {} }) {
+  const nada = { msgs: [], ja };
+  if (h < 10 || h >= 20 || ja.dia === hoje) return nada;
+  const [a, m, d] = hoje.split('-').map(Number), foi = (k, v, msg) => ({ msgs: [msg], ja: { ...ja, [k]: v, dia: hoje } });
+  if (m === 1 && d <= 10 && ja.ano !== a - 1) return foi('ano', a - 1, { title: `Seu ${a - 1} no Desatou chegou`, body: 'O ano inteiro, contado por mim: o que entrou, o que saiu e o que você desatou.', tag: 'recap-ano', url: '/#recap-ano' });
+  const ym = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+  if (d <= 7 && ja.mes !== ym) return foi('mes', ym, { title: `Seu ${MESES[(m + 10) % 12]} fechou`, body: 'Vem ver pra onde foi o dinheiro e o que dá pra melhorar neste mês.', tag: 'recap-mes', url: '/#recap' });
+  if (rev && ISO.test(rev) && rev <= hoje && ja.rev !== rev) return foi('rev', rev, { title: 'Hora de olhar as assinaturas', body: 'Faz 3 meses da última vez. Tem alguma que você nem usa mais?', tag: 'assinaturas', url: '/#assinaturas' });
+  return nada;
+}
+
 /* A leitura do banco tem que ter quem avise quando para. x: o estado de um banco (estadoDe, em pluggy.js).
    Falha de passagem (rede, Pluggy fora do ar) não vira aviso: a vigia tenta de novo em 15 minutos. */
 export function avisoBanco(x, agora = Date.now()) {

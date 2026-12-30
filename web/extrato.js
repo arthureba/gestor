@@ -22,7 +22,10 @@ const EXT_CAT=[
 function extCat(desc,out){const d=extUp(desc);for(const [re,c] of EXT_CAT){if(re.test(d)){if(!out&&!/Income|Transfers|Investments|Credit card/.test(c))continue;return c}}return null}
 /* cada conta do arquivo vira um banco da lista: o nome do banco, o final da conta e a data do extrato */
 const extNome=d=>(d.inst||'Extrato')+(d.final?' final '+d.final:'');
-function extBancos(){return (S.extrato||[]).filter(d=>d&&Array.isArray(d.t)).sort((a,b)=>(b.em||0)-(a.em||0)).map(d=>{const id='arq-'+d.id,cartao=d.tipo==='cartao';
+/* hist: o extrato é só histórico, porque o banco dele já está conectado. Não vira conta na lista, não soma saldo, e as movimentações entram
+   só onde o banco não chega (web/recap.js) */
+const extVivos=()=>(S.extrato||[]).filter(d=>d&&Array.isArray(d.t)&&!d.hist),extHists=()=>(S.extrato||[]).filter(d=>d&&Array.isArray(d.t)&&d.hist);
+function extBancos(){return extVivos().sort((a,b)=>(b.em||0)-(a.em||0)).map(d=>{const id='arq-'+d.id,cartao=d.tipo==='cartao';
  return {id,doc:d.id,inst:d.inst||'Extrato',nome:extNome(d),final:d.final||'',tipo:cartao?'cartao':'conta',arquivo:true,dados:true,problema:'',
   conta:cartao?0:(+d.saldo||0),semSaldo:!cartao&&d.saldo==null,poup:0,contaAt:d.saldoEm||d.ate||null,de:d.de||null,ate:d.ate||null,em:+d.em||0,n:(d.t||[]).length,
   cartoes:cartao?[{id,nome:'Cartão'+(d.final?' final '+d.final:''),used:Math.abs(+d.saldo||0),limit:0,inst:d.inst||'Extrato'}]:[],syncedAt:null,caix:0}})}
@@ -52,8 +55,11 @@ function extMarca(all){const cartoes=new Set(all.filter(t=>t.account_type==='CRE
 /* em qual janela cada movimentação mora: S.tx é o mês (desde TXFROM), S.txPrev o mês passado, S.txHist o resto */
 const extJanela=t=>{const d=String(t.date).slice(0,10);return d>=TXFROM?'tx':d>=PM.start?'prev':'hist'};
 let EXT_TX=null,EXT_SIG='';
-function extTodas(){const sig=(S.extrato||[]).map(d=>d.id+':'+(d.em||0)+':'+((d.t||[]).length)).join('|');if(EXT_TX&&sig===EXT_SIG)return EXT_TX;
- EXT_SIG=sig;EXT_TX=(S.extrato||[]).flatMap(extTxDe);return EXT_TX}
+function extTodas(){const l=extVivos(),sig=l.map(d=>d.id+':'+(d.em||0)+':'+((d.t||[]).length)).join('|');if(EXT_TX&&sig===EXT_SIG)return EXT_TX;
+ EXT_SIG=sig;EXT_TX=l.flatMap(extTxDe);return EXT_TX}
+/* as movimentações do histórico, já marcadas (fatura paga e Pix entre as contas da pessoa não contam duas vezes) */
+let EXT_H=null,EXT_HS='';
+function extHistorico(){const l=extHists(),sig=l.map(d=>d.id+':'+(d.em||0)+':'+((d.t||[]).length)).join('|');if(EXT_H&&sig===EXT_HS)return EXT_H;EXT_HS=sig;EXT_H=extMarca(l.flatMap(extTxDe));return EXT_H}
 /* junta o que veio do banco conectado com o arquivo, na janela certa (sem repetir se rodar de novo) */
 function extPoe(lista,qual){const base=(lista||[]).filter(t=>!t.arquivo),add=extTodas().filter(t=>extJanela(t)===qual).map(t=>({...t}));
  return add.length?extMarca(base.concat(add)):base}
@@ -76,11 +82,11 @@ function extSemBanco(xb,aviso){const m=extManual();
 
 /* guardar: lê o arquivo, junta com a mesma conta se ela já existe, e salva cada conta como um documento */
 const EXT={
- async ler(file){if(!file)throw new Error('Escolha o arquivo do extrato.');if(file.size>6e6)throw Object.assign(new Error('Arquivo grande demais. Exporte só os últimos meses.'),{amigavel:true});
+ async ler(file){if(!file)throw new Error('Escolha o arquivo do extrato.');if(file.size>12e6)throw Object.assign(new Error('Arquivo grande demais. Exporte em partes, um ano por vez.'),{amigavel:true});
   const buf=await file.arrayBuffer();return EXTLER.ler(new Uint8Array(buf),file.name||'',TODAY)},
  async salvar(r,extra){if(!root)throw new Error('Ainda carregando, tenta em instantes.');let n=0;
   for(const c0 of r.contas){const c={...c0,...((extra&&extra[n])||{})};n++;const k=EXTLER.chave(c),velho=(S.extrato||[]).find(d=>EXTLER.chave(d)===k);
-   const doc=velho?EXTLER.junta(velho,c,TODAY):c,id=velho?velho.id:null,data={inst:doc.inst||'Extrato',tipo:doc.tipo,final:doc.final||'',saldo:doc.saldo==null?null:+doc.saldo,saldoEm:doc.saldoEm||null,de:doc.de,ate:doc.ate,em:Date.now(),arq:r.formato,t:doc.t};
+   const doc=velho?EXTLER.junta(velho,c,TODAY):c,id=velho?velho.id:null,data={inst:doc.inst||'Extrato',tipo:doc.tipo,final:doc.final||'',saldo:doc.saldo==null?null:+doc.saldo,saldoEm:doc.saldoEm||null,de:doc.de,ate:doc.ate,em:Date.now(),arq:r.formato,t:doc.t,...(doc.hist?{hist:true}:{})};
    await (id?root.collection('extrato').doc(id).set(data):root.collection('extrato').doc().set(data))}
   return n},
  async apagar(docId){if(!root||!docId)return;await root.collection('extrato').doc(docId).delete()},
@@ -89,7 +95,7 @@ const EXT={
  manual:extManual,bancos:extBancos};
 window.EXT=EXT;
 /* quando o extrato ou o saldo contado mudam, o banco é relido (o resto do app vê os números novos) */
-{let sig='#',tm=0;const olha=()=>{const m=extManual(),s=(S.extrato||[]).map(d=>d.id+':'+(d.em||0)).join('|')+'#'+(m?m.v+'@'+m.at:'');
+{let sig='#',tm=0;const olha=()=>{const m=extManual(),s=extVivos().map(d=>d.id+':'+(d.em||0)).join('|')+'#'+(m?m.v+'@'+m.at:'');
   if(s===sig)return;sig=s;clearTimeout(tm);
   tm=setTimeout(function vai(){if(S.bank.status==='loading'){tm=setTimeout(vai,700);return}EXT_TX=null;loadBank()},250)};
  const liga=()=>{if(!root){setTimeout(liga,150);return}

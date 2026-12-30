@@ -217,6 +217,8 @@ const livre=()=>S.settingsFresh&&!!sett().perfil&&typeof launched!=='undefined'&
 function espera(n){if(!alvo)return;if(document.body.classList.contains('onb')){alvo=null;return}if(!livre()){if(n<600)setTimeout(()=>espera(n+1),300);return}const f=RUA[alvo];alvo=null;f()}
 function rua(){if(!RUA[location.hash])return;const tinha=alvo;alvo=location.hash;try{history.replaceState(null,'',location.pathname+location.search+'#inicio')}catch(x){}if(!tinha)espera(0)}
 addEventListener('hashchange',rua);rua();
+/* outras páginas que um aviso abre: a revisão das assinaturas e os recaps */
+window.CHEGA=(h,f)=>{RUA[h]=f;rua()};
 
 if(window.GWdev)window.GWdev.opiniao={O,NO,D,p1,p2,p3,pf,escolhe,cartao,desenha,dias,pede,guarda,soma,tudoTxt,livre,leitura};
 })();

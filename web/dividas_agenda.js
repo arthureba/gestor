@@ -336,6 +336,6 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   const ok=await put('debts',d.id,{...d,id:undefined,pixNao:[...(d.pixNao||[]),tx].slice(-30),updatedAt:Date.now()});if(!ok){t.disabled=false;return}
   const c=t.closest('.da-pix');if(c)c.remove();hap('leve');foca(sb.querySelector('[data-dvpaguei]'))}
 },true);
-window.DA={grana,oculto,cx,par,ico,linha,bot,titulo,abas,dobra,ajuda,barra,campo,valor,lista,chave,data,dataMostra,falta,foca,aqui,naoSalvou,surge,pagina,quitada,dividas,agenda};
+window.DA={grana,oculto,cx,par,ico,linha,bot,titulo,abas,dobra,ajuda,barra,campo,valor,lista,chave,data,dataMostra,falta,foca,aqui,naoSalvou,surge,pagina,quitada,dividas,agenda,fila};
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.da={ag:(id,on)=>agSheet(id,on),fila:()=>fila().map(d=>d.id),anda,ord:v=>{VD.ord=v;VD.id=null;dividas()},semana:()=>SEMANA,pago:(id,r)=>PG.pago(id,r),data:(id,b)=>abreData(id,b||document.querySelector(`[data-dt="${id}"]`))}},0);
 })();

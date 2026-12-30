@@ -70,6 +70,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   webPushLiga().then(ok=>{AV.on=ok;if(window.CASA)CASA.fechaFolha();if(!ok)toast(perm()==='denied'?'Bloqueado. Libere em '+ONDE():'Sem permissão, não dá pra avisar');t.disabled=false;desenha()})
    .catch(()=>{t.disabled=false;if(window.CASA)CASA.fechaFolha();toast('Não deu pra ligar agora. Tenta de novo.')});return}
 },true);
+V.avisa=()=>AV.on; // ligado neste aparelho? true, false ou null, sem saber (web/assinaturas.js)
 claude.whenAuthed(()=>setTimeout(confere,4200));
 if(window.GWdev)setTimeout(()=>{if(window.GWdev)window.GWdev.avisos={AV,confere,desenha,pagina:()=>webPushSheet(),poe:(on,est)=>{AV.on=on;if(est)AV.est=est;desenha()},corpo}},0);
 })();

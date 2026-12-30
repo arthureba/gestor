@@ -377,7 +377,7 @@ function aperto(b,s){let aps=[];try{aps=prazos(b,s)}catch(x){console.warn('prazo
   const bt=a.fit?B(`data-vpl-prazo="${esc(x.id)}" data-ate="${esc(a.fit.ate)}"`,`Mudar o prazo pra ${esc(dvDiaMes(a.fit.ate))}`,'vbtn s')
    :a.sem!=null?B(`data-vpl-solta="${esc(x.id)}"`,'Deixar o Dito decidir','vbtn s'):'';
   return `<div class="vcard vpl-rap vpl-ap"><strong>${x.prazo?'O prazo não cabe no que sobra':'O valor por mês não cabe no que sobra'}</strong><p>${esc(t1)} ${esc(t2)}</p>
-<ul><li>${VI('coins',17)}<span>Achar ${certo(a.falta)} por mês nos gastos${gas.length?`: no mês passado foram ${lista(gas)}`:''}.</span></li><li>${VI('search',17)}<span>Cortar assinaturas e cobranças repetidas: a <button type="button" class="vpl-lk" data-vpage="assinaturas">Caça-assinatura</button> acha.</span></li><li>${VI('sparkle',17)}<span>Um dinheiro extra (13º, um freela) direto nela.</span></li></ul>
+<ul><li>${VI('coins',17)}<span>Achar ${certo(a.falta)} por mês nos gastos${gas.length?`: no mês passado foram ${lista(gas)}`:''}.</span></li><li>${VI('search',17)}<span>Cortar as assinaturas que você não usa: <button type="button" class="vpl-lk" data-vpage="assinaturas">veja quais são</button>.</span></li><li>${VI('sparkle',17)}<span>Um dinheiro extra (13º, um freela) direto nela.</span></li></ul>
 <p>${esc(sem)}${a.fit?` O prazo mais perto que cabe é ${esc(dvDiaMes(a.fit.ate))}: ${plural(a.fit.k,'pagamento','pagamentos')} de ${certo(a.fit.v)}.`:a.sem!=null?' Nenhum prazo cabe agora, porque o que vem antes dela leva o que sobra: deixando comigo, eu pago ela assim que sobrar.':''}</p>${bt}</div>`}).join('')}
 
 /* ---------- aba Roteiro ---------- */
@@ -391,7 +391,7 @@ function abaRoteiro(F,b,s,p,lendo,E,redo){const {cab,linha,dobra,barras,frase,sk
   const mud=E.mud.length?cab('O que mudou')+`<div class="vpf-c vpf-pad vpf-mud">${E.mud.map(([n,t])=>frase(n,t)).join('')}</div>`:'';
   const falta=meta24(b,s),caro=b.caras.find(d=>d.j>=6);
   const rapido=falta?`<div class="vpf-c vpf-pad vpf-rap"><h3>Pra sair em até 2 anos</h3><p class="vpf-mais">${falta.falta?`No ritmo de hoje, as dívidas acabam ${s.livre!=null?'em '+qm(s.livre).toLowerCase():'depois de 5 anos'}. Pra ficar livre até ${mesAno(META-1).toLowerCase()}, faltam ${cash(falta.falta)} por mês no plano.`:'Com o que sobra hoje, as dívidas passam de 5 anos. O primeiro passo é achar dinheiro no mês: sem isso, nenhum plano anda.'}</p>
-${caro?frase('arrows',`Renegociar ${esc(caro.nome)}: acordo costuma cortar juro e multa.`):''}${frase('search','Cortar assinaturas e cobranças repetidas: a Caça-assinatura acha.')}${frase('coins','Renda extra (um freela, vender o que não usa): vai direto pro plano.')}</div>`:'';
+${caro?frase('arrows',`Renegociar ${esc(caro.nome)}: acordo costuma cortar juro e multa.`):''}${frase('search','Cortar as assinaturas que você não usa: elas ficam em Movimentações › Assinaturas.')}${frase('coins','Renda extra (um freela, vender o que não usa): vai direto pro plano.')}</div>`:'';
   // cada dívida e quando ela acaba
   const lin=[...b.fixas.map(x=>({x,t:'fix'})),...b.mensais.map(x=>({x,t:'mes'})),...b.caras.map(x=>({x,t:'dito'}))].map(o=>({...o,m:s.pagas[o.x.id]})).sort((a,c)=>(a.m??999)-(c.m??999));
   const cada=lin.length||b.baratas.length?dobra('cada','Cada dívida',lin.map(({x,t,m})=>{

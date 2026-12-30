@@ -97,5 +97,21 @@ await mock('/_set?caiu=0'); await ronda(); ok((await chegou()).length === 0, 'vo
 await mock('/_set?consent=' + encodeURIComponent(horas(-72))); await ronda(); ms = await chegou();
 ok(ms.length === 1 && /vence em 3 dias/.test(ms[0].title), 'conexão perto de vencer: avisa antes');
 
+console.log('— os lembretes: revisão das assinaturas e recaps');
+{ const { lembretes, mais3 } = await import('../src/alerts.js'), hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), rev = mais3('2026-01-31');
+  const L = (h, dia, ja = {}, v = null) => lembretes({ hoje: dia, h, rev: v, ja }), tag = (x) => (x.msgs[0] || {}).tag || '';
+  ok(rev === '2026-04-30' && mais3('2026-11-15') === '2027-02-15', 'três meses depois, sem inventar dia 31');
+  ok(tag(L(12, '2027-01-03')) === 'recap-ano' && /2026/.test(L(12, '2027-01-03').msgs[0].title), 'começo de janeiro: o ano que fechou');
+  ok(tag(L(12, '2027-01-04', { ano: 2026, dia: '2027-01-03' })) === 'recap-mes' && /dezembro/.test(L(12, '2027-01-04', { ano: 2026 }).msgs[0].title), 'no dia seguinte, o mês que fechou');
+  ok(tag(L(12, '2027-03-02')) === 'recap-mes' && /fevereiro/.test(L(12, '2027-03-02').msgs[0].title) && tag(L(12, '2027-03-02', { mes: '2027-02' })) === '', 'nos outros meses, uma vez por mês');
+  ok(tag(L(12, '2027-03-09')) === '' && tag(L(9, '2027-03-02')) === '' && tag(L(20, '2027-03-02')) === '', 'passou do dia 7, ou é cedo ou tarde demais: silêncio');
+  ok(tag(L(12, '2026-04-30', {}, rev)) === 'assinaturas' && tag(L(12, '2026-04-29', {}, rev)) === '' && tag(L(12, '2026-05-20', { rev }, rev)) === '', 'assinaturas: no dia certo, e uma vez só');
+  ok(L(12, '2026-04-30', { dia: '2026-04-30' }, rev).msgs.length === 0, 'no máximo um por dia');
+  ok([L(12, '2027-01-03'), L(12, '2027-03-02'), L(12, '2026-04-30', {}, rev)].every((x) => !/R\$|\d{3,}(?!\d*\b)/.test(x.msgs[0].body)), 'nenhum leva valor');
+  await chegou(); await mock('/_set?consent='); const velha = new Date(Date.now() - 130 * 864e5).toISOString().slice(0, 10);
+  r = await call('/api/state', { tok: A, method: 'PATCH', body: { patch: { lembraTeste: true, assinRev: velha, assin: { 's|LOJA X|20': { r: 'usa', at: Date.now() - 130 * 864e5, v: 20 } } } } }); ok(r.s === 200, 'conta com a revisão vencida');
+  const espero = lembretes({ hoje, h: 12, rev: mais3(velha), ja: {} }).msgs[0]; await ronda(); ms = await chegou();
+  ok(ms.some((m) => m.title === espero.title && m.url === espero.url), 'com o app fechado, o lembrete chega: ' + espero.title); await ronda(); ok(!(await chegou()).some((m) => m.title === espero.title), 'e não repete no mesmo dia'); }
+
 console.log(fails ? `\n${fails} falhas` : '\ntudo certo');
 process.exit(fails ? 1 : 0);
