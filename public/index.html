@@ -2244,7 +2244,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#tmap',S.debts.map(d=>({'D
 function notch(){const c=$('#canvas'),W=c.offsetWidth,H=c.offsetHeight;if(!W)return;const R=38,f=26,r=26,D=56,y1=96,y2=264;
  c.querySelector('.cv-bg').style.clipPath=`path('M${R} 0H${W-R}A${R} ${R} 0 0 1 ${W} ${R}V${y1-f}A${f} ${f} 0 0 1 ${W-f} ${y1}H${W-D+r}A${r} ${r} 0 0 0 ${W-D} ${y1+r}V${y2-r}A${r} ${r} 0 0 0 ${W-D+r} ${y2}H${W-f}A${f} ${f} 0 0 1 ${W} ${y2+f}V${H-R}A${R} ${R} 0 0 1 ${W-R} ${H}H${R}A${R} ${R} 0 0 1 0 ${H-R}V${R}A${R} ${R} 0 0 1 ${R} 0Z')`}
 try{new ResizeObserver(notch).observe($('#canvas'))}catch{addEventListener('resize',notch)}
-const APP_VER='29/12 às 23h37';
+const APP_VER='30/12 às 00h44';
 /* ---------- versão site: banco pela Pluggy, notificações, convites e chave ---------- */
 var GW=(window.claude&&window.claude.web)||null;
 var WEBX={pushT:0};
@@ -7812,6 +7812,14 @@ if(!PG.conquistas)PG.conquistas=()=>conqSheet();
 for(const [k,t] of [['irInicio','inicio'],['irSonhos','sonhos'],['irDividas','dividas']])if(!PG[k])PG[k]=()=>V.irAba(t);
 if(!PG.irTour)PG.irTour=()=>{if(window.TOUR)TOUR.abre()};
 const LEVAS=[ // da mais nova pra mais antiga
+ {id:'2026-12-recap',mes:'Dezembro de 2026',titulo:'Assinaturas, o recap do mês e o filme do seu ano',pra:'todos',desde:Date.UTC(2026,11,30,4,30),
+  video:'/novidades/2026-12-recap.mp4',
+  capa:'/novidades/2026-12-recap.webp',
+  itens:[
+   {k:'gerar',ic:'sparkle',cor:'var(--v-act)',n:'Gere o seu recap',t:'Manda os 12 extratos do ano e o app monta o seu filme, com som.'},
+   {k:'recaps',ic:'chart',cor:'#ffd27a',n:'Recaps',t:'Todo mês, pra onde foi o dinheiro e o que dá pra melhorar.'},
+   {k:'assinaturas',ic:'repeat',cor:'#ffc6ea',n:'Assinaturas',t:'Quanto cada uma custa em um ano. Toca numa e vê se vale a pena.'},
+   {k:'extrato',ic:'doc',cor:'var(--v-mint)',n:'Extrato antigo',t:'Até 2 anos em arquivo, vários de uma vez.'}]},
  {id:'2026-12-casa',mes:'Dezembro de 2026',titulo:'O Início novo, a aba Sonhos e o tour pelo app',pra:'todos',desde:Date.UTC(2026,11,29,13,45),
   video:'/novidades/2026-12-casa.mp4',
   capa:'/novidades/2026-12-casa.webp',
