@@ -25,6 +25,10 @@ FIM_JS = 'setInterval(renderWx,60000);'; FIM_CSS = '</style>\n</body>'  # o que 
 # texto que mora na base do index.html, fora de web/. Cada par troca uma vez só; depois que entra no commit, o antigo some e
 # o par não faz mais nada (dá pra apagar daqui)
 TEXTOS = [
+    # o que a pessoa contou de aposta ou de gasto que foge não vai pra conversa: o Meu cuidado promete que fica no aparelho
+    ("o_que_pega:(r.pega||[]).map(v=>optLab('pega',v)),gasto_que_foge:r.cuidado?optLab('cuidado',r.cuidado):null,", "o_que_pega:(r.pega||[]).filter(v=>v!=='apostas'&&v!=='foge').map(v=>optLab('pega',v)),"),
+    # a conta principal vê quanto cada pergunta custou
+    ("...(CARA?{cara:CARA}:{})});renderChat()", "...(CARA?{cara:CARA}:{}),...(window.GW_CUSTO>0?{custo:window.GW_CUSTO}:{})});renderChat()"),
     # o script inteiro mora numa função, nunca num bloco solto { }: antes do iOS 17.4, função declarada num bloco solto não
     # enxerga os const do bloco, e o app parava no começo (tela preta). O test/velhos.mjs confere
     ("<script>\n{\nconst $=s=>document.querySelector(s);", "<script>\n(()=>{\nconst $=s=>document.querySelector(s);"),
