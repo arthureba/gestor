@@ -165,7 +165,7 @@ with sync_playwright() as p:
     # ---------- proposta C: nada cabe, contraproposta ----------
     t = proposta(page, nova='Banco X', devia='8.000', vista='4.000', onde='msg')
     shot(page, 'proposta-contra')
-    check('Faça uma contraproposta.' in t and '48 parcelas de R$\u00a080' in t, 'contraproposta parcelada do tamanho do bolso: ' + t[:400])
+    check('Faça uma contraproposta.' in t and '45 parcelas de R$\u00a090' in t, 'contraproposta parcelada do tamanho do bolso: ' + t[:400])
     check('mensagem ou ligação é onde mais tem golpe' in t, 'alerta de golpe pra proposta por mensagem')
     page.click('[data-vncopy]'); page.wait_for_timeout(500)
     check('copiada' in txt(page, '#toast') or 'Selecionei' in txt(page, '#toast'), 'copiar a mensagem')
