@@ -170,6 +170,7 @@ function ficha(d,ev){const ok=d.status==='quitada',t=tot(d),r=fal(d),pg=ok?t:pag
  +(ok&&!ev?'':cx(`${ev?'':`<img src="${a.src}" alt="" draggable="false">`}<div class="da-g"><h2 class="h3">${esc(a.nome)}</h2><span class="da-s">${esc(MFORMA[fo])} · <span class="${FURIA[fu]}">${MFURIA[fu][0]}</span></span>${a.hist?`<p class="da-p">${esc(a.hist)}</p>`:''}${!d.familia&&!ok?`<button type="button" class="da-lk" data-edit="${esc(d.id)}">É ${esc(fam[1].toLowerCase())}?</button>`:''}</div>`,'da-bio','sobe'))
  +(c?cx(`<div class="da-ld">${ico(c.ic)}<div><h2 class="h3">${c.t}</h2><span class="da-s">${c.s}</span>${c.w?`<span class="da-s ouro">${c.w}</span>`:''}</div></div>${c.conta&&c.conta.length?dobra('De onde vem essa conta',c.conta.map(l=>`<p class="da-p">${esc(l)}</p>`).join(''),'fina dvcomo-d','conta'):''}${bot(c.at,esc(c.cta),'mt')}`,'f p gap dvcomo','sobe')
   :!ok&&dvForma(d)==='acordo'?cx(linha('data-ir="agenda"','checkBadge','Acordo fechado','Os pagamentos já estão na agenda',{c:'g'}),'f gap','sobe'):'')
+ +(ev||typeof PIXDIV==='undefined'?'':PIXDIV.cartao(d))
  +(ok||!window.NEGOCIAR?'':NEGOCIAR.convite(d))
  +(ok?'':pagaJa||ev?dobra('Registrar um pagamento',reg,'da-cx','pagar','sobe'):cx(`<h2 class="h3">Registrar um pagamento</h2>${reg}`,'p mt','sobe'))
  +cx([['Total',grana(t)],['Já pago',grana(pg)],['Prazo',prazo],...(ok?[['Prioridade',esc(pNome(d))]]:[])].map(([n,x])=>par(`<span>${n}</span>`,`<b>${x}</b>`)).join(''),'da-fx mt','sobe')
@@ -202,7 +203,7 @@ debtEdit=function(id){const d=id?(S.debts||[]).find(x=>x.id===id):null;if(id&&!d
  ${campo('Nome','dfName',d?d.name:'','Pra quem','maxlength="80"')}<p class="da-e" id="dfNameE" role="alert" hidden></p>
  <div class="da-2">${valor('Valor total','dfTotal',d&&tot(d)?tot(d):'')}${valor('Já pago','dfPaid',d?+d.paid||0:0)}</div><p class="da-e" id="dfTotalE" role="alert" hidden></p>
  ${lista('Tipo','dfFam',[['','Escolher'],...MFAM.map(f=>[f[0],f[1]])],fam,`data-auto="${d&&d.familia?'':'1'}"`)}
- <section class="da-gp"><h2 class="h3">Como vai pagar</h2>${dvPagar(d)}</section>
+ <section class="da-gp"><h2 class="h3">Como vai pagar</h2>${dvPagar(d)}${typeof PIXDIV==='undefined'?'':PIXDIV.campo(d)}</section>
  <section class="da-gp"><h2 class="h3">Juros e prioridade</h2>${campo('Juros ao mês','dfJur',d&&d.juros!=null&&d.juros!==''?String(d.juros).replace('.',','):'','não sei','inputmode="decimal"')}<p class="da-s">O tipo escolhe o monstro. Os juros deixam ele mais bravo. Se não souber, uso a média do Banco Central pra esse tipo.</p>${dvPrio(d)}</section>
  ${dobra('Chave Pix ou código do boleto · Notas',campo('Chave Pix ou código do boleto','dfPix',d&&d.pix||'','Opcional: pra copiar na hora de pagar','autocapitalize="off" spellcheck="false" maxlength="200"')+`<div class="da-c"><label for="dfNote">Notas</label><textarea class="da-in" id="dfNote" rows="3" placeholder="Notas">${esc(d&&d.note||'')}</textarea></div>`,'da-cx gap','mais')}
  <p class="da-e" id="dfErr" role="alert" hidden></p><button type="submit" class="da-b gap">Salvar</button>${d?'<button type="button" class="da-b d" id="dfDel">Excluir dívida</button>':''}</form>`;

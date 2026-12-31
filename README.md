@@ -728,3 +728,7 @@ Teste: `python3 test/ui_novidades.py`, depois de `./test/run.sh`.
 - **Tetos:** comida e transporte continuam em `settings.budgets` e fazem o ritmo do teto de hoje (agora dá pra mudar: Tetos do mês, ou tocar na categoria na página do teto). Delivery, compras, lazer, casa, saúde, educação e outros ficam em `settings.tetosCat` e só acompanham. "Gastos por categoria" agrupa pela categoria e mostra cada uma contra o seu teto.
 
 Teste: `python3 test/ui_gasto.py`, depois de `./test/run.sh`.
+
+## O Pix que paga a dívida
+
+Fica em `web/pixdivida.js` e roda no aparelho. Compara quem recebeu o Pix com `d.recebe` ("Quem recebe o Pix", no formulário) ou, sem isso, com o nome da dívida. Nome inteiro igual: abate sozinho, avisa e deixa Desfazer. Só o primeiro nome, duas dívidas com a mesma pessoa, ou dívida mexida depois do Pix: pergunta, no Início e na página da dívida. O mesmo Pix nunca conta duas vezes (`payments[].tx`), e o que foi registrado na mão com o mesmo valor não entra de novo. Vai até 10 dias pra trás. A conversa recebe o resumo em `o_que_aconteceu`. Por enquanto só liga na conta principal (`PRA_TODOS`). Teste: `test/ui_pixdivida.py`.
