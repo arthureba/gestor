@@ -488,10 +488,12 @@
     for (const im of (o.images || []).slice(0, 2)) first.push({ type: 'image', source: { type: 'base64', media_type: im.type || 'image/jpeg', data: await b64(im) } });
     first.push({ type: 'text', text: String(prompt) });
     const msgs = [{ role: 'user', content: first }];
+    window.GW_CUSTO = 0; // quanto esta pergunta custou (só a conta principal recebe)
     for (let round = 0; round < 6; round++) {
       let r;
       try { r = await api('ai/chat', { body: { messages: msgs, tools } }); }
-      catch (e) { throw Object.assign(new Error(e.message), { code: e.code === 'limit' ? 'rate_limited' : e.code, text: e.code === 'no_key' || e.code === 'limit' ? e.message : undefined }); }
+      catch (e) { throw Object.assign(new Error(e.message), { code: e.code === 'limit' ? 'rate_limited' : e.code, text: e.code === 'no_key' || e.code === 'limit' || e.code === 'ia_erro' ? e.message : undefined }); }
+      if (+r.custo > 0) window.GW_CUSTO += +r.custo;
       const blocks = r.content || [];
       const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       const uses = blocks.filter((b) => b.type === 'tool_use');

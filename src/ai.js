@@ -224,6 +224,16 @@ export function checkChat(b) {
   return { msgs: out, tools: T, tam };
 }
 
+/* Quanto custou um pedido, em milionésimos de dólar: tokens que a Anthropic devolveu vezes o preço por milhão de tokens
+   [entrada, gravar no cache de 5 min, ler do cache, saída]. Conferido em platform.claude.com em 31/12/2026. No Haiku 5.5, pedido
+   acima de 100 mil tokens custa 5 vezes mais. Modelo fora da lista conta pelo mais caro, pro teto nunca errar pra menos. */
+const PRECO = [[/^claude-haiku-5-5/, [0.1, 0.125, 0.01, 0.5]], [/^claude-sonnet-5-6/, [2, 2.5, 0.1, 10]], [/^claude-opus-5-6/, [4, 5, 0.2, 20]]];
+export function custo(modelo, u) {
+  const n = (k) => Math.max(0, +(u && u[k]) || 0), e = n('input_tokens'), g = n('cache_creation_input_tokens'), l = n('cache_read_input_tokens'), s = n('output_tokens');
+  const p = (PRECO.find(([r]) => r.test(modelo)) || PRECO[PRECO.length - 1])[1], x = /^claude-haiku-5-5/.test(modelo) && e + g + l > 100000 ? 5 : 1;
+  return { ent: e + g + l, sai: s, micro: Math.ceil((e * p[0] + g * p[1] + l * p[2] + s * p[3]) * x) };
+}
+
 export async function chat(env, { msgs, tools }) {
   if (env.DEV_AI) {
     const last = msgs[msgs.length - 1], hasResult = Array.isArray(last.content) && last.content.some((c) => c && c.type === 'tool_result');
@@ -233,16 +243,21 @@ export async function chat(env, { msgs, tools }) {
   }
   if (!env.ANTHROPIC_API_KEY) throw Object.assign(new Error('sem chave'), { code: 'no_key' });
   const T = tools.map((t, i) => (i === tools.length - 1 ? { ...t, cache_control: { type: 'ephemeral' } } : t));
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const modelo = env.CHAT_MODEL || 'claude-haiku-5-5';
+  const r = await fetch((env.DEV_API || 'https://api.anthropic.com') + '/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.CHAT_MODEL || 'claude-haiku-5-5', max_tokens: 1024, system: [{ type: 'text', text: CEREBRO }, { type: 'text', text: MANUAL, cache_control: { type: 'ephemeral' } }], tools: T, messages: limpaHist(msgs) }),
+    body: JSON.stringify({ model: modelo, max_tokens: 1024, system: [{ type: 'text', text: CEREBRO }, { type: 'text', text: MANUAL, cache_control: { type: 'ephemeral' } }], tools: T, messages: limpaHist(msgs) }),
   });
-  if (!r.ok) throw Object.assign(new Error('api ' + r.status), { code: r.status === 429 ? 'busy' : 'ai' });
+  if (!r.ok) {
+    // o porquê vai só pra conta principal (worker.js): é ela quem cuida da chave e do crédito
+    const tipo = await r.text().then((t) => (/credit balance|billing/i.test(t) ? 'credito' : /spend|usage limit/i.test(t) ? 'teto' : ''), () => '');
+    throw Object.assign(new Error('api ' + r.status), { code: r.status === 429 ? 'busy' : 'ai', motivo: tipo || (r.status === 401 || r.status === 403 ? 'chave' : r.status === 404 ? 'modelo' : 'api ' + r.status) });
+  }
   const j = await r.json();
   const content = (j.content || []).filter((c) => c.type === 'text' || c.type === 'tool_use');
   const cara = tiraCara(content);
-  return { stop_reason: j.stop_reason, content: semVazio(content), cara };
+  return { stop_reason: j.stop_reason, content: semVazio(content), cara, uso: custo(modelo, j.usage) };
 }
 
 // ---------- versão de teste, de graça: o modelo aberto da Cloudflare (Workers AI) ----------

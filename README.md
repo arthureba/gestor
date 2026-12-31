@@ -93,6 +93,8 @@ Teste: `python3 test/ui_trava.py` (passkey de mentira do Chrome, plugin do iPhon
 A aba do gestor usa o Claude (modelo `claude-haiku-5-5`) pela API da Anthropic. O cérebro do gestor fica em `src/ai.js` (`CEREBRO`). As ferramentas (ler a situação, salvar nota, pôr na agenda) rodam no aparelho da pessoa, então o cofre continua valendo.
 Pra ligar: crie a chave em platform.claude.com e cadastre na Cloudflare como segredo `ANTHROPIC_API_KEY` (Workers › gestor › Settings › Variables and Secrets). Sem a chave, a conversa mostra o Dito se apresentando (veja "Conversa enquanto a IA não liga").
 
+Quem conversa: com a chave, só a conta principal, até `CHAT_ABERTO=1` (variável da Cloudflare). Tetos do mês, em dólar: `TETO_IA` pro app inteiro (padrão 80) e `TETO_IA_PESSOA` por conta (padrão 2; não vale pra principal). O servidor guarda por conta e por mês só o número de perguntas, os tokens e o custo, nunca o texto. O custo sai da tabela `PRECO` do `src/ai.js`: trocar de modelo pede conferir o preço lá. A conta principal vê o custo embaixo de cada resposta e o mês em Seus convites. O que a pessoa contou de aposta ou de gasto que foge não entra no que vai pra IA.
+
 ## Visual Violeta (Desatou)
 
 O visual novo é uma camada por cima do app: `web/violeta.css` (cores, superfícies, componentes, páginas e primeiro acesso) e `web/violeta.js` (telas, páginas e movimento). O build injeta os dois por último, depois de `patch.js` e `onboard.js`; o `web/motion.js` antigo saiu do build, porque o movimento novo mora no `violeta.js` (inclusive o `GWhap` e a vibração do troféu); a abertura e o puxar pra atualizar estão em `web/movimento.js`. Dados, regras, banco, cofre e servidor não mudaram.

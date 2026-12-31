@@ -107,6 +107,8 @@ export class Registry extends DurableObject {
     s.exec('CREATE TABLE IF NOT EXISTS opinioes(dia TEXT, id TEXT, uid TEXT, nome TEXT, em INTEGER, nota INTEGER, rec INTEGER, temas TEXT, txt TEXT, ver TEXT, lida INTEGER, avisada INTEGER, teste INTEGER, PRIMARY KEY(dia,id)) WITHOUT ROWID');
     // tentativas erradas no cadastro e na entrada: k = tipo + hash do endereço, n = quantas, ate = quando a janela fecha
     s.exec('CREATE TABLE IF NOT EXISTS tent(k TEXT PRIMARY KEY, n INTEGER, ate INTEGER)');
+    // conversa com a IA: quanto cada conta usou no mês (perguntas, tokens e custo em milionésimos de dólar). Nunca o texto
+    s.exec('CREATE TABLE IF NOT EXISTS ia_uso(uid TEXT, ym TEXT, q INTEGER, ent INTEGER, sai INTEGER, micro INTEGER, PRIMARY KEY(uid,ym))');
     // aparelhos de cada conta: dh = hash do cookie do aparelho, orig = 1 no principal (o primeiro que a conta registrou)
     s.exec('CREATE TABLE IF NOT EXISTS aparelhos(uid TEXT, dh TEXT, visto INTEGER, orig INTEGER, PRIMARY KEY(uid,dh))');
     const falta = (t, cols) => { const tem = new Set(s.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name)); for (const [n, ty] of cols) if (!tem.has(n)) s.exec(`ALTER TABLE ${t} ADD COLUMN ${n} ${ty}`); };
@@ -274,6 +276,23 @@ export class Registry extends DurableObject {
     }
     out.plano = this.plano(u, desde);
     return out;
+  }
+  /* ---- custo da conversa com a IA ---- */
+  // pode mais um pedido? 'teto' = o mês do app inteiro acabou; 'pessoa' = o mês dessa conta acabou (a principal não tem limite próprio)
+  iaPode(uid, teto, porPessoa) {
+    const ym = spDate(new Date().toISOString()).slice(0, 7), v = (sql, ...a) => +this.sql.exec(sql, ...a).one().n || 0;
+    if (v('SELECT SUM(micro) AS n FROM ia_uso WHERE ym=?', ym) >= teto) return 'teto';
+    if (!this.isOwner(uid) && v('SELECT SUM(micro) AS n FROM ia_uso WHERE ym=? AND uid=?', ym, uid) >= porPessoa) return 'pessoa';
+    return '';
+  }
+  iaSoma(uid, q, u) {
+    const ym = spDate(new Date().toISOString()).slice(0, 7);
+    this.sql.exec('INSERT INTO ia_uso(uid,ym,q,ent,sai,micro) VALUES(?,?,?,?,?,?) ON CONFLICT(uid,ym) DO UPDATE SET q=q+excluded.q, ent=ent+excluded.ent, sai=sai+excluded.sai, micro=micro+excluded.micro', uid, ym, q, u.ent, u.sai, u.micro);
+  }
+  iaMes(uid) {
+    if (!this.isOwner(uid)) return null;
+    const ym = spDate(new Date().toISOString()).slice(0, 7), l = this.sql.exec('SELECT uid, q, micro FROM ia_uso WHERE ym=?', ym).toArray(), s = (a, k) => a.reduce((n, x) => n + x[k], 0), eu = l.filter((x) => x.uid === uid);
+    return { q: s(l, 'q'), micro: s(l, 'micro'), eu: { q: s(eu, 'q'), micro: s(eu, 'micro') }, pessoas: Object.fromEntries(l.filter((x) => x.uid !== uid).map((x) => [x.uid, { q: x.q, micro: x.micro }])) };
   }
   /* ---- painel de convites (só a dona lê) ---- */
   isOwner(uid) { const u = this.sql.exec('SELECT role FROM users WHERE id=?', uid).toArray()[0]; return !!u && u.role === 'owner'; }
@@ -1029,6 +1048,8 @@ async function readBody(req, max = 2e6) {
 
 // o aviso não leva nome nem texto: a tela bloqueada do celular não é lugar pra isso
 /* quem conversa com o Dito: com a chave da Anthropic, só a conta principal, até CHAT_ABERTO valer 1 (variável da Cloudflare) */
+// tetos do mês, em dólar: TETO_IA pro app inteiro e TETO_IA_PESSOA por conta (variáveis da Cloudflare; sem elas, 80 e 2)
+const tetoIA = (v, padrao) => { const n = parseFloat(v); return Math.round((n >= 0 ? n : padrao) * 1e6); };
 const iaPode = (env, u) => !!env.DEV_AI || (!!env.ANTHROPIC_API_KEY && (u.role === 'owner' || env.CHAT_ABERTO === '1'));
 const opAviso = (a) => ({ title: a.novas > 1 ? `${a.novas} opiniões novas sobre a Desatou` : 'Opinião nova sobre a Desatou', body: a.novas > 1 || a.rec == null ? 'Toque pra ler.' : `Recomendaria: ${a.rec} de 10. Toque pra ler.`, tag: 'opiniao', url: '/#opinioes' });
 /* quem está pedindo, pro limite de tentativas: o IP que a Cloudflare informa. No IPv6 vale a rede (/64), porque cada
@@ -1207,12 +1228,14 @@ async function api(req, env, url, ctx) {
     case 'painel': {
       if (u.role !== 'owner') return fail('forbidden', 'Só a conta principal vê os convites.', 403);
       if (m === 'GET') {
-        const r = await R.painel(u.id);
+        const r = await R.painel(u.id), ia = await R.iaMes(u.id);
+        if (ia) r.ia = { q: ia.q, micro: ia.micro, eu: ia.eu, teto: tetoIA(env.TETO_IA, 80), pessoa: tetoIA(env.TETO_IA_PESSOA, 2), aberto: env.CHAT_ABERTO === '1' };
         await Promise.all(r.lista.filter((x) => x.uid).map(async (x) => {
           const s = await userStub(env, x.uid).sinais().catch(() => null);
           Object.assign(x, s || {});
           const f = await R.fundador(x.uid, s, plusDesde(env)).catch(() => null);
           if (f && f.etapas) { x.fund = { status: f.status, etapas: f.etapas, em: f.fundEm || null, max: f.convitesMax, convites: (f.convites || []).length, usados: (f.convites || []).filter((c) => c.usado).length }; }
+          if (ia && ia.pessoas[x.uid]) x.ia = ia.pessoas[x.uid];
           delete x.uid;
         }));
         return json(r);
@@ -1327,8 +1350,19 @@ async function api(req, env, url, ctx) {
         const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
         if (!teste && !iaPode(env, u)) return fail('no_key', 'Ainda não tô ligado aqui na conversa. Logo eu chego e respondo isso direitinho.', 503);
         if (teste && cfVaiChamar(c) && !(await U.aiTick('chatcf', 20))) return fail('limit', 'Chegou no limite da versão de teste de hoje. Amanhã a gente continua.', 429);
-        try { return json(teste ? await chatGratis(env, c) : await chat(env, c)); }
-        catch (e) {
+        const dona = u.role === 'owner';
+        if (!teste) {
+          const trava = await R.iaPode(u.id, tetoIA(env.TETO_IA, 80), tetoIA(env.TETO_IA_PESSOA, 2));
+          if (trava) return fail('limit', trava === 'pessoa' ? 'A gente já conversou bastante este mês. No dia 1º eu volto.' : 'Minha conversa deste mês acabou. No dia 1º eu volto.', 429);
+        }
+        try {
+          if (teste) return json(await chatGratis(env, c));
+          const { uso, ...r } = await chat(env, c), ult = c.msgs[c.msgs.length - 1];
+          // cada pergunta conta uma vez, mesmo quando o Dito vai e volta lendo os dados. O custo só vai pra conta principal
+          if (uso) await R.iaSoma(u.id, Array.isArray(ult.content) && ult.content.some((x) => x.type === 'tool_result') ? 0 : 1, uso);
+          return json(uso && dona ? { ...r, custo: uso.micro } : r);
+        } catch (e) {
+          if (dona && e.motivo) return fail('ia_erro', { chave: 'A Anthropic recusou a chave. Confere a ANTHROPIC_API_KEY na Cloudflare.', credito: 'A Anthropic diz que não tem crédito. Confere se a chave é da organização ligada ao seu plano.', teto: 'O limite de gasto do console da Anthropic foi atingido.', modelo: 'A chave não tem acesso ao modelo da conversa.' }[e.motivo] || 'A Anthropic respondeu com erro (' + e.motivo + '). Tenta de novo.', 503);
           if (e.code === 'no_key') return fail('no_key', 'Ainda não tô ligado aqui na conversa. Logo eu chego e respondo isso direitinho.', 503);
           if (e.code === 'cota') return fail('limit', 'A cota grátis de IA de hoje acabou. Amanhã eu volto.', 429);
           return fail('ai', 'Não consegui responder agora. Tenta de novo.', 503);

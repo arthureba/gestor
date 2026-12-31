@@ -24,6 +24,10 @@ const fundTxt=x=>!x.fund?'':x.fund.status==='fundador'?'Time fundador':x.fund.st
 const linha=x=>{const s=sit(x),f=fundTxt(x);return B(`data-pn="${esc(x.k)}"`,`${icon(x.entrou?'user':'gift',s.c==='ok'?'var(--v-mint)':s.c==='c'?'var(--v-coral)':'var(--v-act)')}<span class="info"><strong>${esc(nome(x))}</strong><small>${x.last?(s.t==='No app agora'?'':esc(s.f)+'<br>')+tempo(x.s7)+' em 7 dias':esc(s.f)}${f?'<br>'+(f==='Time fundador'?'<b class="vpn-fd">Time fundador</b>':f):''}</small></span>${chip(s)}`,'vrow vpn-l')};
 async function carrega(){try{D.r=await GW.api('painel');D.at=Date.now();D.erro=''}catch(e){D.erro=e.code==='offline'?'Sem internet agora.':'Não deu pra carregar agora.'}}
 const na=k=>{const el=document.querySelector('#sheetBody [data-pnpg]');return !!el&&el.dataset.pnpg===k&&document.getElementById('sheet').classList.contains('on')};
+/* quanto a conversa com a IA custa, em dólar (a Anthropic cobra em dólar): embaixo de cada resposta e no mês, só pra conta principal */
+const usd=m=>{const v=(+m||0)/1e6;return 'US$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:v>=1||!v?2:4,maximumFractionDigits:v>=1||!v?2:4})};
+{const b0=bub;bub=function(m){const h=b0(m);return m&&m.role!=='user'&&+m.custo>0&&dona()?h+`<p class="vpn-c">${usd(m.custo)}</p>`:h}}
+const ia=x=>!x?'':head('Conversa com a IA este mês')+panel([['Gasto do mês',usd(x.micro)+' de '+usd(x.teto)],['Perguntas',x.q],['Média por pergunta',x.q?usd(x.micro/x.q):'—'],['Limite de cada pessoa',usd(x.pessoa)],['Quem conversa',x.aberto?'Todo mundo':'Só você']].map(([a,b])=>`<div class="vrow vpn-t"><span class="info"><strong>${a}</strong></span><span class="val">${b}</span></div>`).join(''));
 function lista(){const r=D.r;
  if(!r)return `<p class="vempty" role="status">${D.erro||'Buscando os convites…'}</p>${D.erro?B('data-pnre','Tentar de novo','vbtn s'):''}`;
  const v=r.lista.filter(x=>!x.teste),dentro=v.filter(x=>x.entrou).sort((a,b)=>(b.last||0)-(a.last||0)||b.entrou-a.entrou),fora=v.filter(x=>!x.entrou),teste=r.lista.filter(x=>x.teste),us=dentro.filter(x=>x.last&&r.agora-x.last<72*36e5).length;
@@ -36,6 +40,7 @@ function lista(){const r=D.r;
  ${fora.length?head('Ainda não entraram')+panel(fora.map(linha).join('')):''}
  ${v.length?'':'<p class="vempty">Nenhum convite ainda. Quando você convidar alguém, aparece aqui.</p>'}
  ${teste.length?head('Contas de teste')+panel(teste.map(linha).join('')):''}
+ ${ia(r.ia)}
  <p class="vfine" style="margin:16px 2px 0">Usando é quem abriu nos últimos 3 dias. O tempo só conta com a pessoa mexendo no app, e começou a ser medido ${quando(r.desde)}. Você não vê os dados de ninguém.</p>`}
 PG.convites=async function(){if(!dona())return;
  const abre=()=>V_page('convites','Seus convites',`<div data-pnpg="convites" id="pnBox">${lista()}</div><div class="vbottom">${B('id="mwInv"',VI('plus',20)+'Convidar alguém','vbtn p')}</div>`,{reopen:PG.convites,right:R('data-pnre','repeat','Atualizar')});
@@ -44,7 +49,7 @@ PG.convite=function(k){const x=D.r&&D.r.lista.find(y=>y.k===k);if(!dona()||!x)re
  const passo=(ok,t,sub='')=>`<div class="vrow vinfo vpn-p${ok?'':' off'}">${icon(ok?'check':'clock',ok?'var(--v-mint)':'var(--v-dim)')}<span class="info"><strong>${t}</strong>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="val">${ok?'Sim':'Ainda não'}</span></div>`;
  const dd=d=>d.slice(8)+'/'+d.slice(5,7);
  const graf=x.entrou?`${head('Tempo por dia')}<div class="vpanel vpn-g"><div class="vpn-b" role="img" aria-label="${esc('Tempo de uso nos últimos 14 dias: '+(x.dias.filter(d=>d.s).map(d=>dd(d.d)+', '+tempo(d.s)).join('; ')||'nenhum'))}">${x.dias.map(d=>`<i style="height:${d.s?Math.max(6,d.s/mx*100):3}%"${d.s?'':' class="z"'}></i>`).join('')}</div><div class="vbar vsmall"><span>${dd(x.dias[0].d)}</span><span>Maior dia: ${tempo(Math.max(...x.dias.map(d=>d.s)))}</span><span>hoje</span></div></div>
- ${panel([['Tempo total',tempo(x.s)],['Vezes que abriu',x.aberturas],['Dias em que usou',x.diasAtivos],['Toques na tela',x.toques]].map(([a,b])=>`<div class="vrow vpn-t"><span class="info"><strong>${a}</strong></span><span class="val">${b}</span></div>`).join(''))}`:'';
+ ${panel([['Tempo total',tempo(x.s)],['Vezes que abriu',x.aberturas],['Dias em que usou',x.diasAtivos],['Toques na tela',x.toques],...(x.ia?[['Perguntas pro Dito este mês',x.ia.q],['Custo da conversa',usd(x.ia.micro)]]:[])].map(([a,b])=>`<div class="vrow vpn-t"><span class="info"><strong>${a}</strong></span><span class="val">${b}</span></div>`).join(''))}`:'';
  V_page('convite:'+k,nome(x),`<div data-pnpg="convite" class="vpn-h">${chip(s)}<p class="vsmall">${esc(s.f)}</p></div>
  <label class="vfield">Nome<input class="vin" id="pnNome" data-pnk="${esc(k)}" value="${esc(x.nome)}" maxlength="40" autocomplete="off" placeholder="Quem é essa pessoa?" enterkeyhint="done"></label>
  ${graf}
