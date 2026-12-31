@@ -1028,6 +1028,8 @@ async function readBody(req, max = 2e6) {
 }
 
 // o aviso não leva nome nem texto: a tela bloqueada do celular não é lugar pra isso
+/* quem conversa com o Dito: com a chave da Anthropic, só a conta principal, até CHAT_ABERTO valer 1 (variável da Cloudflare) */
+const iaPode = (env, u) => !!env.DEV_AI || (!!env.ANTHROPIC_API_KEY && (u.role === 'owner' || env.CHAT_ABERTO === '1'));
 const opAviso = (a) => ({ title: a.novas > 1 ? `${a.novas} opiniões novas sobre a Desatou` : 'Opinião nova sobre a Desatou', body: a.novas > 1 || a.rec == null ? 'Toque pra ler.' : `Recomendaria: ${a.rec} de 10. Toque pra ler.`, tag: 'opiniao', url: '/#opinioes' });
 /* quem está pedindo, pro limite de tentativas: o IP que a Cloudflare informa. No IPv6 vale a rede (/64), porque cada
    aparelho troca o resto do endereço quando quer. Sai daqui só o hash. No servidor de teste, x-dev-ip faz as vezes do IP. */
@@ -1112,7 +1114,7 @@ async function api(req, env, url, ctx) {
       const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
       // aparelhoNovo: o cookie do aparelho acabou de ser entregue; o app pergunta de novo, já com ele, e aí o aparelho é anotado
       const ap = await aparelhoDe(req), principal = !ap.novo && (await R.aparelho(u.id, ap.dh)).orig;
-      return comAparelho(json({ role: u.role, ia: !!(env.ANTHROPIC_API_KEY || env.DEV_AI || teste), ...(teste ? { iaTeste: true } : {}), ...(principal ? { trocaChave: true } : {}), ...(ap.novo ? { aparelhoNovo: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) }), ap);
+      return comAparelho(json({ role: u.role, ia: iaPode(env, u) || teste, ...(teste ? { iaTeste: true } : {}), ...(principal ? { trocaChave: true } : {}), ...(ap.novo ? { aparelhoNovo: true } : {}) }, 200, { 'set-cookie': cookie(u.tok) }), ap);
     }
     // trocar a chave de acesso: só do aparelho principal. O corpo traz o hash (sha-256) da chave nova, que nasce no aparelho
     case 'chave': if (m === 'POST') {
@@ -1323,6 +1325,7 @@ async function api(req, env, url, ctx) {
         // versão de teste (conta principal, sem a chave): 20 respostas do modelo por dia (umas 15 a 20 perguntas),
         // pra caber na cota grátis da Cloudflare e sobrar pro áudio e pro primeiro acesso de quem foi convidado
         const teste = !env.ANTHROPIC_API_KEY && !env.DEV_AI && u.role === 'owner' && cfPode(env);
+        if (!teste && !iaPode(env, u)) return fail('no_key', 'Ainda não tô ligado aqui na conversa. Logo eu chego e respondo isso direitinho.', 503);
         if (teste && cfVaiChamar(c) && !(await U.aiTick('chatcf', 20))) return fail('limit', 'Chegou no limite da versão de teste de hoje. Amanhã a gente continua.', 429);
         try { return json(teste ? await chatGratis(env, c) : await chat(env, c)); }
         catch (e) {
